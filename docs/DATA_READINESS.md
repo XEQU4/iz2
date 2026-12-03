@@ -60,6 +60,15 @@ with a participant role is used; two active or two role-less records remain
 `supplier_search_identity_invalid`. The live card spells the residency label
 "Резиденство", which is now read as well.
 
+A bounded check on 4 December 2026 looked at the 9 identifiers still marked
+`supplier_search_identity_invalid` during the overnight collection. All were
+individual entrepreneurs with two records. In 7 cases both records had a role;
+in 2 cases neither did. Every pair differed in address, phone or email. Choosing
+one record would silently select the contact evidence that drives grouping, so
+these identifiers deliberately stay ambiguous rather than absent. Registry
+searches for the register of unscrupulous participants (`goszakup_rnu`) in the
+same session succeeded for all 140 companies, with 7 listed.
+
 ## Collection and freshness
 
 Parsers fetch and normalise; ingestion services own persistence and orchestration.
