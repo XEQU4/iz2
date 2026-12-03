@@ -1,0 +1,4 @@
+# Frozen research files are SHA-256 bound to LF bytes; never convert line endings on checkout.
+* text=auto eol=lf
+*.png binary
+*.pdf binary

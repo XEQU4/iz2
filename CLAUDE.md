@@ -106,7 +106,16 @@ Key behaviours to preserve:
   `privacy`, `pipeline`, `common` (path guards, exclusive writes, hashes).
   CLIs are in `research/scripts/` (r1/r2/r3 stages) and `research/tools/` (R4
   compare, claims check, release build).
-- Tests: `.\research\.venv\bin\python.exe -B -m unittest discover -s research/tests -q`
+- Tests: `.\research\.venv\bin\python.exe -B research/tools/run_tests.py` (same as
+  `unittest discover -s research/tests`, but skips the three private-snapshot checks on
+  clean checkouts such as CI).
+- Frozen provenance: `reports/r1_manifest.json` and `reports/protocol_freeze_r2_v2.json`
+  pin SHA-256 hashes of research files *and* of `AGENTS.md`, `ARTICLE_CONTEXT.md`,
+  `apps/{companies,contracts,ingestion,owners}/models.py`, `apps/owners/querysets.py`,
+  `apps/ingestion/normalizers.py` and `apps/graph/evidence.py`. Never edit frozen research
+  files (LF bytes; `research/.gitattributes` keeps them LF). Changing those application
+  files makes two local provenance tests fail with `frozen_*_changed`: that signals the R1–R3
+  results belong to the earlier code, not an application defect.
 - Offline runs read only frozen snapshots under `research/artifacts/raw/`. Outputs
   go to new, exclusively created directories under `research/results/`. Never
   overwrite snapshots, runs or freeze manifests, and never re-run `r1.py export`

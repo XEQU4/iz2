@@ -71,5 +71,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Research unit tests (stdlib only, synthetic fixtures)
-        run: python -B -m unittest discover -s research/tests -q
+      - name: Research unit tests (stdlib only; private snapshot checks skip when absent)
+        run: python -B research/tools/run_tests.py
