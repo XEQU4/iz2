@@ -43,6 +43,21 @@ export interface KgdSummary {
   last_successful: KgdSavedResult | null;
 }
 
+export interface RegisterEntry {
+  customer_name: string;
+  decision_number: string;
+  decision_date: string | null;
+  included_at: string | null;
+}
+
+export interface RegisterCheck {
+  status: "listed" | "not_listed" | "not_checked" | "unavailable" | "invalid";
+  checked_on: string | null;
+  latest_attempt_status: string;
+  entries: RegisterEntry[];
+  source_url: string;
+}
+
 export interface CompanyDetail extends Company {
   field_evidence: FieldEvidence[];
   oked: string;
@@ -61,6 +76,8 @@ export interface CompanyDetail extends Company {
   updated_at: string;
   adata_updated_at: string | null;
   kgd_checks: KgdSummary[];
+  /** Absent in responses from servers older than the register integration. */
+  register_check?: RegisterCheck;
 }
 
 export interface FieldEvidence {
@@ -300,6 +317,10 @@ export interface AnalysisMetrics {
   review_priority: number;
   relationship_priority: number;
   financial_priority: number;
+  compliance_priority?: number;
+  register_listed_companies?: number[];
+  register_not_listed?: number;
+  register_unknown?: number;
   link_strength: number;
   behavioural_risk: number | null;
   behavioural_status: string;

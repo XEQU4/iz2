@@ -683,6 +683,18 @@
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
+.entity-register-entries {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.entity-register-entries li {
+  padding: 10px 12px;
+  border: 1px solid var(--surface-border, #ffffff1a);
+  border-radius: 10px;
+}
 .entity-kgd-meta {
   font-size: 10px;
   color: var(--muted);

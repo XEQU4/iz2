@@ -337,10 +337,11 @@ def _enrichment_stage(run, lease, providers):
                         run.issues.filter(source=result.source, subject_key=result.subject_key, stage='enrichment').update(resolved=True)
                 changed = int(apply_company_facts(supplier))
                 run.issues.filter(source='persistence', subject_key=f'company:{supplier.bin}', stage='enrichment').update(resolved=True)
-                all_sources = run.mode != 'enrich' or set(sources) == set(SourceProviders.COMPANY_SOURCES)
-                if all_sources and any(result.status == ResultStatus.SUCCESS for result in results) and all(
-                        result.status in (ResultStatus.SUCCESS, ResultStatus.NOT_FOUND) for result in results):
-                    successful = [result.observed_at for result in results if result.status == ResultStatus.SUCCESS]
+                all_sources = run.mode != 'enrich' or set(SourceProviders.PROFILE_SOURCES) <= set(sources)
+                profile = [result for result in results if result.source in SourceProviders.PROFILE_SOURCES]
+                if all_sources and any(result.status == ResultStatus.SUCCESS for result in profile) and all(
+                        result.status in (ResultStatus.SUCCESS, ResultStatus.NOT_FOUND) for result in profile):
+                    successful = [result.observed_at for result in profile if result.status == ResultStatus.SUCCESS]
                     supplier.adata_updated_at = min(successful)
                     supplier.save(update_fields=['adata_updated_at'])
                 checked += 1

@@ -8,12 +8,15 @@ from .parsers.adata import fetch_company_data
 from .parsers.companies import SupplierRegistryParser
 from .parsers.contracts import ContractRegistryParser
 from .parsers.kgd import KgdParser, TAXPAYER_SOURCE, DEBT_SOURCE, LEGAL_TYPES, REGISTRATION_TYPES
+from .parsers.rnu import RNU_SOURCE, RnuParser
 from .transport import HttpTransport
 
 
 class SourceProviders:
     """One connection pool and pacing policy per run, shared by all adapters."""
-    COMPANY_SOURCES = ('goszakup_supplier', 'adata')
+    COMPANY_SOURCES = ('goszakup_supplier', 'adata', RNU_SOURCE)
+    # Sources that fill the company profile; the register check is a separate company fact.
+    PROFILE_SOURCES = ('goszakup_supplier', 'adata')
     VERSION = '2.5'
 
     def __init__(self, heartbeat=None, transport=None):
@@ -22,6 +25,7 @@ class SourceProviders:
         )
         self.contracts = ContractRegistryParser(self.transport)
         self.companies = SupplierRegistryParser(self.transport)
+        self.rnu = RnuParser(self.transport)
         self._kgd = None
 
     def contract_page(self, number):
@@ -35,10 +39,11 @@ class SourceProviders:
         if source not in self.COMPANY_SOURCES:
             raise ValueError('unknown_source')
         url = (f'{self.companies.BASE_URL}/ru/registry/supplierreg?filter[name]={bin_number}'
-               if source == 'goszakup_supplier'
+               if source == 'goszakup_supplier' else self.rnu.search_url(bin_number) if source == RNU_SOURCE
                else f'https://pk.adata.kz/counterparty/main/company/{bin_number}/basic-info')
         try:
             data = (self.companies.get_supplier_data(bin_number) if source == 'goszakup_supplier'
+                    else self.rnu.lookup(bin_number) if source == RNU_SOURCE
                     else fetch_company_data(bin_number, self.transport))
             if data is None:
                 return SourceResult(source, f'company:{bin_number}', ResultStatus.NOT_FOUND, parser_version=self.VERSION, source_url=url)

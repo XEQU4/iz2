@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from apps.graph.evidence import digest
 
-RULES_VERSION = 'review-rules-5.0'
+RULES_VERSION = 'review-rules-5.1'
 BASE_LIMITATIONS = [
     'Review priority is an uncalibrated heuristic index, not a probability of wrongdoing.',
     'Identity reliability, relationship strength and behavioural risk are separate dimensions.',
@@ -112,10 +112,35 @@ def evaluate(inputs):
                 [f'Current company arrears are unknown for company {pk}: {status.replace("_", " ")}.',
                  f'No usable current arrears result is available for company {pk} ({status.replace("_", " ")}).'],
                 dimension='coverage')
+    listed, register_clear, register_unknown = [], 0, 0
+    for fact in inputs.get('restricted_checks', []):
+        pk, status = fact['company_id'], fact['status']
+        if status == 'listed':
+            listed.append(pk)
+            evidence = [{'kind': 'observation', 'id': fact['observation']['observation_id'],
+                         'source': fact['observation']['source'], 'url': fact['observation']['url'],
+                         'observed_at': fact['observation']['observed_at']}]
+            count, first = len(fact['entries']), min(
+                (item['included_at'] for item in fact['entries'] if item['included_at']), default='date unavailable')
+            limits = ['A register listing concerns the company; it is not a finding about a person or about collusion.']
+            if fact['latest_status'] != 'success':
+                limits.append('The latest register search was unsuccessful; the last successful result is retained.')
+            add('restricted_participant', [pk], evidence,
+                [f'The public register of unscrupulous participants listed company {pk} on {fact["checked_on"]} '
+                 f'with {count} entries (earliest inclusion: {first}).',
+                 f'Company {pk} appeared in the register of unscrupulous participants at the {fact["checked_on"]} check '
+                 f'({count} entries; earliest inclusion {first}).'],
+                15, dimension='company_compliance', limits=limits)
+        elif status == 'not_listed':
+            register_clear += 1
+        else:
+            register_unknown += 1
     winners = {}
     for finding in sorted(findings, key=lambda item: (-item['candidate_contribution'], item['id'])):
         if finding['dimension'] == 'company_financial':
             category = 'financial'
+        elif finding['dimension'] == 'company_compliance':
+            category = 'compliance'
         elif finding['code'] in {'shared_owner', 'shared_director', 'mixed_person_roles'}:
             category = finding['code']
         elif finding['dimension'] == 'relationship':
@@ -126,12 +151,14 @@ def evaluate(inputs):
             winners[category] = finding
     remaining = 50
     for category, finding in winners.items():
-        points = finding['candidate_contribution'] if category == 'financial' else min(remaining, finding['candidate_contribution'])
+        separate = category in {'financial', 'compliance'}
+        points = finding['candidate_contribution'] if separate else min(remaining, finding['candidate_contribution'])
         finding['contribution'] = points
-        if category != 'financial':
+        if not separate:
             remaining -= points
     relationship_priority = 50 - remaining
     financial_priority = 20 if positive else 0
+    compliance_priority = 15 if listed else 0
     contracts = inputs['contracts']
     total = sum((Decimal(item['amount']) for item in contracts), Decimal('0.00'))
     buyers = defaultdict(set)
@@ -146,8 +173,11 @@ def evaluate(inputs):
             [f'The saved company records contain {len(contracts)} contracts totalling {total} KZT. This is contract volume, not damage.',
              f'Available stored contracts total {total} KZT across {len(contracts)} records; this amount is not a loss estimate.'],
             dimension='procurement', limits=['Contracts alone do not establish coordinated bidding.'])
-    metrics = {'review_priority': min(100, relationship_priority + financial_priority),
+    metrics = {'review_priority': min(100, relationship_priority + financial_priority + compliance_priority),
                'relationship_priority': relationship_priority, 'financial_priority': financial_priority,
+               'compliance_priority': compliance_priority,
+               'register_listed_companies': sorted(listed), 'register_not_listed': register_clear,
+               'register_unknown': register_unknown,
                'link_strength': max(strengths, default=0), 'behavioural_risk': None,
                'behavioural_status': 'not_assessable', 'company_count': len(inputs['members']),
                'fresh_arrears_checks': checked, 'unknown_current_arrears': missing,

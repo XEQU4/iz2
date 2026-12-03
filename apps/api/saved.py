@@ -358,6 +358,11 @@ class MetricsSerializer(serializers.Serializer):
     review_priority = serializers.IntegerField()
     relationship_priority = serializers.IntegerField()
     financial_priority = serializers.IntegerField()
+    # Register (РНУ) metrics exist from review rules 5.1; older saved analyses omit them.
+    compliance_priority = serializers.IntegerField(required=False)
+    register_listed_companies = serializers.ListField(child=serializers.IntegerField(), required=False)
+    register_not_listed = serializers.IntegerField(required=False)
+    register_unknown = serializers.IntegerField(required=False)
     link_strength = serializers.IntegerField()
     behavioural_risk = serializers.IntegerField(allow_null=True)
     behavioural_status = serializers.CharField()

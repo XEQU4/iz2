@@ -58,7 +58,9 @@ class BackgroundTests(TestCase):
         self.first.refresh_from_db()
         self.assertEqual(self.first.name, 'Updated')
         self.assertEqual(refresh.call_count, 1)
-        self.assertEqual(len(provider.company_calls), 2)
+        # One call each for the supplier registry, Adata and the RNU register stage.
+        self.assertEqual(sorted(source for source, _ in provider.company_calls),
+                         ['adata', 'goszakup_rnu', 'goszakup_supplier'])
         self.assertTrue(read_state('latest')['finished_at'])
 
     def test_due_selection_skips_recent_failures_and_prioritizes_unattempted(self):

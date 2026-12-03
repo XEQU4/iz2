@@ -12,6 +12,7 @@ from apps.ingestion.errors import SourceError
 from apps.ingestion.models import IngestionRun, SourceObservation
 from apps.ingestion.observations import record_observation
 from apps.ingestion.parsers.contracts import ContractPage
+from apps.ingestion.providers import SourceProviders
 from apps.ingestion.services import IngestionFailure, run_pipeline
 from .helpers import FakeProviders, contract_record
 
@@ -38,11 +39,11 @@ class BoundedEnrichmentTests(TestCase):
         providers = FakeProviders()
         result = self.execute(providers, force=True, total=2)
         self.assertEqual(result.options['company_ids'], [self.first.pk, self.second.pk])
-        self.assertEqual(result.options['company_sources'], list(providers.COMPANY_SOURCES))
+        self.assertEqual(result.options['company_sources'], list(SourceProviders.COMPANY_SOURCES))
         self.assertEqual(result.options['selection_parser_version'], providers.VERSION)
         self.assertEqual(providers.page_calls, [])
         self.assertEqual(providers.company_calls, [
-            (source, company.bin) for company in (self.first, self.second) for source in providers.COMPANY_SOURCES
+            (source, company.bin) for company in (self.first, self.second) for source in SourceProviders.COMPANY_SOURCES
         ])
         self.assertEqual(result.counters['companies_checked'], 2)
         self.assertFalse(SourceObservation.objects.filter(run=result, supplier=self.third).exists())
@@ -129,7 +130,7 @@ class BoundedEnrichmentTests(TestCase):
         providers = FakeProviders()
         result = self.execute(providers, company_bin=self.first.bin, total=1)
         self.assertEqual(result.options['company_ids'], [self.first.pk])
-        self.assertEqual(providers.company_calls, [(source, self.first.bin) for source in providers.COMPANY_SOURCES])
+        self.assertEqual(providers.company_calls, [(source, self.first.bin) for source in SourceProviders.COMPANY_SOURCES])
 
     def test_resume_retains_company_ids_and_sources_despite_new_companies_and_parameters(self):
         providers = FakeProviders(results={('adata', self.first.bin): {'name': 'First enriched'},

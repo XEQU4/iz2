@@ -11,18 +11,78 @@ from django.utils import timezone
 from apps.graph.evidence import digest, source_reference
 from apps.graph.models import RiskCluster
 from apps.contracts.models import Contract
-from apps.ingestion.models import CompanyKgdState
+from apps.ingestion.models import CompanyKgdState, SourceObservation
 from apps.ingestion.parsers.kgd import DEBT_SOURCE, AMOUNT_FIELDS, validate_facts
+from apps.ingestion.parsers.rnu import RNU_SOURCE
 from .models import AnalysisSnapshot, AnalysisState, AnalysisTarget, Explanation
 from .rules import evaluate, RULES_VERSION
 from .presentation import build_document, document_text
 from .grounding import GroundingValidationError
 
-TEMPLATE_VERSION = 'explanation-template-5.3'
+TEMPLATE_VERSION = 'explanation-template-5.4'
 
 
 def plain(value):
     return json.loads(json.dumps(value, default=str))
+
+
+def _register_entries(values, bin_number):
+    """Revalidate saved register values; malformed data is unusable, never a clean result."""
+    if (not isinstance(values, dict) or values.get('bin') != bin_number
+            or type(values.get('rnu_listed')) is not bool or not isinstance(values.get('rnu_entries'), list)):
+        raise ValueError('rnu_values_invalid')
+    entries = []
+    for item in values['rnu_entries'][:50]:
+        if not isinstance(item, dict):
+            raise ValueError('rnu_values_invalid')
+        entry = {key: str(item.get(key) or '') for key in ('customer_name', 'decision_number')}
+        for key in ('decision_date', 'included_at'):
+            entry[key] = date.fromisoformat(item[key]).isoformat() if item.get(key) else None
+        entries.append(entry)
+    if values['rnu_listed'] != bool(entries):
+        raise ValueError('rnu_values_invalid')
+    return entries
+
+
+def restricted_checks(member_ids, nodes):
+    """Latest register attempt and last success per company; absence needs a successful search."""
+    latest, success, settled = {}, {}, set()
+    observations = SourceObservation.objects.filter(source=RNU_SOURCE, supplier_id__in=member_ids).only(
+        'pk', 'supplier_id', 'subject_key', 'status', 'normalized_values', 'source', 'source_url',
+        'observed_at').order_by('-observed_at', '-pk')
+    for observation in observations:
+        node = nodes.get(observation.supplier_id)
+        if not node or observation.subject_key != f"company:{node['bin']}":
+            continue
+        pk = observation.supplier_id
+        latest.setdefault(pk, observation)
+        if observation.status != 'success' or pk in settled:
+            continue
+        # Keep the earliest observation of the latest unchanged result, so repeated
+        # identical searches keep their evidence reference and analysis version.
+        if pk not in success or observation.normalized_values == success[pk].normalized_values:
+            success[pk] = observation
+        else:
+            settled.add(pk)
+    checks = []
+    for pk in sorted(member_ids):
+        fact = {'company_id': pk, 'status': 'not_checked', 'latest_status': 'not_checked'}
+        attempt, good = latest.get(pk), success.get(pk)
+        if attempt:
+            fact['latest_status'] = attempt.status
+            fact['status'] = 'unavailable'
+            fact['attempt_evidence'] = [{'kind': 'observation', 'id': attempt.pk, 'source': attempt.source}]
+        if good and pk in nodes:
+            try:
+                entries = _register_entries(good.normalized_values, nodes[pk]['bin'])
+            except (ValueError, TypeError, KeyError):
+                fact['status'] = 'invalid'
+            else:
+                fact.update(status='listed' if entries else 'not_listed', entries=entries,
+                            checked_on=timezone.localdate(good.observed_at).isoformat(),
+                            observation=source_reference(good))
+        checks.append(fact)
+    return checks
 
 
 def collect_inputs(snapshot, as_of=None):
@@ -63,16 +123,21 @@ def collect_inputs(snapshot, as_of=None):
                  for contract in Contract.objects.filter(supplier_id__in=snapshot.member_ids).order_by('pk')]
     return {'members': sorted(snapshot.member_ids), 'graph_hash': snapshot.graph_hash,
             'graph_as_of': str(snapshot.as_of), 'graph_state': snapshot.state,
-            'graph': snapshot.payload, 'company_checks': checks, 'contracts': contracts}
+            'graph': snapshot.payload, 'company_checks': checks, 'contracts': contracts,
+            'restricted_checks': restricted_checks(sorted(snapshot.member_ids), nodes)}
 
 
 def input_hash(inputs):
     # Retrieval-only changes retain the original published observation references.
     checks = [{key: value for key, value in item.items()
                if key not in {'observation', 'attempt_evidence'}} for item in inputs['company_checks']]
+    # A repeated register search with the same outcome is retrieval, not new evidence.
+    register = [{key: value for key, value in item.items()
+                 if key not in {'observation', 'attempt_evidence', 'checked_on'}}
+                for item in inputs.get('restricted_checks', [])]
     return digest({'rules': RULES_VERSION, 'graph_hash': inputs['graph_hash'],
                    'graph_state': inputs['graph_state'], 'graph_as_of': inputs['graph_as_of'],
-                   'company_checks': checks, 'contracts': inputs['contracts']})
+                   'company_checks': checks, 'contracts': inputs['contracts'], 'restricted_checks': register})
 
 
 def explanation_content(analysis, plan=None):

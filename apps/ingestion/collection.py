@@ -19,7 +19,8 @@ from .providers import SourceProviders
 from .services import IngestionFailure, run_pipeline
 from .transport import HttpTransport
 
-STAGES = ('goszakup_supplier', 'adata', 'kgd', 'kgd_debt', 'goszakup_contracts', 'contract_history', 'contract_repair')
+STAGES = ('goszakup_supplier', 'adata', 'goszakup_rnu', 'kgd', 'kgd_debt', 'goszakup_contracts', 'contract_history',
+          'contract_repair')
 
 
 # Each run mode keeps its own attempt counter; stage summaries must read the
@@ -33,7 +34,7 @@ def run_records(run):
 
 def enrichment_backlog():
     companies = Supplier.objects.all()
-    for source in SourceProviders.COMPANY_SOURCES:
+    for source in SourceProviders.PROFILE_SOURCES:
         companies = companies.annotate(**{source: Exists(SourceObservation.objects.filter(
             supplier_id=OuterRef('pk'), source=source,
             subject_key=Concat(Value('company:'), OuterRef('bin'))))})

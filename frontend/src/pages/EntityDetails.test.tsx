@@ -1,8 +1,15 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { CompanyDetail, RoleSection } from "./CompanyDetail";
 import { PersonDetail } from "./PersonDetail";
+import type { RegisterCheck } from "../lib/types";
 
 let reads: URL[];
 const company = {
@@ -252,4 +259,55 @@ it("explains separate identities and links search without merging names", async 
   expect(
     await screen.findByText(/No saved group includes this identity/),
   ).toBeInTheDocument();
+});
+it("shows dated register entries and keeps a failed search unknown", async () => {
+  const listed: typeof company & { register_check: RegisterCheck } = {
+    ...company,
+    register_check: {
+      status: "listed",
+      checked_on: "2026-12-03",
+      latest_attempt_status: "success",
+      source_url: "https://old.goszakup.gov.kz/ru/registry/rnu",
+      entries: [
+        {
+          customer_name: "Synthetic customer",
+          decision_number: "D-1",
+          decision_date: "2026-01-10",
+          included_at: "2026-01-15",
+        },
+      ],
+    },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input, "http://localhost");
+      const data = url.pathname.endsWith("/companies/17/")
+        ? listed
+        : { count: 0, results: [], next: null, previous: null };
+      return new Response(JSON.stringify(data), {
+        headers: { "content-type": "application/json" },
+      });
+    }),
+  );
+  open("/companies/17");
+  expect(await screen.findByText("Listed in the register")).toBeInTheDocument();
+  expect(screen.getByText(/Synthetic customer/)).toBeInTheDocument();
+  expect(screen.getByText(/D-1/)).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: /Goszakup register/ }),
+  ).toHaveAttribute("href", "https://old.goszakup.gov.kz/ru/registry/rnu");
+  cleanup();
+  listed.register_check = {
+    ...listed.register_check,
+    status: "unavailable",
+    checked_on: null,
+    latest_attempt_status: "unavailable",
+    entries: [],
+  };
+  open("/companies/17");
+  expect(
+    await screen.findByText(/not confirmed absent from the register/),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Not listed at the check")).toBeNull();
 });

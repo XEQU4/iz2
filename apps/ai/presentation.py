@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 import re
 
 
-DOCUMENT_VERSION = 'readable-explanation-5.3'
+DOCUMENT_VERSION = 'readable-explanation-5.4'
 GROUNDING_POLICY = 'prepared-claims-1'
 TITLES = {
     'shared_director': 'Shared director', 'shared_owner': 'Shared owner',
@@ -14,7 +14,22 @@ TITLES = {
     'shared_email': 'Shared email address', 'company_arrears': 'Reported company arrears',
     'company_zero_arrears': 'Dated zero-arrears result',
     'stored_contract_summary': 'Available procurement records',
+    'restricted_participant': 'Register of unscrupulous participants',
 }
+
+
+def _register_fact(analysis, company_id):
+    fact = next((item for item in analysis.inputs.get('restricted_checks', [])
+                 if item['company_id'] == company_id and item['status'] == 'listed'), None)
+    if not fact or not fact.get('entries') or not fact.get('checked_on'):
+        raise ValueError('grounding_register_check_missing')
+    try:
+        checked = date.fromisoformat(fact['checked_on']).isoformat()
+        included = sorted(date.fromisoformat(item['included_at']).isoformat()
+                          for item in fact['entries'] if item.get('included_at'))
+    except (TypeError, ValueError):
+        raise ValueError('grounding_register_check_invalid') from None
+    return fact, checked, (included[0] if included else 'not supplied'), len(fact['entries'])
 
 
 def wording_variants(analysis, finding):
@@ -51,6 +66,11 @@ def wording_variants(analysis, finding):
         amount = values['kgd_total_arrears']
         return [f'The saved KGD result reports {amount} KZT in aggregate company arrears. Reporting dates: {dates}.',
                 f'KGD recorded aggregate company arrears of {amount} KZT. Reporting dates: {dates}.']
+    if code == 'restricted_participant':
+        _, checked, first, count = _register_fact(analysis, finding['company_ids'][0])
+        entries = 'entry' if count == 1 else 'entries'
+        return [f'The public register of unscrupulous participants listed this company at the {checked} check: {count} {entries}, earliest inclusion {first}.',
+                f'At the {checked} register search, this company had {count} {entries} in the register of unscrupulous participants (earliest inclusion {first}).']
     if code == 'stored_contract_summary':
         metrics = analysis.metrics
         return [f"Saved records contain {metrics['stored_contract_count']} contracts totalling {metrics['stored_contract_amount']} KZT. This is contract volume, not a loss estimate.",
@@ -137,6 +157,18 @@ def grounded_wording(analysis, finding):
         paragraphs = [f'{fact} {qualification}', f'{alternative} {qualification}']
         checks = [f'Obtain a newer dated arrears result for {subject} if a present-balance assessment is needed. Keep checks about people separate.',
                   f'Check the reporting dates and any later KGD result for {subject}; do not assign company arrears to a director or owner.']
+    elif code == 'restricted_participant':
+        if len(ids) != 1:
+            raise ValueError('grounding_company_scope_invalid')
+        fact, checked, first, count = _register_fact(analysis, ids[0])
+        entries = 'entry' if count == 1 else 'entries'
+        qualification = ('The latest register search was unsuccessful; this earlier result is retained.'
+                         if fact.get('latest_status', 'success') != 'success' else
+                         'It concerns the company, not a person, and does not show collusion.')
+        paragraphs = [f'At the {checked} check, the public register of unscrupulous participants listed {subject} with {count} {entries} (earliest inclusion {first}). {qualification}',
+                      f'The register of unscrupulous participants had {count} {entries} for {subject} at the {checked} search; the earliest inclusion is {first}. {qualification}']
+        checks = [f'Open the register entries for {subject}: check which customer requested inclusion, the decision number and whether the listing period has ended.',
+                  f'Check the court or authority decision behind each register entry for {subject} and whether the listing still applies on the tender date.']
     else:
         if set(ids) != set(aliases):
             raise ValueError('grounding_company_scope_invalid')
@@ -196,6 +228,8 @@ def build_document(analysis, plan=None):
         summary = 'The saved analysis has no supported connection or company-check finding to explain. Missing evidence remains unknown.'
     if 'company_arrears' in codes:
         summary += ' A saved company-arrears result also needs attention; its reporting date matters.'
+    if 'restricted_participant' in codes:
+        summary += ' A company in this group appears in the register of unscrupulous participants; check the dated entries.'
     meanings = {
         'shared_director': 'Shared management is a reason to check who makes bidding decisions and whether the companies participate in the same tenders.',
         'shared_owner': 'Shared ownership is a reason to check control of the companies and whether their tender participation is independent.',
@@ -206,6 +240,7 @@ def build_document(analysis, plan=None):
         'company_arrears': 'This result concerns the company, not its owner. It needs a dated follow-up before drawing conclusions about present arrears.',
         'company_zero_arrears': 'Zero applies to this dated company check. It does not clear the owner or establish the company\'s overall reliability.',
         'stored_contract_summary': 'Contract totals describe procurement activity. They do not establish coordinated bidding.',
+        'restricted_participant': 'A register listing follows a customer complaint and a court or authority decision about this company. It does not concern its owner or show collusion.',
     }
     items = []
     for finding in findings[:6]:
@@ -228,6 +263,8 @@ def build_document(analysis, plan=None):
         checks.append('Check the recorded role dates and whether the person had authority to make tender decisions.')
     if codes & {'shared_address', 'shared_phone', 'shared_email'}:
         checks.append('Check whether the shared contact belongs to the companies themselves or to an office or service provider.')
+    if 'restricted_participant' in codes:
+        checks.append('Check each register entry: the customer, the decision and whether the listing period covers the tender date.')
     checks.append('Obtain lot participants, bids and outcomes; then check whether these companies competed in the same tenders and how their bids compare.')
     checks.append('Obtain dated company checks; verify any person-history information separately. Do not assign company arrears to an owner.')
     metrics = analysis.metrics
@@ -246,8 +283,19 @@ def build_document(analysis, plan=None):
     unusable = sum(count for status, count in statuses.items() if status not in {'not_checked', 'fresh', 'retained_fresh', 'stale', 'undated'})
     if unusable:
         coverage.append(f'{company_count_label(unusable)} {"has" if unusable == 1 else "have"} no usable result because a check failed or its data could not be validated.')
-    coverage += ['Lot participants, bids and outcomes are missing; coordinated bidding cannot be assessed.',
-                 'Verified court, bankruptcy and restricted-participant checks are not included in this analysis.']
+    coverage.append('Lot participants, bids and outcomes are missing; coordinated bidding cannot be assessed.')
+    if 'restricted_checks' in analysis.inputs:
+        register = Counter(item['status'] for item in analysis.inputs['restricted_checks'])
+        searched = register['listed'] + register['not_listed']
+        coverage.append(f"Register of unscrupulous participants searched for {searched} of {metrics['company_count']} companies; "
+                        f"{register['listed']} listed.")
+        unknown = metrics['company_count'] - searched
+        if unknown:
+            coverage.append(f'No usable register search is saved for {company_count_label(unknown)}; '
+                            'an unsearched company is not confirmed absent.')
+        coverage.append('Verified court and bankruptcy checks are not included in this analysis.')
+    else:
+        coverage.append('Verified court, bankruptcy and restricted-participant checks are not included in this analysis.')
     score_items = [{'finding_id': item['id'], 'label': TITLES.get(item['code'], 'Saved finding'), 'points': item['contribution']}
                    for item in analysis.findings if item['contribution']]
     document = {'version': DOCUMENT_VERSION, 'summary': summary, 'findings': items,

@@ -260,6 +260,22 @@ export const entityMessages: Record<string, string> = {
   "Adata update:": "Обновление Adata:",
   "TWO SEPARATE CHECKS": "ДВЕ ОТДЕЛЬНЫЕ ПРОВЕРКИ",
   "Saved KGD checks": "Сохранённые проверки КГД",
+  "PROCUREMENT REGISTER": "РЕЕСТР ГОСЗАКУПОК",
+  "Saved register check": "Сохранённая проверка по реестру",
+  "Register of unscrupulous participants": "Реестр недобросовестных участников",
+  "Listed in the register": "Есть в реестре",
+  "Not listed at the check": "Нет в реестре на дату проверки",
+  "Goszakup register of participants excluded after a customer complaint and a court or authority decision. A listing concerns the company, not its owners.":
+    "Реестр госзакупок: участники, включённые по заявке заказчика и решению суда или уполномоченного органа. Запись относится к компании, а не к её владельцам.",
+  Included: "Включена",
+  "date unknown": "дата неизвестна",
+  "Decision:": "Решение:",
+  "The register search returned no entry for this company.":
+    "Поиск по реестру не вернул записей для этой компании.",
+  "No successful register search is saved. The company is not confirmed absent from the register.":
+    "Успешный поиск по реестру не сохранён. Отсутствие компании в реестре не подтверждено.",
+  Searched: "Поиск выполнен",
+  "Goszakup register": "Реестр на Госзакупе",
   "No KGD check is saved. Current tax arrears and registration status remain unknown.":
     "Проверки КГД не сохранены. Текущая задолженность и статус регистрации неизвестны.",
   "This profile reads saved records. A company’s arrears belong to the company and are not assigned to its directors or owners.":

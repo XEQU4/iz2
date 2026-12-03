@@ -149,6 +149,35 @@ def saved_kgd_summaries(company):
     return summaries
 
 
+class RegisterEntrySerializer(serializers.Serializer):
+    customer_name = serializers.CharField(allow_blank=True)
+    decision_number = serializers.CharField(allow_blank=True)
+    decision_date = serializers.DateField(allow_null=True)
+    included_at = serializers.DateField(allow_null=True)
+
+
+class RegisterCheckSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=['listed', 'not_listed', 'not_checked', 'unavailable', 'invalid'],
+        help_text='not_listed requires a successful register search; failures and missing searches stay unknown.')
+    checked_on = serializers.DateField(allow_null=True, help_text='Date of the saved search behind this result.')
+    latest_attempt_status = serializers.CharField()
+    entries = RegisterEntrySerializer(many=True)
+    source_url = serializers.URLField()
+
+
+REGISTER_URL = 'https://old.goszakup.gov.kz/ru/registry/rnu'
+
+
+def saved_register_check(company):
+    """The register of unscrupulous participants (РНУ) as saved; never inferred from absence."""
+    from apps.ai.services import restricted_checks
+    fact = restricted_checks([company.pk], {company.pk: {'bin': company.bin}})[0]
+    return {'status': fact['status'], 'checked_on': fact.get('checked_on'),
+            'latest_attempt_status': fact['latest_status'], 'entries': fact.get('entries', []),
+            'source_url': REGISTER_URL}
+
+
 class FieldEvidenceSerializer(serializers.Serializer):
     field = serializers.CharField()
     source = serializers.CharField(allow_null=True)
@@ -159,18 +188,23 @@ class FieldEvidenceSerializer(serializers.Serializer):
 
 class CompanyDetailSerializer(CompanySerializer):
     kgd_checks = serializers.SerializerMethodField()
+    register_check = serializers.SerializerMethodField()
     website = serializers.SerializerMethodField()
     field_evidence = serializers.SerializerMethodField()
 
     class Meta(CompanySerializer.Meta):
         fields = CompanySerializer.Meta.fields + ['oked', 'company_status', 'registration_date', 'address', 'phone', 'email',
                  'description', 'resident_status', 'company_size', 'kopf', 'economic_sector', 'website',
-                 'created_at', 'updated_at', 'adata_updated_at', 'kgd_checks', 'field_evidence']
+                 'created_at', 'updated_at', 'adata_updated_at', 'kgd_checks', 'register_check', 'field_evidence']
         read_only_fields = fields
 
     @extend_schema_field(KgdSummarySerializer(many=True))
     def get_kgd_checks(self, company):
         return KgdSummarySerializer(saved_kgd_summaries(company), many=True).data
+
+    @extend_schema_field(RegisterCheckSerializer)
+    def get_register_check(self, company):
+        return RegisterCheckSerializer(saved_register_check(company)).data
 
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_website(self, company):

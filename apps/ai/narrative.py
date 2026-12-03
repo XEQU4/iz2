@@ -31,6 +31,8 @@ _GUIDANCE = {
                        'Obtain a dated company arrears result to verify the present balance; keep person checks separate.'),
     'company_zero_arrears': ('Zero applies to the dated company result; it is not overall clearance of the firm or a person.',
                             'Check whether a newer dated company result is available if a current assessment is required.'),
+    'restricted_participant': ('A register listing is a dated company fact from a customer complaint and decision; it does not concern a person or show collusion.',
+                               'Check the customer, decision and listing period of each register entry against the tender date.'),
     'stored_contract_summary': ('Contract totals describe activity, not losses or tender competition.',
                                 'Obtain lot participants, bids and outcomes before assessing competition or bidding patterns.'),
 }

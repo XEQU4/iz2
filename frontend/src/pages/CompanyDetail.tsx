@@ -15,6 +15,7 @@ import type {
   Ownership,
   KgdSummary,
   Paginated,
+  RegisterCheck as RegisterRecord,
 } from "../lib/types";
 import {
   CompanyRoles,
@@ -161,6 +162,86 @@ function KgdCheck({ check }: { check: KgdSummary }) {
         </div>
       )}
       <ExternalSource url={check.source_url}>{t("KGD source")}</ExternalSource>
+    </div>
+  );
+}
+
+function RegisterCheck({ check }: { check: RegisterRecord }) {
+  const { t } = useI18n();
+  const labels = {
+    listed: t("Listed in the register"),
+    not_listed: t("Not listed at the check"),
+    unavailable: t("Source unavailable"),
+    invalid: t("Unusable result"),
+    not_checked: t("Not checked"),
+  };
+  const retained =
+    check.checked_on !== null && check.latest_attempt_status !== "success";
+  return (
+    <div className="entity-kgd-check" data-register-status={check.status}>
+      <div className="entity-kgd-top">
+        <h3>{t("Register of unscrupulous participants")}</h3>
+        <span
+          className={`badge ${check.status === "not_listed" ? "entity-badge-success" : "entity-badge-amber"}`}
+        >
+          {labels[check.status]}
+        </span>
+      </div>
+      <p className="entity-check-purpose">
+        {t(
+          "Goszakup register of participants excluded after a customer complaint and a court or authority decision. A listing concerns the company, not its owners.",
+        )}
+      </p>
+      {check.status === "listed" && (
+        <ul className="entity-register-entries">
+          {check.entries.map((entry, index) => (
+            <li key={`${entry.decision_number}-${index}`}>
+              <strong>
+                {t("Included")}{" "}
+                {entry.included_at
+                  ? formatDate(entry.included_at)
+                  : t("date unknown")}
+              </strong>
+              <span className="entity-subline">
+                {t("Customer:")} {entry.customer_name || t(missing)}
+              </span>
+              <span className="entity-subline">
+                {t("Decision:")} {entry.decision_number || t(missing)}
+                {entry.decision_date
+                  ? ` · ${formatDate(entry.decision_date)}`
+                  : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {check.status === "not_listed" && (
+        <p>{t("The register search returned no entry for this company.")}</p>
+      )}
+      {(check.status === "not_checked" ||
+        check.status === "unavailable" ||
+        check.status === "invalid") && (
+        <p className="muted">
+          {t(
+            "No successful register search is saved. The company is not confirmed absent from the register.",
+          )}
+        </p>
+      )}
+      {check.checked_on && (
+        <div className="entity-kgd-meta">
+          {t("Searched")} {formatDate(check.checked_on)}
+        </div>
+      )}
+      {retained && (
+        <p className="muted">
+          {t(
+            "The latest attempt did not produce a usable result. The earlier successful check is retained above.",
+          )}
+        </p>
+      )}
+      <ExternalSource url={check.source_url}>
+        {t("Goszakup register")}
+      </ExternalSource>
     </div>
   );
 }
@@ -731,6 +812,13 @@ export function CompanyDetail() {
             </p>
           )}
         </section>
+        {company.register_check && (
+          <section className="panel entity-detail-panel" id="register-check">
+            <span className="eyebrow">{t("PROCUREMENT REGISTER")}</span>
+            <h2>{t("Saved register check")}</h2>
+            <RegisterCheck check={company.register_check} />
+          </section>
+        )}
       </div>
       <RelatedGroups key={`company-${id}`} companyId={id} />
       <div className="entity-history-note">
