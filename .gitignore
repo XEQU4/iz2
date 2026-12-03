@@ -134,3 +134,9 @@ forarticle.tar.gz
 /research/*.7z
 /research/*.tar
 /research/*.tar.gz
+
+# Large local demo media; compress before deciding to track them (GitHub rejects files over 100 MB).
+/*.mp4
+/Материалы В Картинках/
+/GrafZakup_diplom.md
+/IZ2 API(2).yaml
