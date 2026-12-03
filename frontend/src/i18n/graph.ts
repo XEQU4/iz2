@@ -162,6 +162,11 @@ export const graphMessages: Record<string, string> = {
   "Available procurement records": "Доступные записи закупок",
   "Register of unscrupulous participants": "Реестр недобросовестных участников",
   "Common procurement customer": "Общий заказчик",
+  REGISTER: "РНУ",
+  "listed in the register of unscrupulous participants":
+    "в реестре недобросовестных участников",
+  "Listed in the saved analysis of {date}":
+    "Указан в сохранённом анализе от {date}",
   "Saved evidence and facts": "Сохранённые сведения и факты",
   "Evidence limits": "Ограничения сведений",
   "SAVED RESULTS": "СОХРАНЁННЫЕ РЕЗУЛЬТАТЫ",

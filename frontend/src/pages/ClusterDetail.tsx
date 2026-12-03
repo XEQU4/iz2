@@ -728,6 +728,18 @@ export function ClusterDetail() {
           <GraphExplorer
             key={`${uuid}:${graph.data.snapshot_id}`}
             graph={graph.data}
+            companyFlags={
+              // Only an analysis of this exact graph snapshot may mark its nodes.
+              currentAnalysis &&
+              currentAnalysis.graph_snapshot_id === graph.data.snapshot_id &&
+              currentAnalysis.metrics.register_listed_companies?.length
+                ? {
+                    registerListed:
+                      currentAnalysis.metrics.register_listed_companies,
+                    asOf: currentAnalysis.as_of,
+                  }
+                : null
+            }
           />
           <div className="cluster-analysis-layout cluster-review-layout">
             <div className="cluster-analysis-status" role="status">

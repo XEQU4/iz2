@@ -12,6 +12,8 @@
 .graph-workspace .graph-stage {
   position: relative;
   min-width: 0;
+  /* Overlay controls anchor to the canvas, not to a taller inspector row. */
+  align-self: start;
 }
 .graph-workspace .graph-canvas {
   border-color: #54545483;
@@ -472,6 +474,25 @@ html[data-motion="off"] .graph-workspace .graph-link-glint {
 }
 .graph-workspace.graph-workspace-expanded .graph-inspector {
   max-height: calc(100vh - 290px);
+}
+/* Register badge: text, not colour alone, marks a listed company. */
+.graph-workspace .graph-node .node-flag {
+  display: none;
+}
+.graph-workspace .graph-node.flag-register .node-flag {
+  display: inline;
+}
+.graph-workspace .graph-node .node-flag rect {
+  fill: #2a1708;
+  stroke: #f59e0b;
+  stroke-width: 1px;
+}
+.graph-workspace .graph-node .node-flag text {
+  fill: #fbbf24;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 /* Overlapping relationship labels: the higher-priority label stays (see overlappingLabels). */
 .graph-workspace .graph-edge-label.graph-label-overlap {

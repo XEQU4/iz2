@@ -1389,4 +1389,34 @@ describe("graph canvas controls", () => {
       "Graph image downloaded.",
     );
   });
+
+  it("marks register-listed companies from the saved analysis with text and a dated inspector fact", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(650);
+    const flags = { registerListed: [1], asOf: "2026-12-03" };
+    const view = render(<GraphExplorer graph={graph} companyFlags={flags} />);
+    const listed = await screen.findByRole("button", {
+      name: "company: Synthetic Company One · listed in the register of unscrupulous participants",
+    });
+    expect(listed).toHaveClass("flag-register");
+    expect(listed.querySelector(".node-flag text")).toHaveTextContent(
+      "REGISTER",
+    );
+    expect(
+      screen.getByRole("button", { name: "company: Synthetic Company Two" }),
+    ).not.toHaveClass("flag-register");
+    fireEvent.click(listed);
+    expect(
+      screen.getByText("Listed in the saved analysis of 2026-12-03"),
+    ).toBeInTheDocument();
+    view.rerender(<GraphExplorer graph={graph} companyFlags={null} />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "company: Synthetic Company One" }),
+      ).not.toHaveClass("flag-register"),
+    );
+    expect(
+      screen.queryByText("Listed in the saved analysis of 2026-12-03"),
+    ).toBeNull();
+  });
 });

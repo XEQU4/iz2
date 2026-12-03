@@ -42,6 +42,8 @@ type Relationship = (typeof RELATIONSHIPS)[number];
 type Node = GraphNode & d3.SimulationNodeDatum & { pinned?: boolean };
 type Edge = Omit<GraphEdge, "source" | "target"> & d3.SimulationLinkDatum<Node>;
 type Path = { nodes: string[]; edges: string[] };
+/** Company facts from the saved analysis of this exact graph snapshot. */
+export type CompanyFlags = { registerListed: number[]; asOf: string };
 type Adjacent = { node: string; edge: Edge };
 const idOf = (node: string | number | Node) =>
   typeof node === "object" ? node.id : String(node);
@@ -447,6 +449,7 @@ type Controller = {
   setLanguage: () => void;
   zoomBy: (factor: number) => void;
   exportSvg: () => string;
+  setFlags: (value: CompanyFlags | null) => void;
   destroy: () => void;
 };
 
@@ -475,6 +478,19 @@ function mountGraph(
     selectedEdge: string | null = null,
     pathStart: string | null = null,
     path: Path | null = null;
+  let flags: CompanyFlags | null = null;
+  const listed = (node: Node) =>
+    node.kind === "company" &&
+    node.company_id != null &&
+    !!flags?.registerListed.includes(node.company_id);
+  function nodeLabel(node: Node) {
+    return (
+      `${translate(node.kind)}: ${node.name}` +
+      (listed(node)
+        ? ` · ${translate("listed in the register of unscrupulous participants")}`
+        : "")
+    );
+  }
   let frozen = saved ? saved.frozen !== false : false;
   let filters: Relationship[] = saved?.filters
     ? (saved.filters.filter((value) =>
@@ -620,7 +636,7 @@ function mountGraph(
     .attr("role", "button")
     .attr("data-node-id", (node) => node.id)
     .attr("aria-pressed", "false")
-    .attr("aria-label", (node) => `${translate(node.kind)}: ${node.name}`)
+    .attr("aria-label", nodeLabel)
     .on("click", (event: MouseEvent, node) => {
       if (!event.defaultPrevented) {
         selectNode(node.id);
@@ -749,6 +765,25 @@ function mountGraph(
             : "translate(92,-36)",
       )
       .attr("class", "node-pin");
+    if (node.kind === "company") {
+      const flag = group
+        .append("g")
+        .attr("class", "node-flag")
+        .attr("transform", "translate(50,-40)")
+        .attr("aria-hidden", "true");
+      flag
+        .append("rect")
+        .attr("x", -32)
+        .attr("y", -8)
+        .attr("width", 64)
+        .attr("height", 16)
+        .attr("rx", 4);
+      flag
+        .append("text")
+        .attr("text-anchor", "middle")
+        .attr("y", 3)
+        .text(translate("REGISTER"));
+    }
     group.append("title").text(node.name);
     const labels = wrappedLabel(node.name, node.kind === "person" ? 22 : 28);
     const label = group.append("text").attr("text-anchor", "middle");
@@ -1118,6 +1153,13 @@ function mountGraph(
     );
     add("h3", node.name);
     if (node.bin) fact(translate("BIN"), node.bin);
+    if (listed(node))
+      fact(
+        translate("Register of unscrupulous participants"),
+        translate("Listed in the saved analysis of {date}", {
+          date: flags!.asOf,
+        }),
+      );
     if (node.kind === "company" && node.company_id)
       reference(
         translate("Open company"),
@@ -1471,6 +1513,11 @@ function mountGraph(
     },
     clear: clearSelection,
     zoomBy,
+    setFlags: (value) => {
+      flags = value;
+      groups.classed("flag-register", listed).attr("aria-label", nodeLabel);
+      if (selected && !selectedEdge) selectNode(selected);
+    },
     exportSvg: () =>
       graphSvgMarkup(
         svg.node()!,
@@ -1529,10 +1576,8 @@ function mountGraph(
         )
         .attr("width", labelWidth);
       declutter();
-      groups.attr(
-        "aria-label",
-        (node) => `${translate(node.kind)}: ${node.name}`,
-      );
+      groups.attr("aria-label", nodeLabel);
+      groups.select(".node-flag text").text(translate("REGISTER"));
       groups
         .select(".node-category")
         .text((node) =>
@@ -1580,7 +1625,13 @@ function mountGraph(
   };
 }
 
-export function GraphExplorer({ graph }: { graph: GraphResponse }) {
+export function GraphExplorer({
+  graph,
+  companyFlags = null,
+}: {
+  graph: GraphResponse;
+  companyFlags?: CompanyFlags | null;
+}) {
   const { language } = useI18n();
   const { user, csrfToken, loading: sessionLoading } = useSession();
   const { ref: workspace, active: decorationActive } =
@@ -1834,6 +1885,16 @@ export function GraphExplorer({ graph }: { graph: GraphResponse }) {
   useEffect(() => {
     controller.current?.setLanguage();
   }, [language]);
+
+  const flagKey = companyFlags
+    ? `${companyFlags.asOf}:${companyFlags.registerListed.join(",")}`
+    : "";
+  // The key captures the flag content; a new object with equal content is not a change.
+  const latestFlags = useRef(companyFlags);
+  latestFlags.current = companyFlags;
+  useEffect(() => {
+    if (ready) controller.current?.setFlags(latestFlags.current);
+  }, [ready, flagKey]);
 
   const retrySavedView = async () => {
     if (!authenticated || !controller.current || readingView || saving) return;
