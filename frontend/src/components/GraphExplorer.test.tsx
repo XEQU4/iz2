@@ -1292,6 +1292,16 @@ describe("graph canvas controls", () => {
       ["b"],
     );
     expect(overlappingLabels([]).size).toBe(0);
+    // Node cards are fixed obstacles: an edge label on top of one is hidden,
+    // even with a higher priority, and overlapping cards both stay.
+    const card = { ...box("card:1", 10, 0), priority: 0, fixed: true };
+    expect([
+      ...overlappingLabels([
+        box("edge", 0, 3),
+        card,
+        { ...card, id: "card:2" },
+      ]),
+    ]).toEqual(["edge"]);
   });
 
   it("pushes a label card off a neighbouring node and leaves fixed nodes in place", () => {
@@ -1427,7 +1437,8 @@ describe("graph canvas controls", () => {
       name: "company: Synthetic Company One · listed in the register of unscrupulous participants",
     });
     expect(listed).toHaveClass("flag-register");
-    expect(listed.querySelector(".node-flag text")).toHaveTextContent(
+    // The mark sits inside the card's meta line, so it cannot cover other labels.
+    expect(listed.querySelector(".node-meta .node-flag")).toHaveTextContent(
       "REGISTER",
     );
     expect(

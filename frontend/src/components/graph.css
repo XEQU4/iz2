@@ -690,7 +690,9 @@
   background-size: 20px 20px;
 }
 .graph-workspace .graph-inspector {
-  max-height: 660px;
+  /* Same height as the canvas: no empty band under the graph. */
+  height: clamp(480px, 56vh, 640px);
+  max-height: none;
   overflow: auto;
   border: 1px solid var(--border);
   background: linear-gradient(155deg, #252525, #191919);
@@ -790,6 +792,7 @@
     grid-template-columns: 1fr;
   }
   .graph-workspace .graph-inspector {
+    height: auto;
     max-height: 320px;
   }
   .cluster-analysis-layout {

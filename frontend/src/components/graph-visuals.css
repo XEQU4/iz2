@@ -1,13 +1,14 @@
-/* Relationship explorer theme: ink-blue canvas, glowing nodes and label cards.
+/* Relationship explorer theme: the site's graphite surfaces, a near-black canvas
+   with a faint cool light, glowing nodes and label cards.
    Colour marks evidence type; status is always also given in text. */
 .graph-workspace {
-  --graph-ink: #070c18;
-  --graph-panel: #0c1424;
-  --graph-line: #1e2b45;
-  --graph-text: #e8efff;
-  --graph-muted: #8fa3c4;
+  --graph-ink: #0c0d0f;
+  --graph-panel: #16181b;
+  --graph-line: #2e3237;
+  --graph-text: #f0f0ee;
+  --graph-muted: #a7acb4;
   --graph-accent: #60a5fa;
-  background: linear-gradient(160deg, #0d1527f2, #080d19f7 60%, #0b1222f2);
+  background: var(--surface-card, #1b1d20);
   border-color: var(--graph-line);
   box-shadow:
     0 24px 70px #00000040,
@@ -28,11 +29,11 @@
   background:
     radial-gradient(
       ellipse 55% 50% at 50% 48%,
-      #15305e 0%,
-      #0c1a36 40%,
-      transparent 75%
+      #1b212b 0%,
+      #131619 45%,
+      transparent 78%
     ),
-    radial-gradient(ellipse 40% 35% at 85% 85%, #2a1d5a55, transparent 70%),
+    radial-gradient(ellipse 40% 35% at 85% 85%, #1f1d2633, transparent 70%),
     var(--graph-ink);
   box-shadow:
     inset 0 0 140px #000000b3,
@@ -49,28 +50,28 @@
 }
 .graph-workspace .graph-canvas::before {
   background-image:
-    radial-gradient(1.6px 1.6px at 8% 22%, #9cc2ffcc, transparent),
-    radial-gradient(1.2px 1.2px at 18% 64%, #b6a4ffaa, transparent),
-    radial-gradient(2px 2px at 27% 12%, #7fb0ff88, transparent),
-    radial-gradient(1.3px 1.3px at 36% 82%, #9cc2ff99, transparent),
+    radial-gradient(1.6px 1.6px at 8% 22%, #d8e2f0aa, transparent),
+    radial-gradient(1.2px 1.2px at 18% 64%, #ddd8f080, transparent),
+    radial-gradient(2px 2px at 27% 12%, #c9d6ea66, transparent),
+    radial-gradient(1.3px 1.3px at 36% 82%, #d8e2f080, transparent),
     radial-gradient(1px 1px at 44% 38%, #ffffff88, transparent),
-    radial-gradient(1.8px 1.8px at 57% 90%, #b6a4ff88, transparent),
-    radial-gradient(1.2px 1.2px at 63% 16%, #9cc2ffaa, transparent),
-    radial-gradient(2.4px 2.4px at 71% 58%, #7fb0ff66, transparent),
+    radial-gradient(1.8px 1.8px at 57% 90%, #ddd8f066, transparent),
+    radial-gradient(1.2px 1.2px at 63% 16%, #d8e2f099, transparent),
+    radial-gradient(2.4px 2.4px at 71% 58%, #c9d6ea4d, transparent),
     radial-gradient(1.4px 1.4px at 79% 8%, #ffffff77, transparent),
-    radial-gradient(1.6px 1.6px at 86% 34%, #b6a4ffaa, transparent),
-    radial-gradient(1.1px 1.1px at 93% 72%, #9cc2ff99, transparent),
-    radial-gradient(1.5px 1.5px at 4% 88%, #7fb0ff88, transparent),
-    radial-gradient(3px 3px at 49% 66%, #3b82f633, transparent),
-    radial-gradient(4px 4px at 22% 40%, #a78bfa2b, transparent),
-    radial-gradient(4px 4px at 76% 80%, #3b82f62b, transparent);
+    radial-gradient(1.6px 1.6px at 86% 34%, #ddd8f080, transparent),
+    radial-gradient(1.1px 1.1px at 93% 72%, #d8e2f080, transparent),
+    radial-gradient(1.5px 1.5px at 4% 88%, #c9d6ea66, transparent),
+    radial-gradient(3px 3px at 49% 66%, #9fb4d022, transparent),
+    radial-gradient(4px 4px at 22% 40%, #b8b0d01c, transparent),
+    radial-gradient(4px 4px at 76% 80%, #9fb4d01c, transparent);
   opacity: 0.85;
 }
 .graph-workspace .graph-canvas::after {
   background: radial-gradient(
     ellipse 80% 75% at 50% 50%,
     transparent 55%,
-    #02040acc 100%
+    #050506cc 100%
   );
 }
 .graph-workspace[data-motion-active="true"] .graph-canvas::before {
@@ -80,8 +81,8 @@
   position: relative;
   z-index: 1;
   background-image:
-    linear-gradient(#5b8cff0d 1px, transparent 1px),
-    linear-gradient(90deg, #5b8cff0d 1px, transparent 1px);
+    linear-gradient(#ffffff08 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
@@ -124,9 +125,9 @@
 .graph-workspace .graph-legend-card,
 .graph-workspace .graph-insights {
   padding: 12px 14px;
-  border: 1px solid #2a3a5c80;
+  border: 1px solid #383c4280;
   border-radius: 10px;
-  background: #0a1222cc;
+  background: #141619e6;
   backdrop-filter: blur(10px);
   box-shadow: 0 12px 30px #00000059;
 }
@@ -147,7 +148,7 @@
   gap: 1px;
 }
 .graph-workspace .graph-legend-item strong {
-  color: #d6e2f8;
+  color: #e4e6ea;
   font-family: "IBM Plex Mono", monospace;
   font-size: 9.5px;
   font-weight: 600;
@@ -215,17 +216,17 @@
   text-align: right;
 }
 .graph-workspace .graph-insights .graph-insights-title {
-  color: #d6e2f8;
+  color: #e4e6ea;
   font-family: "IBM Plex Mono", monospace;
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   padding-bottom: 6px;
-  border-bottom: 1px solid #2a3a5c80;
+  border-bottom: 1px solid #383c4280;
 }
 .graph-workspace .graph-insights-title + dd {
-  border-bottom: 1px solid #2a3a5c80;
+  border-bottom: 1px solid #383c4280;
 }
 
 /* Nodes */
@@ -253,7 +254,7 @@
   fill: transparent;
 }
 .graph-workspace .graph-node .node-shape {
-  fill: #0a1428e6;
+  fill: #141619e6;
   stroke: var(--node);
   stroke-width: 1.8px;
   filter: drop-shadow(0 0 6px var(--node));
@@ -329,8 +330,8 @@
 
 /* Label cards beside nodes */
 .graph-workspace .graph-node .node-label-box {
-  fill: #0a1222d9;
-  stroke: #2a3a5c;
+  fill: #141619e6;
+  stroke: #383c42;
   stroke-width: 1px;
 }
 .graph-workspace .graph-node.selected .node-label-box,
@@ -408,7 +409,7 @@
   transition: opacity 220ms;
 }
 .graph-workspace .graph-edge-label rect {
-  fill: #0a1222e6;
+  fill: #141619eb;
   stroke: var(--relationship-colour, #60a5fa);
   stroke-opacity: 0.45;
   stroke-width: 1;
@@ -425,10 +426,10 @@
 
 /* Inspector */
 .graph-workspace .graph-inspector {
-  background: linear-gradient(160deg, #0f1a2ef2, #0a1120f7 70%);
+  background: var(--surface-inset, #141619);
   border-color: var(--graph-line);
   scrollbar-width: thin;
-  scrollbar-color: #2a3a5c #0a1120;
+  scrollbar-color: #383c42 #16181b;
   box-shadow: 0 18px 50px #00000040;
   border-radius: 14px;
   padding: 18px;
@@ -440,7 +441,7 @@
   margin: 12px 0 16px;
 }
 .graph-workspace .graph-inspector p {
-  color: #b4c3dc;
+  color: #b0b4bc;
 }
 .graph-workspace .graph-inspector a {
   color: #93c5fd;
@@ -460,7 +461,7 @@
 }
 .graph-workspace .graph-inspector-fact {
   padding: 13px 0;
-  border-top: 1px solid #22324f;
+  border-top: 1px solid #2c3035;
   display: grid;
   gap: 6px;
 }
@@ -475,10 +476,10 @@
   font-weight: 500;
 }
 .graph-workspace .graph-inspector-section {
-  color: #c8d6ee;
+  color: #d6d9de;
   font-size: 11px;
   font-weight: 600;
-  border-top: 1px solid #22324f;
+  border-top: 1px solid #2c3035;
   padding-top: 17px;
   margin: 22px 0 12px;
 }
@@ -487,15 +488,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: #0d1729;
-  border-color: #2a3a5c;
+  background: #1e2024;
+  border-color: #383c42;
   padding: 11px 12px;
   min-height: 44px;
   border-radius: 10px;
 }
 .graph-workspace .graph-inspector .graph-inspector-action:hover {
   border-color: #3b82f680;
-  background: #12203a;
+  background: #272b31;
 }
 .graph-workspace .graph-inspector-action > svg {
   width: 15px;
@@ -517,7 +518,7 @@
   border: 1px solid #3b82f640;
   display: grid;
   place-items: center;
-  background: radial-gradient(#3b82f62e, #0a112000 70%);
+  background: radial-gradient(#9fb4d01f, #16181b00 70%);
   box-shadow: 0 0 40px #3b82f626;
   position: relative;
 }
@@ -538,7 +539,7 @@
 .graph-workspace .graph-inspector-emblem > svg {
   width: 60px;
   height: 60px;
-  fill: #0a1428;
+  fill: #141619;
   stroke: #93c5fd;
   stroke-width: 1.3;
   filter: drop-shadow(0 0 6px #3b82f6);
@@ -549,16 +550,16 @@
 
 /* Toolbar, chips, status */
 .graph-workspace .graph-filters label {
-  background: #0d1729cc;
-  border-color: #2a3a5c;
+  background: #1e2024cc;
+  border-color: #383c42;
   transition:
     border-color 180ms,
     background-color 180ms,
     box-shadow 180ms;
 }
 .graph-workspace .graph-filters label:has(input:checked) {
-  border-color: color-mix(in srgb, var(--relationship-colour) 55%, #1e2b45);
-  background: color-mix(in srgb, var(--relationship-colour) 12%, #0b1222);
+  border-color: color-mix(in srgb, var(--relationship-colour) 55%, #2e3237);
+  background: color-mix(in srgb, var(--relationship-colour) 12%, #141619);
   box-shadow: 0 0 16px
     color-mix(in srgb, var(--relationship-colour) 18%, transparent);
 }
@@ -578,7 +579,7 @@
 }
 .graph-workspace .graph-status {
   border-color: var(--graph-accent);
-  background: #0d172999;
+  background: #1e202499;
   padding: 10px 12px;
   border-radius: 0 8px 8px 0;
 }
@@ -591,9 +592,9 @@
   margin: 14px 0 0;
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid #2a3a5c;
-  background: #0d172999;
-  color: #d4def0;
+  border: 1px solid #383c42;
+  background: #1e202499;
+  color: #e0e2e6;
   font-size: 12px;
   line-height: 1.7;
 }
@@ -626,9 +627,9 @@
   align-items: center;
   gap: 2px;
   padding: 4px;
-  border: 1px solid #2a3a5c;
+  border: 1px solid #383c42;
   border-radius: 10px;
-  background: #0a1222e6;
+  background: #141619eb;
   box-shadow: 0 10px 28px #00000059;
   backdrop-filter: blur(8px);
 }
@@ -642,7 +643,7 @@
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
-  color: #c9d6ec;
+  color: #d6d9de;
   cursor: pointer;
   transition:
     background 160ms ease,
@@ -651,7 +652,7 @@
 }
 .graph-workspace .graph-canvas-control:hover:not(:disabled),
 .graph-workspace .graph-canvas-control[aria-pressed="true"] {
-  background: #15233d;
+  background: #272b31;
   border-color: #3b82f659;
   color: #ffffff;
 }
@@ -667,7 +668,7 @@
   width: 1px;
   height: 18px;
   margin: 0 3px;
-  background: #2a3a5c;
+  background: #383c42;
 }
 .graph-workspace.graph-workspace-expanded {
   position: fixed;
@@ -684,7 +685,8 @@
   min-height: 420px;
 }
 .graph-workspace.graph-workspace-expanded .graph-inspector {
-  max-height: calc(100vh - 230px);
+  height: calc(100vh - 230px);
+  min-height: 420px;
 }
 
 /* Register badge: text, not colour alone, marks a listed company. */
@@ -693,18 +695,11 @@
 }
 .graph-workspace .graph-node.flag-register .node-flag {
   display: inline;
-}
-.graph-workspace .graph-node .node-flag rect {
-  fill: #2a1708;
-  stroke: #f59e0b;
-  stroke-width: 1px;
-}
-.graph-workspace .graph-node .node-flag text {
   fill: #fbbf24;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 8px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+}
+.graph-workspace .graph-node.flag-register .node-label-box {
+  stroke: #f59e0b99;
 }
 
 /* Overlapping relationship labels: the higher-priority label stays (see overlappingLabels). */

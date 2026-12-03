@@ -288,6 +288,8 @@ type LabelBox = {
   w: number;
   h: number;
   priority: number;
+  /** Obstacles such as node cards: always kept, never hidden. */
+  fixed?: boolean;
 };
 /**
  * Greedy label decluttering: higher-priority labels are placed first and a
@@ -295,7 +297,9 @@ type LabelBox = {
  * stays visible and inspectable. Grid buckets keep this linear for large graphs.
  */
 export function overlappingLabels(items: LabelBox[], cell = 96): Set<string> {
-  const order = [...items].sort((a, b) => b.priority - a.priority);
+  const order = [...items].sort(
+    (a, b) => Number(!!b.fixed) - Number(!!a.fixed) || b.priority - a.priority,
+  );
   const grid = new Map<string, LabelBox[]>();
   const hidden = new Set<string>();
   for (const item of order) {
@@ -313,7 +317,7 @@ export function overlappingLabels(items: LabelBox[], cell = 96): Set<string> {
           Math.abs(other.y - item.y) * 2 < other.h + item.h,
       ),
     );
-    if (clash) {
+    if (clash && !item.fixed) {
       hidden.add(item.id);
       continue;
     }
@@ -383,6 +387,8 @@ function labelCardWidth(name: string, meta: string): number {
 export const GRAPH_OVERLAY_INSET = 240;
 /** Space kept around node shapes (and their glow) when fitting. */
 export const FIT_MARGIN = 36;
+/** Small groups stay at a readable size instead of filling the canvas. */
+export const FIT_MAX_SCALE = 1.25;
 /** Matches the stage container query that shows the overlay cards. */
 export const GRAPH_OVERLAY_MIN_WIDTH = 640;
 /** Above this size the quadratic label force is skipped; circles still collide. */
@@ -575,6 +581,13 @@ function mountGraph(
       (listed(node)
         ? ` · ${translate("listed in the register of unscrupulous participants")}`
         : "")
+    );
+  }
+  function cardWidth(node: Node) {
+    const meta = nodeMeta(node);
+    return labelCardWidth(
+      shortName(node.name),
+      listed(node) ? `${meta} · ${translate("REGISTER")}` : meta,
     );
   }
   let frozen = saved ? saved.frozen !== false : false;
@@ -817,13 +830,12 @@ function mountGraph(
       .attr("class", "node-label")
       .attr("transform", `translate(${r + 10},0)`);
     const name = shortName(node.name);
-    const meta = nodeMeta(node);
     card
       .append("rect")
       .attr("class", "node-label-box")
       .attr("x", 0)
       .attr("y", -17)
-      .attr("width", labelCardWidth(name, meta))
+      .attr("width", cardWidth(node))
       .attr("height", 34)
       .attr("rx", 7);
     card
@@ -832,32 +844,22 @@ function mountGraph(
       .attr("x", 10)
       .attr("y", -2)
       .text(name);
-    card
+    const metaLine = card
       .append("text")
       .attr("class", "node-meta")
       .attr("x", 10)
-      .attr("y", 11)
-      .text(meta);
-    if (node.kind === "company") {
-      const flag = card
-        .append("g")
+      .attr("y", 11);
+    metaLine
+      .append("tspan")
+      .attr("class", "node-meta-text")
+      .text(nodeMeta(node));
+    // The register mark stays inside the card so it cannot cover other labels.
+    if (node.kind === "company")
+      metaLine
+        .append("tspan")
         .attr("class", "node-flag")
-        .attr("transform", "translate(0,-27)")
-        .attr("aria-hidden", "true");
-      flag
-        .append("rect")
-        .attr("x", 0)
-        .attr("y", -8)
-        .attr("width", 64)
-        .attr("height", 15)
-        .attr("rx", 4);
-      flag
-        .append("text")
-        .attr("x", 32)
-        .attr("text-anchor", "middle")
-        .attr("y", 3)
-        .text(translate("REGISTER"));
-    }
+        .attr("aria-hidden", "true")
+        .text(` · ${translate("REGISTER")}`);
   });
   const simulation = d3
     .forceSimulation(nodes)
@@ -881,11 +883,7 @@ function mountGraph(
       "labels",
       labelCollision(nodes, (node) => {
         const r = radius(node);
-        return [
-          r,
-          r + 10 + labelCardWidth(shortName(node.name), nodeMeta(node)),
-          Math.max(r, 18),
-        ];
+        return [r, r + 10 + cardWidth(node), Math.max(r, 18)];
       }),
     )
     .on("tick", render);
@@ -899,12 +897,21 @@ function mountGraph(
     settleFrame = 0;
     delete container.dataset.layoutPending;
   }
+  // The label force fades with alpha; a few full-strength passes at the end
+  // separate name cards that the cooling layout left touching.
+  function separateCards() {
+    const force = simulation.force("labels") as
+      ((alpha: number) => void) | undefined;
+    if (!force || nodes.length > LABEL_FORCE_NODES) return;
+    for (let pass = 0; pass < 40; pass++) force(1);
+  }
   function settle(done: () => void) {
     cancelSettle();
     simulation.stop().alpha(1).alphaTarget(0);
     let remaining = nodes.length > 120 ? 100 : 160;
     if (nodes.length <= SYNC_SETTLE_NODES) {
       simulation.tick(remaining);
+      separateCards();
       done();
       return;
     }
@@ -922,6 +929,7 @@ function mountGraph(
         return;
       }
       cancelSettle();
+      separateCards();
       render();
       done();
     };
@@ -997,8 +1005,43 @@ function mountGraph(
       !!path?.edges.includes(edge.id) ||
       (selected !== null &&
         (idOf(edge.source) === selected || idOf(edge.target) === selected));
-    const hidden = overlappingLabels(
+    // Node shapes and their name cards outrank every edge label.
+    const active = new Set(
       links
+        .filter((edge) => filters.includes(edge.type as Relationship))
+        .flatMap((edge) => [idOf(edge.source), idOf(edge.target)]),
+    );
+    const obstacles = nodes
+      .filter((node) => node.kind === "company" || active.has(node.id))
+      .flatMap((node) => {
+        const r = radius(node),
+          w = cardWidth(node),
+          x = nodeX(node),
+          y = nodeY(node);
+        return [
+          {
+            id: `node:${node.id}`,
+            x,
+            y,
+            w: 2 * r,
+            h: 2 * r,
+            priority: 0,
+            fixed: true,
+          },
+          {
+            id: `card:${node.id}`,
+            x: x + r + 10 + w / 2,
+            y,
+            w,
+            h: 34,
+            priority: 0,
+            fixed: true,
+          },
+        ];
+      });
+    const hidden = overlappingLabels([
+      ...obstacles,
+      ...links
         .filter((edge) => filters.includes(edge.type as Relationship))
         .map((edge) => {
           const [x, y] = labelPoint(edge);
@@ -1013,7 +1056,7 @@ function mountGraph(
               (edge.type === "director" || edge.type === "owner" ? 1 : 0),
           };
         }),
-    );
+    ]);
     edgeLabel.classed("graph-label-overlap", (edge) => hidden.has(edge.id));
   }
   function applyFrozen(restart = true) {
@@ -1317,11 +1360,7 @@ function mountGraph(
       maxX =
         Math.max(
           ...nodes.map(
-            (node) =>
-              nodeX(node) +
-              radius(node) +
-              10 +
-              labelCardWidth(shortName(node.name), nodeMeta(node)),
+            (node) => nodeX(node) + radius(node) + 10 + cardWidth(node),
           ),
         ) + 20,
       minY =
@@ -1335,7 +1374,8 @@ function mountGraph(
       usable = width - left;
     const k = Math.max(
       0.05,
-      Math.min(1.6, usable / (maxX - minX), height / (maxY - minY)) * 0.9,
+      Math.min(FIT_MAX_SCALE, usable / (maxX - minX), height / (maxY - minY)) *
+        0.9,
     );
     moveCamera(
       d3.zoomIdentity
@@ -1597,7 +1637,12 @@ function mountGraph(
     zoomBy,
     setFlags: (value) => {
       flags = value;
-      groups.classed("flag-register", listed).attr("aria-label", nodeLabel);
+      groups
+        .classed("flag-register", listed)
+        .attr("aria-label", nodeLabel)
+        .select(".node-label-box")
+        .attr("width", cardWidth);
+      declutter();
       if (selected && !selectedEdge) selectNode(selected);
     },
     exportSvg: () =>
@@ -1659,15 +1704,9 @@ function mountGraph(
         .attr("width", labelWidth);
       declutter();
       groups.attr("aria-label", nodeLabel);
-      groups.select(".node-flag text").text(translate("REGISTER"));
-      groups.each(function (node) {
-        const card = d3.select(this).select(".node-label");
-        const meta = nodeMeta(node);
-        card.select(".node-meta").text(meta);
-        card
-          .select(".node-label-box")
-          .attr("width", labelCardWidth(shortName(node.name), meta));
-      });
+      groups.select(".node-flag").text(` · ${translate("REGISTER")}`);
+      groups.select(".node-meta-text").text(nodeMeta);
+      groups.select(".node-label-box").attr("width", cardWidth);
       tooltip.style("display", "none");
       if (selectedEdge) {
         const edge = links.find((item) => item.id === selectedEdge);
