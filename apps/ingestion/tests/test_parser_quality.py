@@ -207,6 +207,49 @@ class ParserQualityTests(SimpleTestCase):
         with patch.object(parser, '_get', return_value=html_response('<table>' + row(1) + row(1) + '</table>')):
             self.assertEqual(parser.get_supplier_id('000000000001'), 1)
 
+    def duplicate_registry(self, roles):
+        """Two registry records under one identifier, as for an entrepreneur and a private person."""
+        identity = (FIXTURES / 'supplier_card.html').read_text(encoding='utf-8')
+        def card(role):
+            row = f'<tr><th>Роли участника</th><td>{role}</td></tr>' if role else ''
+            return html_response(identity.replace('</table>', row + '</table>'))
+        search = ''.join('<tr><td>000000000001</td><td>'
+                         f'<a href="/ru/registry/show_supplier/{index}">Synthetic</a></td></tr>'
+                         for index in (7, 9))
+        parser = SupplierRegistryParser(transport=Mock())
+        responses = [html_response('<table>' + search + '</table>'), *(card(role) for role in roles)]
+        return parser, patch.object(parser, '_get', side_effect=responses)
+
+    def test_duplicate_registry_records_use_the_single_record_with_a_role(self):
+        parser, patched = self.duplicate_registry(['Поставщик', ''])
+        with patched:
+            data = parser.get_supplier_data('000000000001')
+        self.assertEqual(data['supplier_id'], 7)
+        self.assertEqual(data['participant_roles'], 'Поставщик')
+
+    def test_duplicate_registry_records_without_one_active_record_stay_ambiguous(self):
+        for roles in (['Поставщик', 'Поставщик'], ['', '']):
+            parser, patched = self.duplicate_registry(roles)
+            with self.subTest(roles=roles), patched,                     self.assertRaisesMessage(SourceError, 'supplier_search_identity_invalid'):
+                parser.get_supplier_data('000000000001')
+
+    def test_duplicate_registry_record_for_another_identifier_is_rejected(self):
+        parser, patched = self.duplicate_registry(['Поставщик', ''])
+        with patched, patch.object(parser, 'parse_supplier_page', side_effect=[
+                {'bin': '000000000001', 'participant_roles': 'Поставщик'},
+                {'bin': '000000000002', 'participant_roles': ''}]):
+            with self.assertRaisesMessage(SourceError, 'supplier_card_identity_mismatch'):
+                parser.get_supplier_data('000000000001')
+
+    def test_registry_residency_label_as_spelled_on_the_live_card(self):
+        identity = (FIXTURES / 'supplier_card.html').read_text(encoding='utf-8')
+        parser = SupplierRegistryParser(transport=Mock())
+        for label in ('Резиденство', 'Резидентство'):
+            row = f'<tr><th>{label}</th><td>Резидент</td></tr>'
+            with self.subTest(label=label):
+                data = parser.parse_supplier_page(identity.replace('</table>', row + '</table>'))
+                self.assertEqual(data['resident_status'], 'Резидент')
+
 
     def adata_structured(self, organization=None, people=(), extras=()):
         organization = organization or {

@@ -50,9 +50,15 @@ does not establish current ownership; empty ownership presentation is hidden.
 Court, bankruptcy and restricted-participant integrations are not implemented.
 Company arrears are never assigned to a director or owner.
 
-The open corrected-name projection issue is tracked as AUD-006: newer verified
-source evidence can coexist with an older People display name. That requires a
-source-aware name/alias policy, not name-based deduplication.
+AUD-006 (fixed 3 December 2026): a newer observation with the same verified
+identifier relabels that person; replayed older observations do not revert it, and
+unverified namesakes are never merged.
+
+The supplier registry can hold two participant records under one identifier (an
+individual entrepreneur and the private person). Since parser 2.5 the single record
+with a participant role is used; two active or two role-less records remain
+`supplier_search_identity_invalid`. The live card spells the residency label
+"Резиденство", which is now read as well.
 
 ## Collection and freshness
 

@@ -98,7 +98,7 @@ class SourceParserTests(SimpleTestCase):
             data = parser.get_supplier_data("000000000001")
         self.assertEqual(data["supplier_id"], 1)
         self.assertEqual(data["registration_date"], date(2020, 1, 24))
-        with patch.object(parser, "get_supplier_id", return_value=1):
+        with patch.object(parser, "get_supplier_ids", return_value=[1]):
             with patch.object(parser, "get_supplier_html", return_value=fixture("supplier_card.html")):
                 with self.assertRaises(SourceError):
                     parser.get_supplier_data("000000000009")

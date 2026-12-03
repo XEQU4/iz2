@@ -76,7 +76,15 @@ class SupplierRegistryParser:
 
         return region, city
 
-    def get_supplier_id(self, bin_number: str):
+    MAX_REGISTRY_DUPLICATES = 5
+
+    def get_supplier_ids(self, bin_number: str):
+        """All registry records whose search row carries the exact identifier.
+
+        An individual entrepreneur can hold two participant records under one IIN
+        (the entrepreneur and the private person). An empty list is returned only
+        for a recognisable empty results table.
+        """
         bin_number = normalize_bin(bin_number)
         url = (
             f"{self.BASE_URL}/ru/registry/supplierreg"
@@ -100,10 +108,8 @@ class SupplierRegistryParser:
                 if not match or int(match.group(1)) <= 0:
                     raise SourceError("supplier_link_invalid")
                 matching_ids.add(int(match.group(1)))
-        if len(matching_ids) > 1:
-            raise SourceError("supplier_search_identity_invalid")
         if matching_ids:
-            return matching_ids.pop()
+            return sorted(matching_ids)
         if links:
             raise SourceError("supplier_search_identity_mismatch")
         # Only the recognisable registry results table can establish an empty result.
@@ -119,12 +125,19 @@ class SupplierRegistryParser:
                 continue
             text = body.get_text(" ", strip=True).lower()
             if not body.find("td") and not text:
-                return None
+                return []
             cells = body.find_all("td")
             if len(cells) == 1 and any(marker in text for marker in (
                     "нет данных", "ничего не найдено", "записи не найдены")):
-                return None
+                return []
         raise SourceError("supplier_search_structure_invalid")
+
+    def get_supplier_id(self, bin_number: str):
+        """The single registry record for an identifier; several records are ambiguous."""
+        ids = self.get_supplier_ids(bin_number)
+        if len(ids) > 1:
+            raise SourceError("supplier_search_identity_invalid")
+        return ids[0] if ids else None
 
     def get_supplier_html(
             self,
@@ -169,6 +182,7 @@ class SupplierRegistryParser:
             "phone": None,
 
             "resident_status": None,
+            "participant_roles": None,
             "registration_date": None,
             "company_size": None,
             "kopf": None,
@@ -239,8 +253,12 @@ class SupplierRegistryParser:
                 elif "Контактный телефон" in key:
                     result["phone"] = value
 
-                elif "Резидентство" in key:
+                elif "Резидентство" in key or "Резиденство" in key:
+                    # The live registry card spells this label "Резиденство".
                     result["resident_status"] = value
+
+                elif key == "Роли участника":
+                    result["participant_roles"] = value
 
                 elif "Дата свидетельства" in key:
                     result["registration_date"] = value
@@ -334,24 +352,24 @@ class SupplierRegistryParser:
             bin_number: str
     ):
         bin_number = normalize_bin(bin_number)
-        supplier_id = self.get_supplier_id(
-            bin_number
-        )
-
-        if not supplier_id:
+        supplier_ids = self.get_supplier_ids(bin_number)
+        if not supplier_ids:
             return None
+        if len(supplier_ids) > self.MAX_REGISTRY_DUPLICATES:
+            raise SourceError("supplier_search_identity_invalid")
 
-        html = self.get_supplier_html(
-            supplier_id
-        )
-
-        data = self.parse_supplier_page(
-            html
-        )
-
-        if data["bin"] != bin_number:
-            raise SourceError("supplier_card_identity_mismatch")
-
-        data["supplier_id"] = supplier_id
-
-        return data
+        cards = []
+        for supplier_id in supplier_ids:
+            data = self.parse_supplier_page(self.get_supplier_html(supplier_id))
+            if data["bin"] != bin_number:
+                raise SourceError("supplier_card_identity_mismatch")
+            data["supplier_id"] = supplier_id
+            cards.append(data)
+        if len(cards) > 1:
+            # Several records share one identifier: use only the single record that
+            # holds a participant role (for example, supplier). A role-less duplicate
+            # registration is not merged into it, and two active records stay ambiguous.
+            cards = [card for card in cards if card.get("participant_roles")]
+            if len(cards) != 1:
+                raise SourceError("supplier_search_identity_invalid")
+        return cards[0]
