@@ -16,6 +16,7 @@ import {
   safeGraphLink,
   sanitizeView,
   shortestPath,
+  SYNC_SETTLE_NODES,
   wrappedLabel,
 } from "./GraphExplorer";
 import type {
@@ -373,6 +374,56 @@ describe("saved graph React lifecycle", () => {
         node.getAttribute("transform"),
       ),
     ).toEqual(positions);
+  });
+
+  it("settles a large graph across frames without blocking, then fits it", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(650);
+    const size = SYNC_SETTLE_NODES + 50;
+    const companies: GraphNode[] = Array.from({ length: size }, (_, i) => ({
+      id: `company:${i + 1}`,
+      kind: "company",
+      name: `Synthetic Company ${i + 1}`,
+      bin: String(i + 1).padStart(12, "0"),
+      company_id: i + 1,
+    }));
+    const large: GraphResponse = {
+      ...graph,
+      graph: {
+        nodes: [...companies, nodes[2]],
+        links: companies.map((node, i) =>
+          edge(`large-${i}`, node.id, "contact:1"),
+        ),
+      },
+    };
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const { container } = render(<GraphExplorer graph={large} />);
+    const canvas = () =>
+      container.querySelector(".graph-canvas") as HTMLElement;
+    await waitFor(() => expect(canvas().dataset.layoutPending).toBe("true"));
+    expect(
+      screen.queryByText("No saved view. Initial layout restored."),
+    ).toBeNull();
+    let guard = 0;
+    while (canvas().dataset.layoutPending && guard++ < 500) {
+      const callback = frames.shift();
+      if (!callback) break;
+      act(() => callback(performance.now()));
+    }
+    expect(canvas().dataset.layoutPending).toBeUndefined();
+    expect(guard).toBeGreaterThan(1);
+    await waitFor(() =>
+      expect(
+        container
+          .querySelector(".graph-canvas svg > g")
+          ?.getAttribute("transform"),
+      ).toMatch(/scale/),
+    );
   });
 
   it("does not create HTML from company names and disables historical view writes", async () => {

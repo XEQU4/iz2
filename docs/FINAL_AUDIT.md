@@ -344,7 +344,8 @@ remaining product fixes implemented.
 
 Fresh gates on this laptop after the changes below: Django suite on an owned
 PostgreSQL 17 container, 691 tests, zero failures; SQLite suite 690 tests (6
-PostgreSQL-only skips); 157 React tests; TypeScript/Vite build and Prettier;
+PostgreSQL-only skips); 154 React tests (corrected from an earlier miscount of
+157); TypeScript/Vite build and Prettier;
 system/migration-drift/OpenAPI checks; both compatibility JavaScript suites;
 eight Compose configurations; docs links; 83 research tests. A headless Chromium
 pass on the local workspace checked the directories, a missing company and an
@@ -359,12 +360,13 @@ dependency change was made.
 | AUD-008 | Fixed | Stage `records` reads the counter each run mode writes (`collection.run_records`). |
 | AUD-012 | Fixed | Provider transport runs under a wall-clock deadline; on expiry the session is closed and late output discarded. A dripping-body server is stopped within the budget. |
 | AUD-015 | Partially fixed | Each Ollama generation records `resolved_model_digest` from `/api/tags`; reuse keys still use the configured revision, so operators must change `AI_MODEL_REVISION` when weights change. |
-| AUD-016 | Partially fixed | `.github/workflows/ci.yml` runs the PostgreSQL, schema, frontend, compose, docs and research gates. Not yet observed running on GitHub. |
+| AUD-016 | Partially fixed | `.github/workflows/ci.yml` runs the PostgreSQL, schema, frontend, compose, docs and research gates. The first GitHub run failed only in research tests that read Git-ignored snapshots; `research/tools/run_tests.py` skips those when absent, and later runs passed. Branch protection is not configured. |
 | AUD-017 | Fixed for native helpers | Worker/beat logs rotate at 10 MiB × 4 files; old redirect logs are pruned; collection starts without the model when local AI fails. |
 | AUD-020 | Fixed | 404 says "The requested record was not found."; React shows a not-found state with navigation, not a retry. |
 | AUD-021 | Fixed in configuration | `CONN_HEALTH_CHECKS=True`. The restart cycle was not re-run against Compose in this pass. |
 | AUD-022 | Fixed | `RouteErrorBoundary` keeps the shell, offers reload/overview and resets on navigation; verified in Chromium by aborting the People chunk. |
+| AUD-014 | Partially fixed | Graphs above `SYNC_SETTLE_NODES` (150) settle in ~12 ms slices per animation frame, then fit; smaller graphs keep the one-call settle. Reset/restore/destroy cancel pending work. Label density for very large graphs is not addressed. |
 
-Still open: AUD-003, AUD-009 (needs authorised collection), AUD-010 (lock update
-was not authorised in this pass), AUD-013 and AUD-014 (graph scaling, planned
-with the graph work).
+Still open: AUD-003, AUD-009 (a bounded collection session started on 3 December
+2026), AUD-010 (lock update was not authorised in this pass), AUD-013 (server-side
+graph scaling) and the AUD-014 label-density part.

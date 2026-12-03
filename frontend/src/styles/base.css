@@ -2322,6 +2322,9 @@ body {
     inset 0 0 90px #0c0c0c30,
     0 14px 36px #00000012;
 }
+.graph-canvas[data-layout-pending="true"] {
+  cursor: progress;
+}
 .app-shell .graph-workspace .graph-inspector {
   background: var(--surface-card);
   border-color: var(--surface-border);

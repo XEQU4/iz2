@@ -39,6 +39,10 @@ type Path = { nodes: string[]; edges: string[] };
 type Adjacent = { node: string; edge: Edge };
 const idOf = (node: string | number | Node) =>
   typeof node === "object" ? node.id : String(node);
+/** Graphs up to this size settle in one call (under ~90 ms on a laptop CPU). */
+export const SYNC_SETTLE_NODES = 150;
+/** Per-frame budget for settling larger graphs without blocking input. */
+const SETTLE_FRAME_MS = 12;
 const nodeX = (node: Node) => node.x ?? 0;
 const nodeY = (node: Node) => node.y ?? 0;
 
@@ -643,6 +647,43 @@ function mountGraph(
     .force("center", d3.forceCenter(0, 0))
     .on("tick", render);
   simulation.stop();
+  // Settling a large layout synchronously blocks the page (AUD-014: ~0.7 s for
+  // 1,000 nodes). Small graphs still settle at once so Fit sees final positions;
+  // larger ones spend a bounded slice of each frame and finish before Fit.
+  let settleFrame = 0;
+  function cancelSettle() {
+    if (settleFrame) cancelAnimationFrame(settleFrame);
+    settleFrame = 0;
+    delete container.dataset.layoutPending;
+  }
+  function settle(done: () => void) {
+    cancelSettle();
+    simulation.stop().alpha(1).alphaTarget(0);
+    let remaining = nodes.length > 120 ? 100 : 160;
+    if (nodes.length <= SYNC_SETTLE_NODES) {
+      simulation.tick(remaining);
+      done();
+      return;
+    }
+    container.dataset.layoutPending = "true";
+    render();
+    const step = () => {
+      const started = performance.now();
+      while (remaining > 0 && performance.now() - started < SETTLE_FRAME_MS) {
+        simulation.tick();
+        remaining -= 1;
+      }
+      if (remaining > 0) {
+        if (motionMS) render();
+        settleFrame = requestAnimationFrame(step);
+        return;
+      }
+      cancelSettle();
+      render();
+      done();
+    };
+    settleFrame = requestAnimationFrame(step);
+  }
   groups.call(
     d3
       .drag<SVGGElement, Node>()
@@ -1040,16 +1081,12 @@ function mountGraph(
     restorePositions(nodes, links, saved);
     // Fit settled coordinates once; an unattended first layout must not drift
     // outside the viewport after Fit has used its earlier coordinates.
+    cancelSettle();
     simulation.stop();
     nodes.forEach((node) => {
       node.fx = null;
       node.fy = null;
     });
-    if (!saved)
-      simulation
-        .alpha(1)
-        .alphaTarget(0)
-        .tick(nodes.length > 120 ? 100 : 160);
     frozen = saved ? saved.frozen !== false : false;
     filters = saved?.filters
       ? (saved.filters.filter((type) =>
@@ -1057,31 +1094,36 @@ function mountGraph(
         ) as Relationship[])
       : [...RELATIONSHIPS];
     onFilters(filters);
-    applyFrozen(false);
-    updateHighlights();
-    const transform = saved?.zoom;
-    if (
-      transform &&
-      [transform.x, transform.y, transform.k].every(Number.isFinite) &&
-      transform.k >= 0.05 &&
-      transform.k <= 8
-    ) {
-      svg
-        .interrupt()
-        .call(
-          zoom.transform,
-          d3.zoomIdentity
-            .translate(transform.x, transform.y)
-            .scale(transform.k),
-        );
-    } else fit();
-    if (saved?.selected && byId.has(saved.selected)) selectNode(saved.selected);
-    else emptyInspector();
-    report(
-      saved
-        ? "Saved view restored. New nodes were placed near saved neighbours."
-        : "No saved view. Initial layout restored.",
-    );
+    const finish = () => {
+      applyFrozen(false);
+      updateHighlights();
+      const transform = saved?.zoom;
+      if (
+        transform &&
+        [transform.x, transform.y, transform.k].every(Number.isFinite) &&
+        transform.k >= 0.05 &&
+        transform.k <= 8
+      ) {
+        svg
+          .interrupt()
+          .call(
+            zoom.transform,
+            d3.zoomIdentity
+              .translate(transform.x, transform.y)
+              .scale(transform.k),
+          );
+      } else fit();
+      if (saved?.selected && byId.has(saved.selected))
+        selectNode(saved.selected);
+      else emptyInspector();
+      report(
+        saved
+          ? "Saved view restored. New nodes were placed near saved neighbours."
+          : "No saved view. Initial layout restored.",
+      );
+    };
+    if (saved) finish();
+    else settle(finish);
   }
   function emptyInspector() {
     inspector.replaceChildren();
@@ -1204,15 +1246,12 @@ function mountGraph(
         node.fx = null;
         node.fy = null;
       });
-      simulation
-        .stop()
-        .alpha(1)
-        .alphaTarget(0)
-        .tick(nodes.length > 120 ? 100 : 160);
       frozen = false;
-      applyFrozen(false);
-      fit();
-      report("Layout reset. Saved view is still available.");
+      settle(() => {
+        applyFrozen(false);
+        fit();
+        report("Layout reset. Saved view is still available.");
+      });
     },
     freeze: () => {
       frozen = !frozen;
@@ -1320,6 +1359,7 @@ function mountGraph(
       updateMotion();
     },
     destroy: () => {
+      cancelSettle();
       simulation.on("tick", null).on("end", null).stop();
       observer.disconnect();
       motionQuery.removeEventListener("change", reducedMotion);
