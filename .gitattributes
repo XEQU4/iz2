@@ -1,2 +1,5 @@
 # Shell entrypoints must keep Unix line endings when checked out from Windows.
 *.sh text eol=lf
+
+# Prettier checks LF; keep frontend sources LF on Windows checkouts.
+frontend/** text=auto eol=lf
