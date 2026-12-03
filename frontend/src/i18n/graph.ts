@@ -329,8 +329,8 @@ export const graphMessages: Record<string, string> = {
   Company: "Компания",
   Role: "Роль",
   "Weak contact": "Слабая контактная связь",
-  "Click to focus · drag to arrange · scroll to zoom":
-    "Щелчок — выбор · перетаскивание — позиции · прокрутка — масштаб",
+  "Click to focus · drag to arrange · scroll to zoom · F fits · Esc clears":
+    "Щелчок — выбор · перетаскивание — позиции · прокрутка — масштаб · F — вписать · Esc — сбросить",
   "This group has no nodes in the selected version.":
     "В выбранной версии этой группы нет узлов.",
   "Interactive saved graph. Use arrow keys to pan and plus or minus to zoom.":
@@ -491,4 +491,16 @@ export const graphMessages: Record<string, string> = {
   "relationship (one)": "связь",
   "relationship (few)": "связи",
   "relationship (many)": "связей",
+  "Saved network · version {version}": "Сохранённая сеть · версия {version}",
+  "Graph view controls": "Управление видом графа",
+  "Zoom in": "Приблизить",
+  "Zoom out": "Отдалить",
+  "Fit graph to view": "Вписать граф в окно",
+  "Download view as SVG": "Скачать вид в SVG",
+  "Download view as PNG": "Скачать вид в PNG",
+  "Expand graph": "Развернуть граф",
+  "Exit expanded view": "Свернуть граф",
+  "Graph image downloaded.": "Изображение графа сохранено.",
+  "The image could not be prepared in this browser.":
+    "Не удалось подготовить изображение в этом браузере.",
 };

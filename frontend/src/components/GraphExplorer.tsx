@@ -10,6 +10,12 @@ import {
   LockOpen1Icon,
   MagnifyingGlassIcon,
   Cross2Icon,
+  ZoomInIcon,
+  ZoomOutIcon,
+  CornersIcon,
+  ExitFullScreenIcon,
+  DownloadIcon,
+  ImageIcon,
 } from "@radix-ui/react-icons";
 import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
 import type {
@@ -286,6 +292,139 @@ export function safeGraphLink(value: unknown): string | null {
   }
 }
 
+type LabelBox = {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  priority: number;
+};
+/**
+ * Greedy label decluttering: higher-priority labels are placed first and a
+ * label that would overlap an already placed one is hidden. The edge itself
+ * stays visible and inspectable. Grid buckets keep this linear for large graphs.
+ */
+export function overlappingLabels(items: LabelBox[], cell = 96): Set<string> {
+  const order = [...items].sort((a, b) => b.priority - a.priority);
+  const grid = new Map<string, LabelBox[]>();
+  const hidden = new Set<string>();
+  for (const item of order) {
+    const x0 = Math.floor((item.x - item.w / 2) / cell),
+      x1 = Math.floor((item.x + item.w / 2) / cell),
+      y0 = Math.floor((item.y - item.h / 2) / cell),
+      y1 = Math.floor((item.y + item.h / 2) / cell);
+    const keys: string[] = [];
+    for (let gx = x0; gx <= x1; gx++)
+      for (let gy = y0; gy <= y1; gy++) keys.push(`${gx}:${gy}`);
+    const clash = keys.some((key) =>
+      (grid.get(key) ?? []).some(
+        (other) =>
+          Math.abs(other.x - item.x) * 2 < other.w + item.w &&
+          Math.abs(other.y - item.y) * 2 < other.h + item.h,
+      ),
+    );
+    if (clash) {
+      hidden.add(item.id);
+      continue;
+    }
+    for (const key of keys) {
+      const bucket = grid.get(key);
+      if (bucket) bucket.push(item);
+      else grid.set(key, [item]);
+    }
+  }
+  return hidden;
+}
+
+/** Semantic zoom bands: far views hide edge labels and secondary node text. */
+export function zoomLevel(k: number): "far" | "mid" | "near" {
+  return k < 0.45 ? "far" : k < 0.8 ? "mid" : "near";
+}
+
+const EXPORT_STYLES = [
+  "fill",
+  "fill-opacity",
+  "stroke",
+  "stroke-width",
+  "stroke-opacity",
+  "stroke-dasharray",
+  "stroke-linecap",
+  "opacity",
+  "font-family",
+  "font-size",
+  "font-weight",
+  "letter-spacing",
+  "text-transform",
+] as const;
+
+/**
+ * A standalone SVG of the current viewport. Stylesheet rules do not travel with
+ * an exported file, so computed presentation is copied inline; hidden elements,
+ * transparent hit targets and animated accents are left out.
+ */
+export function graphSvgMarkup(
+  source: SVGSVGElement,
+  width: number,
+  height: number,
+  notes: string[],
+): string {
+  const namespace = "http://www.w3.org/2000/svg";
+  const w = Math.max(1, Math.round(width)),
+    h = Math.max(1, Math.round(height));
+  const footer = 18 + notes.length * 16;
+  const copy = source.cloneNode(true) as SVGSVGElement;
+  const originals = [source, ...source.querySelectorAll<SVGElement>("*")];
+  const clones = [copy, ...copy.querySelectorAll<SVGElement>("*")];
+  const drop: Element[] = [];
+  originals.forEach((element, index) => {
+    const clone = clones[index];
+    const style = window.getComputedStyle(element);
+    if (
+      style.display === "none" ||
+      element.classList.contains("graph-link-hit") ||
+      element.classList.contains("graph-link-glint")
+    ) {
+      drop.push(clone);
+      return;
+    }
+    const inline = EXPORT_STYLES.map((name) => [
+      name,
+      style.getPropertyValue(name),
+    ])
+      .filter(([, value]) => value && value !== "normal")
+      .map(([name, value]) => `${name}:${value}`)
+      .join(";");
+    clone.removeAttribute("class");
+    clone.removeAttribute("tabindex");
+    clone.removeAttribute("role");
+    clone.removeAttribute("aria-pressed");
+    if (inline) clone.setAttribute("style", inline);
+    else clone.removeAttribute("style");
+  });
+  drop.forEach((element) => element.remove());
+  copy.setAttribute("xmlns", namespace);
+  copy.setAttribute("width", String(w));
+  copy.setAttribute("height", String(h + footer));
+  copy.setAttribute("viewBox", `0 0 ${w} ${h + footer}`);
+  const background = document.createElementNS(namespace, "rect");
+  background.setAttribute("width", "100%");
+  background.setAttribute("height", "100%");
+  background.setAttribute("fill", "#0b0b0b");
+  copy.insertBefore(background, copy.firstChild);
+  notes.forEach((note, index) => {
+    const text = document.createElementNS(namespace, "text");
+    text.setAttribute("x", "16");
+    text.setAttribute("y", String(h + 20 + index * 16));
+    text.setAttribute("fill", "#a8b0bd");
+    text.setAttribute("font-family", "IBM Plex Mono, monospace");
+    text.setAttribute("font-size", "11");
+    text.textContent = note;
+    copy.append(text);
+  });
+  return new XMLSerializer().serializeToString(copy);
+}
+
 function contactIcon(type: string | undefined): string {
   if (type === "phone")
     return "M-5,-7l3,-1l3,5l-2,2q2,4 6,6l2,-2l5,3l-1,3q-12,1 -16,-12z";
@@ -306,6 +445,8 @@ type Controller = {
   setSaved: (value: ViewPayload | null) => void;
   setMotion: (allowed: boolean) => void;
   setLanguage: () => void;
+  zoomBy: (factor: number) => void;
+  exportSvg: () => string;
   destroy: () => void;
 };
 
@@ -381,6 +522,8 @@ function mountGraph(
     .on("zoom", (event) => {
       if (event.sourceEvent) cameraTarget = null;
       layer.attr("transform", event.transform);
+      // Far views hide secondary text so dense graphs stay readable.
+      container.dataset.zoomLevel = zoomLevel(event.transform.k);
     });
   svg.call(zoom).on("dblclick.zoom", null);
   const line = layer
@@ -449,13 +592,13 @@ function mountGraph(
     .join("g")
     .attr("class", (edge) => `graph-edge-label edge-${edge.type}`)
     .on("click", (_, edge) => inspectEdge(edge));
+  const labelWidth = (edge: Edge) =>
+    Math.max(64, translate(edge.type).length * 7.4 + 16);
   edgeLabel
     .append("rect")
     .attr("x", (edge) => -Math.max(32, translate(edge.type).length * 3.7 + 8))
     .attr("y", -11)
-    .attr("width", (edge) =>
-      Math.max(64, translate(edge.type).length * 7.4 + 16),
-    )
+    .attr("width", labelWidth)
     .attr("height", 22)
     .attr("rx", 10);
   edgeLabel
@@ -731,15 +874,47 @@ function mountGraph(
     line.attr("d", pathFor);
     hitLine.attr("d", pathFor);
     glowLine.attr("d", pathFor);
-    edgeLabel.attr(
-      "transform",
-      (edge) =>
-        `translate(${(nodeX(edge.source as Node) + nodeX(edge.target as Node)) / 2 + (edge.type === "owner" ? 18 : 0)},${(nodeY(edge.source as Node) + nodeY(edge.target as Node)) / 2 - (edge.type === "owner" ? 18 : 0)})`,
-    );
+    edgeLabel.attr("transform", (edge) => {
+      const [x, y] = labelPoint(edge);
+      return `translate(${x},${y})`;
+    });
     groups.attr(
       "transform",
       (node) => `translate(${nodeX(node)},${nodeY(node)})`,
     );
+    declutter();
+  }
+  function labelPoint(edge: Edge): [number, number] {
+    const shift = edge.type === "owner" ? 18 : 0;
+    return [
+      (nodeX(edge.source as Node) + nodeX(edge.target as Node)) / 2 + shift,
+      (nodeY(edge.source as Node) + nodeY(edge.target as Node)) / 2 - shift,
+    ];
+  }
+  function declutter() {
+    const emphasised = (edge: Edge) =>
+      edge.id === selectedEdge ||
+      !!path?.edges.includes(edge.id) ||
+      (selected !== null &&
+        (idOf(edge.source) === selected || idOf(edge.target) === selected));
+    const hidden = overlappingLabels(
+      links
+        .filter((edge) => filters.includes(edge.type as Relationship))
+        .map((edge) => {
+          const [x, y] = labelPoint(edge);
+          return {
+            id: edge.id,
+            x,
+            y,
+            w: labelWidth(edge),
+            h: 22,
+            priority:
+              (emphasised(edge) ? 2 : 0) +
+              (edge.type === "director" || edge.type === "owner" ? 1 : 0),
+          };
+        }),
+    );
+    edgeLabel.classed("graph-label-overlap", (edge) => hidden.has(edge.id));
   }
   function applyFrozen(restart = true) {
     nodes.forEach((node) => {
@@ -827,6 +1002,7 @@ function mountGraph(
         filters.includes(edge.type as Relationship) ? null : "none",
       )
       .classed("graph-dimmed", dimmed);
+    declutter();
   }
   function add(tag: string, text: string) {
     const element = document.createElement(tag);
@@ -1170,12 +1346,30 @@ function mountGraph(
       ),
     );
   }
+  function zoomBy(factor: number) {
+    cameraTarget = null;
+    svg.interrupt().call(zoom.scaleBy, factor);
+  }
+  function clearSelection() {
+    selected = selectedEdge = pathStart = null;
+    path = null;
+    emptyInspector();
+    updateHighlights();
+    report("Selection cleared.");
+  }
   const keydown = (event: KeyboardEvent) => {
     if (event.target !== container) return;
     if (["+", "=", "-"].includes(event.key)) {
       event.preventDefault();
-      cameraTarget = null;
-      svg.interrupt().call(zoom.scaleBy, event.key === "-" ? 0.8 : 1.25);
+      zoomBy(event.key === "-" ? 0.8 : 1.25);
+    }
+    if (event.key === "f" || event.key === "F") {
+      event.preventDefault();
+      fit();
+    }
+    if (event.key === "Escape" && (selected || selectedEdge)) {
+      event.preventDefault();
+      clearSelection();
     }
     const shifts: Record<string, number[]> = {
       ArrowLeft: [60, 0],
@@ -1275,13 +1469,22 @@ function mountGraph(
       const node = byId.get(id);
       if (node) focusNode(node);
     },
-    clear: () => {
-      selected = selectedEdge = pathStart = null;
-      path = null;
-      emptyInspector();
-      updateHighlights();
-      report("Selection cleared.");
-    },
+    clear: clearSelection,
+    zoomBy,
+    exportSvg: () =>
+      graphSvgMarkup(
+        svg.node()!,
+        container.clientWidth,
+        container.clientHeight,
+        [
+          translate("Saved network · version {version}", {
+            version: response.version ?? "—",
+          }),
+          translate(
+            "Connections guide review. They do not establish wrongdoing.",
+          ),
+        ],
+      ),
     collect: () => {
       // Saving during Fit/Focus records the requested view, not a transient frame.
       svg.interrupt();
@@ -1324,9 +1527,8 @@ function mountGraph(
           "x",
           (edge) => -Math.max(32, translate(edge.type).length * 3.7 + 8),
         )
-        .attr("width", (edge) =>
-          Math.max(64, translate(edge.type).length * 7.4 + 16),
-        );
+        .attr("width", labelWidth);
+      declutter();
       groups.attr(
         "aria-label",
         (node) => `${translate(node.kind)}: ${node.name}`,
@@ -1369,6 +1571,7 @@ function mountGraph(
       line.interrupt();
       glowLine.interrupt();
       delete container.dataset.motionActive;
+      delete container.dataset.zoomLevel;
       svg.on(".zoom", null);
       groups.on(".drag", null);
       container.replaceChildren();
@@ -1410,7 +1613,93 @@ export function GraphExplorer({ graph }: { graph: GraphResponse }) {
   const [filters, setFilters] = useState<Relationship[]>([...RELATIONSHIPS]),
     [frozen, setFrozen] = useState(false),
     [query, setQuery] = useState(""),
-    [matches, setMatches] = useState<Node[]>([]);
+    [matches, setMatches] = useState<Node[]>([]),
+    [expanded, setExpanded] = useState(false);
+  const relationshipCounts = new Map<string, number>();
+  for (const edge of graph.graph.links)
+    relationshipCounts.set(
+      edge.type,
+      (relationshipCounts.get(edge.type) ?? 0) + 1,
+    );
+  useEffect(() => {
+    if (!expanded) return;
+    // The expanded stage is a temporary overlay: Escape leaves it, the page does not scroll behind it.
+    const leave = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setExpanded(false);
+    };
+    // Leaving browser fullscreen (Escape or the browser's own control) also leaves the overlay.
+    const fullscreen = () => {
+      if (!document.fullscreenElement) setExpanded(false);
+    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", leave);
+    document.addEventListener("fullscreenchange", fullscreen);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", leave);
+      document.removeEventListener("fullscreenchange", fullscreen);
+      if (document.fullscreenElement === workspace.current)
+        void document.exitFullscreen?.().catch(() => undefined);
+    };
+  }, [expanded, workspace]);
+  const toggleExpanded = () => {
+    const section = workspace.current;
+    if (!expanded) {
+      setExpanded(true);
+      // The browser top layer sits above the workspace shell; without the
+      // Fullscreen API the CSS overlay is used alone.
+      void section?.requestFullscreen?.().catch(() => undefined);
+    } else setExpanded(false);
+    // Let the stage take its new size before fitting.
+    requestAnimationFrame(() => controller.current?.fit());
+  };
+  const download = (format: "svg" | "png") => {
+    const markup = controller.current?.exportSvg();
+    if (!markup) return;
+    const name = `iz2-group-${graph.cluster.slice(0, 8)}-v${graph.version ?? "current"}`;
+    const save = (blob: Blob, extension: string) => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${name}.${extension}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    const svgBlob = new Blob([markup], { type: "image/svg+xml;charset=utf-8" });
+    if (format === "svg") {
+      save(svgBlob, "svg");
+      setStatus("Graph image downloaded.");
+      return;
+    }
+    const image = new Image();
+    const source = URL.createObjectURL(svgBlob);
+    image.onload = () => {
+      const scale = 2;
+      const output = document.createElement("canvas");
+      output.width = image.width * scale;
+      output.height = image.height * scale;
+      const context = output.getContext("2d");
+      URL.revokeObjectURL(source);
+      if (!context) {
+        setStatus("The image could not be prepared in this browser.");
+        return;
+      }
+      context.scale(scale, scale);
+      context.drawImage(image, 0, 0);
+      output.toBlob((blob) => {
+        if (blob) {
+          save(blob, "png");
+          setStatus("Graph image downloaded.");
+        } else setStatus("The image could not be prepared in this browser.");
+      }, "image/png");
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(source);
+      setStatus("The image could not be prepared in this browser.");
+    };
+    image.src = source;
+  };
   const authenticated = user.role !== "anonymous";
   useEffect(() => {
     setReady(false);
@@ -1740,7 +2029,7 @@ export function GraphExplorer({ graph }: { graph: GraphResponse }) {
   };
   return (
     <section
-      className="panel graph-workspace"
+      className={`panel graph-workspace${expanded ? " graph-workspace-expanded" : ""}`}
       ref={workspace}
       aria-label={translate("Relationship explorer")}
       data-motion-active={decorationActive}
@@ -1910,6 +2199,7 @@ export function GraphExplorer({ graph }: { graph: GraphResponse }) {
           <label className={`filter-${type}`} key={type}>
             <input
               type="checkbox"
+              aria-label={translate(type[0].toUpperCase() + type.slice(1))}
               checked={filters.includes(type)}
               disabled={!ready}
               onChange={(event) => {
@@ -1922,6 +2212,9 @@ export function GraphExplorer({ graph }: { graph: GraphResponse }) {
             />
             <span className="graph-dot" />
             {translate(type[0].toUpperCase() + type.slice(1))}
+            <span className="graph-filter-count" aria-hidden="true">
+              {relationshipCounts.get(type) ?? 0}
+            </span>
           </label>
         ))}
       </fieldset>
@@ -1946,7 +2239,9 @@ export function GraphExplorer({ graph }: { graph: GraphResponse }) {
           {translate("Weak contact")}{" "}
         </span>
         <span>
-          {translate("Click to focus · drag to arrange · scroll to zoom")}
+          {translate(
+            "Click to focus · drag to arrange · scroll to zoom · F fits · Esc clears",
+          )}
         </span>
       </div>
       {graph.graph.nodes.length ? (
@@ -1970,6 +2265,78 @@ export function GraphExplorer({ graph }: { graph: GraphResponse }) {
                   version: graph.version ?? "—",
                 })}
               </span>
+            </div>
+            <div
+              className="graph-canvas-controls"
+              role="toolbar"
+              aria-label={translate("Graph view controls")}
+            >
+              <button
+                type="button"
+                className="graph-canvas-control"
+                disabled={!ready}
+                onClick={() => controller.current?.zoomBy(1.25)}
+                aria-label={translate("Zoom in")}
+                title={translate("Zoom in")}
+              >
+                <ZoomInIcon />
+              </button>
+              <button
+                type="button"
+                className="graph-canvas-control"
+                disabled={!ready}
+                onClick={() => controller.current?.zoomBy(0.8)}
+                aria-label={translate("Zoom out")}
+                title={translate("Zoom out")}
+              >
+                <ZoomOutIcon />
+              </button>
+              <button
+                type="button"
+                className="graph-canvas-control"
+                disabled={!ready}
+                onClick={() => controller.current?.fit()}
+                aria-label={translate("Fit graph to view")}
+                title={translate("Fit graph to view")}
+              >
+                <EnterFullScreenIcon />
+              </button>
+              <span className="graph-canvas-separator" aria-hidden="true" />
+              <button
+                type="button"
+                className="graph-canvas-control"
+                disabled={!ready}
+                onClick={() => download("svg")}
+                aria-label={translate("Download view as SVG")}
+                title={translate("Download view as SVG")}
+              >
+                <DownloadIcon />
+              </button>
+              <button
+                type="button"
+                className="graph-canvas-control"
+                disabled={!ready}
+                onClick={() => download("png")}
+                aria-label={translate("Download view as PNG")}
+                title={translate("Download view as PNG")}
+              >
+                <ImageIcon />
+              </button>
+              <span className="graph-canvas-separator" aria-hidden="true" />
+              <button
+                type="button"
+                className="graph-canvas-control"
+                aria-pressed={expanded}
+                onClick={toggleExpanded}
+                aria-label={translate(
+                  expanded ? "Exit expanded view" : "Expand graph",
+                )}
+                title={translate(
+                  expanded ? "Exit expanded view" : "Expand graph",
+                )}
+              >
+                {expanded ? <ExitFullScreenIcon /> : <CornersIcon />}
+              </button>
             </div>
             <span className="graph-map-corner corner-top" aria-hidden="true" />
             <span

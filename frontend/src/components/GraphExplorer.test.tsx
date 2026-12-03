@@ -17,7 +17,9 @@ import {
   sanitizeView,
   shortestPath,
   SYNC_SETTLE_NODES,
+  overlappingLabels,
   wrappedLabel,
+  zoomLevel,
 } from "./GraphExplorer";
 import type {
   GraphEdge,
@@ -1239,5 +1241,152 @@ describe("graph language switching", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("another tab");
     expect(container.querySelector(".graph-canvas svg")).toBe(svg);
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("graph canvas controls", () => {
+  const saved = {
+    positions: { "company:1": { x: 100, y: 150, pinned: true } },
+    zoom: { x: 0, y: 0, k: 1 },
+    frozen: true,
+  };
+  const mount = async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(650);
+    localStorage.setItem(graphStorageKey(graph.cluster), JSON.stringify(saved));
+    const view = render(<GraphExplorer graph={graph} />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save view" })).toBeEnabled(),
+    );
+    const canvas =
+      view.container.querySelector<HTMLDivElement>(".graph-canvas")!;
+    const layer = () =>
+      view.container
+        .querySelector(".graph-canvas > svg > g")!
+        .getAttribute("transform");
+    return { ...view, canvas, layer };
+  };
+
+  it("hides only the lower-priority label of an overlapping pair, independent of order", () => {
+    const box = (id: string, x: number, priority: number) => ({
+      id,
+      x,
+      y: 0,
+      w: 64,
+      h: 22,
+      priority,
+    });
+    const items = [
+      box("contact", 0, 0),
+      box("role", 30, 1),
+      box("far", 400, 0),
+    ];
+    expect([...overlappingLabels(items)]).toEqual(["contact"]);
+    expect([...overlappingLabels([...items].reverse())]).toEqual(["contact"]);
+    // Boxes that only touch are both kept; labels across bucket borders still clash.
+    expect(overlappingLabels([box("a", 0, 0), box("b", 64, 0)]).size).toBe(0);
+    expect([...overlappingLabels([box("a", 95, 1), box("b", 100, 0)])]).toEqual(
+      ["b"],
+    );
+    expect(overlappingLabels([]).size).toBe(0);
+  });
+
+  it("bands zoom levels so far views can hide secondary labels", () => {
+    expect(zoomLevel(0.2)).toBe("far");
+    expect(zoomLevel(0.6)).toBe("mid");
+    expect(zoomLevel(1)).toBe("near");
+  });
+
+  it("counts relationships per filter without changing the checkbox names", async () => {
+    const { container } = await mount();
+    const address = screen.getByLabelText("Address");
+    expect(address).toBeChecked();
+    expect(
+      address.closest("label")!.querySelector(".graph-filter-count"),
+    ).toHaveTextContent("2");
+    expect(
+      screen
+        .getByLabelText("Director")
+        .closest("label")!
+        .querySelector(".graph-filter-count"),
+    ).toHaveTextContent("0");
+    expect(container.querySelectorAll(".graph-filter-count")).toHaveLength(5);
+  });
+
+  it("zooms with the canvas buttons, records the zoom band and fits with F", async () => {
+    const { canvas, layer } = await mount();
+    expect(canvas.dataset.zoomLevel).toBe("near");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(layer()).toMatch(/scale\(0\.4096\d*\)/);
+    expect(canvas.dataset.zoomLevel).toBe("far");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(canvas.dataset.zoomLevel).toBe("mid");
+    const before = layer();
+    fireEvent.keyDown(canvas, { key: "f" });
+    await waitFor(() => expect(layer()).not.toBe(before));
+  });
+
+  it("clears a selection with Escape on the canvas", async () => {
+    const { canvas } = await mount();
+    fireEvent.click(
+      screen.getByRole("button", { name: "company: Synthetic Company One" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Focus this node" }),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(canvas, { key: "Escape" });
+    expect(
+      screen.queryByRole("button", { name: "Focus this node" }),
+    ).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Selection cleared.");
+  });
+
+  it("expands the stage as a temporary overlay that Escape closes", async () => {
+    const { container } = await mount();
+    const section = container.querySelector(".graph-workspace")!;
+    fireEvent.click(screen.getByRole("button", { name: "Expand graph" }));
+    expect(section).toHaveClass("graph-workspace-expanded");
+    expect(document.body.style.overflow).toBe("hidden");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(section).not.toHaveClass("graph-workspace-expanded");
+    expect(document.body.style.overflow).toBe("");
+    expect(
+      screen.getByRole("button", { name: "Expand graph" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("downloads a standalone SVG of the view with the evidence caveat and no hidden elements", async () => {
+    const blobs: Blob[] = [];
+    const create = vi.fn((blob: Blob) => {
+      blobs.push(blob);
+      return "blob:synthetic";
+    });
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    await mount();
+    fireEvent.click(screen.getByLabelText("Address"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Download view as SVG" }),
+    );
+    expect(click).toHaveBeenCalledTimes(1);
+    const markup = await blobs[0].text();
+    expect(markup).toContain('xmlns="http://www.w3.org/2000/svg"');
+    expect(markup).toContain("Saved network · version 1");
+    expect(markup).toContain("They do not establish wrongdoing.");
+    expect(markup).toContain("Synthetic Company One");
+    // Filtered-out relationships and transparent hit targets are not exported.
+    expect(markup).not.toContain("Synthetic office");
+    expect(markup).not.toContain("class=");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Graph image downloaded.",
+    );
   });
 });

@@ -365,8 +365,8 @@ dependency change was made.
 | AUD-020 | Fixed | 404 says "The requested record was not found."; React shows a not-found state with navigation, not a retry. |
 | AUD-021 | Fixed in configuration | `CONN_HEALTH_CHECKS=True`. The restart cycle was not re-run against Compose in this pass. |
 | AUD-022 | Fixed | `RouteErrorBoundary` keeps the shell, offers reload/overview and resets on navigation; verified in Chromium by aborting the People chunk. |
-| AUD-014 | Partially fixed | Graphs above `SYNC_SETTLE_NODES` (150) settle in ~12 ms slices per animation frame, then fit; smaller graphs keep the one-call settle. Reset/restore/destroy cancel pending work. Label density for very large graphs is not addressed. |
+| AUD-014 | Partially fixed | Graphs above `SYNC_SETTLE_NODES` (150) settle in ~12 ms slices per animation frame, then fit; smaller graphs keep the one-call settle. Reset/restore/destroy cancel pending work. Overlapping relationship labels are now hidden greedily (selected and role labels win; the edge stays inspectable), and zoomed-out views (scale < 0.45) hide relationship labels and secondary node text. No density budget was measured on a real 1,000-node graph. |
 
 Still open: AUD-003, AUD-009 (a bounded collection session started on 3 December
 2026), AUD-010 (lock update was not authorised in this pass), AUD-013 (server-side
-graph scaling) and the AUD-014 label-density part.
+graph scaling) and an AUD-014 density budget measured on a large real graph.

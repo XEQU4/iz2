@@ -394,6 +394,101 @@ html[data-motion="off"] .graph-workspace .graph-link-glint {
     stroke-dashoffset: -27;
   }
 }
+/* Canvas controls: zoom, fit, export and the temporary expanded stage. */
+.graph-workspace .graph-canvas-controls {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #5a667a59;
+  border-radius: 10px;
+  background: #0a0e15e6;
+  box-shadow: 0 10px 28px #00000059;
+  backdrop-filter: blur(8px);
+}
+.graph-workspace .graph-canvas-control {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #c9d1dc;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+.graph-workspace .graph-canvas-control:hover:not(:disabled),
+.graph-workspace .graph-canvas-control[aria-pressed="true"] {
+  background: #1b2433;
+  border-color: #3b82f659;
+  color: #ffffff;
+}
+.graph-workspace .graph-canvas-control:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.graph-workspace .graph-canvas-control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.graph-workspace .graph-canvas-separator {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: #5a667a59;
+}
+.graph-workspace .graph-filter-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffffff12;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  text-align: center;
+}
+.graph-workspace.graph-workspace-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  margin: 0;
+  max-width: none;
+  border-radius: 0;
+  overflow: auto;
+  background: #070b12;
+}
+.graph-workspace.graph-workspace-expanded .graph-canvas {
+  height: calc(100vh - 290px);
+  min-height: 420px;
+}
+.graph-workspace.graph-workspace-expanded .graph-inspector {
+  max-height: calc(100vh - 290px);
+}
+/* Overlapping relationship labels: the higher-priority label stays (see overlappingLabels). */
+.graph-workspace .graph-edge-label.graph-label-overlap {
+  display: none;
+}
+/* Semantic zoom: far views keep shapes and names, hide relationship labels
+   (except selected ones) and secondary node text. */
+.graph-workspace
+  .graph-canvas[data-zoom-level="far"]
+  .graph-edge-label:not(.selected),
+.graph-workspace .graph-canvas[data-zoom-level="far"] .graph-node .node-meta,
+.graph-workspace
+  .graph-canvas[data-zoom-level="far"]
+  .graph-node
+  .node-category {
+  display: none;
+}
 @media (max-width: 700px) {
   .graph-workspace .graph-map-caption {
     inset: 16px 16px auto;
