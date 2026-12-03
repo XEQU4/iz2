@@ -57,7 +57,7 @@ must not be discovered as an application test. Compose checks use synthetic
 configuration and do not start application services. The docs checker verifies
 local Markdown/HTML links, images and heading anchors, not remote website availability.
 
-There is currently no committed CI workflow or remote branch-protection proof.
+A GitHub Actions workflow (.github/workflows/ci.yml) runs these gates; remote branch protection is not configured.
 These commands are reproducible locally; automating them remains a release task.
 Controlled diagnostic scripts and old reports under artifacts/ are not required
 to execute the standard gates. Live collection, real inference and target-host

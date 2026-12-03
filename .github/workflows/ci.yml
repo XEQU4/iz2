@@ -1,0 +1,75 @@
+# Offline verification gate (AUD-016). Uses only synthetic configuration:
+# no .env, source credentials, live collection, Redis or model inference.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Django suite on disposable PostgreSQL 17
+        run: uv run --frozen python scripts/test_postgresql.py
+      - name: System checks
+        run: uv run --frozen python manage.py check --settings=config.test_settings
+      - name: Migration drift
+        run: uv run --frozen python manage.py makemigrations --check --dry-run --settings=config.test_settings
+      - name: OpenAPI schema
+        run: uv run --frozen python manage.py spectacular --validate --fail-on-warn --settings=config.test_settings --file /dev/null
+      - name: Compose configuration
+        run: uv run --frozen python scripts/check_compose.py
+      - name: Documentation links
+        run: uv run --frozen python scripts/check_docs.py
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test -- --maxWorkers=2
+      - run: npm run build
+      - run: npm run format:check
+      - name: Compatibility JavaScript regressions
+        working-directory: .
+        run: |
+          node tests/frontend_regressions.cjs
+          node tests/graph_interactions.cjs
+
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Research unit tests (stdlib only, synthetic fixtures)
+        run: python -B -m unittest discover -s research/tests -q

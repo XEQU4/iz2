@@ -48,6 +48,34 @@ def validate_role_interval(dates):
         raise ValueError('invalid_role_interval')
 
 
+def _is_newest_evidence(person, observation):
+    """Whether no saved role/source evidence for this person is newer (AUD-006).
+
+    Only a verified identifier reaches this check, so a later spelling or legal
+    name correction relabels the same person without merging anyone by name;
+    replaying an older observation cannot revert a newer correction.
+    """
+    newest = [
+        PersonSourceIdentity.objects.filter(person=person).exclude(observation=None)
+        .order_by('-observation__observed_at').values_list('observation__observed_at', flat=True).first(),
+        Directorship.objects.filter(person_identity=person).exclude(source_observation=None)
+        .order_by('-source_observation__observed_at').values_list('source_observation__observed_at', flat=True).first(),
+        Ownership.objects.filter(person_identity=person).exclude(source_observation=None)
+        .order_by('-source_observation__observed_at').values_list('source_observation__observed_at', flat=True).first(),
+    ]
+    newest = [value for value in newest if value is not None]
+    return not newest or observation.observed_at >= max(newest)
+
+
+def _rename_verified_person(person, name):
+    person.full_name = name
+    person.save(update_fields=['full_name'])
+    for representation in (person.director, person.owner):
+        if representation is not None and representation.full_name != name:
+            representation.full_name = name
+            representation.save(update_fields=['full_name'])
+
+
 @transaction.atomic
 def resolve_person(supplier, observation, role, name, iin='', verified=False):
     if role not in ('director', 'owner') or not isinstance(name, str):
@@ -62,7 +90,7 @@ def resolve_person(supplier, observation, role, name, iin='', verified=False):
     else:
         iin = ''
         scope = f'{observation.source}:{supplier.bin}:{role}:' + hashlib.sha256(name_key.encode()).hexdigest()
-    person, _ = PersonIdentity.objects.get_or_create(
+    person, person_created = PersonIdentity.objects.get_or_create(
         scope_key=scope, defaults={'full_name': name, 'iin': iin, 'is_verified': verified},
     )
     field, Model = ('director', Director) if role == 'director' else ('owner', Owner)
@@ -70,6 +98,8 @@ def resolve_person(supplier, observation, role, name, iin='', verified=False):
         representation = Model.objects.create(full_name=name, iin=iin)
         setattr(person, field, representation)
         person.save(update_fields=[field])
+    if verified and not person_created and person.full_name != name and _is_newest_evidence(person, observation):
+        _rename_verified_person(person, name)
     # One source identity per company/name observation, even for a verified shared person.
     source_key = f'{supplier.bin}:{role}:' + hashlib.sha256((scope + ':' + name_key).encode()).hexdigest()
     identity, created = PersonSourceIdentity.objects.get_or_create(

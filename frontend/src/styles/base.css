@@ -763,6 +763,12 @@ kbd,
 .page-state .button {
   margin-top: 5px;
 }
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
 .skeleton {
   display: inline-block;
   border-radius: 6px;

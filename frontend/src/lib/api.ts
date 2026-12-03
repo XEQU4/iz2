@@ -5,6 +5,7 @@ export {
   formatDateTime,
   safeHttpUrl,
   formatCount,
+  isNotFoundError,
 } from "./utils";
 
 export class ApiError extends Error {

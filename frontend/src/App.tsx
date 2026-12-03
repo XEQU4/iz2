@@ -30,6 +30,7 @@ import {
 import { LoginDialog, useSession } from "./components/Session";
 import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
+import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { FocusFrame } from "./components/motion/FocusFrame";
 import Particles from "./components/effects/Particles";
 import WorkspaceFooter from "./components/WorkspaceFooter";
@@ -330,9 +331,11 @@ function Layout() {
           </div>
         </header>
         <main id="main-content" className="main-content" tabIndex={-1}>
-          <Suspense fallback={<PageState loading />}>
-            <Outlet />
-          </Suspense>
+          <RouteErrorBoundary resetKey={pathname}>
+            <Suspense fallback={<PageState loading />}>
+              <Outlet />
+            </Suspense>
+          </RouteErrorBoundary>
         </main>
         <WorkspaceFooter />
       </div>

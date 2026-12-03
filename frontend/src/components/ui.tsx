@@ -7,7 +7,8 @@ import {
   ReloadIcon,
   MagnifyingGlassIcon,
 } from "@radix-ui/react-icons";
-import { cx, formatCount } from "../lib/utils";
+import { Link } from "react-router-dom";
+import { cx, formatCount, isNotFoundError } from "../lib/utils";
 
 export function Badge({
   children,
@@ -71,6 +72,8 @@ export function PageState({
   onRetry,
   emptyTitle,
   emptyMessage,
+  notFoundHref = "/",
+  notFoundLabel = "Back to overview",
 }: {
   loading?: boolean;
   error?: Error | string | null;
@@ -78,6 +81,8 @@ export function PageState({
   onRetry?: () => void;
   emptyTitle?: string;
   emptyMessage?: ReactNode;
+  notFoundHref?: string;
+  notFoundLabel?: string;
 }) {
   useI18n();
   if (loading)
@@ -93,6 +98,23 @@ export function PageState({
           <Skeleton />
         </div>
         <span className="sr-only">{t("Loading saved data…")}</span>
+      </div>
+    );
+  if (isNotFoundError(error))
+    return (
+      <div className="page-state page-state-error" role="alert">
+        <span className="state-icon">
+          <MagnifyingGlassIcon aria-hidden="true" />
+        </span>
+        <h3 className="state-title">{t("This record was not found")}</h3>
+        <p className="state-copy">
+          {t(
+            "It is not in the saved catalogue. The link may be outdated or mistyped.",
+          )}
+        </p>
+        <Link className="button button-secondary" to={notFoundHref}>
+          {t(notFoundLabel)} <ArrowRightIcon aria-hidden="true" />
+        </Link>
       </div>
     );
   if (error)

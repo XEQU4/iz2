@@ -96,7 +96,7 @@ Key behaviours to preserve:
 
 - Status: stages R0–R4 are complete (19 Oct 2026); work stopped after the R4
   technical handoff. A new stage needs a new explicit task. The current state is in
-  [research/README.md](research/README.md) and [research/reports/status.md](research/reports/status.md).
+  `research/README.md` and `research/reports/status.md` (local, Git-ignored files).
 - Environment: MSYS UCRT Python 3.11.7 venv at `research/.venv/bin/python.exe` (not
   `Scripts`), stdlib only. An optional separate plot environment lives under ignored
   `research/artifacts/dependencies-r3/`.

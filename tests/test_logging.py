@@ -223,3 +223,39 @@ print('done', flush=True)
         for days in (-1, 0, True, 1.5, '7'):
             with self.subTest(days=days), self.assertRaises(ValueError):
                 DailyFileHandler('app.log', retention_days=days)
+
+
+class NativeWorkerLogRotationTests(unittest.TestCase):
+    """AUD-017: native Celery worker/beat logs are size-bounded."""
+
+    def test_setup_logging_receiver_installs_bounded_rotating_handler(self):
+        import importlib.util
+        import logging
+        import tempfile
+        from logging.handlers import RotatingFileHandler
+        from pathlib import Path
+        from celery.signals import setup_logging
+
+        spec = importlib.util.spec_from_file_location(
+            'iz2_background_process_under_test', Path(__file__).resolve().parents[1] / 'scripts' / 'background_process.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        root = logging.getLogger()
+        saved_handlers, saved_level = root.handlers[:], root.level
+        receivers = list(setup_logging.receivers)
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                module.RUNTIME = Path(directory)
+                module.configure_rotating_logs('worker')
+                setup_logging.send(sender=None, loglevel='INFO', logfile=None, format='', colorize=False)
+                self.assertEqual(len(root.handlers), 1)
+                handler = root.handlers[0]
+                self.assertIsInstance(handler, RotatingFileHandler)
+                self.assertEqual(handler.maxBytes, 10 * 1024 * 1024)
+                self.assertEqual(handler.backupCount, 3)
+                self.assertEqual(Path(handler.baseFilename).name, 'worker.log')
+                handler.close()
+        finally:
+            setup_logging.receivers[:] = receivers
+            root.handlers[:] = saved_handlers
+            root.setLevel(saved_level)

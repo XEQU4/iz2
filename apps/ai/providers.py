@@ -1,6 +1,7 @@
 """Bounded transport and model selection of locally prepared explanation wording."""
 from dataclasses import dataclass
 import json
+import threading
 import time
 from urllib.parse import urlsplit
 
@@ -173,7 +174,42 @@ def validate_plan(value, ids, experimental=False, *, context=None, require_narra
     return value
 
 
+# Grace for thread scheduling after the budget; the budget itself is the deadline.
+DEADLINE_GRACE_SECONDS = 0.25
+
+
 def _completion(config, messages, schema, timeout):
+    """Hard wall-clock bound for slow headers and dripping bodies (AUD-012).
+
+    The transport runs in a daemon thread. When the budget expires the caller
+    closes the open session, discards any late result and reports the limit.
+    """
+    holder, outcome = {}, {}
+
+    def call():
+        try:
+            outcome['value'] = _completion_transport(config, messages, schema, timeout, holder)
+        except BaseException as error:  # re-raised in the caller thread
+            outcome['error'] = error
+
+    worker = threading.Thread(target=call, name='ai-provider-call', daemon=True)
+    worker.start()
+    worker.join(max(0.0, timeout) + DEADLINE_GRACE_SECONDS)
+    if worker.is_alive():
+        holder['cancelled'] = True
+        session = holder.get('session')
+        if session is not None:
+            try:
+                session.close()
+            except Exception:
+                pass  # cancellation is best effort; the result is discarded anyway
+        raise ProviderError('provider_response_limit')
+    if 'error' in outcome:
+        raise outcome['error']
+    return outcome['value']
+
+
+def _completion_transport(config, messages, schema, timeout, holder):
     headers = {'Accept': 'application/json'}
     if config.provider == 'ollama':
         endpoint = config.base_url + '/api/chat'
@@ -189,6 +225,7 @@ def _completion(config, messages, schema, timeout):
     started = time.monotonic()
     try:
         with requests.Session() as session:
+            holder['session'] = session
             # Local traffic must not inherit a system HTTP proxy.
             if config.provider == 'ollama':
                 session.trust_env = False
@@ -201,7 +238,8 @@ def _completion(config, messages, schema, timeout):
                 parts, size = [], 0
                 for block in response.iter_content(8192):
                     size += len(block)
-                    if size > 524288 or time.monotonic() - started > timeout:
+                    if (size > 524288 or time.monotonic() - started > timeout
+                            or holder.get('cancelled')):
                         raise ProviderError('provider_response_limit')
                     parts.append(block)
                 result = json.loads(b''.join(parts))
@@ -231,6 +269,33 @@ def _completion(config, messages, schema, timeout):
         raise ProviderError('provider_output_invalid') from None
 
 
+def resolve_ollama_digest(config, timeout=3):
+    """Digest of the weights currently behind the configured Ollama tag (AUD-015).
+
+    A mutable tag can point at different weights over time. The digest is
+    provenance metadata only; an unavailable lookup never blocks generation.
+    """
+    if config.provider != 'ollama':
+        return None
+    try:
+        with requests.Session() as session:
+            session.trust_env = False
+            response = session.get(config.base_url + '/api/tags', timeout=(min(2, timeout), timeout),
+                                   allow_redirects=False)
+            if response.status_code != 200 or len(response.content) > 1_048_576:
+                return None
+            models = response.json().get('models', [])
+    except (requests.RequestException, ValueError, AttributeError):
+        return None
+    names = {config.model, config.model + ':latest'}
+    for item in models if isinstance(models, list) else []:
+        if isinstance(item, dict) and (item.get('name') in names or item.get('model') in names):
+            value = item.get('digest')
+            if isinstance(value, str) and 0 < len(value) <= 128 and value.isalnum():
+                return value
+    return None
+
+
 _REPAIRABLE_SELECTION = {
     'output_schema_invalid', 'output_findings_invalid', 'output_evidence_invalid',
     'output_variant_invalid', 'output_narrative_length_invalid',
@@ -243,6 +308,7 @@ def generate(analysis, config):
     by_id = {finding['id']: finding for finding in analysis.findings}
     context = [selection_context(analysis, by_id[identifier]) for identifier in ids]
     started, totals = time.monotonic(), {}
+    resolved_digest = resolve_ollama_digest(config, timeout=min(3, max(1, config.timeout // 10)))
     for attempt in range(1, 3 if config.provider == 'ollama' else 2):
         remaining = config.timeout - (time.monotonic() - started)
         if remaining <= 0:
@@ -272,5 +338,7 @@ def generate(analysis, config):
             raise ProviderError('provider_output_invalid') from None
         totals['duration_ms'] = round((time.monotonic() - started) * 1000)
         totals['configured_model_revision'] = config.model_revision
+        if config.provider == 'ollama':
+            totals['resolved_model_digest'] = resolved_digest
         totals['attempts'] = attempt
         return plan, totals

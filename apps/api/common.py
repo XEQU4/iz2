@@ -53,6 +53,9 @@ def exception_handler(exc, context):
             415: 'unsupported_media_type', 429: 'throttled',
         }.get(response.status_code, 'request_error')
         message = str(detail) if isinstance(detail, str) else 'The request was rejected.'
+        if response.status_code == 404 and message == 'The request was rejected.':
+            # A missing record is final; say so instead of implying a retry (AUD-020).
+            message = 'The requested record was not found.'
         details = None
     response.data = {'error': {'code': code, 'message': message, 'details': details}}
     return response

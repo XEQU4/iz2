@@ -15,7 +15,8 @@ from apps.ai.services import refresh_graph_analysis as rebuild_clusters
 from .dto import ResultStatus, SourceResult
 from .errors import SourceError
 from .leases import RunLease, LeaseLost
-from .models import IngestionRun, SourceCheckpoint, IngestionIssue, SelectedFact, SourceObservation
+from .models import (ContractRetry, IngestionRun, SourceCheckpoint, IngestionIssue, SelectedFact,
+                     SourceObservation)
 from .normalizers import normalize_amount, normalize_bin, normalize_date
 from .observations import (
     CONTRACT_FIELDS, apply_company_facts, cached_company_result, fingerprint,
@@ -241,9 +242,15 @@ def _contracts_stage(run, lease, providers):
                     save_contract(run, item)
                     IngestionIssue.objects.filter(run=run, stage='contracts',
                         subject_key=f'contract:{item["contract_gos_id"]}').update(resolved=True)
+                    ContractRetry.objects.filter(external_id=item['contract_gos_id'], resolved_at=None).update(
+                        resolved_at=timezone.now())
                 for item, code in rejected:
                     subject = f'contract:{item["contract_gos_id"]}'
                     issue(run, 'goszakup_contracts', subject, 'contracts', code, page=number)
+                    # The page budget is consumed, so the repair queue is the only
+                    # durable route back to this row (AUD-005).
+                    from .crawl import retry_row
+                    retry_row(item, code)
                     record_observation(run, SourceResult('goszakup_contracts', subject, ResultStatus.INVALID,
                         parser_version=providers.VERSION, error_code=code,
                         source_url=f'{ContractRegistryParser.BASE_URL}/ru/egzcontract/cpublic/show/{item["contract_gos_id"]}'))
@@ -488,9 +495,13 @@ def run_pipeline(*, mode='update', total=500, start_page=None, force=False, days
             raise
         code = error.code if isinstance(error, IngestionFailure) else (
             'ingestion_lease_lost' if isinstance(error, LeaseLost) else 'ingestion_stage_failed')
-        IngestionRun.objects.filter(pk=run.pk, status='running').update(
-            status='partial' if run.counters else 'failed', error_code=code, finished_at=timezone.now(),
-        )
+        with transaction.atomic():
+            # A replacement worker may have resumed this run after our lease
+            # expired; only the current lease holder may finish it (AUD-007).
+            if lease.holds_token():
+                IngestionRun.objects.filter(pk=run.pk, status='running').update(
+                    status='partial' if run.counters else 'failed', error_code=code, finished_at=timezone.now(),
+                )
         raise IngestionFailure(run, code) from None
     finally:
         try:

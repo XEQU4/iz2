@@ -62,11 +62,28 @@ foreach ($record in $records) {
 & $python $helper ping
 if ($LASTEXITCODE -ne 0) { throw 'Redis is unavailable. Start your local Redis service or Docker Desktop first.' }
 New-Item -ItemType Directory -Path $runtimeFolder -Force | Out-Null
-& (Join-Path $PSScriptRoot 'local_ai.ps1')
-if ($LASTEXITCODE -ne 0) { throw 'Local AI startup failed. No collector was started.' }
+# Startup/crash redirect logs: keep the newest 10 per role and nothing older than
+# 14 days. Running workers write to size-rotated <role>.log files (AUD-017).
+foreach ($prefix in @('worker', 'ai-worker', 'beat')) {
+    Get-ChildItem -LiteralPath $runtimeFolder -Filter "$prefix-2*.log" -File -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTimeUtc -Descending | Select-Object -Skip 20 | Remove-Item -ErrorAction SilentlyContinue
+}
+Get-ChildItem -LiteralPath $runtimeFolder -Filter '*-2*.log' -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTimeUtc -lt [DateTime]::UtcNow.AddDays(-14) } | Remove-Item -ErrorAction SilentlyContinue
+$roles = @('worker', 'ai-worker', 'beat')
+$env:IZ2_NATIVE_AI = 'true'
+try {
+    & (Join-Path $PSScriptRoot 'local_ai.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Local AI startup failed.' }
+} catch {
+    # Collection must not depend on the optional model; explanations keep templates.
+    Write-Warning ('Local AI is unavailable (' + $_.Exception.Message + '). Starting collection without model explanations.')
+    $env:IZ2_NATIVE_AI = 'false'
+    $roles = @('worker', 'beat')
+}
 $records = @()
 $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfff')
-foreach ($role in @('worker', 'ai-worker', 'beat')) {
+foreach ($role in $roles) {
     $pidRecordPath = Join-Path $runtimeFolder "$role-pid.json"
     # The helper writes its actual Python PID, including through the venv launcher.
     $startedAfter = [DateTime]::UtcNow

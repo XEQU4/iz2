@@ -339,3 +339,32 @@ targeted PG/frontend gates ran again after the code changes.
 Acceptance criteria are in the findings table, not implied by task completion.
 This audit changes docs and only proven small dead work; it does not mark the
 remaining product fixes implemented.
+
+## 9. Follow-up fixes, 3 December 2026
+
+Fresh gates on this laptop after the changes below: Django suite on an owned
+PostgreSQL 17 container, 691 tests, zero failures; SQLite suite 690 tests (6
+PostgreSQL-only skips); 157 React tests; TypeScript/Vite build and Prettier;
+system/migration-drift/OpenAPI checks; both compatibility JavaScript suites;
+eight Compose configurations; docs links; 83 research tests. A headless Chromium
+pass on the local workspace checked the directories, a missing company and an
+aborted lazy chunk. No live source call, migration, model inference or
+dependency change was made.
+
+| ID | Status | Change and regression |
+| --- | --- | --- |
+| AUD-005 | Fixed | Manual-import party rejections are queued in ContractRetry; repair saves them and resolves the issue, then the original run can finish. `apps/ingestion/tests/test_audit_regressions.py`. |
+| AUD-006 | Fixed | A newer observation for the same verified identifier relabels the person and role representation; an older replay cannot revert it; namesakes stay separate. Same test module. |
+| AUD-007 | Fixed | The final failure status is written only while this worker still holds the lease token (`RunLease.holds_token`); a replacement's resumed run is untouched. |
+| AUD-008 | Fixed | Stage `records` reads the counter each run mode writes (`collection.run_records`). |
+| AUD-012 | Fixed | Provider transport runs under a wall-clock deadline; on expiry the session is closed and late output discarded. A dripping-body server is stopped within the budget. |
+| AUD-015 | Partially fixed | Each Ollama generation records `resolved_model_digest` from `/api/tags`; reuse keys still use the configured revision, so operators must change `AI_MODEL_REVISION` when weights change. |
+| AUD-016 | Partially fixed | `.github/workflows/ci.yml` runs the PostgreSQL, schema, frontend, compose, docs and research gates. Not yet observed running on GitHub. |
+| AUD-017 | Fixed for native helpers | Worker/beat logs rotate at 10 MiB × 4 files; old redirect logs are pruned; collection starts without the model when local AI fails. |
+| AUD-020 | Fixed | 404 says "The requested record was not found."; React shows a not-found state with navigation, not a retry. |
+| AUD-021 | Fixed in configuration | `CONN_HEALTH_CHECKS=True`. The restart cycle was not re-run against Compose in this pass. |
+| AUD-022 | Fixed | `RouteErrorBoundary` keeps the shell, offers reload/overview and resets on navigation; verified in Chromium by aborting the People chunk. |
+
+Still open: AUD-003, AUD-009 (needs authorised collection), AUD-010 (lock update
+was not authorised in this pass), AUD-013 and AUD-014 (graph scaling, planned
+with the graph work).

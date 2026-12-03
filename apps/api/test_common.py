@@ -107,6 +107,12 @@ class ApiBoundaryTests(TestCase):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 404)
             self.assertEqual(response.json()['error']['code'], 'not_found')
+        for url in ['/api/v1/companies/999999/', '/api/v1/people/999999/', '/api/v1/contracts/999999/',
+                    '/api/v1/clusters/00000000-0000-0000-0000-000000000000/']:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(response.json()['error'], {
+                'code': 'not_found', 'message': 'The requested record was not found.', 'details': None})
         response = self.client.delete('/api/v1/companies/')
         self.assertEqual(response.status_code, 405)
         self.assertEqual(response.json()['error']['code'], 'method_not_allowed')

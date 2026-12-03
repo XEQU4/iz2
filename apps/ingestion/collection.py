@@ -22,6 +22,15 @@ from .transport import HttpTransport
 STAGES = ('goszakup_supplier', 'adata', 'kgd', 'kgd_debt', 'goszakup_contracts', 'contract_history', 'contract_repair')
 
 
+# Each run mode keeps its own attempt counter; stage summaries must read the
+# key that mode actually writes (AUD-008).
+RUN_RECORD_COUNTERS = {'enrich': 'companies_checked', 'kgd': 'kgd_company_attempts'}
+
+
+def run_records(run):
+    return int(run.counters.get(RUN_RECORD_COUNTERS.get(run.mode, 'checked'), 0) or 0)
+
+
 def enrichment_backlog():
     companies = Supplier.objects.all()
     for source in SourceProviders.COMPANY_SOURCES:
@@ -158,7 +167,7 @@ def run_cycle(*, providers=None):
                 next_state.update(status='completed' if all(run.status == 'succeeded' for run in runs) else 'partial',
                     runs=[str(run.uuid) for run in runs], outcomes=dict(Counter(run.status for run in runs)),
                     errors=dict(Counter(i.error_code for run in runs for i in run.issues.filter(resolved=False))),
-                    records=sum(run.counters.get('checked', 0) for run in runs))
+                    records=sum(run_records(run) for run in runs))
                 denied = any(code in ('source_http_401', 'source_http_403', 'source_challenge_or_rate_limit',
                                       'kgd_access_denied') for code in next_state['errors'])
                 # An isolated timeout belongs to that record's retry queue. Only

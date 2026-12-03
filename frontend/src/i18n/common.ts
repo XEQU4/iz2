@@ -82,6 +82,17 @@ export const commonMessages: Record<string, string> = {
   "Loading saved data…": "Загрузка сохранённых данных…",
   "Saved data could not be loaded": "Не удалось загрузить данные",
   "Try again": "Повторить",
+  "This page could not be downloaded": "Не удалось загрузить страницу",
+  "This page could not be displayed": "Не удалось показать страницу",
+  "Check your connection. If the application was just updated, reload to get the current version.":
+    "Проверьте подключение. Если приложение только что обновилось, перезагрузите страницу, чтобы получить актуальную версию.",
+  "Reload the page or return to the overview.":
+    "Перезагрузите страницу или вернитесь к обзору.",
+  "Reload page": "Перезагрузить страницу",
+  "This record was not found": "Запись не найдена",
+  "It is not in the saved catalogue. The link may be outdated or mistyped.":
+    "Её нет в сохранённом каталоге. Возможно, ссылка устарела или набрана с ошибкой.",
+  "The requested record was not found.": "Запрошенная запись не найдена.",
   "Results pagination": "Страницы результатов",
   "Previous page": "Предыдущая страница",
   "Next page": "Следующая страница",

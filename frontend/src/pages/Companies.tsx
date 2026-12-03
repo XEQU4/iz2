@@ -11,6 +11,7 @@ import {
   ChevronRightIcon,
 } from "@radix-ui/react-icons";
 import { useApi } from "../lib/api";
+import { isNotFoundError } from "../lib/utils";
 import type { Company, Paginated } from "../lib/types";
 import CountUp from "../components/motion/CountUp";
 import SectionEmblem from "../components/motion/SectionEmblem";
@@ -32,6 +33,8 @@ export function EntityState({
   onRetry,
   emptyTitle = "No records found",
   emptyText = "Try a different search or clear the filters.",
+  notFoundHref = "/",
+  notFoundLabel = "Back to overview",
 }: {
   loading: boolean;
   error: Error | string | null;
@@ -39,6 +42,8 @@ export function EntityState({
   onRetry: () => void;
   emptyTitle?: string;
   emptyText?: string;
+  notFoundHref?: string;
+  notFoundLabel?: string;
 }) {
   const { t } = useI18n();
   if (loading)
@@ -58,6 +63,23 @@ export function EntityState({
             <span className="skeleton" />
           </div>
         ))}
+      </div>
+    );
+  if (isNotFoundError(error))
+    return (
+      <div className="empty-state entity-state" role="alert">
+        <span className="entity-state-icon">
+          <MagnifyingGlassIcon />
+        </span>
+        <h3>{t("This record was not found")}</h3>
+        <p className="muted">
+          {t(
+            "It is not in the saved catalogue. The link may be outdated or mistyped.",
+          )}
+        </p>
+        <Link className="button" to={notFoundHref}>
+          {t(notFoundLabel)} <ArrowRightIcon />
+        </Link>
       </div>
     );
   if (error)

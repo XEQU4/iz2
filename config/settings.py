@@ -135,6 +135,8 @@ DATABASES = {
         "HOST": os.getenv("PGHOST", os.getenv("DB_HOST")),
         "PORT": os.getenv("PGPORT", os.getenv("DB_PORT", "5432")),
         "CONN_MAX_AGE": 60,
+        # Drop stale persistent connections after a database restart (AUD-021).
+        "CONN_HEALTH_CHECKS": True,
         "OPTIONS": {"connect_timeout": 3},
     }
 }

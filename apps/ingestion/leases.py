@@ -50,6 +50,15 @@ class RunLease:
         if row.token != self.token or row.expires_at <= timezone.now():
             raise LeaseLost('ingestion_lease_lost')
 
+    def holds_token(self):
+        """True while no replacement has taken this lease, even after expiry.
+
+        Must be called inside a transaction: the row lock serialises a final
+        status write with a concurrent takeover (AUD-007).
+        """
+        row = IngestionLease.objects.select_for_update().filter(key=self.KEY).first()
+        return row is not None and row.token == self.token
+
     def heartbeat(self):
         now = timezone.now()
         if not IngestionLease.objects.filter(key=self.KEY, token=self.token, expires_at__gt=now).update(

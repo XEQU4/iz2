@@ -89,3 +89,12 @@ export function formatCount(value: number | null | undefined): string {
 export function cx(...values: (string | false | null | undefined)[]): string {
   return values.filter(Boolean).join(" ");
 }
+
+/** A missing saved record is final; retrying the same request cannot help (AUD-020). */
+export function isNotFoundError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.name === "ApiError" &&
+    (error as Error & { status?: unknown }).status === 404
+  );
+}

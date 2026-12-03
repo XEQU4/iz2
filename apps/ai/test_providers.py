@@ -16,9 +16,19 @@ class ProviderHTTPTests(SimpleTestCase):
         super().setUpClass()
         cls.responses, cls.requests = [], []
 
+        cls.tags = {'models': []}
+
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
                 pass
+
+            def do_GET(self):
+                encoded = json.dumps(cls.tags if self.path == '/api/tags' else {}).encode()
+                self.send_response(200 if self.path == '/api/tags' else 404)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(encoded)))
+                self.end_headers()
+                self.wfile.write(encoded)
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
@@ -202,6 +212,20 @@ class ProviderHTTPTests(SimpleTestCase):
                 generate(self.analysis, configuration())
             self.assertNotIn('confidential', str(error.exception))
 
+    def test_resolved_weights_digest_is_recorded_per_generation(self):
+        """AUD-015: the same tag over two different weights stays distinguishable."""
+        digests = []
+        for value in ('a' * 64, 'b' * 64):
+            self.tags['models'] = [{'name': 'qwen3:4b', 'model': 'qwen3:4b', 'digest': value}]
+            self.responses.append((200, 'application/json', self.result(self.valid_plan())))
+            _plan, usage = generate(self.analysis, configuration())
+            digests.append(usage['resolved_model_digest'])
+        self.assertEqual(digests, ['a' * 64, 'b' * 64])
+        self.tags['models'] = []
+        self.responses.append((200, 'application/json', self.result(self.valid_plan())))
+        _plan, usage = generate(self.analysis, configuration())
+        self.assertIsNone(usage['resolved_model_digest'])
+
     def test_response_size_cap_is_enforced(self):
         self.responses.append((200, 'application/json', {'padding': 'x' * 530000}))
         with self.assertRaisesRegex(ProviderError, 'provider_response_limit'):
@@ -232,3 +256,54 @@ class ProviderHTTPTests(SimpleTestCase):
                 self.assertEqual(request['json']['max_tokens'], 1024)
                 self.assertFalse(request['allow_redirects'])
         self.assertEqual(usage['input_tokens'], 123)
+
+
+class ProviderDeadlineTests(SimpleTestCase):
+    """AUD-012: the configured budget is a wall-clock deadline, not a per-read timeout."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+
+        class DrippingHandler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', '100000')
+                self.end_headers()
+                import time as clock
+                try:
+                    for _ in range(200):  # each byte arrives well inside the read timeout
+                        self.wfile.write(b' ')
+                        self.wfile.flush()
+                        clock.sleep(0.2)
+                except OSError:
+                    pass  # the client cancelled, as intended
+
+        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), DrippingHandler)
+        cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=5)
+        super().tearDownClass()
+
+    def test_dripping_body_stops_at_deadline(self):
+        import time as clock
+        from dataclasses import replace
+        from .providers import _completion
+        with override_settings(AI_PROVIDER='ollama', AI_MODEL='qwen3:4b',
+                               AI_BASE_URL=f'http://127.0.0.1:{self.server.server_address[1]}'):
+            config = replace(configuration(), timeout=1)
+        started = clock.monotonic()
+        with self.assertRaisesRegex(ProviderError, 'provider_response_limit'):
+            _completion(config, [{'role': 'user', 'content': 'synthetic'}], {'type': 'object'}, 1)
+        elapsed = clock.monotonic() - started
+        self.assertLess(elapsed, 1.6, f'deadline overrun: {elapsed:.3f}s')
