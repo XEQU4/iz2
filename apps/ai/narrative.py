@@ -33,6 +33,8 @@ _GUIDANCE = {
                             'Check whether a newer dated company result is available if a current assessment is required.'),
     'restricted_participant': ('A register listing is a dated company fact from a customer complaint and decision; it does not concern a person or show collusion.',
                                'Check the customer, decision and listing period of each register entry against the tender date.'),
+    'shared_customer': ('A common customer is ordinary procurement context; it does not show competition or coordination.',
+                        'Check whether the companies took part in the same procedures for that customer.'),
     'stored_contract_summary': ('Contract totals describe activity, not losses or tender competition.',
                                 'Obtain lot participants, bids and outcomes before assessing competition or bidding patterns.'),
 }

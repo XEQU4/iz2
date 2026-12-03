@@ -19,7 +19,7 @@ from .rules import evaluate, RULES_VERSION
 from .presentation import build_document, document_text
 from .grounding import GroundingValidationError
 
-TEMPLATE_VERSION = 'explanation-template-5.4'
+TEMPLATE_VERSION = 'explanation-template-5.5'
 
 
 def plain(value):

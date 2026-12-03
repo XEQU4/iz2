@@ -161,6 +161,7 @@ export const graphMessages: Record<string, string> = {
   "Dated zero-arrears result": "Отсутствие долга на дату проверки",
   "Available procurement records": "Доступные записи закупок",
   "Register of unscrupulous participants": "Реестр недобросовестных участников",
+  "Common procurement customer": "Общий заказчик",
   "Saved evidence and facts": "Сохранённые сведения и факты",
   "Evidence limits": "Ограничения сведений",
   "SAVED RESULTS": "СОХРАНЁННЫЕ РЕЗУЛЬТАТЫ",

@@ -27,15 +27,28 @@ and failed-attempt qualifiers, treats ordinary explanations for shared contacts
 as possibilities, and keeps company debt separate from personal liability.
 Role periods are start-inclusive and end-exclusive. Unknown dates establish
 neither simultaneous roles nor authority over tender decisions. Contract totals
-describe recorded activity, not losses or coordinated bidding.
+describe recorded activity, not losses or coordinated bidding. A listing in the
+register of unscrupulous participants is a dated company fact (15 points in a
+separate compliance category); an unsearched company is not confirmed absent.
+A common customer (two or more members holding saved contracts with the same
+customer) is zero-point procurement context scoped to the companies that share it.
 
 | Component | Current version |
 | --- | --- |
-| Provider prompt | `evidence-presentation-5.4` |
-| Saved document | `readable-explanation-5.3` |
-| Template | `explanation-template-5.3` |
+| Provider prompt | `evidence-presentation-5.6` |
+| Saved document | `readable-explanation-5.5` |
+| Template | `explanation-template-5.5` |
 | Grounding policy | `prepared-claims-1` |
-| Public review rules | `review-rules-5.0` |
+| Public review rules | `review-rules-5.2` |
+
+`manage.py probe_model` measures the local model's selection on saved analyses
+without saving anything. Its first run (4 December 2026, `qwen3:4b`, digest
+`359d7dd4…`, prompt 5.5, 20 analyses with the most findings) produced 20 valid
+selections on the first attempt, median 8.1 s and p90 10.3 s on an RTX 4060
+laptop GPU. With `--current-rules` (rules 5.2 applied in memory, prompt 5.6),
+the same 20 groups again gave 20 first-attempt valid selections, median 8.5 s;
+they included one register listing and one common-customer finding. A valid
+selection shows grammar conformance, not wording quality.
 
 ## Publication, reuse and fallback
 

@@ -32,6 +32,7 @@ const findingLabels: Record<string, string> = {
   company_zero_arrears: "Dated zero-arrears result",
   stored_contract_summary: "Available procurement records",
   restricted_participant: "Register of unscrupulous participants",
+  shared_customer: "Common procurement customer",
 };
 const findingTarget = (id: string) => "explanation-finding-" + id;
 

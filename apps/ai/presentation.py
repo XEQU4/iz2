@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 import re
 
 
-DOCUMENT_VERSION = 'readable-explanation-5.4'
+DOCUMENT_VERSION = 'readable-explanation-5.5'
 GROUNDING_POLICY = 'prepared-claims-1'
 TITLES = {
     'shared_director': 'Shared director', 'shared_owner': 'Shared owner',
@@ -15,7 +15,20 @@ TITLES = {
     'company_zero_arrears': 'Dated zero-arrears result',
     'stored_contract_summary': 'Available procurement records',
     'restricted_participant': 'Register of unscrupulous participants',
+    'shared_customer': 'Common procurement customer',
 }
+
+
+def _common_customers(analysis, company_ids):
+    """Customers with saved contracts from at least two of the finding's companies."""
+    scope, buyers = set(company_ids), {}
+    for item in analysis.inputs.get('contracts', []):
+        if item.get('customer_bin') and item.get('company_id') in scope:
+            buyers.setdefault(item['customer_bin'], set()).add(item['company_id'])
+    common = [customer for customer, companies in buyers.items() if len(companies) > 1]
+    if not common or set().union(*(buyers[customer] for customer in common)) != scope:
+        raise ValueError('grounding_contract_scope_invalid')
+    return len(common)
 
 
 def _register_fact(analysis, company_id):
@@ -71,6 +84,11 @@ def wording_variants(analysis, finding):
         entries = 'entry' if count == 1 else 'entries'
         return [f'The public register of unscrupulous participants listed this company at the {checked} check: {count} {entries}, earliest inclusion {first}.',
                 f'At the {checked} register search, this company had {count} {entries} in the register of unscrupulous participants (earliest inclusion {first}).']
+    if code == 'shared_customer':
+        customers = _common_customers(analysis, finding['company_ids'])
+        noun = 'customer' if customers == 1 else 'customers'
+        return [f'{count} companies hold saved contracts with the same customer ({customers} common {noun}). A common customer is ordinary in public procurement.',
+                f'Saved contracts link {count} companies to {customers} common {noun}; this alone does not show that they competed.']
     if code == 'stored_contract_summary':
         metrics = analysis.metrics
         return [f"Saved records contain {metrics['stored_contract_count']} contracts totalling {metrics['stored_contract_amount']} KZT. This is contract volume, not a loss estimate.",
@@ -169,6 +187,15 @@ def grounded_wording(analysis, finding):
                       f'The register of unscrupulous participants had {count} {entries} for {subject} at the {checked} search; the earliest inclusion is {first}. {qualification}']
         checks = [f'Open the register entries for {subject}: check which customer requested inclusion, the decision number and whether the listing period has ended.',
                   f'Check the court or authority decision behind each register entry for {subject} and whether the listing still applies on the tender date.']
+    elif code == 'shared_customer':
+        if len(ids) < 2:
+            raise ValueError('grounding_company_scope_invalid')
+        customers = _common_customers(analysis, ids)
+        noun = 'a common customer' if customers == 1 else f'{customers} common customers'
+        paragraphs = [f'Saved contracts show {object_subject} supplying {noun}. A common customer is ordinary in public procurement; it does not show that the companies competed or coordinated.',
+                      f'{subject} hold saved contracts with {noun}. This is procurement context, not evidence of joint bidding.']
+        checks = [f'Obtain the lots behind these contracts and check whether {object_subject} took part in the same procurement procedures.',
+                  'Compare the procedures, dates and bids behind the common-customer contracts before drawing conclusions about competition.']
     else:
         if set(ids) != set(aliases):
             raise ValueError('grounding_company_scope_invalid')
@@ -222,7 +249,7 @@ def build_document(analysis, plan=None):
                    'they can also come from a shared office or service provider.')
     elif codes & {'company_arrears', 'company_zero_arrears'}:
         summary = 'Saved KGD results describe dated company checks. Read each amount with its company, reporting dates and latest check status.'
-    elif 'stored_contract_summary' in codes:
+    elif codes & {'stored_contract_summary', 'shared_customer'}:
         summary = 'The saved contracts describe procurement activity. They do not establish which companies competed against each other.'
     else:
         summary = 'The saved analysis has no supported connection or company-check finding to explain. Missing evidence remains unknown.'
@@ -241,6 +268,7 @@ def build_document(analysis, plan=None):
         'company_zero_arrears': 'Zero applies to this dated company check. It does not clear the owner or establish the company\'s overall reliability.',
         'stored_contract_summary': 'Contract totals describe procurement activity. They do not establish coordinated bidding.',
         'restricted_participant': 'A register listing follows a customer complaint and a court or authority decision about this company. It does not concern its owner or show collusion.',
+        'shared_customer': 'Many suppliers serve the same public customers. A common customer matters only together with participation in the same procedures.',
     }
     items = []
     for finding in findings[:6]:

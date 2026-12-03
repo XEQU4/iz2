@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from apps.graph.evidence import digest
 
-RULES_VERSION = 'review-rules-5.1'
+RULES_VERSION = 'review-rules-5.2'
 BASE_LIMITATIONS = [
     'Review priority is an uncalibrated heuristic index, not a probability of wrongdoing.',
     'Identity reliability, relationship strength and behavioural risk are separate dimensions.',
@@ -166,6 +166,19 @@ def evaluate(inputs):
         if item['customer_bin']:
             buyers[item['customer_bin']].add(item['company_id'])
     shared_buyers = sum(len(companies) > 1 for companies in buyers.values())
+    # One context finding for customers that hold contracts with several members.
+    # It earns no points: a common public customer is ordinary procurement activity.
+    common = sorted(customer for customer, companies in buyers.items() if len(companies) > 1)
+    if common:
+        involved = sorted(set().union(*(buyers[customer] for customer in common)))
+        add('shared_customer', involved,
+            [{'kind': 'contract_record', 'id': item['id'], 'url': item['source_url'],
+              'quality': 'Stored contract record; source completeness unverified'}
+             for item in contracts if item['customer_bin'] in common],
+            [f'{len(involved)} companies hold saved contracts with the same customer ({len(common)} common customers).',
+             f'Saved contracts link {len(involved)} companies to {len(common)} common customers.'],
+            dimension='procurement',
+            limits=['A common customer is ordinary in public procurement; it does not show that the companies competed or coordinated.'])
     if contracts:
         add('stored_contract_summary', inputs['members'],
             [{'kind': 'contract_record', 'id': item['id'], 'url': item['source_url'],

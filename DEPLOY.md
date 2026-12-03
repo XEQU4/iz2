@@ -181,6 +181,19 @@ To also stop the helper-owned model server:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local_ai.ps1 -Stop
 ```
 
+To check the local model's evidence selection before enabling model jobs, probe
+saved analyses. The probe uses a read-only transaction, only the local Ollama
+provider, and saves no explanation; the report holds counts, validation codes,
+timing and tokens, not evidence values:
+
+```powershell
+uv run --frozen python manage.py probe_model --limit 20 --output artifacts/model-probe/report.json
+```
+
+Add `--current-rules` to apply the current rules in memory to each saved graph
+before a working refresh. A valid selection is not a wording review; read a few
+rendered explanations too.
+
 The processes survive closing the terminal, but cannot collect while the laptop
 sleeps or is off. No Windows startup task is installed. Native stdout/stderr logs
 still need rollover/retention; inspect disk usage. Status reports process/source
