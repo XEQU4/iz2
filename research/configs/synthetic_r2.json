@@ -1,0 +1,485 @@
+{
+  "distribution": "mechanism_demonstration_not_representative",
+  "generator": "deterministic",
+  "scenarios": [
+    {
+      "assumption": "Одна истинная пара наблюдается только через один контакт; M2 может потерять её.",
+      "n": 3,
+      "name": "true_one_type",
+      "observations": [
+        {
+          "field": "email",
+          "members": [
+            0,
+            1
+          ],
+          "value": "group@example.invalid"
+        }
+      ],
+      "truth": [
+        [
+          0,
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "truth_target": "partition_only"
+    },
+    {
+      "assumption": "Та же независимо заданная истина наблюдается через два типа.",
+      "n": 3,
+      "name": "true_two_types",
+      "observations": [
+        {
+          "field": "email",
+          "members": [
+            0,
+            1
+          ],
+          "value": "group@example.invalid"
+        },
+        {
+          "field": "address",
+          "members": [
+            0,
+            1
+          ],
+          "value": "SYNTHETIC GROUP ADDRESS"
+        }
+      ],
+      "truth": [
+        [
+          0,
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "truth_target": "partition_only"
+    },
+    {
+      "assumption": "Две истинные группы используют один email посредника; адреса задают внутригрупповую наблюдаемость.",
+      "n": 4,
+      "name": "intermediary_one_type",
+      "observations": [
+        {
+          "field": "address",
+          "members": [
+            0,
+            1
+          ],
+          "value": "SYNTHETIC GROUP A"
+        },
+        {
+          "field": "address",
+          "members": [
+            2,
+            3
+          ],
+          "value": "SYNTHETIC GROUP B"
+        },
+        {
+          "field": "email",
+          "members": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "value": "intermediary@example.invalid"
+        }
+      ],
+      "truth": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "truth_target": "partition_only"
+    },
+    {
+      "assumption": "Два типа принадлежат одному посреднику и зависимы; оба метода могут объединить разные группы.",
+      "n": 4,
+      "name": "intermediary_two_types",
+      "observations": [
+        {
+          "field": "email",
+          "members": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "value": "intermediary@example.invalid"
+        },
+        {
+          "field": "address",
+          "members": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "value": "SYNTHETIC INTERMEDIARY ADDRESS"
+        }
+      ],
+      "truth": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "truth_target": "partition_only"
+    },
+    {
+      "assumption": "Один контакт соединяет участников разных истинных групп; прямые пары не равны совместному членству.",
+      "n": 4,
+      "name": "weak_bridge",
+      "observations": [
+        {
+          "field": "address",
+          "members": [
+            0,
+            1
+          ],
+          "value": "SYNTHETIC GROUP A"
+        },
+        {
+          "field": "address",
+          "members": [
+            2,
+            3
+          ],
+          "value": "SYNTHETIC GROUP B"
+        },
+        {
+          "field": "email",
+          "members": [
+            1,
+            2
+          ],
+          "value": "bridge@example.invalid"
+        }
+      ],
+      "truth": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "truth_target": "partition_only"
+    },
+    {
+      "assumption": "Истина состоит из одиночек; единственный общий контакт служебный. Проверка порога >20.",
+      "n": 20,
+      "name": "service20",
+      "observations": [
+        {
+          "field": "email",
+          "members": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "value": "service@example.invalid"
+        }
+      ],
+      "truth": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ],
+        [
+          13
+        ],
+        [
+          14
+        ],
+        [
+          15
+        ],
+        [
+          16
+        ],
+        [
+          17
+        ],
+        [
+          18
+        ],
+        [
+          19
+        ]
+      ],
+      "truth_target": "partition_only"
+    },
+    {
+      "assumption": "Истина состоит из одиночек; единственный общий контакт служебный. Проверка порога >20.",
+      "n": 21,
+      "name": "service21",
+      "observations": [
+        {
+          "field": "email",
+          "members": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "value": "service@example.invalid"
+        }
+      ],
+      "truth": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ],
+        [
+          13
+        ],
+        [
+          14
+        ],
+        [
+          15
+        ],
+        [
+          16
+        ],
+        [
+          17
+        ],
+        [
+          18
+        ],
+        [
+          19
+        ],
+        [
+          20
+        ]
+      ],
+      "truth_target": "partition_only"
+    },
+    {
+      "assumption": "Копия service21 с удалённой ячейкой узла 20; истина и все 21 узел неизменны. Эталон устойчивости service21.",
+      "n": 21,
+      "name": "service21_missing1",
+      "observations": [
+        {
+          "field": "email",
+          "members": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "value": "service@example.invalid"
+        }
+      ],
+      "truth": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ],
+        [
+          13
+        ],
+        [
+          14
+        ],
+        [
+          15
+        ],
+        [
+          16
+        ],
+        [
+          17
+        ],
+        [
+          18
+        ],
+        [
+          19
+        ],
+        [
+          20
+        ]
+      ],
+      "truth_target": "partition_only"
+    }
+  ],
+  "seed": null,
+  "version": "synthetic-r2.1"
+}

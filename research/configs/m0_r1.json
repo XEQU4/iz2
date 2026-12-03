@@ -1,0 +1,13 @@
+{
+  "method": "M0",
+  "algorithm": "evidence-graph-4.0",
+  "adapter_version": "r1.0",
+  "scope": "participants_with_at_least_one_saved_supplier_contract",
+  "frequency_scope": "participants_with_at_least_one_saved_supplier_contract",
+  "outside_paths": false,
+  "common_contact_limit": 20,
+  "include_singletons": true,
+  "normalization": "graph_strip_email_lower_only",
+  "seed": null,
+  "origin": "saved_project_records_with_mixed_provenance"
+}

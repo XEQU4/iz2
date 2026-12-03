@@ -1,0 +1,23 @@
+{
+  "core_experiments_interpreter_unchanged": true,
+  "executable_relative": "artifacts/dependencies-r3/python/python.exe",
+  "lock_sha256": "38aa0632861e0fe19bbdd4d5522cc075d8a8cb236dd965aa2ac6a9f064037725",
+  "package_index": "https://pypi.org/simple",
+  "packages": {
+    "contourpy": "1.3.3",
+    "cycler": "0.12.1",
+    "fonttools": "4.67.0",
+    "kiwisolver": "1.5.1",
+    "matplotlib": "3.9.2",
+    "numpy": "2.1.3",
+    "packaging": "26.3",
+    "pillow": "11.0.0",
+    "pyparsing": "3.3.3",
+    "python-dateutil": "2.9.0.post0",
+    "six": "1.17.0"
+  },
+  "purpose": "isolated_figure_generation_only",
+  "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "python_zip_sha256": "009d6bf7e3b2ddca3d784fa09f90fe54336d5b60f0e0f305c37f400bf83cfd3b",
+  "source_python_zip": "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip"
+}

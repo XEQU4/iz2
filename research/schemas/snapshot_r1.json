@@ -1,0 +1,19 @@
+{
+  "schema_version": "r1.0",
+  "distribution_status": "unknown",
+  "id_type": "string",
+  "date_type": "ISO-8601 string or null",
+  "json_scalars": "Preserve bool/null/string types in projected observation values; do not coerce verified flags.",
+  "tables": {
+    "companies": ["id", "bin", "is_supplier", "is_customer", "address", "phone", "email", "sql_address", "sql_phone", "sql_email"],
+    "contact_facts": ["company_id", "field", "observation_id", "observation_company_id", "source", "status", "subject_key", "payload_bin", "normalized_value", "values_is_object", "parser_version", "observed_at", "from_cache", "source_url_present"],
+    "roles": ["id", "kind", "company_id", "representation_id", "person_id", "observation_id", "identity_status", "is_current", "start_date", "end_date", "observed_from", "observed_until", "source", "person_verified", "person_iin", "person_representation_id", "observation_company_id", "observation_source", "observation_status", "values_is_object", "director_iin", "director_iin_verified", "owners_is_list", "owners", "parser_version", "observed_at"],
+    "type_evidence": ["company_id", "observation_id", "observation_company_id", "source", "status", "subject_key", "payload_bin", "taxpayer_type", "observed_at"],
+    "contract_days": ["company_id", "contract_date", "count", "with_legacy", "with_registry_success"]
+  },
+  "selection": "EXISTS saved Contract with supplier_id = company.id; current roles only",
+  "excluded": ["names", "full source responses", "contract amounts", "contract titles", "contract identifiers", "other catalogue participants"],
+  "role_representation": "person_representation_id is the director or owner representation matching kind; person_id is shared across kinds",
+  "owner_projection": ["iin", "iin_verified"],
+  "sensitive_tables": ["companies", "contact_facts", "roles", "type_evidence", "contract_days"]
+}

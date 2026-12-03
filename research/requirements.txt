@@ -1,0 +1,2 @@
+# R0 uses Python 3.11+ standard library only; no PyPI dependencies.
+# External executable: local PostgreSQL psql 17 (observed version recorded in reports).

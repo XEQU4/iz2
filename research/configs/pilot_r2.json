@@ -1,0 +1,94 @@
+{
+  "aggregation": {
+    "group_by": [
+      "origin",
+      "dataset",
+      "scenario",
+      "field",
+      "level",
+      "method",
+      "scope",
+      "reference"
+    ],
+    "not_a_national_confidence_interval": true,
+    "paired_differences": "all_method_pairs_left_minus_right_common_original_M0_reference",
+    "quantile": "linear_at_(n-1)*q",
+    "statistics": [
+      "n_total",
+      "n_defined",
+      "mean",
+      "median",
+      "q05",
+      "q95"
+    ],
+    "unit": "intervention_realisation"
+  },
+  "as_of": "2026-10-19",
+  "bridge_field": "email",
+  "bridge_k": 2,
+  "bridge_pool": "two_uniform_original_M0_nontrivial_components_then_uniform_member",
+  "common_contact_limit": 20,
+  "fixed_S": "original_M0_nontrivial_nodes_33_no_reselection",
+  "frequency_scope": "full_400_after_intervention",
+  "literature_alignment": "pending",
+  "methods": [
+    "M0",
+    "M1-address",
+    "M1-phone",
+    "M1-email",
+    "M2"
+  ],
+  "metrics": [
+    "structure_with_size_distribution",
+    "typed_direct_pairs",
+    "distinct_direct_pairs",
+    "co_membership_pairs",
+    "direct_retained_lost_added",
+    "co_retained_lost_added",
+    "retained_fraction",
+    "co_membership_jaccard",
+    "synthetic_partition_tp_fp_fn_precision_recall_f1"
+  ],
+  "missing_eligibility": "nonempty_after_M0_normalization_and_technical_exclusions_before_frequency_gate",
+  "missing_fields": [
+    "address",
+    "phone",
+    "email"
+  ],
+  "missing_rates_nonzero": [
+    0.2
+  ],
+  "missing_selection": "nested_permutation_prefix_floor_decimal",
+  "pair_universes_real": {
+    "all": 79800,
+    "fixed_S": 528
+  },
+  "personal_policy": "unchanged_R1",
+  "phase": "pilot_R2",
+  "public_release": false,
+  "references": [
+    "original_M0",
+    "own_original_method"
+  ],
+  "repetitions": 3,
+  "seed_namespace": "IZ2_R2_PILOT_v1",
+  "seeds": [
+    1000,
+    1001,
+    1002
+  ],
+  "service_field": "email",
+  "service_k": [
+    20,
+    21
+  ],
+  "service_levels_paired": "nested_participant_prefixes_same_new_value_within_repetition",
+  "service_policy": "overwrite_or_fill_new_collision_checked_example.invalid",
+  "service_pool": "all_400_including_missing",
+  "snapshot_id": "r1-20261019T102140Z-3d2535f2",
+  "synthetic_repetitions": 1,
+  "synthetic_spec": "configs/synthetic_r2.json",
+  "undefined": "null_with_reason_and_denominator",
+  "version": "r2.1",
+  "zero_condition": "once_per_dataset"
+}
