@@ -1,5 +1,5 @@
-import { useI18n, translate, getLanguage, type MessageValues } from "../i18n";
-import { useEffect, useRef, useState } from "react";
+import { useI18n, translate, type MessageValues } from "../i18n";
+import { Fragment, useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import {
   EnterFullScreenIcon,
@@ -53,19 +53,6 @@ export const SYNC_SETTLE_NODES = 150;
 const SETTLE_FRAME_MS = 12;
 const nodeX = (node: Node) => node.x ?? 0;
 const nodeY = (node: Node) => node.y ?? 0;
-
-const russianCountForm = new Intl.PluralRules("ru");
-function graphCountNoun(
-  count: number,
-  singular: string,
-  plural: string,
-): string {
-  if (getLanguage() !== "ru") return count === 1 ? singular : plural;
-  const form = russianCountForm.select(count);
-  return translate(
-    `${singular} (${form === "one" || form === "few" ? form : "many"})`,
-  );
-}
 
 // Keep the original key so anonymous views survive the React migration.
 export const graphStorageKey = (cluster: string) =>
@@ -339,6 +326,112 @@ export function overlappingLabels(items: LabelBox[], cell = 96): Set<string> {
   return hidden;
 }
 
+const HALO_COLOURS = [
+  ["company", "#3b82f6"],
+  ["person", "#a78bfa"],
+  ["address", "#fbbf24"],
+  ["phone", "#2dd4bf"],
+  ["email", "#f472b6"],
+  ["contact", "#38bdf8"],
+] as const;
+
+function hexagon(r: number): string {
+  const points = Array.from({ length: 6 }, (_, index) => {
+    const angle = (Math.PI / 3) * index - Math.PI / 2;
+    return `${(Math.cos(angle) * r).toFixed(2)},${(Math.sin(angle) * r).toFixed(2)}`;
+  });
+  return `M${points.join("L")}Z`;
+}
+
+function circlePath(r: number): string {
+  return `M${-r},0a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`;
+}
+
+/** One-line node names; the full name stays in the title and accessible label. */
+export function shortName(name: string, limit = 30): string {
+  const characters = Array.from(name.trim());
+  return characters.length > limit
+    ? characters
+        .slice(0, limit - 1)
+        .join("")
+        .trimEnd() + "…"
+    : characters.join("");
+}
+
+function nodeMeta(node: GraphNode): string {
+  return node.kind === "company"
+    ? `${translate("BIN")} ${node.bin ?? translate("unknown")}`
+    : node.kind === "person"
+      ? translate("IDENTITY VERIFIED")
+      : `${translate(node.contact_type ?? "contact").toUpperCase()} · ${translate("WEAK EVIDENCE")}`;
+}
+
+function labelCardWidth(name: string, meta: string): number {
+  return Math.round(
+    Math.min(
+      260,
+      Math.max(
+        Array.from(name).length * 6.7,
+        Array.from(meta).length * 5.9,
+        48,
+      ) + 22,
+    ),
+  );
+}
+
+/** Width kept free for the legend and insights overlay on wide canvases. */
+export const GRAPH_OVERLAY_INSET = 240;
+/** Space kept around node shapes (and their glow) when fitting. */
+export const FIT_MARGIN = 36;
+/** Matches the stage container query that shows the overlay cards. */
+export const GRAPH_OVERLAY_MIN_WIDTH = 640;
+/** Above this size the quadratic label force is skipped; circles still collide. */
+const LABEL_FORCE_NODES = 300;
+
+/**
+ * Keeps node + label-card rectangles apart. Each node spans [x - left, x + right]
+ * by [y - half, y + half]; overlapping pairs are pushed apart along the axis of
+ * smaller overlap, mostly vertically, so cards stack instead of covering nodes.
+ */
+export function labelCollision<N extends d3.SimulationNodeDatum>(
+  items: N[],
+  extent: (node: N) => [left: number, right: number, half: number],
+) {
+  let boxes: [number, number, number][] = [];
+  const force = (alpha: number) => {
+    if (items.length > LABEL_FORCE_NODES) return;
+    for (let i = 0; i < items.length; i++)
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i],
+          b = items[j];
+        const [al, ar, ah] = boxes[i],
+          [bl, br, bh] = boxes[j];
+        const ax = a.x ?? 0,
+          ay = a.y ?? 0,
+          bx = b.x ?? 0,
+          by = b.y ?? 0;
+        const overlapX =
+            Math.min(ax + ar, bx + br) - Math.max(ax - al, bx - bl),
+          overlapY = Math.min(ay + ah, by + bh) - Math.max(ay - ah, by - bh);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        if (overlapY < overlapX * 1.5) {
+          const shift = (overlapY / 2 + 2) * alpha * (by >= ay ? 1 : -1);
+          if (a.fy == null) a.y = ay - shift;
+          if (b.fy == null) b.y = by + shift;
+        } else {
+          const shift = (overlapX / 2 + 2) * alpha * (bx >= ax ? 1 : -1);
+          if (a.fx == null) a.x = ax - shift;
+          if (b.fx == null) b.x = bx + shift;
+        }
+      }
+  };
+  force.initialize = (nodes: N[]) => {
+    items = nodes;
+    boxes = nodes.map(extent);
+  };
+  return force;
+}
+
 /** Semantic zoom bands: far views hide edge labels and secondary node text. */
 export function zoomLevel(k: number): "far" | "mid" | "near" {
   return k < 0.45 ? "far" : k < 0.8 ? "mid" : "near";
@@ -412,7 +505,7 @@ export function graphSvgMarkup(
   const background = document.createElementNS(namespace, "rect");
   background.setAttribute("width", "100%");
   background.setAttribute("height", "100%");
-  background.setAttribute("fill", "#0b0b0b");
+  background.setAttribute("fill", "#070c18");
   copy.insertBefore(background, copy.firstChild);
   notes.forEach((note, index) => {
     const text = document.createElementNS(namespace, "text");
@@ -425,13 +518,6 @@ export function graphSvgMarkup(
     copy.append(text);
   });
   return new XMLSerializer().serializeToString(copy);
-}
-
-function contactIcon(type: string | undefined): string {
-  if (type === "phone")
-    return "M-5,-7l3,-1l3,5l-2,2q2,4 6,6l2,-2l5,3l-1,3q-12,1 -16,-12z";
-  if (type === "email") return "M-7,-5h14v10h-14z M-7,-5l7,5l7,-5";
-  return "M-6,-2a6,6 0 1,1 12,0q0,5 -6,11q-6,-6 -6,-11z M-2,-2a2,2 0 1,0 4,0a2,2 0 1,0 -4,0";
 }
 
 type Controller = {
@@ -507,21 +593,48 @@ function mountGraph(
     );
   const defs = svg.append("defs");
   const suffix = response.snapshot_id ?? "empty";
-  for (const [kind, from, to] of [
-    ["company", "#173b68", "#071426"],
-    ["person", "#352a58", "#111023"],
-    ["contact", "#243243", "#09131f"],
-  ]) {
+  for (const [kind, colour] of HALO_COLOURS) {
     const gradient = defs
-      .append("linearGradient")
-      .attr("id", `graph-${kind}-fill-${suffix}`)
-      .attr("x1", "0%")
-      .attr("y1", "0%")
-      .attr("x2", "100%")
-      .attr("y2", "100%");
-    gradient.append("stop").attr("offset", "0%").attr("stop-color", from);
-    gradient.append("stop").attr("offset", "100%").attr("stop-color", to);
+      .append("radialGradient")
+      .attr("id", `graph-halo-${kind}-${suffix}`);
+    gradient
+      .append("stop")
+      .attr("offset", "0%")
+      .attr("stop-color", colour)
+      .attr("stop-opacity", 0.55);
+    gradient
+      .append("stop")
+      .attr("offset", "45%")
+      .attr("stop-color", colour)
+      .attr("stop-opacity", 0.16);
+    gradient
+      .append("stop")
+      .attr("offset", "100%")
+      .attr("stop-color", colour)
+      .attr("stop-opacity", 0);
   }
+  // Size follows the number of saved relationships; the busiest node is the hub.
+  const degree = new Map<string, number>();
+  for (const edge of links)
+    for (const end of [idOf(edge.source), idOf(edge.target)])
+      degree.set(end, (degree.get(end) ?? 0) + 1);
+  const radius = (node: Node) => {
+    const links = degree.get(node.id) ?? 0;
+    return node.kind === "contact"
+      ? 8 + Math.min(4, Math.sqrt(links) * 1.5)
+      : (node.kind === "company" ? 20 : 16) +
+          Math.min(12, Math.sqrt(links) * 2.6);
+  };
+  const hub = nodes
+    .filter((node) => node.kind !== "contact")
+    .reduce<Node | null>(
+      (best, node) =>
+        (degree.get(node.id) ?? 0) >= 3 &&
+        (!best || (degree.get(node.id) ?? 0) > (degree.get(best.id) ?? 0))
+          ? node
+          : best,
+      null,
+    );
   const layer = svg.append("g");
   const tooltip = d3
     .select(container)
@@ -630,7 +743,7 @@ function mountGraph(
     .attr(
       "class",
       (node) =>
-        `graph-node node-${node.kind}${node.contact_type ? ` edge-${node.contact_type}` : ""}`,
+        `graph-node node-${node.kind}${node.contact_type ? ` edge-${node.contact_type}` : ""}${node === hub ? " node-hub" : ""}`,
     )
     .attr("tabindex", 0)
     .attr("role", "button")
@@ -667,149 +780,84 @@ function mountGraph(
     .on("mouseout", () => tooltip.style("display", "none"));
   groups.each(function (node) {
     const group = d3.select(this);
-    if (node.kind === "company") {
-      group
-        .append("rect")
-        .attr("x", -112)
-        .attr("y", -65)
-        .attr("width", 224)
-        .attr("height", 130)
-        .attr("rx", 20)
-        .attr("class", "node-shape");
-      group
-        .append("rect")
-        .attr("x", -119)
-        .attr("y", -72)
-        .attr("width", 238)
-        .attr("height", 144)
-        .attr("rx", 26)
-        .attr("class", "node-aura");
-      group
-        .append("path")
-        .attr("d", "M-95,-62h56 M105,9v31")
-        .attr("class", "node-light-trim");
-      group
-        .append("path")
-        .attr(
-          "d",
-          "M-96,-50l8,-4l8,4v12l-8,4l-8,-4z M-96,-50l8,4l8,-4 M-88,-46v12",
-        )
-        .attr("class", "node-icon");
-      group
-        .append("line")
-        .attr("x1", -98)
-        .attr("x2", 98)
-        .attr("y1", -26)
-        .attr("y2", -26)
-        .attr("class", "node-divider");
-      group
-        .append("text")
-        .attr("x", -75)
-        .attr("y", -38)
-        .attr("class", "node-category")
-        .text(translate("COMPANY"));
-    } else if (node.kind === "person") {
-      group.append("circle").attr("r", 90).attr("class", "node-shape");
-      group.append("circle").attr("r", 99).attr("class", "node-aura");
-      group
-        .append("path")
-        .attr("d", "M-39,-81A90,90 0 0,1 39,-81 M58,69A90,90 0 0,1 22,87")
-        .attr("class", "node-light-trim");
-      group
-        .append("path")
-        .attr(
-          "d",
-          "M-6,-58a6,6 0 1,0 12,0a6,6 0 1,0 -12,0 M-13,-39q0,-12 13,-12q13,0 13,12",
-        )
-        .attr("class", "node-icon");
-    } else {
-      group
-        .append("path")
-        .attr(
-          "d",
-          "M-83,-60 Q-95,-60 -101,-48 L-118,-8 Q-122,0 -118,8 L-101,48 Q-95,60 -83,60 L83,60 Q95,60 101,48 L118,8 Q122,0 118,-8 L101,-48 Q95,-60 83,-60 Z",
-        )
-        .attr("class", "node-shape");
-      group
-        .append("path")
-        .attr(
-          "d",
-          "M-83,-60 Q-95,-60 -101,-48 L-118,-8 Q-122,0 -118,8 L-101,48 Q-95,60 -83,60 L83,60 Q95,60 101,48 L118,8 Q122,0 118,-8 L101,-48 Q95,-60 83,-60 Z",
-        )
-        .attr("transform", "scale(1.04)")
-        .attr("class", "node-aura");
-      group
-        .append("path")
-        .attr("d", contactIcon(node.contact_type))
-        .attr("transform", "translate(-88,-42)")
-        .attr("class", "node-icon");
-      group
-        .append("text")
-        .attr("text-anchor", "middle")
-        .attr("y", -36)
-        .attr("class", "node-category")
-        .text(translate(node.contact_type ?? "contact").toUpperCase());
-    }
+    const r = radius(node);
+    const outline = node.kind === "company" ? hexagon(r) : circlePath(r);
+    const halo =
+      node.kind === "contact" ? (node.contact_type ?? "contact") : node.kind;
     group
-      .select(".node-shape")
-      .attr("fill", `url(#graph-${node.kind}-fill-${suffix})`);
+      .append("circle")
+      .attr("r", r * (node.kind === "contact" ? 2.6 : 2.9))
+      .attr("class", "node-halo")
+      .attr("fill", `url(#graph-halo-${halo}-${suffix})`);
+    group
+      .append("circle")
+      .attr("r", r + 7)
+      .attr("class", "node-aura");
+    // A wider transparent target keeps small nodes easy to click and drag.
+    group
+      .append("circle")
+      .attr("r", Math.max(r + 6, 16))
+      .attr("class", "node-hit");
+    group.append("path").attr("d", outline).attr("class", "node-shape");
+    group
+      .append("path")
+      .attr(
+        "d",
+        node.kind === "company" ? hexagon(r * 0.52) : circlePath(r * 0.46),
+      )
+      .attr("class", "node-core");
     group
       .append("path")
       .attr("d", "M-3,-6h6v5l3,3h-12l3,-3z M0,2v5")
-      .attr(
-        "transform",
-        node.kind === "company"
-          ? "translate(96,-42)"
-          : node.kind === "person"
-            ? "translate(61,-59)"
-            : "translate(92,-36)",
-      )
+      .attr("transform", `translate(${r * 0.9},${-r * 1.05})`)
       .attr("class", "node-pin");
+    group.append("title").text(node.name);
+    const card = group
+      .append("g")
+      .attr("class", "node-label")
+      .attr("transform", `translate(${r + 10},0)`);
+    const name = shortName(node.name);
+    const meta = nodeMeta(node);
+    card
+      .append("rect")
+      .attr("class", "node-label-box")
+      .attr("x", 0)
+      .attr("y", -17)
+      .attr("width", labelCardWidth(name, meta))
+      .attr("height", 34)
+      .attr("rx", 7);
+    card
+      .append("text")
+      .attr("class", "node-name")
+      .attr("x", 10)
+      .attr("y", -2)
+      .text(name);
+    card
+      .append("text")
+      .attr("class", "node-meta")
+      .attr("x", 10)
+      .attr("y", 11)
+      .text(meta);
     if (node.kind === "company") {
-      const flag = group
+      const flag = card
         .append("g")
         .attr("class", "node-flag")
-        .attr("transform", "translate(50,-40)")
+        .attr("transform", "translate(0,-27)")
         .attr("aria-hidden", "true");
       flag
         .append("rect")
-        .attr("x", -32)
+        .attr("x", 0)
         .attr("y", -8)
         .attr("width", 64)
-        .attr("height", 16)
+        .attr("height", 15)
         .attr("rx", 4);
       flag
         .append("text")
+        .attr("x", 32)
         .attr("text-anchor", "middle")
         .attr("y", 3)
         .text(translate("REGISTER"));
     }
-    group.append("title").text(node.name);
-    const labels = wrappedLabel(node.name, node.kind === "person" ? 22 : 28);
-    const label = group.append("text").attr("text-anchor", "middle");
-    labels.forEach((value, index) =>
-      label
-        .append("tspan")
-        .attr("x", 0)
-        .attr(
-          "y",
-          (index - (labels.length - 1) / 2) * 17 +
-            (node.kind === "person" ? 9 : 1),
-        )
-        .text(value),
-    );
-    group
-      .append("text")
-      .attr("text-anchor", "middle")
-      .attr("y", node.kind === "person" ? 60 : 48)
-      .attr("class", "node-meta")
-      .text(
-        node.kind === "company"
-          ? `${translate("BIN")} ${node.bin ?? translate("unknown")}`
-          : node.kind === "person"
-            ? translate("IDENTITY VERIFIED")
-            : translate("SHARED CONTACT · WEAK EVIDENCE"),
-      );
   });
   const simulation = d3
     .forceSimulation(nodes)
@@ -818,11 +866,28 @@ function mountGraph(
       d3
         .forceLink<Node, Edge>(links)
         .id((node) => node.id)
-        .distance(340),
+        .distance((edge) =>
+          ["address", "phone", "email"].includes(edge.type) ? 120 : 150,
+        ),
     )
-    .force("charge", d3.forceManyBody().strength(-1300))
-    .force("collide", d3.forceCollide(145))
+    .force("charge", d3.forceManyBody().strength(-480))
+    // Room for the node and the start of its label card.
+    .force(
+      "collide",
+      d3.forceCollide<Node>((node) => radius(node) + 46),
+    )
     .force("center", d3.forceCenter(0, 0))
+    .force(
+      "labels",
+      labelCollision(nodes, (node) => {
+        const r = radius(node);
+        return [
+          r,
+          r + 10 + labelCardWidth(shortName(node.name), nodeMeta(node)),
+          Math.max(r, 18),
+        ];
+      }),
+    )
     .on("tick", render);
   simulation.stop();
   // Settling a large layout synchronously blocks the page (AUD-014: ~0.7 s for
@@ -1245,20 +1310,37 @@ function mountGraph(
     const width = container.clientWidth,
       height = container.clientHeight;
     if (!width || !height) return;
-    const xs = nodes.map(nodeX),
-      ys = nodes.map(nodeY);
-    const minX = Math.min(...xs) - 125,
-      maxX = Math.max(...xs) + 125,
-      minY = Math.min(...ys) - 105,
-      maxY = Math.max(...ys) + 105;
+    // Label cards sit to the right of each node.
+    const minX =
+        Math.min(...nodes.map((node) => nodeX(node) - radius(node))) -
+        FIT_MARGIN,
+      maxX =
+        Math.max(
+          ...nodes.map(
+            (node) =>
+              nodeX(node) +
+              radius(node) +
+              10 +
+              labelCardWidth(shortName(node.name), nodeMeta(node)),
+          ),
+        ) + 20,
+      minY =
+        Math.min(...nodes.map((node) => nodeY(node) - radius(node))) -
+        FIT_MARGIN,
+      maxY =
+        Math.max(...nodes.map((node) => nodeY(node) + radius(node))) +
+        FIT_MARGIN;
+    // Wide canvases show the legend and insights column on the left.
+    const left = width > GRAPH_OVERLAY_MIN_WIDTH ? GRAPH_OVERLAY_INSET : 0,
+      usable = width - left;
     const k = Math.max(
       0.05,
-      Math.min(1.2, width / (maxX - minX), height / (maxY - minY)) * 0.9,
+      Math.min(1.6, usable / (maxX - minX), height / (maxY - minY)) * 0.9,
     );
     moveCamera(
       d3.zoomIdentity
         .translate(
-          width / 2 - ((maxX + minX) / 2) * k,
+          left + usable / 2 - ((maxX + minX) / 2) * k,
           height / 2 - ((maxY + minY) / 2) * k,
         )
         .scale(k),
@@ -1578,22 +1660,14 @@ function mountGraph(
       declutter();
       groups.attr("aria-label", nodeLabel);
       groups.select(".node-flag text").text(translate("REGISTER"));
-      groups
-        .select(".node-category")
-        .text((node) =>
-          node.kind === "company"
-            ? translate("COMPANY")
-            : translate(node.contact_type ?? "contact").toUpperCase(),
-        );
-      groups
-        .select(".node-meta")
-        .text((node) =>
-          node.kind === "company"
-            ? `${translate("BIN")} ${node.bin ?? translate("unknown")}`
-            : node.kind === "person"
-              ? translate("IDENTITY VERIFIED")
-              : translate("SHARED CONTACT · WEAK EVIDENCE"),
-        );
+      groups.each(function (node) {
+        const card = d3.select(this).select(".node-label");
+        const meta = nodeMeta(node);
+        card.select(".node-meta").text(meta);
+        card
+          .select(".node-label-box")
+          .attr("width", labelCardWidth(shortName(node.name), meta));
+      });
       tooltip.style("display", "none");
       if (selectedEdge) {
         const edge = links.find((item) => item.id === selectedEdge);
@@ -2100,33 +2174,6 @@ export function GraphExplorer({
           <span className="eyebrow">{translate("Relationship explorer")}</span>
           <TechHeading as="h2" text={translate("Network evidence")} />
         </div>
-        <div className="graph-metrics">
-          {(
-            [
-              ["company", "company", "companies"],
-              ["person", "person", "people"],
-              ["contact", "contact", "contacts"],
-            ] as const
-          ).map(([kind, singular, plural]) => {
-            const count = graph.graph.nodes.filter(
-              (node) => node.kind === kind,
-            ).length;
-            return (
-              <span key={kind}>
-                <strong>{count}</strong>{" "}
-                {graphCountNoun(count, singular, plural)}
-              </span>
-            );
-          })}
-          <span>
-            <strong>{graph.graph.links.length}</strong>{" "}
-            {graphCountNoun(
-              graph.graph.links.length,
-              "relationship",
-              "relationships",
-            )}
-          </span>
-        </div>
       </div>
       <div className="graph-toolbar">
         <label className="field graph-search">
@@ -2279,32 +2326,11 @@ export function GraphExplorer({
           </label>
         ))}
       </fieldset>
-      <div className="graph-legend">
-        <span>
-          <span className="legend-shape legend-company" />{" "}
-          {translate("Company")}{" "}
-        </span>
-        <span>
-          <span className="legend-shape legend-person" />{" "}
-          {translate("Verified person")}{" "}
-        </span>
-        <span>
-          <span className="legend-shape legend-contact" />{" "}
-          {translate("Shared contact")}{" "}
-        </span>
-        <span>
-          <span className="legend-link" /> {translate("Role")}{" "}
-        </span>
-        <span>
-          <span className="legend-link legend-weak" />{" "}
-          {translate("Weak contact")}{" "}
-        </span>
-        <span>
-          {translate(
-            "Click to focus · drag to arrange · scroll to zoom · F fits · Esc clears",
-          )}
-        </span>
-      </div>
+      <p className="graph-legend">
+        {translate(
+          "Click to focus · drag to arrange · scroll to zoom · F fits · Esc clears",
+        )}
+      </p>
       {graph.graph.nodes.length ? (
         <div className="graph-panels">
           <div className="graph-stage">
@@ -2316,17 +2342,67 @@ export function GraphExplorer({
                 "Interactive saved graph. Use arrow keys to pan and plus or minus to zoom.",
               )}
             />
-            <div className="graph-map-caption" aria-hidden="true">
-              <span>
-                <span className="graph-caption-mark" />{" "}
-                {translate("Saved network")}{" "}
-              </span>
+            <div className="graph-overlay graph-overlay-title">
+              <strong>{translate("Saved network")}</strong>
               <span>
                 {translate("Version {version}", {
                   version: graph.version ?? "—",
                 })}
               </span>
             </div>
+            <div
+              className="graph-overlay graph-legend-card"
+              aria-label={translate("Legend")}
+            >
+              {(
+                [
+                  ["company", "Company", "Registry record"],
+                  ["person", "Verified person", "Matched by identifier"],
+                  ["contact", "Shared contact", "Weak evidence"],
+                  ["role", "Role", "Director or owner"],
+                  ["weak", "Weak contact", "Shared address, phone or email"],
+                ] as const
+              ).map(([kind, title, detail]) => (
+                <div className="graph-legend-item" key={kind}>
+                  <span className={`legend-mark legend-${kind}`} />
+                  <span>
+                    <strong>{translate(title)}</strong>
+                    <small>{translate(detail)}</small>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <dl className="graph-overlay graph-insights">
+              <dt className="graph-insights-title">
+                {translate("Network insights")}
+              </dt>
+              <dd />
+              {(
+                [
+                  ["Companies", "company"],
+                  ["People", "person"],
+                  ["Shared contacts", "contact"],
+                ] as const
+              ).map(([label, kind]) => (
+                <Fragment key={kind}>
+                  <dt>{translate(label)}</dt>
+                  <dd>
+                    {
+                      graph.graph.nodes.filter((node) => node.kind === kind)
+                        .length
+                    }
+                  </dd>
+                </Fragment>
+              ))}
+              <dt>{translate("Relationships")}</dt>
+              <dd>{graph.graph.links.length}</dd>
+              {!!companyFlags?.registerListed.length && (
+                <>
+                  <dt>{translate("In the register")}</dt>
+                  <dd>{companyFlags.registerListed.length}</dd>
+                </>
+              )}
+            </dl>
             <div
               className="graph-canvas-controls"
               role="toolbar"
@@ -2399,11 +2475,6 @@ export function GraphExplorer({
                 {expanded ? <ExitFullScreenIcon /> : <CornersIcon />}
               </button>
             </div>
-            <span className="graph-map-corner corner-top" aria-hidden="true" />
-            <span
-              className="graph-map-corner corner-bottom"
-              aria-hidden="true"
-            />
           </div>
           <aside className="graph-inspector">
             <span className="eyebrow">{translate("Evidence panel")}</span>

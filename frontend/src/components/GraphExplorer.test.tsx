@@ -17,7 +17,9 @@ import {
   sanitizeView,
   shortestPath,
   SYNC_SETTLE_NODES,
+  labelCollision,
   overlappingLabels,
+  shortName,
   wrappedLabel,
   zoomLevel,
 } from "./GraphExplorer";
@@ -365,10 +367,11 @@ describe("saved graph React lifecycle", () => {
       const point = position!.match(/translate\(([^,]+),([^)]+)\)/)!;
       const x = Number(point[1]) * scale + tx,
         y = Number(point[2]) * scale + ty;
-      expect(x - 125 * scale).toBeGreaterThanOrEqual(0);
-      expect(x + 125 * scale).toBeLessThanOrEqual(900);
-      expect(y - 105 * scale).toBeGreaterThanOrEqual(0);
-      expect(y + 105 * scale).toBeLessThanOrEqual(650);
+      // Node shape and glow stay inside; the legend column keeps its 240 px.
+      expect(x - 40 * scale).toBeGreaterThanOrEqual(240);
+      expect(x + 40 * scale).toBeLessThanOrEqual(900);
+      expect(y - 40 * scale).toBeGreaterThanOrEqual(0);
+      expect(y + 40 * scale).toBeLessThanOrEqual(650);
     }
     await new Promise((resolve) => setTimeout(resolve, 60));
     expect(
@@ -1289,6 +1292,31 @@ describe("graph canvas controls", () => {
       ["b"],
     );
     expect(overlappingLabels([]).size).toBe(0);
+  });
+
+  it("pushes a label card off a neighbouring node and leaves fixed nodes in place", () => {
+    const a = { x: 0, y: 0 },
+      b = { x: 60, y: 4 },
+      far = { x: 900, y: 0 };
+    const force = labelCollision([a, b, far], () => [20, 180, 20]);
+    force.initialize([a, b, far]);
+    for (let step = 0; step < 30; step++) force(1);
+    // Cards 200 wide and 40 high no longer overlap; they stack vertically.
+    expect(Math.abs(b.y - a.y)).toBeGreaterThanOrEqual(40);
+    expect(far).toEqual({ x: 900, y: 0 });
+    const pinned = { x: 0, y: 0, fx: 0, fy: 0 },
+      free = { x: 10, y: 0 };
+    const fixed = labelCollision([pinned, free], () => [20, 180, 20]);
+    fixed.initialize([pinned, free]);
+    fixed(1);
+    expect(pinned).toMatchObject({ x: 0, y: 0 });
+    expect(free.y).not.toBe(0);
+  });
+
+  it("shortens long names to one line with an ellipsis", () => {
+    expect(shortName("Short")).toBe("Short");
+    expect(Array.from(shortName("Я".repeat(80)))).toHaveLength(30);
+    expect(shortName("A".repeat(80)).endsWith("…")).toBe(true);
   });
 
   it("bands zoom levels so far views can hide secondary labels", () => {
