@@ -418,9 +418,366 @@ html[lang="ru"] .ov {
   color: #c9d6e8;
 }
 
-/* Older sections keep their own styles until they are rebuilt. */
-.ov-legacy {
-  padding: 0 var(--ov-gutter);
+/* Section heading with a link on the right. */
+.ov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ov-s2) var(--ov-s4);
+  margin-bottom: var(--ov-s4);
+}
+
+.ov-head .ov-heading {
+  margin: 0;
+}
+
+/* 04 Relationship groups: three flat cells in one hairline row. */
+.ov-group-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ov-line);
+  background: var(--ov-line);
+}
+
+.ov-group-row > li,
+.ov-group-row > li > div {
+  display: flex;
+  background: var(--ov-bg-1);
+}
+
+.ov-group-row > li > div {
+  flex: 1;
+}
+
+.ov-group {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ov-s2);
+  min-height: 248px;
+  padding: var(--ov-s3);
+  color: var(--ov-text);
+  text-decoration: none;
+  transition:
+    background-color 0.3s ease,
+    transform 0.35s var(--ov-ease);
+}
+
+.ov-group:hover {
+  background: var(--ov-bg-2);
+}
+
+.ov-group-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ov-s2);
+}
+
+.ov-group-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ov-dim);
+}
+
+.ov-group-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--ov-line-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c9d6e8;
+}
+
+.ov-group-count svg {
+  color: var(--ov-accent);
+}
+
+.ov-group-name {
+  margin: var(--ov-s2) 0 0;
+  /* Saved names are often Cyrillic in either language: use the body face. */
+  font-family: "Manrope Variable", sans-serif;
+  font-size: clamp(20px, 1.7vw, 26px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.ov-group-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ov-s2);
+  margin-top: auto;
+}
+
+.ov-group-priority {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ov-muted);
+}
+
+.ov-group-priority strong {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ov-text);
+}
+
+.ov-group-arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--ov-muted);
+  transition:
+    transform 0.35s var(--ov-ease),
+    color 0.2s ease;
+}
+
+.ov-group:hover .ov-group-arrow {
+  color: var(--ov-accent);
+  transform: translate(3px, -3px);
+}
+
+/* Priority as a hairline bar; the number above carries the value. */
+.ov-group-bar {
+  display: block;
+  height: 2px;
+  background: var(--ov-line);
+}
+
+.ov-group-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ov-accent);
+}
+
+.ov-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ov-s1);
+  margin: var(--ov-s3) 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ov-muted);
+}
+
+.ov-note svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ov-accent);
+}
+
+/* 05 Coverage and latest contracts: two columns, stacked on small screens. */
+.ov-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--ov-line);
+  background: var(--ov-line);
+}
+
+.ov-column {
+  min-width: 0;
+  padding: var(--ov-s4);
+  background: var(--ov-bg-1);
+}
+
+.ov-column-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ov-s1) var(--ov-s3);
+}
+
+.ov-column-head .ov-link {
+  min-height: 32px;
+  font-size: 14px;
+}
+
+.ov-subheading {
+  margin: 0;
+  font-family: var(--ov-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ov-text);
+}
+
+.ov-column-lede {
+  margin: var(--ov-s1) 0 var(--ov-s1);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ov-muted);
+}
+
+/* The shared meter, recoloured into the page's ink and accent. */
+.ov .iz2-evidence-meter-track {
+  border-color: var(--ov-line-strong);
+  background: var(--ov-bg-0);
+}
+
+.ov .iz2-evidence-meter-fill {
+  background: linear-gradient(90deg, #3d6fc4, var(--ov-accent));
+  box-shadow: 0 0 16px rgba(110, 168, 255, 0.4);
+}
+
+.ov .iz2-evidence-meter-count {
+  border-color: var(--ov-line-strong);
+  background: transparent;
+  color: var(--ov-muted);
+}
+
+.ov .iz2-evidence-meter-description {
+  font-size: 12px;
+  color: var(--ov-muted);
+}
+
+.ov-facts {
+  margin: var(--ov-s1) 0 0;
+}
+
+.ov-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px var(--ov-s2);
+  padding: var(--ov-s2) 0;
+  border-top: 1px solid var(--ov-line);
+}
+
+.ov-facts dt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ov-text);
+}
+
+.ov-facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--ov-text);
+}
+
+.ov-facts .ov-fact-note {
+  grid-column: 1 / -1;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--ov-muted);
+}
+
+.ov-saved {
+  display: flex;
+  align-items: center;
+  gap: var(--ov-s1);
+  margin: 0;
+  padding-top: var(--ov-s2);
+  border-top: 1px solid var(--ov-line);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ov-muted);
+}
+
+.ov-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ov-accent);
+  box-shadow: 0 0 0 4px rgba(110, 168, 255, 0.16);
+}
+
+.ov-contracts {
+  margin: var(--ov-s3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ov-contract {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--ov-s2);
+  padding: var(--ov-s2) 0;
+  border-top: 1px solid var(--ov-line);
+}
+
+.ov-contract:last-child {
+  border-bottom: 1px solid var(--ov-line);
+}
+
+.ov-contract-icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--ov-dim);
+}
+
+.ov-contract-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ov-contract-supplier {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ov-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.ov-contract-supplier:hover {
+  color: var(--ov-accent);
+}
+
+.ov-contract-number,
+.ov-contract-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ov-muted);
+  overflow-wrap: anywhere;
+}
+
+.ov-contract-customer {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ov-muted);
+  overflow-wrap: anywhere;
+}
+
+.ov-contract-date {
+  white-space: nowrap;
+  padding-top: 2px;
+}
+
+.ov-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @media (max-width: 1024px) {
@@ -430,6 +787,10 @@ html[lang="ru"] .ov {
 
   .ov-total-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ov-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ov-hero-visual {
@@ -458,6 +819,14 @@ html[lang="ru"] .ov {
 
   .ov-step-text {
     grid-column: 2;
+  }
+
+  .ov-group-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ov-group {
+    min-height: 0;
   }
 
   .ov-section {
@@ -506,6 +875,19 @@ html[lang="ru"] .ov {
     padding: var(--ov-s2);
   }
 
+  .ov-column {
+    padding: var(--ov-s3) var(--ov-s2);
+  }
+
+  .ov-contract {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .ov-contract-icon {
+    display: none;
+  }
+
   .ov-display {
     font-size: clamp(40px, 12vw, 56px);
   }
@@ -517,7 +899,9 @@ html[lang="ru"] .ov {
   .ov-cta,
   .ov-link,
   .ov-total,
-  .ov-total-arrow {
+  .ov-total-arrow,
+  .ov-group,
+  .ov-group-arrow {
     transition: none;
   }
 
@@ -530,6 +914,8 @@ html[data-motion="off"] .ov-step-word,
 html[data-motion="off"] .ov-cta,
 html[data-motion="off"] .ov-link,
 html[data-motion="off"] .ov-total,
-html[data-motion="off"] .ov-total-arrow {
+html[data-motion="off"] .ov-total-arrow,
+html[data-motion="off"] .ov-group,
+html[data-motion="off"] .ov-group-arrow {
   transition: none;
 }

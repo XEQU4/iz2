@@ -9,17 +9,15 @@ import {
   FileTextIcon,
   LayersIcon,
   PersonIcon,
-  CheckCircledIcon,
   InfoCircledIcon,
 } from "@radix-ui/react-icons";
 import "./Home.css";
 import { useApi } from "../lib/api";
 import { formatCount, formatDate } from "../lib/utils";
 import type { Cluster, Contract, Paginated } from "../lib/types";
-import { Badge, PageState, Skeleton } from "../components/ui";
+import { PageState, Skeleton } from "../components/ui";
 import { useMotionPreferences } from "../components/MotionPreferences";
 import { NetworkField } from "../components/design/NetworkField";
-import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { EvidenceMeter } from "../components/design/EvidenceMeter";
 import CountUp from "../components/motion/CountUp";
 import GroupGlyph from "../components/motion/GroupGlyph";
@@ -141,23 +139,6 @@ function Reveal({
     </motion.div>
   );
 }
-function GroupMotif({ count }: { count: number }) {
-  useI18n();
-  return (
-    <div className="group-motif" aria-hidden="true">
-      <span className="motif-core">
-        <GroupGlyph size={20} />
-      </span>
-      {Array.from({ length: Math.min(count, 5) }, (_, i) => (
-        <span className={"motif-node motif-node-" + i} key={i}>
-          <CubeIcon />
-        </span>
-      ))}
-      <i />
-      <b />
-    </div>
-  );
-}
 export default function Home() {
   const { language } = useI18n();
   const overview = useApi<Overview>("overview/");
@@ -178,6 +159,12 @@ export default function Home() {
   // One accent word; its position follows each language's word order.
   const [accentBefore, accentAfter = ""] =
     t("Find the {accent}.").split("{accent}");
+  const [groupsBefore, groupsAfter = ""] = t(
+    "Groups that deserve a {accent}.",
+  ).split("{accent}");
+  const [recordsBefore, recordsAfter = ""] = t(
+    "What is saved, and what is {accent}.",
+  ).split("{accent}");
   const stats = [
     {
       label: "Companies",
@@ -299,246 +286,209 @@ export default function Home() {
         )}
       </section>
       <HowItWorks enabled={enabled} />
-      <div className="ov-legacy">
-        <div className="overview-body">
-          <section className="groups-section">
-            <div className="section-head">
-              <div>
-                <span className="eyebrow">{t("THE BIGGER PICTURE")}</span>
-                <h2>{t("Relationship groups")}</h2>
-              </div>
-              <Link className="text-link" to="/clusters">
-                {t("View all")} <ArrowRightIcon aria-hidden="true" />
-              </Link>
-            </div>
-            <PageState
-              loading={groups.loading}
-              error={groups.error}
-              onRetry={groups.reload}
-              empty={!groups.loading && !groups.data?.count}
-              emptyTitle={t("No saved relationship groups")}
-              emptyMessage={t(
-                "Groups appear here when evidence has been collected and explicitly analysed.",
-              )}
-            />
-            {groups.data?.results.length ? (
-              <div className="home-group-grid">
-                {groups.data.results.map((group, i) => (
-                  <BorderGlowLink
-                    to={"/clusters/" + group.uuid}
-                    className={"home-group-card panel group-tone-" + i}
-                    key={group.uuid}
-                  >
-                    <div className="group-card-head">
-                      <span className="mono">
-                        {t("NETWORK / 0")}
-                        {i + 1}
-                      </span>
-                      <Badge tone="blue">
-                        {t("{count} companies", { count: group.company_count })}
-                      </Badge>
-                    </div>
-                    <GroupMotif count={group.company_count} />
-                    <h3>{group.name}</h3>
-                    <div className="group-card-bottom">
-                      <span>
-                        <span className="muted">{t("Review priority")}</span>
-                        <strong>
-                          {group.review_priority === null
-                            ? t("Unassessed")
-                            : group.review_priority + " / 100"}
-                        </strong>
-                      </span>
-                      <span className="group-open">
-                        <ArrowTopRightIcon aria-hidden="true" />
-                      </span>
-                    </div>
-                  </BorderGlowLink>
-                ))}
-              </div>
-            ) : null}
-            <div className="section-note">
-              <InfoCircledIcon aria-hidden="true" />
-              {t("Connections guide review. They do not establish wrongdoing.")}
-            </div>
-          </section>
-          <section
-            className="coverage-card panel"
-            aria-labelledby="coverage-title"
-          >
-            <div className="coverage-top">
-              <span className="stat-icon">
-                <CheckCircledIcon aria-hidden="true" />
-              </span>
-              <Badge>{t("Saved dataset")}</Badge>
-            </div>
-            <h2 id="coverage-title">{t("Evidence coverage")}</h2>
-            <p className="muted">
-              {t(
-                "A clear view of what is recorded and what still needs checking.",
-              )}
-            </p>
-            <EvidenceMeter
-              label={t("Saved identity records")}
-              value={data?.verified_people_count ?? null}
-              total={data?.people_count ?? null}
-              description={t(
-                "Verified records out of all saved identity records, including earlier and unverified entries. The People directory shows verified identities with current roles by default.",
-              )}
-            />
-            <div className="coverage-item">
-              <div>
-                <span>{t("KGD company records")}</span>
-                <strong>
-                  {data ? formatCount(data.companies_with_kgd_records) : "—"}
-                </strong>
-              </div>
-              <small>
-                {t(
-                  "Saved attempts; successful and failed checks remain separate.",
-                )}
-              </small>
-            </div>
-            <div className="coverage-item">
-              <div>
-                <span>{t("Legacy observations")}</span>
-                <strong>
-                  {data ? formatCount(data.legacy_observation_count) : "—"}
-                </strong>
-              </div>
-              <small>
-                {t("Historical records awaiting source verification")}
-              </small>
-            </div>
-            <div className="coverage-footer">
-              <span className="orbit-dot" />{" "}
-              {data?.latest_saved_observation_at
-                ? t("Last saved {date}", {
-                    date: formatDate(data.latest_saved_observation_at),
-                  })
-                : t("No saved observation date")}
-            </div>
-          </section>
+      <section className="ov-section ov-groups" aria-labelledby="groups-title">
+        <div className="ov-label">
+          <span className="ov-index">04</span>
+          <span>{t("Relationship groups")}</span>
         </div>
-        <section className="recent-records panel">
-          <div className="section-head">
-            <div>
-              <span className="eyebrow">{t("FROM THE SAVED REGISTRY")}</span>
-              <h2>{t("Latest contract dates")}</h2>
-            </div>
-            <Link className="text-link" to="/contracts">
-              {t("All contracts")} <ArrowRightIcon aria-hidden="true" />
+        <div>
+          <div className="ov-head">
+            <Reveal enabled={enabled}>
+              <h2 id="groups-title" className="ov-heading">
+                {groupsBefore}
+                <em className="ov-accent-word">{t("closer look")}</em>
+                {groupsAfter}
+              </h2>
+            </Reveal>
+            <Link className="ov-link" to="/clusters">
+              {t("View all")} <ArrowRightIcon aria-hidden="true" />
             </Link>
           </div>
-          <PageState
-            loading={contracts.loading}
-            error={contracts.error}
-            onRetry={contracts.reload}
-            empty={!contracts.loading && !contracts.data?.count}
-            emptyTitle={t("No contracts saved")}
-          />
-          {contracts.data?.results.length ? (
-            <div
-              className="table-scroll home-contract-desktop"
-              tabIndex={0}
-              role="region"
-              aria-label={t("Latest contracts")}
-            >
-              <table className="data-table home-contract-table">
-                <thead>
-                  <tr>
-                    <th>{t("Contract / supplier")}</th>
-                    <th>{t("Customer")}</th>
-                    <th>{t("Date")}</th>
-                    <th aria-label={t("Open company")} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {contracts.data.results.map((contract) => (
-                    <tr key={contract.id}>
-                      <td>
-                        <Link to={"/companies/" + contract.supplier.id}>
-                          <span className="record-icon">
-                            <FileTextIcon aria-hidden="true" />
-                          </span>
-                          <span>
-                            <strong>{contract.supplier.name}</strong>
-                            <small className="mono">
-                              {contract.contract_number}
-                            </small>
-                          </span>
-                        </Link>
-                      </td>
-                      <td>
-                        {contract.customer_name ||
-                          contract.customer?.name ||
-                          t("Not recorded")}
-                      </td>
-                      <td className="nowrap mono">
-                        {formatDate(contract.contract_date)}
-                      </td>
-                      <td>
-                        <Link
-                          className="icon-button"
-                          aria-label={t("Open {name}", {
-                            name: contract.supplier.name,
+          {groups.loading || groups.error || !groups.data?.count ? (
+            <div className="ov-state">
+              <PageState
+                loading={groups.loading}
+                error={groups.error}
+                onRetry={groups.reload}
+                empty={!groups.loading && !groups.data?.count}
+                emptyTitle={t("No saved relationship groups")}
+                emptyMessage={t(
+                  "Groups appear here when evidence has been collected and explicitly analysed.",
+                )}
+              />
+            </div>
+          ) : (
+            <ol className="ov-group-row">
+              {groups.data.results.map((group, i) => (
+                <li key={group.uuid}>
+                  <Reveal enabled={enabled} delay={0.08 * i}>
+                    <Link className="ov-group" to={"/clusters/" + group.uuid}>
+                      <span className="ov-group-top">
+                        <span className="ov-group-index">0{i + 1}</span>
+                        <span className="ov-group-count">
+                          <GroupGlyph size={14} />
+                          {t("{count} companies", {
+                            count: group.company_count,
                           })}
+                        </span>
+                      </span>
+                      <h3 className="ov-group-name">{group.name}</h3>
+                      <span className="ov-group-bottom">
+                        <span className="ov-group-priority">
+                          <span>{t("Review priority")}</span>
+                          <strong>
+                            {group.review_priority === null
+                              ? t("Unassessed")
+                              : group.review_priority + " / 100"}
+                          </strong>
+                        </span>
+                        <ArrowTopRightIcon
+                          className="ov-group-arrow"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="ov-group-bar" aria-hidden="true">
+                        <span
+                          style={{
+                            width: (group.review_priority ?? 0) + "%",
+                          }}
+                        />
+                      </span>
+                    </Link>
+                  </Reveal>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="ov-note">
+            <InfoCircledIcon aria-hidden="true" />
+            {t("Connections guide review. They do not establish wrongdoing.")}
+          </p>
+        </div>
+      </section>
+      <section
+        className="ov-section ov-records"
+        aria-labelledby="records-title"
+      >
+        <div className="ov-label">
+          <span className="ov-index">05</span>
+          <span>{t("Coverage and contracts")}</span>
+        </div>
+        <div>
+          <Reveal enabled={enabled}>
+            <h2 id="records-title" className="ov-heading">
+              {recordsBefore}
+              <em className="ov-accent-word">{t("not yet")}</em>
+              {recordsAfter}
+            </h2>
+          </Reveal>
+          <div className="ov-columns">
+            <Reveal enabled={enabled} className="ov-column">
+              <h3 className="ov-subheading">{t("Evidence coverage")}</h3>
+              <p className="ov-column-lede">
+                {t(
+                  "A clear view of what is recorded and what still needs checking.",
+                )}
+              </p>
+              <EvidenceMeter
+                label={t("Saved identity records")}
+                value={data?.verified_people_count ?? null}
+                total={data?.people_count ?? null}
+                description={t(
+                  "Verified records out of all saved identity records, including earlier and unverified entries. The People directory shows verified identities with current roles by default.",
+                )}
+              />
+              <dl className="ov-facts">
+                <div>
+                  <dt>{t("KGD company records")}</dt>
+                  <dd>
+                    {data ? formatCount(data.companies_with_kgd_records) : "—"}
+                  </dd>
+                  <dd className="ov-fact-note">
+                    {t(
+                      "Saved attempts; successful and failed checks remain separate.",
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("Legacy observations")}</dt>
+                  <dd>
+                    {data ? formatCount(data.legacy_observation_count) : "—"}
+                  </dd>
+                  <dd className="ov-fact-note">
+                    {t("Historical records awaiting source verification")}
+                  </dd>
+                </div>
+              </dl>
+              <p className="ov-saved">
+                <span className="ov-pulse" aria-hidden="true" />
+                {data?.latest_saved_observation_at
+                  ? t("Last saved {date}", {
+                      date: formatDate(data.latest_saved_observation_at),
+                    })
+                  : t("No saved observation date")}
+              </p>
+            </Reveal>
+            <Reveal enabled={enabled} delay={0.1} className="ov-column">
+              <div className="ov-column-head">
+                <h3 className="ov-subheading">{t("Latest contract dates")}</h3>
+                <Link className="ov-link" to="/contracts">
+                  {t("All contracts")} <ArrowRightIcon aria-hidden="true" />
+                </Link>
+              </div>
+              {contracts.loading ||
+              contracts.error ||
+              !contracts.data?.count ? (
+                <div className="ov-state">
+                  <PageState
+                    loading={contracts.loading}
+                    error={contracts.error}
+                    onRetry={contracts.reload}
+                    empty={!contracts.loading && !contracts.data?.count}
+                    emptyTitle={t("No contracts saved")}
+                  />
+                </div>
+              ) : (
+                <ul className="ov-contracts" aria-label={t("Latest contracts")}>
+                  {contracts.data.results.map((contract) => (
+                    <li className="ov-contract" key={contract.id}>
+                      <FileTextIcon
+                        className="ov-contract-icon"
+                        aria-hidden="true"
+                      />
+                      <div className="ov-contract-main">
+                        <Link
+                          className="ov-contract-supplier"
                           to={"/companies/" + contract.supplier.id}
                         >
-                          <ArrowTopRightIcon />
+                          {contract.supplier.name}
                         </Link>
-                      </td>
-                    </tr>
+                        <span className="ov-contract-number">
+                          {contract.contract_number}
+                        </span>
+                        <span className="ov-contract-customer">
+                          <span className="ov-visually-hidden">
+                            {t("Customer")}:{" "}
+                          </span>
+                          {contract.customer_name ||
+                            contract.customer?.name ||
+                            t("Not recorded")}
+                        </span>
+                      </div>
+                      <span className="ov-contract-date">
+                        <span className="ov-visually-hidden">
+                          {t("Contract date")}:{" "}
+                        </span>
+                        {formatDate(contract.contract_date)}
+                      </span>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-          {contracts.data?.results.length ? (
-            <div
-              className="home-contract-mobile"
-              aria-label={t("Latest contracts")}
-            >
-              {contracts.data.results.map((contract) => (
-                <article className="mobile-contract" key={contract.id}>
-                  <div className="mobile-contract-supplier">
-                    <span className="record-icon">
-                      <FileTextIcon aria-hidden="true" />
-                    </span>
-                    <div>
-                      <Link to={"/companies/" + contract.supplier.id}>
-                        {contract.supplier.name}
-                      </Link>
-                      <small className="mono">{contract.contract_number}</small>
-                    </div>
-                  </div>
-                  <dl>
-                    <div>
-                      <dt>{t("Customer")}</dt>
-                      <dd>
-                        {contract.customer_name ||
-                          contract.customer?.name ||
-                          t("Not recorded")}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("Contract date")}</dt>
-                      <dd>{formatDate(contract.contract_date)}</dd>
-                    </div>
-                  </dl>
-                  <Link
-                    className="mobile-contract-open"
-                    to={"/companies/" + contract.supplier.id}
-                  >
-                    {t("Open supplier")}{" "}
-                    <ArrowTopRightIcon aria-hidden="true" />
-                  </Link>
-                </article>
-              ))}
-            </div>
-          ) : null}
-        </section>
-      </div>
+                </ul>
+              )}
+            </Reveal>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
