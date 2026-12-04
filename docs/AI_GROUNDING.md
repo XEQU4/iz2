@@ -52,7 +52,8 @@ selections on the first attempt, median 8.1 s and p90 10.3 s on an RTX 4060
 laptop GPU. With `--current-rules` (rules 5.2 applied in memory, prompt 5.6),
 the same 20 groups again gave 20 first-attempt valid selections, median 8.5 s;
 they included one register listing and one common-customer finding. A valid
-selection shows grammar conformance, not wording quality.
+selection shows grammar conformance, not wording quality. Model comparisons on a
+frozen set with blinded human review follow [Model evaluation](MODEL_EVALUATION.md).
 
 ## Publication, reuse and fallback
 

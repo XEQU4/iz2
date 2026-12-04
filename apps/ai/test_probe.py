@@ -67,6 +67,56 @@ class ProbeModelTests(AnalysisFixtures, TestCase):
         with self.assertRaisesMessage(CommandError, 'No saved analyses'):
             call_command('probe_model', stdout=StringIO(), stderr=StringIO())
 
+    def test_frozen_set_fixes_inputs_and_texts_stay_private(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+        from django.conf import settings
+        root = Path(settings.BASE_DIR) / 'artifacts'
+        root.mkdir(exist_ok=True)
+        folder = Path(tempfile.mkdtemp(prefix='probe-test-', dir=root))
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        relative = folder.relative_to(settings.BASE_DIR).as_posix()
+        cluster, _ = self.group()
+        prepare_analysis(cluster.pk)
+        out = StringIO()
+        call_command('probe_model', '--freeze-set', f'{relative}/set.json', stdout=out)
+        frozen = json.loads(out.getvalue())
+        self.assertEqual((frozen['items'], frozen['clusters']), (1, 1))
+        data = json.loads((folder / 'set.json').read_text(encoding='utf-8'))
+        self.assertEqual(data['rules_version'], 'review-rules-5.3')
+        item = data['items'][0]
+        self.assertEqual(item['item'], 1)
+        # A frozen set is never overwritten.
+        with self.assertRaisesMessage(CommandError, 'never overwritten'):
+            call_command('probe_model', '--freeze-set', f'{relative}/set.json', stdout=StringIO())
+        finding = next(entry for entry in item['findings'] if entry['code'] != 'company_check_unknown')
+        ranked = sorted((entry for entry in item['findings'] if entry['code'] != 'company_check_unknown'),
+                        key=lambda entry: (-entry.get('contribution', 0), entry['id']))
+        plan = closed_plan([entry['id'] for entry in ranked[:1]])
+        with patch('apps.ai.management.commands.probe_model.generate',
+                   return_value=(plan, {'attempts': 1, 'duration_ms': 700})),                 patch('apps.ai.management.commands.probe_model.resolve_ollama_digest', return_value=None):
+            summary, _ = self.run_probe('--set', f'{relative}/set.json', '--texts', f'{relative}/texts.json',
+                                        '--output', f'{relative}/report.json')
+        self.assertEqual((summary['ok'], summary['set']['items']), (1, 1))
+        self.assertEqual(summary['rules'], 'review-rules-5.3')
+        report = json.loads((folder / 'report.json').read_text(encoding='utf-8'))
+        self.assertEqual(report['rows'][0]['item'], 1)
+        self.assertNotIn('Synthetic', json.dumps(report))
+        texts = json.loads((folder / 'texts.json').read_text(encoding='utf-8'))
+        self.assertEqual(texts['items'][0]['item'], 1)
+        self.assertTrue(texts['items'][0]['paragraphs'][0]['text'])
+        self.assertTrue(any(entry['id'] == finding['id'] for entry in texts['items'][0]['findings']))
+        # A changed input is refused instead of silently drifting between models.
+        item['input_hash'] = '0' * 64
+        (folder / 'set.json').write_text(json.dumps(data), encoding='utf-8')
+        with self.assertRaisesMessage(CommandError, 'does not match its input hash'):
+            call_command('probe_model', '--set', f'{relative}/set.json', stdout=StringIO())
+        with self.assertRaisesMessage(CommandError, '--texts needs --set'):
+            call_command('probe_model', '--texts', f'{relative}/t.json', stdout=StringIO())
+        with self.assertRaisesMessage(CommandError, 'artifacts/'):
+            call_command('probe_model', '--freeze-set', '../outside.json', stdout=StringIO())
+
     def test_summary_keeps_undefined_values_null(self):
         summary = summarise([{'status': 'failed', 'code': 'provider_timeout', 'duration_ms': 5}],
                             model='m', digest=None)
