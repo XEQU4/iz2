@@ -205,9 +205,8 @@ it("separates registration from unchecked debt and shows field provenance", asyn
 it("switches contract role and role history without starting jobs", async () => {
   open("/companies/17?directors_page=3&owners_page=2");
   await screen.findByRole("heading", { name: "Synthetic Example" });
-  fireEvent.change(screen.getByLabelText("Company acts as"), {
-    target: { value: "customer" },
-  });
+  fireEvent.click(screen.getByRole("combobox", { name: "Company acts as" }));
+  fireEvent.click(screen.getByRole("option", { name: "Customer" }));
   await waitFor(() =>
     expect(
       reads.some(
@@ -217,9 +216,8 @@ it("switches contract role and role history without starting jobs", async () => 
       ),
     ).toBe(true),
   );
-  fireEvent.change(screen.getAllByLabelText("Show roles")[0], {
-    target: { value: "historical" },
-  });
+  fireEvent.click(screen.getAllByRole("combobox", { name: "Show roles" })[0]);
+  fireEvent.click(screen.getByRole("option", { name: "Earlier records" }));
   await waitFor(() =>
     expect(
       reads.some(

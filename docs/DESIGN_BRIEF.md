@@ -174,3 +174,29 @@ Group cards show the following:
 Hover adds a spotlight, the border glow, a 4px lift and a mini-graph whose links flow. Cards
 rise in turn as they scroll into view. All of this stops under reduced motion and the workspace
 motion switch.
+
+## Directory system: Companies, People, Contracts and detail pages
+
+- `components/design/DirectoryPage.tsx` is the shared directory template: a mono
+  kicker, a display heading with one accent phrase and letter hover, an optional
+  lede, then numbered sections (01 search and filters, 02 the list) and a footnote.
+  `DirectoryResultsHead` gives the list title with a counted pill, a status line
+  and one side note; `Clamp` keeps long names to two lines with the full text as
+  the tooltip. Styles live in `styles/directory-system.css` (`dir-*`).
+- Filters use the shared `Dropdown` and `SearchField`; contract dates keep native
+  date inputs styled to match. "Reset filters" and removable company chips appear
+  only when something is filtered.
+- Rows: staggered reveal (`tr.dir-row` with `--row`, off under reduced motion),
+  hover light with a blue left rule on wide tables, mono BIN and numbers.
+- Badges appear only when they tell rows apart. Company role badges show only for
+  a mixed result set; on People, "Unverified identity" is always a neutral badge
+  and "Identifier verified" appears only when the list mixes both.
+- Status colours: unchecked, unavailable or not found is neutral grey; a clean
+  result is green; a retained older result is amber; red only for a finding
+  (a register or KGD list entry, arrears above zero).
+- Detail pages (company, person) use the same type, glass panels, pill breadcrumb
+  and section nav; headings are clamped to two lines. Eyebrows are mono labels
+  without numbers, because those pages mix labelled and unlabelled panels. The
+  person head carries no identity badge: the identity state is the first
+  section's heading. Related-group cards are titled by their companies, with the
+  connection reason underneath only when it differs.

@@ -1,17 +1,23 @@
 import { useI18n } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  Cross2Icon,
-  FileTextIcon,
-  MagnifyingGlassIcon,
-} from "@radix-ui/react-icons";
+import { FileTextIcon } from "@radix-ui/react-icons";
 import { useApi, formatDate, formatMoney } from "../lib/api";
 import type { Company, Contract, Paginated } from "../lib/types";
-import CountUp from "../components/motion/CountUp";
-import SectionEmblem from "../components/motion/SectionEmblem";
-import { TechHeading } from "../components/motion/TechHeading";
-import { EntityPagination, EntityState, validPage } from "./Companies";
+import {
+  EntityPagination,
+  EntityState,
+  FilterActions,
+  rowStyle,
+  validPage,
+} from "./Companies";
+import {
+  Clamp,
+  DirectoryPage,
+  DirectoryResultsHead,
+} from "../components/design/DirectoryPage";
+import { Dropdown } from "../components/forms/Dropdown";
+import { SearchField } from "../components/forms/SearchField";
 import { ExternalSource } from "./CompanyDetail";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
 import "./entities.css";
@@ -90,183 +96,156 @@ export function Contracts() {
     customerId ||
     from ||
     to ||
-    winner ||
-    page > 1
+    winner
   );
+  function drop(...keys: string[]) {
+    const next = new URLSearchParams(params);
+    keys.forEach((key) => next.delete(key));
+    next.delete("page");
+    setParams(next);
+  }
+  const chips = [
+    ...(supplierId
+      ? [
+          {
+            key: "supplier",
+            label: (
+              <>
+                {t("Supplier:")}{" "}
+                {supplier?.name || t("Company #{id}", { id: supplierId })}
+              </>
+            ),
+            onRemove: () => drop("supplier_id"),
+          },
+        ]
+      : []),
+    ...(customerId
+      ? [
+          {
+            key: "customer",
+            label: (
+              <>
+                {t("Customer:")}{" "}
+                {customer?.name || t("Company #{id}", { id: customerId })}
+              </>
+            ),
+            onRemove: () => drop("customer_id"),
+          },
+        ]
+      : []),
+  ];
+  const results = data?.results ?? [];
   return (
-    <div
-      ref={decoration.ref}
+    <DirectoryPage
+      rootRef={decoration.ref}
+      decorative={decoration.active}
       className="entity-page directory-page contracts-directory-page"
-      data-decorative-active={decoration.active}
-    >
-      <header className="page-head entity-page-head">
-        <div>
-          <span className="eyebrow">{t("PROCUREMENT RECORDS")}</span>
-          <TechHeading as="h1" text={t("Every contract leaves a trail.")} />
-          <p className="muted">
-            {t(
-              "Explore saved procurement records, their counterparties, amounts, and sources.",
-            )}
-          </p>
-        </div>
-        <SectionEmblem kind="contracts" />
-      </header>
-      <section className="panel entity-directory">
-        <div className="entity-section-head">
-          <div>
-            <h2>
-              {t("Contracts")}{" "}
-              <CountUp className="entity-count" value={data?.count} />
-            </h2>
-            <p className="muted">
-              {t(
-                "Exact saved amounts in Kazakhstani tenge. Source coverage may be incomplete.",
-              )}
-            </p>
+      kicker={t("Procurement records")}
+      title={t("Every contract leaves a trail.")}
+      accent={t("leaves a trail")}
+      lede={t(
+        "Explore saved procurement records, their counterparties, amounts, and sources.",
+      )}
+      toolsTitle={t("Search and filters")}
+      toolsLabel={t("Filter contracts")}
+      resultsTitle={t("Contract list")}
+      footnote={t(
+        "Contract value is a recorded procurement amount. It does not establish damage, independent bidding, or coordinated conduct.",
+      )}
+      tools={
+        <>
+          <SearchField
+            id="contract-search"
+            label={t("Search contracts by title, contract number or tender ID")}
+            value={draft}
+            onChange={setDraft}
+            onSubmit={(value) => update("search", value.trim())}
+            placeholder={t("Title, contract number or tender ID")}
+            buttonLabel={t("Search")}
+          />
+          <div className="dir-filters">
+            <Dropdown
+              label={t("Contract ordering")}
+              value={ordering}
+              onChange={(value) => update("ordering", value)}
+              options={[
+                { value: "-contract_date", label: t("Newest first") },
+                { value: "contract_date", label: t("Oldest first") },
+                { value: "-amount", label: t("Highest amount") },
+                { value: "amount", label: t("Lowest amount") },
+                { value: "contract_number", label: t("Contract number A–Z") },
+              ]}
+            />
+            <Dropdown
+              label={t("Winner flag")}
+              value={winner}
+              onChange={(value) => update("winner", value)}
+              options={[
+                { value: "", label: t("All winner flags") },
+                { value: "true", label: t("Flagged as winner") },
+                { value: "false", label: t("Not flagged as winner") },
+              ]}
+            />
           </div>
-          <span className="entity-data-label">
-            <i /> {t("SAVED CONTRACTS")}
-          </span>
-        </div>
-        {(supplierId || customerId) && (
-          <div className="entity-filter-note">
-            <FileTextIcon />
-            <span>
-              {supplierId && (
-                <>
-                  {t("Supplier:")}{" "}
-                  <Link
-                    className="entity-inline-link"
-                    to={`/companies/${supplierId}`}
-                  >
-                    {supplier?.name || t("Company #{id}", { id: supplierId })}
-                  </Link>
-                </>
-              )}
-              {supplierId && customerId && " · "}
-              {customerId && (
-                <>
-                  {t("Customer:")}{" "}
-                  <Link
-                    className="entity-inline-link"
-                    to={`/companies/${customerId}`}
-                  >
-                    {customer?.name || t("Company #{id}", { id: customerId })}
-                  </Link>
-                </>
-              )}
-            </span>
-            <button
-              className="button"
-              style={{ marginLeft: "auto" }}
-              onClick={() => {
-                const next = new URLSearchParams(params);
-                next.delete("supplier_id");
-                next.delete("customer_id");
-                next.delete("page");
-                setParams(next);
-              }}
-              aria-label={t("Clear company filters")}
-            >
-              <Cross2Icon />
-            </button>
-          </div>
-        )}
-        <div className="toolbar entity-toolbar">
           <form
-            className="entity-search"
+            className="dir-filters dir-dates"
             onSubmit={(e) => {
               e.preventDefault();
-              update("search", draft.trim());
+              updateDates();
             }}
           >
-            <label className="sr-only" htmlFor="contract-search">
-              {t("Search contracts by title, contract number or tender ID")}
+            <label className="dir-date" htmlFor="contract-date-from">
+              {t("Contract date from")}
+              <input
+                id="contract-date-from"
+                type="date"
+                value={dates.from}
+                max={dates.to || undefined}
+                onChange={(e) => setDates({ ...dates, from: e.target.value })}
+              />
             </label>
-            <MagnifyingGlassIcon aria-hidden="true" />
-            <input
-              id="contract-search"
-              value={draft}
-              maxLength={100}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={t("Title, contract number or tender ID")}
-            />
-            <button className="button entity-search-button" type="submit">
-              {t("Search")}
+            <label className="dir-date" htmlFor="contract-date-to">
+              {t("Contract date to")}
+              <input
+                id="contract-date-to"
+                type="date"
+                value={dates.to}
+                min={dates.from || undefined}
+                onChange={(e) => setDates({ ...dates, to: e.target.value })}
+              />
+            </label>
+            <button className="dir-apply" type="submit">
+              {t("Apply dates")}
             </button>
           </form>
-          <label className="entity-select-label">
-            <span className="directory-control-label">
-              {t("Contract ordering")}
-            </span>
-            <select
-              className="field"
-              value={ordering}
-              onChange={(e) => update("ordering", e.target.value)}
-            >
-              <option value="-contract_date">{t("Newest first")}</option>
-              <option value="contract_date">{t("Oldest first")}</option>
-              <option value="-amount">{t("Highest amount")}</option>
-              <option value="amount">{t("Lowest amount")}</option>
-              <option value="contract_number">
-                {t("Contract number A–Z")}
-              </option>
-            </select>
-          </label>
-          <label className="entity-select-label">
-            <span className="directory-control-label">{t("Winner flag")}</span>
-            <select
-              className="field"
-              value={winner}
-              onChange={(e) => update("winner", e.target.value)}
-            >
-              <option value="">{t("All winner flags")}</option>
-              <option value="true">{t("Flagged as winner")}</option>
-              <option value="false">{t("Not flagged as winner")}</option>
-            </select>
-          </label>
           {filtered && (
-            <button
-              className="button entity-clear"
-              onClick={() => setParams({})}
-            >
-              <Cross2Icon /> {t("Clear")}
-            </button>
+            <FilterActions
+              chips={chips}
+              onReset={() => {
+                setDraft("");
+                setDates({ from: "", to: "" });
+                setParams({});
+              }}
+            />
           )}
-        </div>
-        <form
-          className="entity-contract-filters"
-          onSubmit={(e) => {
-            e.preventDefault();
-            updateDates();
-          }}
-        >
-          <label htmlFor="contract-date-from">
-            {t("Contract date from")}
-            <input
-              id="contract-date-from"
-              className="field"
-              type="date"
-              value={dates.from}
-              max={dates.to || undefined}
-              onChange={(e) => setDates({ ...dates, from: e.target.value })}
-            />
-          </label>
-          <label htmlFor="contract-date-to">
-            {t("Contract date to")}
-            <input
-              id="contract-date-to"
-              className="field"
-              type="date"
-              value={dates.to}
-              min={dates.from || undefined}
-              onChange={(e) => setDates({ ...dates, to: e.target.value })}
-            />
-          </label>
-          <button className="button" type="submit">
-            {t("Apply dates")}
-          </button>
-        </form>
+        </>
+      }
+    >
+      <DirectoryResultsHead
+        title={t("Contracts")}
+        count={error ? null : data?.count}
+        status={
+          loading
+            ? t("Reading saved records…")
+            : filtered && !error
+              ? t("Matching your current filters")
+              : null
+        }
+        note={t(
+          "Exact saved amounts in Kazakhstani tenge. Source coverage may be incomplete.",
+        )}
+      />
+      <section className="panel entity-directory" aria-label={t("Contracts")}>
         <EntityState
           loading={loading}
           error={error}
@@ -277,7 +256,7 @@ export function Contracts() {
             "Try a broader date range or clear the filters. This search only covers saved records.",
           )}
         />
-        {!loading && !error && !!data?.results.length && (
+        {!loading && !error && !!results.length && (
           <>
             <div
               className="table-scroll directory-results"
@@ -306,8 +285,13 @@ export function Contracts() {
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {data.results.map((contract) => (
-                    <tr role="row" key={contract.id}>
+                  {results.map((contract, index) => (
+                    <tr
+                      role="row"
+                      key={contract.id}
+                      className="dir-row"
+                      style={rowStyle(index)}
+                    >
                       <td
                         role="cell"
                         data-label={t("Contract / source")}
@@ -321,10 +305,13 @@ export function Contracts() {
                             <FileTextIcon />
                           </span>
                           <div className="directory-identity">
-                            <strong>
-                              {contract.title || t("Untitled contract")}
-                            </strong>
-                            <span className="entity-subline entity-mono">
+                            <Clamp
+                              as="strong"
+                              text={contract.title || t("Untitled contract")}
+                            />
+                            <span
+                              className={`entity-subline dir-mono${contract.contract_number ? "" : " dir-missing"}`}
+                            >
                               № {contract.contract_number || t("not recorded")}
                             </span>
                           </div>
@@ -356,7 +343,8 @@ export function Contracts() {
                           {t("Supplier")}
                         </span>
                         <Link
-                          className="entity-inline-link"
+                          className="entity-inline-link dir-clamp"
+                          title={contract.supplier.name || undefined}
                           to={`/companies/${contract.supplier.id}`}
                         >
                           {contract.supplier.name || t("Unnamed supplier")}
@@ -364,14 +352,17 @@ export function Contracts() {
                         <span className="entity-subline">{t("Customer")}</span>
                         {contract.customer ? (
                           <Link
-                            className="entity-inline-link"
+                            className="entity-inline-link dir-clamp"
+                            title={contract.customer.name || undefined}
                             to={`/companies/${contract.customer.id}`}
                           >
                             {contract.customer.name}
                           </Link>
+                        ) : contract.customer_name ? (
+                          <Clamp text={contract.customer_name} />
                         ) : (
-                          <span>
-                            {contract.customer_name || t("Not recorded")}
+                          <span className="dir-missing">
+                            {t("Not recorded")}
                           </span>
                         )}
                       </td>
@@ -396,7 +387,7 @@ export function Contracts() {
             </div>
             <EntityPagination
               page={page}
-              count={data.count}
+              count={data!.count}
               pageSize={25}
               onPage={(p) => {
                 const next = new URLSearchParams(params);
@@ -407,11 +398,6 @@ export function Contracts() {
           </>
         )}
       </section>
-      <p className="entity-footnote muted">
-        {t(
-          "Contract value is a recorded procurement amount. It does not establish damage, independent bidding, or coordinated conduct.",
-        )}
-      </p>
-    </div>
+    </DirectoryPage>
   );
 }

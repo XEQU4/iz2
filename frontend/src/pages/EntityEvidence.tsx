@@ -3,7 +3,11 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRightIcon, Link2Icon, ClockIcon } from "@radix-ui/react-icons";
 import { useApi, formatDate } from "../lib/api";
-import { clusterDisplayTitle } from "../lib/clusterDirectory";
+import {
+  clusterCompanyTitle,
+  clusterDisplayTitle,
+} from "../lib/clusterDirectory";
+import { Clamp } from "../components/design/DirectoryPage";
 import type { Cluster, FieldEvidence, Paginated } from "../lib/types";
 import { EntityPagination, EntityState } from "./Companies";
 import { ExternalSource } from "./CompanyDetail";
@@ -141,12 +145,10 @@ export function RelatedGroups({
                     version: group.current_snapshot?.version ?? "—",
                   })}
                 </span>
-                <h3>{clusterDisplayTitle(group)}</h3>
-                <p>
-                  {group.directory?.companies
-                    .map((company) => company.name)
-                    .join(" · ") || group.name}
-                </p>
+                <Clamp as="h3" text={clusterCompanyTitle(group)} />
+                {clusterCompanyTitle(group) !== clusterDisplayTitle(group) && (
+                  <p>{clusterDisplayTitle(group)}</p>
+                )}
                 <span className="entity-group-bottom">
                   {t("Review priority")}{" "}
                   {group.directory?.review_priority ?? t("not assessed")}

@@ -96,19 +96,23 @@ it("switches a directory in place without translating source names or changing i
   );
   await screen.findByRole("link", { name: "Open Not recorded" });
   fireEvent.change(
-    screen.getByRole("textbox", { name: "Search companies by name or BIN" }),
+    screen.getByRole("searchbox", { name: "Search companies by name or BIN" }),
     { target: { value: "Несохранённый запрос" } },
   );
   const countBeforeSwitch = requests.length;
   fireEvent.click(screen.getByRole("button", { name: "Switch to Russian" }));
   expect(
-    screen.getByRole("textbox", { name: "Поиск компаний по названию или БИН" }),
+    screen.getByRole("searchbox", {
+      name: "Поиск компаний по названию или БИН",
+    }),
   ).toHaveValue("Несохранённый запрос");
   expect(
     screen.getByRole("link", { name: "Открыть: Not recorded" }),
   ).toHaveAttribute("href", "/companies/17");
   expect(screen.getByText("Not recorded")).toBeInTheDocument();
-  expect(screen.getByLabelText("Роль компании")).toHaveValue("supplier");
+  expect(
+    screen.getByRole("combobox", { name: "Роль компании" }),
+  ).toHaveTextContent("Поставщики");
   expect(requests).toHaveLength(countBeforeSwitch);
   fireEvent.click(screen.getByRole("button", { name: "Найти" }));
   await waitFor(() =>
@@ -121,7 +125,7 @@ it("switches a directory in place without translating source names or changing i
     screen.getByRole("button", { name: "Переключить на английский" }),
   );
   expect(
-    screen.getByRole("textbox", { name: "Search companies by name or BIN" }),
+    screen.getByRole("searchbox", { name: "Search companies by name or BIN" }),
   ).toHaveValue("Несохранённый запрос");
 });
 
@@ -154,9 +158,10 @@ it("keeps Russian profile registration, debt and provenance distinct", async () 
     "href",
     "https://example.test/company/17",
   );
-  fireEvent.change(screen.getByLabelText("Компания выступает как"), {
-    target: { value: "customer" },
-  });
+  fireEvent.click(
+    screen.getByRole("combobox", { name: "Компания выступает как" }),
+  );
+  fireEvent.click(screen.getByRole("option", { name: "Заказчик" }));
   await waitFor(() =>
     expect(
       requests.some(
@@ -176,10 +181,14 @@ it("localizes people filters while preserving identifiers, names and canonical q
     </MemoryRouter>,
   );
   await screen.findByRole("link", { name: "Открыть: АБДИР КАЙСАР" });
-  expect(screen.getByText("Идентификатор подтверждён")).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Подтверждение личности"), {
-    target: { value: "false" },
-  });
+  // A list of verified people alone carries no per-row identity badge.
+  expect(screen.queryByText("Идентификатор подтверждён")).toBeNull();
+  fireEvent.click(
+    screen.getByRole("combobox", { name: "Подтверждение личности" }),
+  );
+  fireEvent.click(
+    screen.getByRole("option", { name: "Неподтверждённые записи" }),
+  );
   await waitFor(() =>
     expect(requests.at(-1)?.searchParams.get("is_verified")).toBe("false"),
   );

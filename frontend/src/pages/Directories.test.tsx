@@ -82,6 +82,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+function choose(name: string, option: string) {
+  fireEvent.click(screen.getByRole("combobox", { name }));
+  fireEvent.click(screen.getByRole("option", { name: option }));
+}
+
 describe("directory presentation preserves saved-data actions", () => {
   it("defaults to checked profiles and verified current people with explicit access to pending data", async () => {
     const companies = render(
@@ -91,10 +96,7 @@ describe("directory presentation preserves saved-data actions", () => {
     );
     await screen.findByRole("region", { name: "Companies results" });
     expect(reads.at(-1)?.searchParams.get("profile_status")).toBe("checked");
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Profile evidence" }),
-      { target: { value: "pending" } },
-    );
+    choose("Profile evidence", "Awaiting profile evidence");
     await waitFor(() =>
       expect(reads.at(-1)?.searchParams.get("profile_status")).toBe("pending"),
     );
@@ -107,10 +109,7 @@ describe("directory presentation preserves saved-data actions", () => {
     await screen.findByText("No saved identities match");
     expect(reads.at(-1)?.searchParams.get("is_verified")).toBe("true");
     expect(reads.at(-1)?.searchParams.get("has_current_role")).toBe("true");
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Identity verification filter" }),
-      { target: { value: "" } },
-    );
+    choose("Identity verification filter", "All identities");
     await screen.findByRole("region", { name: "People results" });
     expect(reads.at(-1)?.searchParams.has("is_verified")).toBe(false);
   });
@@ -133,14 +132,12 @@ describe("directory presentation preserves saved-data actions", () => {
     expect(reads[0].searchParams.get("page")).toBe("2");
     expect(reads[0].searchParams.get("is_supplier")).toBe("true");
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Company role" }), {
-      target: { value: "customer" },
-    });
+    choose("Company role", "Customers");
     await waitFor(() => {
       expect(reads.at(-1)?.searchParams.get("is_customer")).toBe("true");
       expect(reads.at(-1)?.searchParams.get("page")).toBe("1");
     });
-    const search = screen.getByRole("textbox", {
+    const search = screen.getByRole("searchbox", {
       name: "Search companies by name or BIN",
     });
     fireEvent.change(search, { target: { value: " 000000000017 " } });
@@ -172,9 +169,7 @@ describe("directory presentation preserves saved-data actions", () => {
     ).toHaveAttribute("href", "/people/23");
     expect(within(results).getByText(company.name)).toBeInTheDocument();
     expect(reads.at(-1)?.searchParams.get("has_current_role")).toBe("true");
-    fireEvent.change(screen.getByRole("combobox", { name: "Role records" }), {
-      target: { value: "all" },
-    });
+    choose("Role records", "Source history (includes repeats)");
     await waitFor(() =>
       expect(reads.at(-1)?.searchParams.has("has_current_role")).toBe(false),
     );
@@ -182,10 +177,7 @@ describe("directory presentation preserves saved-data actions", () => {
       "You are viewing source history",
     );
     expect(screen.getByText("Current role record")).toBeInTheDocument();
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Identity verification filter" }),
-      { target: { value: "true" } },
-    );
+    choose("Identity verification filter", "Verified records");
     expect(
       await screen.findByText("No saved identities match"),
     ).toBeInTheDocument();

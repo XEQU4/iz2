@@ -25,9 +25,29 @@ import {
   validPage,
 } from "./Companies";
 import "./entities.css";
+import { Clamp } from "../components/design/DirectoryPage";
+import { Dropdown } from "../components/forms/Dropdown";
 import { FactEvidence, RelatedGroups, sourceName } from "./EntityEvidence";
 
 const missing = "Not recorded";
+
+/**
+ * Badge tone for a saved check: green for a clean successful result, red only
+ * for a real finding, amber for a retained older result, and neutral grey
+ * when nothing usable was checked.
+ */
+export function checkTone(
+  status: string,
+  options: { stale?: boolean } = {},
+): string {
+  if (status === "listed") return "dir-badge dir-badge--danger";
+  if (status === "not_listed") return "dir-badge dir-badge--success";
+  if (status === "success")
+    return options.stale
+      ? "dir-badge dir-badge--caution"
+      : "dir-badge dir-badge--success";
+  return "dir-badge dir-badge--neutral";
+}
 
 export function ExternalSource({
   url,
@@ -69,9 +89,7 @@ function KgdCheck({ check }: { check: KgdSummary }) {
         <h3>
           {arrears ? t("Company tax arrears") : t("Taxpayer registration")}
         </h3>
-        <span
-          className={`badge ${check.status === "success" && !result?.stale ? "entity-badge-success" : "entity-badge-amber"}`}
-        >
+        <span className={checkTone(check.status, { stale: result?.stale })}>
           {labels[check.status]}
         </span>
       </div>
@@ -86,7 +104,9 @@ function KgdCheck({ check }: { check: KgdSummary }) {
         <>
           {arrears && result.total_arrears !== undefined ? (
             <>
-              <p className="entity-kgd-amount">
+              <p
+                className={`entity-kgd-amount${Number(result.total_arrears) > 0 ? " is-finding" : ""}`}
+              >
                 {formatMoney(result.total_arrears, "").trim()}{" "}
                 <small>KZT</small>
               </p>
@@ -182,11 +202,7 @@ function RegisterCheck({ check }: { check: RegisterRecord }) {
     <div className="entity-kgd-check" data-register-status={check.status}>
       <div className="entity-kgd-top">
         <h3>{t("Register of unscrupulous participants")}</h3>
-        <span
-          className={`badge ${check.status === "not_listed" ? "entity-badge-success" : "entity-badge-amber"}`}
-        >
-          {labels[check.status]}
-        </span>
+        <span className={checkTone(check.status)}>{labels[check.status]}</span>
       </div>
       <p className="entity-check-purpose">
         {t(
@@ -269,11 +285,7 @@ function StatusListCheck({ check }: { check: StatusListRecord }) {
     <div className="entity-kgd-check" data-status-list-status={check.status}>
       <div className="entity-kgd-top">
         <h3>{t("KGD lists of unreliable taxpayers")}</h3>
-        <span
-          className={`badge ${check.status === "not_listed" ? "entity-badge-success" : "entity-badge-amber"}`}
-        >
-          {labels[check.status]}
-        </span>
+        <span className={checkTone(check.status)}>{labels[check.status]}</span>
       </div>
       <p className="entity-check-purpose">
         {t(
@@ -389,22 +401,22 @@ export function RoleSection({
             )}
           </p>
         </div>
-        <label className="entity-role-filter">
-          {t("Show roles")}
-          <select
-            value={roleState}
-            onChange={(event) => {
-              const next = new URLSearchParams(params);
-              next.set(filterKey, event.target.value);
-              next.delete(pageKey);
-              setParams(next);
-            }}
-          >
-            <option value="current">{t("Current records")}</option>
-            <option value="historical">{t("Earlier records")}</option>
-            <option value="all">{t("Source history (all records)")}</option>
-          </select>
-        </label>
+        <Dropdown
+          className="entity-role-filter"
+          label={t("Show roles")}
+          value={roleState}
+          onChange={(value) => {
+            const next = new URLSearchParams(params);
+            next.set(filterKey, value);
+            next.delete(pageKey);
+            setParams(next);
+          }}
+          options={[
+            { value: "current", label: t("Current records") },
+            { value: "historical", label: t("Earlier records") },
+            { value: "all", label: t("Source history (all records)") },
+          ]}
+        />
       </div>
       <EntityState
         loading={loading}
@@ -466,7 +478,7 @@ export function RoleSection({
                     </td>
                     <td data-label={t("Identity evidence")}>
                       <span
-                        className={`badge ${role.identity_verified ? "entity-badge-cyan" : "entity-badge-amber"}`}
+                        className={`dir-badge ${role.identity_verified ? "dir-badge--success" : "dir-badge--neutral"}`}
                       >
                         {role.identity_verified
                           ? t("Verified identity")
@@ -591,16 +603,16 @@ export function ContractPreview({ companyId }: { companyId: string }) {
             )}
           </p>
         </div>
-        <label className="entity-role-filter">
-          {t("Company acts as")}
-          <select
-            value={role}
-            onChange={(event) => setRole(event.target.value)}
-          >
-            <option value="supplier">{t("Supplier")}</option>
-            <option value="customer">{t("Customer")}</option>
-          </select>
-        </label>
+        <Dropdown
+          className="entity-role-filter"
+          label={t("Company acts as")}
+          value={role}
+          onChange={setRole}
+          options={[
+            { value: "supplier", label: t("Supplier") },
+            { value: "customer", label: t("Customer") },
+          ]}
+        />
         <Link
           className="entity-inline-link"
           to={`/contracts?${role}_id=${companyId}`}
@@ -708,7 +720,7 @@ export function CompanyDetail() {
   } = useApi<CompanyRecord>(validId ? `companies/${id}/` : null);
   if (!validId || loading || error || !company)
     return (
-      <div className="entity-page">
+      <div className="entity-page dir-page dir-detail">
         <Link className="breadcrumb" to="/companies">
           <ArrowLeftIcon /> {t("Companies")}
         </Link>
@@ -727,16 +739,16 @@ export function CompanyDetail() {
       </div>
     );
   return (
-    <div className="entity-page">
+    <div className="entity-page dir-page dir-detail">
       <Link className="breadcrumb" to="/companies">
         <ArrowLeftIcon /> {t("Companies")}
       </Link>
       <header className="page-head entity-detail-head">
         <div>
           <span className="eyebrow">{t("COMPANY PROFILE")}</span>
-          <h1>{company.name || t("Unnamed company")}</h1>
+          <Clamp as="h1" text={company.name || t("Unnamed company")} />
           <div className="entity-identity-row">
-            <span className="entity-mono">
+            <span className={`dir-mono${company.bin ? "" : " dir-missing"}`}>
               {t("BIN")} {company.bin || t(missing)}
             </span>
             <CompanyRoles company={company} />

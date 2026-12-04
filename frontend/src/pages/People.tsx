@@ -1,18 +1,23 @@
 import { useI18n } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  ArrowRightIcon,
-  Cross2Icon,
-  MagnifyingGlassIcon,
-  PersonIcon,
-} from "@radix-ui/react-icons";
+import { ArrowRightIcon, PersonIcon } from "@radix-ui/react-icons";
 import { useApi } from "../lib/api";
 import type { Paginated, Person } from "../lib/types";
-import CountUp from "../components/motion/CountUp";
-import SectionEmblem from "../components/motion/SectionEmblem";
-import { TechHeading } from "../components/motion/TechHeading";
-import { EntityPagination, EntityState, validPage } from "./Companies";
+import {
+  EntityPagination,
+  EntityState,
+  FilterActions,
+  rowStyle,
+  validPage,
+} from "./Companies";
+import {
+  Clamp,
+  DirectoryPage,
+  DirectoryResultsHead,
+} from "../components/design/DirectoryPage";
+import { Dropdown } from "../components/forms/Dropdown";
+import { SearchField } from "../components/forms/SearchField";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
 import "./entities.css";
 import "./directory.css";
@@ -54,128 +59,109 @@ export function People() {
     next.delete("page");
     setParams(next);
   }
+  const results = data?.results ?? [];
+  const verified = (person: Person) =>
+    person.identity_status === "identifier_verified";
+  // Unverified identities always carry their caution; the verified badge is
+  // drawn only when the shown rows mix both states.
+  const mixedIdentity =
+    results.some(verified) && results.some((person) => !verified(person));
+  const showIdentity = results.some((person) => !verified(person));
+  const filtered = !!(search || verification !== "true" || roleScope === "all");
   return (
-    <div
-      ref={decoration.ref}
+    <DirectoryPage
+      rootRef={decoration.ref}
+      decorative={decoration.active}
       className="entity-page directory-page people-directory-page"
-      data-decorative-active={decoration.active}
-    >
-      <header className="page-head entity-page-head">
-        <div>
-          <span className="eyebrow">{t("PEOPLE & ROLES")}</span>
-          <TechHeading
-            as="h1"
-            text={t("Follow the people behind the companies.")}
+      kicker={t("People and roles")}
+      title={t("Follow the people behind the companies.")}
+      accent={t("behind the companies")}
+      lede={t(
+        "Inspect people named in company records and the evidence behind their roles.",
+      )}
+      toolsTitle={t("Search and filters")}
+      toolsLabel={t("Filter people")}
+      resultsTitle={t("People list")}
+      footnote={t(
+        "Matching names do not establish that two records describe the same person. Personal identifiers are not exposed in this directory.",
+      )}
+      tools={
+        <>
+          <SearchField
+            id="person-search"
+            label={t("Search people by name")}
+            value={draft}
+            onChange={setDraft}
+            onSubmit={(value) => update("search", value.trim())}
+            placeholder={t("Search a saved name")}
+            buttonLabel={t("Search")}
           />
-          <p className="muted">
-            {t(
-              "Inspect people named in company records and the evidence behind their roles.",
-            )}
-          </p>
-        </div>
-        <SectionEmblem kind="people" />
-      </header>
-      <section className="panel entity-directory">
-        <div className="entity-section-head">
-          <div>
-            <h2>
-              {t("People")}{" "}
-              <CountUp className="entity-count" value={data?.count} />
-            </h2>
-            <p className="muted">
-              {t(
-                "Verified identities with current roles appear by default. Unverified names and earlier source records remain available through the filters.",
-              )}
-            </p>
-          </div>
-          <span className="entity-data-label">
-            <i /> {t("SAVED IDENTITIES")}
-          </span>
-        </div>
-        <div className="toolbar entity-toolbar">
-          <form
-            className="entity-search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              update("search", draft.trim());
-            }}
-          >
-            <label className="sr-only" htmlFor="person-search">
-              {t("Search people by name")}
-            </label>
-            <MagnifyingGlassIcon aria-hidden="true" />
-            <input
-              id="person-search"
-              value={draft}
-              maxLength={100}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={t("Search a saved name")}
-            />
-            <button className="button entity-search-button" type="submit">
-              {t("Search")}
-            </button>
-          </form>
-          <label className="entity-select-label">
-            <span className="directory-control-label">{t("Role records")}</span>
-            <select
-              className="field"
+          <div className="dir-filters">
+            <Dropdown
+              label={t("Role records")}
               value={roleScope}
-              onChange={(e) =>
-                update("roles", e.target.value === "all" ? "all" : "")
+              onChange={(value) =>
+                update("roles", value === "all" ? "all" : "")
               }
-            >
-              <option value="current">{t("Current people")}</option>
-              <option value="all">
-                {t("Source history (includes repeats)")}
-              </option>
-            </select>
-          </label>
-          <label className="entity-select-label">
-            <span className="directory-control-label">
-              {t("Identity verification filter")}
-            </span>
-            <select
-              className="field"
+              options={[
+                { value: "current", label: t("Current people") },
+                {
+                  value: "all",
+                  label: t("Source history (includes repeats)"),
+                },
+              ]}
+            />
+            <Dropdown
+              label={t("Identity verification filter")}
               value={verification}
-              onChange={(e) => update("is_verified", e.target.value || "all")}
-            >
-              <option value="">{t("All identities")}</option>
-              <option value="true">{t("Verified records")}</option>
-              <option value="false">{t("Unverified records")}</option>
-            </select>
-          </label>
-          <label className="entity-select-label">
-            <span className="directory-control-label">
-              {t("People ordering")}
-            </span>
-            <select
-              className="field"
+              onChange={(value) => update("is_verified", value || "all")}
+              options={[
+                { value: "", label: t("All identities") },
+                { value: "true", label: t("Verified records") },
+                { value: "false", label: t("Unverified records") },
+              ]}
+            />
+            <Dropdown
+              label={t("People ordering")}
               value={ordering}
-              onChange={(e) => update("ordering", e.target.value)}
-            >
-              <option value="full_name">{t("Name A–Z")}</option>
-              <option value="-full_name">{t("Name Z–A")}</option>
-            </select>
-          </label>
-          {(search ||
-            verification !== "true" ||
-            roleScope === "all" ||
-            page > 1) && (
-            <button
-              className="button entity-clear"
-              onClick={() => setParams({})}
-            >
-              <Cross2Icon /> {t("Clear")}
-            </button>
+              onChange={(value) => update("ordering", value)}
+              options={[
+                { value: "full_name", label: t("Name A–Z") },
+                { value: "-full_name", label: t("Name Z–A") },
+              ]}
+            />
+          </div>
+          {filtered && (
+            <FilterActions
+              chips={[]}
+              onReset={() => {
+                setDraft("");
+                setParams({});
+              }}
+            />
           )}
-        </div>
-        {roleScope === "all" && (
-          <p className="entity-footnote muted" role="status">
-            {t(
-              "You are viewing source history. Repeated names can be earlier records for the same company, not additional people. Select Current people to return to the main list.",
-            )}
-          </p>
+        </>
+      }
+    >
+      <DirectoryResultsHead
+        title={t("People")}
+        count={error ? null : data?.count}
+        status={
+          loading
+            ? t("Reading saved records…")
+            : roleScope === "all"
+              ? t(
+                  "You are viewing source history. Repeated names can be earlier records for the same company, not additional people. Select Current people to return to the main list.",
+                )
+              : filtered && !error
+                ? t("Matching your current filters")
+                : null
+        }
+        note={t(
+          "Verified identities with current roles appear by default. Unverified names and earlier source records remain available through the filters.",
         )}
+      />
+      <section className="panel entity-directory" aria-label={t("People")}>
         <EntityState
           loading={loading}
           error={error}
@@ -184,7 +170,7 @@ export function People() {
           emptyTitle={t("No saved identities match")}
           emptyText={t("Try another name or clear the identity filter.")}
         />
-        {!loading && !error && !!data?.results.length && (
+        {!loading && !error && !!results.length && (
           <>
             <div
               className="table-scroll directory-results"
@@ -198,17 +184,24 @@ export function People() {
                     <th scope="col" role="columnheader">
                       {t("Person")}
                     </th>
-                    <th scope="col" role="columnheader">
-                      {t("Identity evidence")}
-                    </th>
+                    {showIdentity && (
+                      <th scope="col" role="columnheader">
+                        {t("Identity evidence")}
+                      </th>
+                    )}
                     <th scope="col" role="columnheader">
                       <span className="sr-only">{t("Open person")}</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {data.results.map((person) => (
-                    <tr role="row" key={person.id}>
+                  {results.map((person, index) => (
+                    <tr
+                      role="row"
+                      key={person.id}
+                      className="dir-row"
+                      style={rowStyle(index)}
+                    >
                       <td role="cell" data-label={t("Person")}>
                         <Link
                           className="entity-name-link"
@@ -221,23 +214,30 @@ export function People() {
                             <PersonIcon />
                           </span>
                           <span className="directory-identity">
-                            <strong>
-                              {person.full_name || t("Unnamed identity")}
-                            </strong>
-                            <span className="entity-subline">
-                              {person.role_context?.companies.length
-                                ? person.role_context.companies
+                            <Clamp
+                              as="strong"
+                              text={person.full_name || t("Unnamed identity")}
+                            />
+                            {person.role_context?.companies.length ? (
+                              <Clamp
+                                className="entity-subline"
+                                text={
+                                  person.role_context.companies
                                     .map((company) => company.name)
-                                    .join(" · ")
-                                : t("Company context not recorded")}
-                              {!!person.role_context &&
-                              person.role_context.company_count > 2
-                                ? t(" · +{count} more", {
-                                    count:
-                                      person.role_context.company_count - 2,
-                                  })
-                                : ""}
-                            </span>
+                                    .join(" · ") +
+                                  (person.role_context.company_count > 2
+                                    ? t(" · +{count} more", {
+                                        count:
+                                          person.role_context.company_count - 2,
+                                      })
+                                    : "")
+                                }
+                              />
+                            ) : (
+                              <span className="entity-subline dir-missing">
+                                {t("Company context not recorded")}
+                              </span>
+                            )}
                             {roleScope === "all" && (
                               <span className="entity-subline">
                                 {person.role_context?.has_current_role
@@ -248,15 +248,21 @@ export function People() {
                           </span>
                         </Link>
                       </td>
-                      <td role="cell" data-label={t("Identity evidence")}>
-                        <span
-                          className={`badge ${person.identity_status === "identifier_verified" ? "entity-badge-cyan" : "entity-badge-amber"}`}
-                        >
-                          {person.identity_status === "identifier_verified"
-                            ? t("Identifier verified")
-                            : t("Unverified identity")}
-                        </span>
-                      </td>
+                      {showIdentity && (
+                        <td role="cell" data-label={t("Identity evidence")}>
+                          {!verified(person) ? (
+                            <span className="dir-badge dir-badge--neutral">
+                              {t("Unverified identity")}
+                            </span>
+                          ) : (
+                            mixedIdentity && (
+                              <span className="dir-badge dir-badge--success">
+                                {t("Identifier verified")}
+                              </span>
+                            )
+                          )}
+                        </td>
+                      )}
                       <td role="cell" className="directory-action-cell">
                         <Link
                           className="entity-row-open"
@@ -278,7 +284,7 @@ export function People() {
             </div>
             <EntityPagination
               page={page}
-              count={data.count}
+              count={data!.count}
               pageSize={25}
               onPage={(p) => {
                 const next = new URLSearchParams(params);
@@ -289,11 +295,6 @@ export function People() {
           </>
         )}
       </section>
-      <p className="entity-footnote muted">
-        {t(
-          "Matching names do not establish that two records describe the same person. Personal identifiers are not exposed in this directory.",
-        )}
-      </p>
-    </div>
+    </DirectoryPage>
   );
 }

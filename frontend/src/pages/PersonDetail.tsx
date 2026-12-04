@@ -7,6 +7,7 @@ import { EntityState } from "./Companies";
 import { RoleSection } from "./CompanyDetail";
 import { RelatedGroups } from "./EntityEvidence";
 import "./entities.css";
+import { Clamp } from "../components/design/DirectoryPage";
 
 export function PersonDetail() {
   const { t } = useI18n();
@@ -20,7 +21,7 @@ export function PersonDetail() {
   } = useApi<Person>(validId ? `people/${id}/` : null);
   if (!validId || loading || error || !person)
     return (
-      <div className="entity-page">
+      <div className="entity-page dir-page dir-detail">
         <Link className="breadcrumb" to="/people">
           <ArrowLeftIcon /> {t("People")}
         </Link>
@@ -40,21 +41,17 @@ export function PersonDetail() {
     );
   const verified = person.identity_status === "identifier_verified";
   return (
-    <div className="entity-page">
+    <div className="entity-page dir-page dir-detail">
       <Link className="breadcrumb" to="/people">
         <ArrowLeftIcon /> {t("People")}
       </Link>
       <header className="page-head entity-detail-head">
         <div>
           <span className="eyebrow">{t("PERSON PROFILE")}</span>
-          <h1>{person.full_name || t("Unnamed identity")}</h1>
+          <Clamp as="h1" text={person.full_name || t("Unnamed identity")} />
+          {/* The identity state is the first section's heading, not a badge. */}
           <div className="entity-identity-row">
-            <span
-              className={`badge ${verified ? "entity-badge-cyan" : "entity-badge-amber"}`}
-            >
-              {verified ? t("Identifier verified") : t("Unverified identity")}
-            </span>
-            <span className="entity-mono">
+            <span className="dir-mono">
               {t("Saved identity #")}
               {person.id}
             </span>

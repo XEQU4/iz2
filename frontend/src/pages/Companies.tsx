@@ -1,6 +1,7 @@
 import { useI18n } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import type { CSSProperties, ReactNode } from "react";
 import {
   ArrowRightIcon,
   MagnifyingGlassIcon,
@@ -13,10 +14,14 @@ import {
 import { useApi } from "../lib/api";
 import { isNotFoundError } from "../lib/utils";
 import type { Company, Paginated } from "../lib/types";
-import CountUp from "../components/motion/CountUp";
-import SectionEmblem from "../components/motion/SectionEmblem";
-import { TechHeading } from "../components/motion/TechHeading";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
+import {
+  Clamp,
+  DirectoryPage,
+  DirectoryResultsHead,
+} from "../components/design/DirectoryPage";
+import { Dropdown } from "../components/forms/Dropdown";
+import { SearchField } from "../components/forms/SearchField";
 import "./entities.css";
 import "./directory.css";
 
@@ -158,22 +163,63 @@ export function EntityPagination({
   );
 }
 
-export function CompanyRoles({ company }: { company: Company }) {
+/** Stagger index for the row reveal. */
+export const rowStyle = (index: number) =>
+  ({ "--row": index }) as CSSProperties;
+
+/** Applied-filter chips and a reset link under the shared filters. */
+export function FilterActions({
+  chips,
+  onReset,
+}: {
+  chips: { key: string; label: ReactNode; onRemove: () => void }[];
+  onReset?: () => void;
+}) {
   const { t } = useI18n();
+  if (!chips.length && !onReset) return null;
   return (
-    <div className="entity-badges">
-      {company.is_supplier && (
-        <span className="badge entity-badge-blue">{t("Supplier")}</span>
-      )}
-      {company.is_customer && (
-        <span className="badge entity-badge-cyan">{t("Customer")}</span>
-      )}
-      {!company.is_supplier && !company.is_customer && (
-        <span className="badge">{t("Unspecified role")}</span>
+    <div className="dir-filter-actions" aria-label={t("Applied filters")}>
+      {chips.map((chip) => (
+        <button
+          key={chip.key}
+          type="button"
+          className="dir-chip"
+          onClick={chip.onRemove}
+        >
+          {chip.label}
+          <Cross2Icon aria-hidden="true" />
+        </button>
+      ))}
+      {onReset && (
+        <button type="button" className="dir-reset" onClick={onReset}>
+          {t("Reset filters")}
+        </button>
       )}
     </div>
   );
 }
+
+/**
+ * Supplier and customer badges. They are drawn only where they tell rows
+ * apart; a company with neither role shows nothing.
+ */
+export function CompanyRoles({ company }: { company: Company }) {
+  const { t } = useI18n();
+  if (!company.is_supplier && !company.is_customer) return null;
+  return (
+    <div className="entity-badges">
+      {company.is_supplier && (
+        <span className="dir-badge dir-badge--supplier">{t("Supplier")}</span>
+      )}
+      {company.is_customer && (
+        <span className="dir-badge dir-badge--customer">{t("Customer")}</span>
+      )}
+    </div>
+  );
+}
+
+const roleKey = (company: Company) =>
+  `${company.is_supplier ? 1 : 0}${company.is_customer ? 1 : 0}`;
 
 export function Companies() {
   const { t } = useI18n();
@@ -211,129 +257,110 @@ export function Companies() {
     next.delete("page");
     setParams(next);
   }
+  const results = data?.results ?? [];
+  // Role badges only when the shown rows differ in role.
+  const showRoles = new Set(results.map(roleKey)).size > 1;
+  const filtered = !!(search || role || profiles !== "checked");
   return (
-    <div
-      ref={decoration.ref}
+    <DirectoryPage
+      rootRef={decoration.ref}
+      decorative={decoration.active}
       className="entity-page directory-page companies-directory-page"
-      data-decorative-active={decoration.active}
+      kicker={t("Company directory")}
+      title={t("Know who is behind the contract.")}
+      accent={t("behind the contract")}
+      lede={t(
+        "Search saved company records, inspect their roles, and follow the evidence.",
+      )}
+      toolsTitle={t("Search and filters")}
+      toolsLabel={t("Filter companies")}
+      resultsTitle={t("Company list")}
+      footnote={t(
+        "Directory entries reflect saved source data. Company names and contact details alone do not establish a relationship.",
+      )}
+      tools={
+        <>
+          <SearchField
+            id="company-search"
+            label={t("Search companies by name or BIN")}
+            value={draft}
+            onChange={setDraft}
+            onSubmit={(value) => update("search", value.trim())}
+            placeholder={t("Company name or BIN")}
+            buttonLabel={t("Search")}
+          />
+          <div className="dir-filters">
+            <Dropdown
+              label={t("Profile evidence")}
+              value={profiles}
+              onChange={(value) =>
+                update("profiles", value === "checked" ? "" : value)
+              }
+              options={[
+                { value: "checked", label: t("Source-checked profiles") },
+                { value: "pending", label: t("Awaiting profile evidence") },
+                { value: "all", label: t("All collected records") },
+              ]}
+            />
+            <Dropdown
+              label={t("Company role")}
+              value={role}
+              onChange={(value) => update("role", value)}
+              options={[
+                { value: "", label: t("All roles") },
+                { value: "supplier", label: t("Suppliers") },
+                { value: "customer", label: t("Customers") },
+              ]}
+            />
+            <Dropdown
+              label={t("Company ordering")}
+              value={ordering}
+              onChange={(value) => update("ordering", value)}
+              options={[
+                { value: "name", label: t("Name A–Z") },
+                { value: "-name", label: t("Name Z–A") },
+                { value: "bin", label: t("BIN ascending") },
+                { value: "-bin", label: t("BIN descending") },
+              ]}
+            />
+          </div>
+          {filtered && (
+            <FilterActions
+              chips={[]}
+              onReset={() => {
+                setDraft("");
+                setParams({});
+              }}
+            />
+          )}
+        </>
+      }
     >
-      <header className="page-head entity-page-head">
-        <div>
-          <span className="eyebrow">{t("COMPANY DIRECTORY")}</span>
-          <TechHeading as="h1" text={t("Know who is behind the contract.")} />
-          <p className="muted">
-            {t(
-              "Search saved company records, inspect their roles, and follow the evidence.",
-            )}
-          </p>
-        </div>
-        <SectionEmblem kind="companies" />
-      </header>
+      <DirectoryResultsHead
+        title={t("Companies")}
+        count={error ? null : data?.count}
+        status={
+          loading
+            ? t("Reading saved records…")
+            : filtered && !error
+              ? t("Matching your current filters")
+              : null
+        }
+        note={t(
+          "Source-checked profiles appear here after collection. A checked profile does not mean every field or tax check is complete.",
+        )}
+      />
       <section
         className="panel entity-directory"
         aria-label={t("Company directory")}
       >
-        <div className="entity-section-head">
-          <div>
-            <h2>
-              {t("Companies")}{" "}
-              <CountUp className="entity-count" value={data?.count} />
-            </h2>
-            <p className="muted">
-              {t(
-                "Source-checked profiles appear here after collection. A checked profile does not mean every field or tax check is complete.",
-              )}
-            </p>
-          </div>
-          <span className="entity-data-label">
-            <i /> {t("SAVED RECORDS")}
-          </span>
-        </div>
-        <div className="toolbar entity-toolbar">
-          <form
-            className="entity-search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              update("search", draft.trim());
-            }}
-          >
-            <label className="sr-only" htmlFor="company-search">
-              {t("Search companies by name or BIN")}
-            </label>
-            <MagnifyingGlassIcon aria-hidden="true" />
-            <input
-              id="company-search"
-              value={draft}
-              maxLength={100}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={t("Company name or BIN")}
-            />
-            <button className="button entity-search-button" type="submit">
-              {t("Search")}
-            </button>
-          </form>
-          <label className="entity-select-label">
-            <span className="directory-control-label">
-              {t("Profile evidence")}
-            </span>
-            <select
-              className="field"
-              value={profiles}
-              onChange={(e) =>
-                update(
-                  "profiles",
-                  e.target.value === "checked" ? "" : e.target.value,
-                )
-              }
-            >
-              <option value="checked">{t("Source-checked profiles")}</option>
-              <option value="pending">{t("Awaiting profile evidence")}</option>
-              <option value="all">{t("All collected records")}</option>
-            </select>
-          </label>
-          <label className="entity-select-label">
-            <span className="directory-control-label">{t("Company role")}</span>
-            <select
-              className="field"
-              value={role}
-              onChange={(e) => update("role", e.target.value)}
-            >
-              <option value="">{t("All roles")}</option>
-              <option value="supplier">{t("Suppliers")}</option>
-              <option value="customer">{t("Customers")}</option>
-            </select>
-          </label>
-          <label className="entity-select-label">
-            <span className="directory-control-label">
-              {t("Company ordering")}
-            </span>
-            <select
-              className="field"
-              value={ordering}
-              onChange={(e) => update("ordering", e.target.value)}
-            >
-              <option value="name">{t("Name A–Z")}</option>
-              <option value="-name">{t("Name Z–A")}</option>
-              <option value="bin">{t("BIN ascending")}</option>
-              <option value="-bin">{t("BIN descending")}</option>
-            </select>
-          </label>
-          {(search || role || profiles !== "checked" || page > 1) && (
-            <button
-              className="button entity-clear"
-              onClick={() => setParams({})}
-            >
-              <Cross2Icon /> {t("Clear")}
-            </button>
-          )}
-        </div>
         <EntityState
           loading={loading}
           error={error}
           empty={!!data && data.results.length === 0}
           onRetry={reload}
         />
-        {!loading && !error && !!data?.results.length && (
+        {!loading && !error && !!results.length && (
           <>
             <div
               className="table-scroll directory-results"
@@ -347,9 +374,11 @@ export function Companies() {
                     <th scope="col" role="columnheader">
                       {t("Company")}
                     </th>
-                    <th scope="col" role="columnheader">
-                      {t("Business role")}
-                    </th>
+                    {showRoles && (
+                      <th scope="col" role="columnheader">
+                        {t("Business role")}
+                      </th>
+                    )}
                     <th scope="col" role="columnheader">
                       {t("Location")}
                     </th>
@@ -359,8 +388,13 @@ export function Companies() {
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {data.results.map((company) => (
-                    <tr role="row" key={company.id}>
+                  {results.map((company, index) => (
+                    <tr
+                      role="row"
+                      key={company.id}
+                      className="dir-row"
+                      style={rowStyle(index)}
+                    >
                       <td role="cell" data-label={t("Company")}>
                         <Link
                           className="entity-name-link"
@@ -373,22 +407,37 @@ export function Companies() {
                             <CubeIcon />
                           </span>
                           <span className="directory-identity">
-                            <strong>
-                              {company.name || t("Unnamed company")}
-                            </strong>
-                            <span className="entity-subline entity-mono">
-                              {t("BIN")} {company.bin || t("not recorded")}
+                            <Clamp
+                              as="strong"
+                              text={company.name || t("Unnamed company")}
+                            />
+                            <span className="entity-subline dir-mono">
+                              {company.bin ? (
+                                <>
+                                  {t("BIN")} {company.bin}
+                                </>
+                              ) : (
+                                <span className="dir-missing">
+                                  {t("BIN")} {t("not recorded")}
+                                </span>
+                              )}
                             </span>
                           </span>
                         </Link>
                       </td>
-                      <td role="cell" data-label={t("Business role")}>
-                        <CompanyRoles company={company} />
-                      </td>
+                      {showRoles && (
+                        <td role="cell" data-label={t("Business role")}>
+                          <CompanyRoles company={company} />
+                        </td>
+                      )}
                       <td role="cell" data-label={t("Location")}>
-                        <span>
-                          {company.city || company.region || t("Not recorded")}
-                        </span>
+                        {company.city || company.region ? (
+                          <span>{company.city || company.region}</span>
+                        ) : (
+                          <span className="dir-missing">
+                            {t("Not recorded")}
+                          </span>
+                        )}
                         {company.city && company.region && (
                           <span className="entity-subline">
                             {company.region}
@@ -414,7 +463,7 @@ export function Companies() {
             </div>
             <EntityPagination
               page={page}
-              count={data.count}
+              count={data!.count}
               pageSize={25}
               onPage={(p) => {
                 const next = new URLSearchParams(params);
@@ -425,11 +474,6 @@ export function Companies() {
           </>
         )}
       </section>
-      <p className="entity-footnote muted">
-        {t(
-          "Directory entries reflect saved source data. Company names and contact details alone do not establish a relationship.",
-        )}
-      </p>
-    </div>
+    </DirectoryPage>
   );
 }

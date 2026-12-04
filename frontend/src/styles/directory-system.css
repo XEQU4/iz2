@@ -1,0 +1,675 @@
+/*
+ * The directory system shared by Relationship groups, Companies, People,
+ * Contracts and the company and person pages: the Overview's type, spacing,
+ * graphite glass and the one muted blue accent. Rules are scoped under
+ * .app-shell so they win over the global and older page stylesheets.
+ * Status colour appears only on data; missing or unchecked is neutral, and
+ * red is reserved for real findings.
+ */
+.dir-page {
+  --dir-line: rgba(255, 255, 255, 0.08);
+  --dir-text: #f0f0ee;
+  --dir-muted: #b0b4bc;
+  --dir-dim: #7c828c;
+  --dir-blue: var(--accent-blue, #8aabd6);
+  --dir-display-font: "Space Grotesk Variable", "Manrope Variable", sans-serif;
+  --dir-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dir-card-border: #383c42;
+  --dir-card-fill: linear-gradient(140deg, #222428eb, #161719f5);
+  display: grid;
+  gap: 40px;
+  padding-top: 20px;
+  color: var(--dir-text);
+}
+
+/* Head */
+.app-shell .dir-page .dir-head {
+  display: grid;
+  gap: 18px;
+  max-width: 920px;
+}
+
+.app-shell .dir-page .dir-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--dir-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.app-shell .dir-page .dir-kicker-line {
+  width: 28px;
+  height: 1px;
+  background: var(--dir-muted);
+}
+
+.app-shell .dir-page .dir-display {
+  --tech-final-color: var(--dir-text);
+  margin: 0;
+  font-family: var(--dir-display-font);
+  font-size: clamp(38px, 5.4vw, 76px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.app-shell .dir-page .dir-lede {
+  max-width: 640px;
+  margin: 0;
+  color: var(--dir-muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Numbered sections */
+.app-shell .dir-page .dir-section {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Section 01 sits above the list, so an open menu covers the rows. */
+.app-shell .dir-page .dir-section--tools {
+  position: relative;
+  z-index: 5;
+}
+
+.app-shell .dir-page .dir-label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--dir-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-shell .dir-page .dir-index {
+  color: #e1e5eb;
+}
+
+/* 01 Search and filters */
+.app-shell .dir-page .dir-tools {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--dir-card-border);
+  border-radius: 16px;
+  background: var(--dir-card-fill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
+  overflow: visible;
+}
+
+.app-shell .dir-page .dir-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.app-shell .dir-page .dir-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--dir-line);
+}
+
+.app-shell .dir-page .dir-filter-actions:empty {
+  display: none;
+}
+
+.app-shell .dir-page .dir-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid #3a3f46;
+  border-radius: 999px;
+  background: #1b1d21;
+  color: #dfe2e6;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms,
+    background-color 160ms;
+}
+
+.app-shell .dir-page .dir-chip:hover {
+  border-color: color-mix(in srgb, var(--dir-blue) 55%, #3a3f46);
+  background: color-mix(in srgb, var(--dir-blue) 10%, #1b1d21);
+}
+
+.app-shell .dir-page .dir-chip svg {
+  width: 13px;
+  height: 13px;
+  color: var(--dir-dim);
+}
+
+.app-shell .dir-page .dir-reset {
+  min-height: 34px;
+  margin-left: auto;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--dir-blue);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--dir-blue) 40%, transparent);
+}
+
+.app-shell .dir-page .dir-reset:hover {
+  color: #ffffff;
+}
+
+.app-shell .dir-page :is(.dir-chip, .dir-reset):focus-visible {
+  outline: 2px solid var(--dir-blue);
+  outline-offset: 2px;
+}
+
+/* Native date inputs, matched to the shared controls. */
+.app-shell .dir-page .dir-date {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #a7acb4;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.app-shell .dir-page .dir-date input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #383c42;
+  border-radius: 10px;
+  background: #17191c;
+  color: #e6e8eb;
+  font: inherit;
+  font-size: 13px;
+  color-scheme: dark;
+}
+
+.app-shell .dir-page .dir-date input:hover {
+  border-color: #5a6069;
+}
+
+.app-shell .dir-page .dir-date input:focus-visible {
+  outline: 2px solid var(--dir-blue);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.app-shell .dir-page .dir-apply {
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid #383c42;
+  border-radius: 10px;
+  background: #1d2024;
+  color: #e6e8eb;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell .dir-page .dir-apply:hover {
+  border-color: #717986;
+  background: #24272c;
+}
+
+/* 02 List head */
+.app-shell .dir-page .dir-results-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.app-shell .dir-page .dir-results-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--dir-display-font);
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.app-shell .dir-page .dir-count {
+  min-width: 34px;
+  padding: 3px 10px;
+  border: 1px solid #3a3f46;
+  border-radius: 999px;
+  background: #1b1d21;
+  color: #dfe2e6;
+  font:
+    13px/1.5 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.app-shell .dir-page .dir-results-head p {
+  margin: 6px 0 0;
+  max-width: 640px;
+  color: var(--dir-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.app-shell .dir-page .dir-note {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  max-width: 360px;
+  color: var(--dir-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.app-shell .dir-page .dir-note svg {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+
+.app-shell .dir-page .dir-footnote {
+  max-width: 980px;
+  margin: 0;
+  color: var(--dir-dim);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* The list panel */
+.app-shell .dir-page .panel.entity-directory {
+  border: 1px solid var(--dir-card-border);
+  border-radius: 16px;
+  background: var(--dir-card-fill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+.app-shell .dir-page .entity-table th {
+  padding: 14px 12px 10px;
+  color: var(--dir-dim);
+  font:
+    10px/1.4 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-shell .dir-page .entity-table td {
+  border-bottom-color: var(--dir-line);
+  transition: background-color 180ms ease;
+}
+
+/* Row hover: a soft light and a blue rule on the left edge (table layout;
+   below 900px rows become cards with their own hover). */
+.app-shell .dir-page .entity-table tbody tr:is(:hover, :focus-within) td {
+  background: rgba(225, 229, 235, 0.035);
+  border-color: var(--dir-line);
+}
+
+@media (min-width: 901px) {
+  .app-shell
+    .dir-page
+    .entity-table
+    tbody
+    tr:is(:hover, :focus-within)
+    td:first-child {
+    box-shadow: inset 2px 0 var(--dir-blue);
+  }
+}
+
+.app-shell .dir-page .entity-name-link strong,
+.app-shell .dir-page .entity-contract-title strong {
+  color: #f4f4f2;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.app-shell .dir-page .entity-table tbody tr:hover .entity-name-link strong {
+  color: #ffffff;
+}
+
+.app-shell .dir-page .entity-row-open:hover,
+.app-shell .dir-page .entity-table tbody tr:hover .entity-row-open {
+  border-color: color-mix(in srgb, var(--dir-blue) 50%, #383c42);
+  background: color-mix(in srgb, var(--dir-blue) 10%, transparent);
+  color: var(--dir-blue);
+}
+
+.app-shell .dir-page .entity-inline-link {
+  color: #e6e8eb;
+  text-decoration-color: rgba(230, 232, 235, 0.25);
+}
+
+.app-shell .dir-page .entity-inline-link:hover {
+  color: var(--dir-blue);
+  text-decoration-color: var(--dir-blue);
+}
+
+.app-shell
+  .dir-page
+  :is(
+    .entity-name-link,
+    .entity-row-open,
+    .entity-inline-link,
+    summary
+  ):focus-visible {
+  outline: 2px solid var(--dir-blue);
+}
+
+/* Monospace identifiers, neutral missing values, two-line clamps. */
+.app-shell .dir-page .dir-mono {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--dir-muted);
+}
+
+.app-shell .dir-page .dir-missing {
+  color: var(--dir-dim);
+}
+
+.app-shell .dir-page .dir-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Badges: muted tones; red only for a real finding. */
+.app-shell .dir-page .dir-badge {
+  --badge: #a7acb4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--badge) 32%, #2e3237);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--badge) 8%, #16181b);
+  color: #dfe2e6;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app-shell .dir-page .dir-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--badge);
+}
+
+.app-shell .dir-page .dir-badge--supplier {
+  --badge: #e1e5eb;
+}
+
+.app-shell .dir-page .dir-badge--customer {
+  --badge: var(--dir-blue);
+}
+
+.app-shell .dir-page .dir-badge--neutral {
+  --badge: #7c828c;
+}
+
+.app-shell .dir-page .dir-badge--success {
+  --badge: #7fc8a9;
+}
+
+.app-shell .dir-page .dir-badge--caution {
+  --badge: #d9bb86;
+}
+
+.app-shell .dir-page .dir-badge--danger {
+  --badge: #e07a7a;
+}
+
+.app-shell .dir-page .entity-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Rows rise in turn when a page of results appears. */
+@keyframes dir-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Outranks the older nth-child entrance in directory.css. */
+  :root:not([data-motion="off"])
+    .app-shell
+    .dir-page.directory-page
+    .entity-table.data-table
+    tbody
+    tr.dir-row {
+    animation: dir-row-in 420ms var(--dir-ease) both;
+    animation-delay: calc(min(var(--row, 0), 12) * 28ms);
+  }
+}
+
+/* Detail pages: the same head, numbered sections and glass panels. */
+.app-shell .dir-page.dir-detail {
+  gap: 20px;
+}
+
+/* The grid gap sets the rhythm; older per-block margins would add to it. */
+.app-shell .dir-page.dir-detail > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.app-shell .dir-detail .breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 1px solid #383c42;
+  border-radius: 999px;
+  background: #17191c;
+  color: var(--dir-muted);
+  font-size: 12px;
+  text-decoration: none;
+  transition:
+    border-color 160ms,
+    color 160ms;
+}
+
+.app-shell .dir-detail .breadcrumb:hover {
+  border-color: #717986;
+  color: #ffffff;
+}
+
+.app-shell .dir-detail .breadcrumb svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app-shell .dir-detail .entity-detail-head h1 {
+  margin: 0;
+  font-family: var(--dir-display-font);
+  font-size: clamp(32px, 4.2vw, 60px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.app-shell .dir-detail .entity-detail-head > div {
+  display: grid;
+  gap: 16px;
+}
+
+.app-shell .dir-detail .entity-detail-head .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--dir-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+.app-shell .dir-detail .entity-detail-head .eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: var(--dir-muted);
+}
+
+.app-shell .dir-detail .entity-identity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-shell .dir-detail .entity-identity-row .dir-mono {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid #33373d;
+  border-radius: 999px;
+  background: #16181b;
+}
+
+.app-shell .dir-detail .entity-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-shell .dir-detail .entity-section-nav a {
+  padding: 6px 12px;
+  border: 1px solid #33373d;
+  border-radius: 999px;
+  background: #16181b;
+  color: var(--dir-muted);
+  font-size: 12px;
+  text-decoration: none;
+  transition:
+    border-color 160ms,
+    color 160ms;
+}
+
+.app-shell .dir-detail .entity-section-nav a:hover {
+  border-color: color-mix(in srgb, var(--dir-blue) 55%, #33373d);
+  color: #ffffff;
+}
+
+.app-shell .dir-detail .panel {
+  border: 1px solid var(--dir-card-border);
+  border-radius: 16px;
+  background: var(--dir-card-fill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* Section eyebrows: quiet mono labels with the kicker rule. Detail pages
+   mix labelled and unlabelled panels, so they are not numbered. */
+.app-shell .dir-detail .panel > .eyebrow,
+.app-shell .dir-detail .entity-section-head .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dir-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.app-shell .dir-detail .panel > .eyebrow::before,
+.app-shell .dir-detail .entity-section-head .eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: var(--dir-dim);
+}
+
+.app-shell .dir-detail .panel h2 {
+  font-family: var(--dir-display-font);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.app-shell .dir-detail .entity-kgd-amount.is-finding {
+  color: #e9a0a0;
+}
+
+@media (max-width: 700px) {
+  .dir-page {
+    gap: 32px;
+    padding-top: 8px;
+  }
+
+  .app-shell .dir-page .dir-results-head {
+    flex-direction: column;
+    align-items: start;
+    gap: 12px;
+  }
+
+  .app-shell .dir-page .dir-note {
+    max-width: none;
+  }
+}
+
+@media (max-width: 430px) {
+  .app-shell .dir-page .dir-tools {
+    padding: 14px;
+  }
+
+  .app-shell .dir-page .dir-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .app-shell .dir-page .dir-filters > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell .dir-page .dir-reset {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .dir-page .entity-table td,
+  .app-shell .dir-page .dir-chip,
+  .app-shell .dir-detail .breadcrumb,
+  .app-shell .dir-detail .entity-section-nav a {
+    transition: none;
+  }
+}
