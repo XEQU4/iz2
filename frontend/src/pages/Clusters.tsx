@@ -16,7 +16,7 @@ import {
   Cross2Icon,
   ClockIcon,
   CheckCircledIcon,
-  CrossCircledIcon,
+  CircleIcon,
   MinusCircledIcon,
   QuestionMarkCircledIcon,
   InfoCircledIcon,
@@ -130,9 +130,7 @@ function GroupCard({
       ? [directory.primary_reason]
       : []),
   ];
-  // The title already names up to two companies; chips add value beyond that.
-  const showCompanies =
-    !directory?.companies.length || cluster.company_count > 2;
+  const title = clusterCompanyTitle(cluster);
   const kgdState = !coverageKnown
     ? "unknown"
     : coverage.status === "checked"
@@ -143,7 +141,7 @@ function GroupCard({
   const KgdIcon = {
     checked: CheckCircledIcon,
     partial: MinusCircledIcon,
-    none: CrossCircledIcon,
+    none: CircleIcon,
     unknown: QuestionMarkCircledIcon,
   }[kgdState];
   return (
@@ -188,62 +186,55 @@ function GroupCard({
             </div>
           )}
         </div>
-        <div className="gd-card-main">
-          <div className="gd-card-copy">
-            <div className="group-card-heading">
-              <h2>{clusterCompanyTitle(cluster)}</h2>
-              {!reasons.length && <ConnectionSummary cluster={cluster} />}
-            </div>
-            {showCompanies && (
-              <div className="group-card-companies">
-                <span className="group-card-kicker">
-                  {translate("Companies in this graph")}
-                </span>
-                {directory?.companies.length ? (
-                  <ul>
-                    {directory.companies.map((company) => (
-                      <li key={company.id}>
-                        <span
-                          aria-hidden="true"
-                          className="group-company-dot"
-                        />
-                        <span>
-                          {company.name || `${translate("BIN")} ${company.bin}`}
-                        </span>
-                      </li>
-                    ))}
-                    {directory.additional_companies > 0 && (
-                      <li className="group-company-more">
-                        {translate(
-                          directory.additional_companies === 1
-                            ? "+ {count} more company"
-                            : "+ {count} more companies",
-                          {
-                            count: formatCount(directory.additional_companies),
-                          },
-                        )}
-                      </li>
-                    )}
-                  </ul>
-                ) : (
-                  <p className="group-card-unavailable">
-                    {translate(
-                      cluster.company_count === 1
-                        ? "{count} company · Names available in the saved graph"
-                        : "{count} companies · Names available in the saved graph",
-                      { count: formatCount(cluster.company_count) },
-                    )}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+        <div className="group-card-heading">
+          <h2 title={title}>{title}</h2>
+          {!reasons.length && <ConnectionSummary cluster={cluster} />}
+        </div>
+        <div className="gd-card-graph">
           <GroupMiniGraph
             uuid={cluster.uuid}
             directory={directory}
             companyCount={cluster.company_count}
             hasSnapshot={Boolean(cluster.current_snapshot)}
           />
+        </div>
+        <div className="group-card-companies">
+          <span className="group-card-kicker">
+            {translate("Companies in this graph")}
+          </span>
+          {directory?.companies.length ? (
+            <ul>
+              {directory.companies.map((company) => (
+                <li key={company.id}>
+                  <span aria-hidden="true" className="group-company-dot" />
+                  <span>
+                    {company.name || `${translate("BIN")} ${company.bin}`}
+                  </span>
+                </li>
+              ))}
+              {directory.additional_companies > 0 && (
+                <li className="group-company-more">
+                  {translate(
+                    directory.additional_companies === 1
+                      ? "+ {count} more company"
+                      : "+ {count} more companies",
+                    {
+                      count: formatCount(directory.additional_companies),
+                    },
+                  )}
+                </li>
+              )}
+            </ul>
+          ) : (
+            <p className="group-card-unavailable">
+              {translate(
+                cluster.company_count === 1
+                  ? "{count} company · Names available in the saved graph"
+                  : "{count} companies · Names available in the saved graph",
+                { count: formatCount(cluster.company_count) },
+              )}
+            </p>
+          )}
         </div>
         <div className="group-card-metrics">
           <div className="group-card-priority">

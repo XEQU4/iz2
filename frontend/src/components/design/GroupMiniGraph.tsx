@@ -73,11 +73,17 @@ function starPoints(count: number, hubs: number) {
       : count === 2
         ? hubs > 1
           ? [Math.PI, 0]
-          : [(215 * Math.PI) / 180, (325 * Math.PI) / 180]
+          : null
         : Array.from(
             { length: count },
             (_, index) => -Math.PI / 2 + (index / count) * Math.PI * 2,
           );
+  // Two companies and one shared node: a deep V with the node at its foot.
+  if (!angles)
+    return [
+      { x: CX - 52, y: CY - 30 },
+      { x: CX + 52, y: CY - 30 },
+    ];
   return angles.map((angle) => ({
     x: CX + Math.cos(angle) * rx,
     y: CY + Math.sin(angle) * ry,
@@ -89,8 +95,9 @@ function hubPoint(
   index: number,
   count: number,
   toward?: { x: number; y: number },
+  companies = 3,
 ) {
-  if (count === 1) return { x: CX, y: CY + 6 };
+  if (count === 1) return { x: CX, y: companies === 2 ? CY + 30 : CY + 6 };
   const angle = -Math.PI / 2 + (index / count) * Math.PI * 2;
   const radius = Math.min(22, 9 + count * 4);
   let x = CX + Math.cos(angle) * radius;
@@ -153,7 +160,7 @@ export function layoutGraph(graph: GraphResponse["graph"]): MiniLayout | null {
       x: around.reduce((sum, item) => sum + item.x, 0) / around.length,
       y: around.reduce((sum, item) => sum + item.y, 0) / around.length,
     };
-    const point = hubPoint(index, shared.length, centroid);
+    const point = hubPoint(index, shared.length, centroid, companies.length);
     placed.set(node.id, {
       id: node.id,
       kind: node.kind === "person" ? "person" : "contact",
@@ -220,7 +227,12 @@ export function layoutSummary(
   reasons.forEach((type, index) => {
     const id = `hub-${type}`;
     const tone = toneOf(type === "mixed_roles" ? "owner" : type);
-    nodes.push({ id, kind: "hub", tone, ...hubPoint(index, reasons.length) });
+    nodes.push({
+      id,
+      kind: "hub",
+      tone,
+      ...hubPoint(index, reasons.length, undefined, count),
+    });
     for (const company of ids)
       edges.push({ id: `${id}-${company}`, from: id, to: company, tone });
   });
@@ -314,10 +326,10 @@ export function GroupMiniGraph({
                 cy={node.y}
                 r={
                   node.kind === "company"
-                    ? 4.4
+                    ? 5.2
                     : node.kind === "hub"
-                      ? 3.6
-                      : 2.8
+                      ? 4.2
+                      : 3.2
                 }
               />
             </g>

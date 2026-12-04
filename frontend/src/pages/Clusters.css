@@ -248,14 +248,24 @@
   gap: 16px;
 }
 
+/*
+ * Every card spans five row tracks shared through subgrid (top, title,
+ * companies, metrics, footer), so the sections of cards in one row line up
+ * and the cards share one height.
+ */
 .group-directory .gd-grid-item {
-  display: flex;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   min-width: 0;
 }
 
 .group-directory .group-directory-card {
-  display: flex;
-  flex: 1;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   min-width: 0;
   padding: 0;
   border: 1px solid #383c42;
@@ -287,9 +297,12 @@
 
 .group-directory .gd-card-body {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr) clamp(120px, 34%, 210px);
+  column-gap: 20px;
+  row-gap: 0;
   min-width: 0;
   padding: 20px 22px 18px;
   border-radius: inherit;
@@ -316,6 +329,26 @@
 
 .group-directory .gd-card-body > :not(.gd-card-spot) {
   position: relative;
+  grid-column: 1 / -1;
+}
+
+.group-directory .gd-card-body > .group-card-heading {
+  grid-column: 1;
+  align-self: end;
+}
+
+.group-directory .gd-card-body > .group-card-companies {
+  grid-column: 1;
+  align-self: start;
+  margin-top: 12px;
+}
+
+/* The mini-graph sits beside the title and companies, centred on them. */
+.group-directory .gd-card-body > .gd-card-graph {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  display: grid;
+  place-items: center;
 }
 
 .group-directory .group-card-top {
@@ -402,14 +435,6 @@
   height: 13px;
 }
 
-.group-directory .gd-card-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(130px, 190px);
-  min-height: 150px;
-  align-items: center;
-  gap: 18px;
-}
-
 .group-directory .group-card-heading h2 {
   margin: 0 0 8px;
   color: #f4f4f2;
@@ -429,14 +454,13 @@
 }
 
 .group-directory .gd-mini-graph {
-  justify-self: end;
-  align-self: center;
+  max-width: 210px;
 }
 
 .group-directory .group-card-heading h2 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
 }
 
@@ -451,12 +475,6 @@
 }
 
 /* Companies as chips */
-.group-directory .gd-card-copy {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-}
-
 .group-directory .group-card-companies {
   margin: 0;
 }
@@ -617,8 +635,10 @@
   --kgd: #d9bb86;
 }
 
+/* No usable check is missing data, not a finding: neutral grey. Red is
+   reserved for real register or KGD findings. */
 .group-directory .gd-kgd--none {
-  --kgd: #c9a0a0;
+  --kgd: #9aa1ab;
 }
 
 .group-directory .gd-kgd--unknown {
@@ -746,9 +766,9 @@
     max-width: none;
   }
 
-  .group-directory .gd-card-main {
-    grid-template-columns: minmax(0, 1fr) 104px;
-    gap: 12px;
+  .group-directory .gd-card-body {
+    grid-template-columns: minmax(0, 1fr) 112px;
+    column-gap: 12px;
   }
 
   .group-directory .group-card-top {
@@ -773,9 +793,8 @@
     padding: 16px;
   }
 
-  .group-directory .gd-card-main {
-    grid-template-columns: minmax(0, 1fr) 92px;
-    min-height: 0;
+  .group-directory .gd-card-body {
+    grid-template-columns: minmax(0, 1fr) 96px;
   }
 
   .group-directory .group-card-metrics {
