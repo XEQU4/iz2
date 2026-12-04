@@ -118,6 +118,8 @@ export const commonMessages: Record<string, string> = {
   "EVIDENCE, CONNECTED": "ФАКТЫ И СВЯЗИ",
   "See the connections.": "Увидеть связи.",
   "Find the context.": "Понять контекст.",
+  "Find the {accent}.": "Понять {accent}.",
+  context: "контекст",
   "Explore the companies, people and records behind Kazakhstan’s public procurement.":
     "Исследуйте компании, людей и документы, связанные с государственными закупками Казахстана.",
   "Explore relationships": "Исследовать связи",

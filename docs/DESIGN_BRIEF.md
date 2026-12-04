@@ -1,0 +1,91 @@
+# IZ2 design brief: Overview redesign
+
+This brief directs the redesign of the React workspace home page (`frontend/src/pages/Home.tsx`,
+route `/app/`). AGENTS.md still wins on any conflict.
+
+## Goal
+
+Make the Overview page feel atmospheric and alive, like a cinematic editorial landing page,
+instead of a dry stack of equal grey cards. Mood comes from colour, light, scale and depth;
+clarity of the data still comes first.
+
+## Keep (from AGENTS.md)
+
+- Cool graphite / black / white with blue action accents; semantic graph and status colours.
+- EN/RU interface: every new UI string needs a Russian entry in `frontend/src/i18n/`.
+- `prefers-reduced-motion` support for every animation.
+- Global CSS import order in `main.tsx`, Vite entry/chunk hashes.
+- No dependency changes. Use the icons already installed (`@radix-ui/react-icons`) and the
+  fonts already installed (Manrope, Space Grotesk, IBM Plex Mono). Check that every heading font
+  renders Cyrillic; if one does not, use Manrope for RU headings.
+- Existing honesty wording, e.g. "Connections guide review. They do not establish wrongdoing."
+  Do not rewrite evidence/disclaimer text for style.
+
+## Take from the Transform9 reference (structure only)
+
+- A visible layout grid: 1px hairline dividers between cells instead of floating rounded cards.
+- A narrow left label column per section ("Overview", "How it works") with section numbers
+  `01`, `02`, `03` in mono.
+- Large headings with exactly one accent word or phrase in the blue accent colour.
+- A "How it works" block as a stacked list of large words: the active step bright, the rest
+  dimmed, separated by hairlines. For IZ2: Sources → Saved evidence → Relationship groups → Review.
+- Strict vertical rhythm: one spacing scale on an 8px grid, consistent section padding.
+
+## Do not take
+
+- Neon green, flat saturated blue gradient fills, pixel aesthetics, video.
+- Stock photography. The atmosphere comes from light, colour and the network visual.
+- Client logos, testimonials, people photos, outcome percentages ("80% faster"). IZ2 shows only
+  numbers returned by the API.
+- Wording that claims detection of fraud or collusion, or a trained AI score.
+
+## Mood: atmospheric, not dry
+
+The current page feels dry: UI-sized type everywhere, neutral grey boxes of equal weight, flat
+lighting, no depth. The target mood is cinematic and atmospheric (dark editorial landing pages,
+moody presentation decks). Achieve it with these levers, in priority order:
+
+1. Tonal colour world. Tint the graphite toward deep ink blue (backgrounds roughly #070B12 to
+   #0E1622, not neutral #141414). Surfaces, borders and muted text share that hue. The blue
+   accent is the brightest thing on screen.
+2. One large light source. A soft radial glow behind the hero visual (blue, low opacity, large
+   blur) plus a vignette toward the edges. Light is the material, not borders.
+3. Display typography. The hero headline is huge (clamp around 56-112px), tight line-height and
+   tracking, mixing weights (light + bold) and one accent word. Section headings are large too.
+   Body text stays calm and small: the contrast in scale is what creates drama.
+4. Depth and overlap. The hero visual (the relationship network / EvidenceSculpture) is large,
+   bleeds off the panel edge and overlaps the headline area; foreground, mid and background
+   layers have different blur/opacity. Sections fade into each other with gradients instead of
+   hard-edged boxes.
+5. Smooth motion. Staggered fade-and-rise reveals on scroll (ease-out, 400-700ms), gentle spring
+   on hover (translate 2-4px, glow brightens), slow ambient drift in the hero (20s+ loops). All of
+   it disabled under prefers-reduced-motion.
+
+## Effects budget
+
+The hero currently stacks many small effects (AuroraAtmosphere, hero grid, BorderBeam,
+EvidenceSculpture, spotlight, border glow). Replace the pile of small effects with one big
+atmosphere: the glow + vignette + large network visual above. Keep spotlight/border glow only
+where they support hover feedback. Do not delete components; other pages may use them.
+
+## Target Overview structure
+
+1. `01` Hero: label column + headline "See the connections. Find the *context*." (accent word),
+   one-line description, primary CTA "Explore relationships", secondary "Find a company".
+2. `02` Totals: the four counts as one bordered row of cells divided by hairlines.
+3. `03` How it works: the stacked four-step list described above, one short sentence per step.
+4. `04` Relationship groups: top three groups, same data as now, flatter cards.
+5. `05` Coverage and latest contracts: two columns on desktop, stacked on mobile.
+
+## States and accessibility
+
+- Status is never colour-only: always icon or text.
+- Text contrast at least WCAG AA (4.5:1 body, 3:1 large text and UI boundaries).
+- Loading, empty and error states stay as they are functionally.
+- Check widths 1440, 1024, 768 and 375, in both EN and RU (Russian strings are longer).
+
+## Done means
+
+`npm test -- --maxWorkers=2`, `npm run build`, `npm run format:check` and
+`node tests/frontend_regressions.cjs` pass, and Home tests are updated only where the markup
+intentionally changed.
