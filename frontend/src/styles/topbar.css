@@ -124,6 +124,26 @@
     background: var(--topbar-fill);
   }
 
+  /* Widths fit the longer of the EN and RU labels, so switching the
+     language does not move the row. */
+  .app-shell .topbar .connection-status,
+  .app-shell .topbar .account-button,
+  .app-shell .topbar .account-signup {
+    justify-content: center;
+  }
+
+  .app-shell .topbar .connection-status {
+    min-width: 118px;
+  }
+
+  .app-shell .topbar .account-button {
+    min-width: 96px;
+  }
+
+  .app-shell .topbar .account-signup {
+    min-width: 116px;
+  }
+
   .app-shell
     .topbar
     :is(.icon-button, .account-button, .language-switch):hover {
@@ -135,5 +155,17 @@
 @media (max-width: 1250px) {
   .app-shell .topbar .connection-status {
     font-size: 10px;
+  }
+}
+
+/* Tablets: the API status shrinks to its dot so the search keeps its room.
+   The text stays in the DOM for screen readers. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .app-shell .topbar .connection-status {
+    width: var(--topbar-control);
+    min-width: var(--topbar-control);
+    padding: 0;
+    gap: 0;
+    font-size: 0;
   }
 }
