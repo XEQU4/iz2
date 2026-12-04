@@ -11,6 +11,7 @@ from apps.companies.models import Supplier
 from apps.core.models import SystemSetting
 from .leases import RunLease
 from .models import SourceObservation, ContractRetry
+from .parsers.companies import AMBIGUOUS_REGISTRY
 from .parsers.kgd import LEGAL_TYPES, TAXPAYER_SOURCE
 from .providers import SourceProviders
 
@@ -52,6 +53,9 @@ def collection_status():
             'totals': {'companies': Supplier.objects.count(), 'contracts': Contract.objects.count()}}
 
 
+STABLE_ERROR_CODES = (AMBIGUOUS_REGISTRY,)
+
+
 def due_companies(source, *, version, now, limit=None):
     """Oldest attempted first; failures wait before retry and never starve new IDs."""
     latest = SourceObservation.objects.filter(supplier_id=OuterRef('pk'), source=source,
@@ -60,14 +64,18 @@ def due_companies(source, *, version, now, limit=None):
         attempt_time=Subquery(latest.values('observed_at')[:1]),
         attempt_status=Subquery(latest.values('status')[:1]),
         attempt_version=Subquery(latest.values('parser_version')[:1]),
+        attempt_error=Subquery(latest.values('error_code')[:1]),
     )
     fresh_cutoff = now - timedelta(days=settings.BACKGROUND_REFRESH_DAYS)
     retry_cutoff = now - timedelta(seconds=settings.BACKGROUND_RETRY_SECONDS)
+    # Stable outcomes wait for the refresh period or a new parser version; an
+    # ambiguous registry does not change in six hours and costs several requests.
+    settled = (Q(attempt_status__in=['success', 'not_found'])
+               | Q(attempt_status='invalid', attempt_error__in=STABLE_ERROR_CODES))
     eligible = (Q(attempt_time__isnull=True)
                 | Q(attempt_status='success') & ~Q(attempt_version=version)
                 | Q(attempt_time__lt=retry_cutoff) & (
-                    ~Q(attempt_status__in=['success', 'not_found'])
-                    | Q(attempt_time__lt=fresh_cutoff) | ~Q(attempt_version=version)))
+                    ~settled | Q(attempt_time__lt=fresh_cutoff) | ~Q(attempt_version=version)))
     # Reserve half the batch for previously attempted records. A growing stream
     # of new companies must not indefinitely starve expired results and retries.
     eligible_companies = companies.filter(eligible)

@@ -30,11 +30,11 @@ class BackgroundTests(TestCase):
         self.first = Supplier.objects.create(bin='000000000001', name='First')
         self.second = Supplier.objects.create(bin='000000000002', name='Second')
 
-    def observe(self, company, *, source='adata', status='success', hours=0, version='2.0', data=None):
+    def observe(self, company, *, source='adata', status='success', hours=0, version='2.0', data=None, error=''):
         run = IngestionRun.objects.create(mode='enrich', status='succeeded')
         return record_observation(run, SourceResult(source, f'company:{company.bin}', ResultStatus(status),
-            parser_version=version, observed_at=timezone.now() - timedelta(hours=hours),
-            data=data or {'bin': company.bin, 'name': company.name}), company)
+            parser_version=version, observed_at=timezone.now() - timedelta(hours=hours), error_code=error,
+            data=data or ({} if error else {'bin': company.bin, 'name': company.name})), company)
 
     @override_settings(ENABLE_SCHEDULED_IMPORT=False)
     def test_disabled_cycle_does_not_write_or_fetch(self):
@@ -71,6 +71,21 @@ class BackgroundTests(TestCase):
     def test_older_failures_do_not_starve_unattempted_companies(self):
         self.observe(self.first, status='invalid', hours=10)
         self.assertEqual(list(due_companies('adata', version='2.0', now=timezone.now(), limit=2)), [self.second, self.first])
+
+    @override_settings(BACKGROUND_RETRY_SECONDS=21600, BACKGROUND_REFRESH_DAYS=7)
+    def test_ambiguous_registry_waits_for_refresh_not_failure_retry(self):
+        source = 'goszakup_supplier'
+        self.observe(self.first, source=source, status='invalid', hours=10, error='supplier_registry_ambiguous')
+        self.observe(self.second, source=source, status='invalid', hours=10, error='supplier_card_identity_mismatch')
+        # Ten hours later an ordinary invalid result is retried; the stable ambiguity is not.
+        self.assertEqual(list(due_companies(source, version='2.0', now=timezone.now())), [self.second])
+        # A new parser version or the refresh period makes it due again.
+        self.assertEqual(list(due_companies(source, version='2.1', now=timezone.now())), [self.first, self.second])
+        later = timezone.now() + timedelta(days=7)
+        self.assertIn(self.first, list(due_companies(source, version='2.0', now=later)))
+        # Before the ordinary retry delay neither result is due.
+        self.observe(self.first, source=source, status='invalid', hours=1, error='supplier_registry_ambiguous')
+        self.assertNotIn(self.first, list(due_companies(source, version='2.1', now=timezone.now())))
 
     def test_successful_parser_upgrade_is_due_without_bypassing_failure_backoff(self):
         self.observe(self.first, hours=1, version='2.3')

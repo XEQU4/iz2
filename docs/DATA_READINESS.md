@@ -57,7 +57,8 @@ unverified namesakes are never merged.
 The supplier registry can hold two participant records under one identifier (an
 individual entrepreneur and the private person). Since parser 2.5 the single record
 with a participant role is used; two active or two role-less records remain
-`supplier_search_identity_invalid`. The live card spells the residency label
+ambiguous (`supplier_registry_ambiguous`, formerly `supplier_search_identity_invalid`).
+The live card spells the residency label
 "Резиденство", which is now read as well.
 
 A bounded check on 4 December 2026 looked at the 9 identifiers still marked
@@ -68,6 +69,23 @@ one record would silently select the contact evidence that drives grouping, so
 these identifiers deliberately stay ambiguous rather than absent. Registry
 searches for the register of unscrupulous participants (`goszakup_rnu`) in the
 same session succeeded for all 140 companies, with 7 listed.
+
+A second live check later that day re-read every supplier whose latest result was
+still an identity or redirect failure (two passes of 104 and 131 requests at twice
+the normal interval). All 32 `source_http_302` failures date from 8–9 October; 22
+had since succeeded, and of the other 11, 9 now read normally and 2 are ambiguous.
+No redirect recurred. 25 duplicate pairs were confirmed (21 with two
+role-holding records, 4 with none). Their name, address, contacts and registration
+date differ and the contract party page does not link to a registry record, so no
+exact binding exists: they stay ambiguous. Two changes follow from this:
+
+- An ambiguous registry is a stable invalid result. It is retried after the
+  refresh period (`BACKGROUND_REFRESH_DAYS`) or a new parser version, not every
+  `BACKGROUND_RETRY_SECONDS`; each retry cost a search plus every card.
+- `goszakup.gov.kz` currently answers registry pages with 301 to
+  `old.goszakup.gov.kz`, so the new host is not an independent fallback. The
+  transport follows one such host move between the two goszakup hosts on the same
+  path, repeating the original query; any other redirect stays a failure.
 
 ## Collection and freshness
 

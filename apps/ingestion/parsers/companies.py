@@ -7,6 +7,12 @@ from ..errors import SourceError
 from ..transport import HttpTransport
 
 
+# Several registry records hold one identifier and none is uniquely active. The
+# records differ in name, address and contacts, and no contract links to a record,
+# so they are not merged. This is a stable registry state, not a source failure.
+AMBIGUOUS_REGISTRY = "supplier_registry_ambiguous"
+
+
 class SupplierRegistryParser:
     BASE_URL = "https://old.goszakup.gov.kz"
 
@@ -136,7 +142,7 @@ class SupplierRegistryParser:
         """The single registry record for an identifier; several records are ambiguous."""
         ids = self.get_supplier_ids(bin_number)
         if len(ids) > 1:
-            raise SourceError("supplier_search_identity_invalid")
+            raise SourceError(AMBIGUOUS_REGISTRY)
         return ids[0] if ids else None
 
     def get_supplier_html(
@@ -356,7 +362,7 @@ class SupplierRegistryParser:
         if not supplier_ids:
             return None
         if len(supplier_ids) > self.MAX_REGISTRY_DUPLICATES:
-            raise SourceError("supplier_search_identity_invalid")
+            raise SourceError(AMBIGUOUS_REGISTRY)
 
         cards = []
         for supplier_id in supplier_ids:
@@ -371,5 +377,5 @@ class SupplierRegistryParser:
             # registration is not merged into it, and two active records stay ambiguous.
             cards = [card for card in cards if card.get("participant_roles")]
             if len(cards) != 1:
-                raise SourceError("supplier_search_identity_invalid")
+                raise SourceError(AMBIGUOUS_REGISTRY)
         return cards[0]

@@ -57,7 +57,7 @@ class SourceProviders:
                                 data=data, raw=raw, parser_version=self.VERSION, source_url=url)
         except (SourceError, ValueError) as error:
             code = error.code if isinstance(error, SourceError) else 'source_fields_invalid'
-            invalid = any(word in code for word in ('invalid', 'mismatch', 'missing', 'unconfirmed'))
+            invalid = any(word in code for word in ('invalid', 'mismatch', 'missing', 'unconfirmed', 'ambiguous'))
             return SourceResult(source, f'company:{bin_number}', ResultStatus.INVALID if invalid else ResultStatus.UNAVAILABLE,
                                 error_code=code, parser_version=self.VERSION, source_url=url)
 

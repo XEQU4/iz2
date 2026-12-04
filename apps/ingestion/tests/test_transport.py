@@ -86,6 +86,41 @@ class TransportTests(SimpleTestCase):
             client.get('https://old.goszakup.gov.kz/ru/registry/contract')
         self.assertEqual(self.session.get.call_count, 2)
 
+    def test_goszakup_host_move_is_followed_once_on_the_same_path_and_query(self):
+        url = 'https://goszakup.gov.kz/ru/registry/supplierreg?filter[name]=000000000001'
+        client = self.transport([
+            response(301, headers={'Location': 'https://old.goszakup.gov.kz/ru/registry/supplierreg'}),
+            response()], retries=0, min_interval=0)
+        self.assertEqual(client.get(url).status_code, 200)
+        # The Location query is not trusted: the original search is repeated on the other host.
+        self.assertEqual(self.session.get.call_args.args[0],
+                         'https://old.goszakup.gov.kz/ru/registry/supplierreg?filter[name]=000000000001')
+        self.assertFalse(self.session.get.call_args.kwargs['allow_redirects'])
+
+    def test_other_redirects_and_repeated_moves_stay_failures(self):
+        page = 'https://old.goszakup.gov.kz/ru/registry/show_supplier/7'
+        for location in ('https://goszakup.gov.kz/ru/login', 'https://pk.adata.kz/ru/registry/show_supplier/7',
+                         'http://goszakup.gov.kz/ru/registry/show_supplier/7',
+                         'https://goszakup.gov.kz:8443/ru/registry/show_supplier/7', ''):
+            client = self.transport([response(302, headers={'Location': location})], retries=0, min_interval=0)
+            with self.subTest(location=location), self.assertRaisesMessage(SourceError, 'source_http_302'):
+                client.get(page)
+            self.assertEqual(self.session.get.call_count, 1)
+        back = {'Location': page}
+        client = self.transport([
+            response(302, headers={'Location': 'https://goszakup.gov.kz/ru/registry/show_supplier/7'}),
+            response(302, headers=back)], retries=0, min_interval=0)
+        with self.assertRaisesMessage(SourceError, 'source_http_302'):
+            client.get(page)
+        self.assertEqual(self.session.get.call_count, 2)
+
+    def test_authenticated_requests_never_follow_host_moves(self):
+        client = self.transport([response(302, headers={
+            'Location': 'https://old.goszakup.gov.kz/ru/registry/supplierreg'})], retries=0, min_interval=0)
+        with self.assertRaisesMessage(SourceError, 'source_http_302'):
+            client.get('https://goszakup.gov.kz/ru/registry/supplierreg', headers={'Authorization': 'Bearer x'})
+        self.assertEqual(self.session.get.call_count, 1)
+
     def test_legacy_registry_does_not_receive_kgd_credentials(self):
         client = self.transport([])
         with self.assertRaisesMessage(SourceError, 'source_url_not_allowed'):

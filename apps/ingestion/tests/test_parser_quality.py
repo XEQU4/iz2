@@ -202,7 +202,7 @@ class ParserQualityTests(SimpleTestCase):
             return ('<tr><td>000000000001</td><td>'
                     f'<a href="/ru/registry/show_supplier/{identifier}">Synthetic company</a></td></tr>')
         with patch.object(parser, '_get', return_value=html_response('<table>' + row(1) + row(2) + '</table>')):
-            with self.assertRaisesMessage(SourceError, 'supplier_search_identity_invalid'):
+            with self.assertRaisesMessage(SourceError, 'supplier_registry_ambiguous'):
                 parser.get_supplier_id('000000000001')
         with patch.object(parser, '_get', return_value=html_response('<table>' + row(1) + row(1) + '</table>')):
             self.assertEqual(parser.get_supplier_id('000000000001'), 1)
@@ -230,8 +230,17 @@ class ParserQualityTests(SimpleTestCase):
     def test_duplicate_registry_records_without_one_active_record_stay_ambiguous(self):
         for roles in (['Поставщик', 'Поставщик'], ['', '']):
             parser, patched = self.duplicate_registry(roles)
-            with self.subTest(roles=roles), patched,                     self.assertRaisesMessage(SourceError, 'supplier_search_identity_invalid'):
+            with self.subTest(roles=roles), patched,                     self.assertRaisesMessage(SourceError, 'supplier_registry_ambiguous'):
                 parser.get_supplier_data('000000000001')
+
+    def test_ambiguous_registry_is_an_invalid_result_not_a_source_failure(self):
+        from apps.ingestion.dto import ResultStatus
+        from apps.ingestion.providers import SourceProviders
+        providers = SourceProviders(transport=Mock())
+        with patch.object(providers.companies, 'get_supplier_data',
+                          side_effect=SourceError('supplier_registry_ambiguous')):
+            result = providers.company('goszakup_supplier', '000000000001')
+        self.assertEqual((result.status, result.error_code), (ResultStatus.INVALID, 'supplier_registry_ambiguous'))
 
     def test_duplicate_registry_record_for_another_identifier_is_rejected(self):
         parser, patched = self.duplicate_registry(['Поставщик', ''])

@@ -4,13 +4,48 @@ from decimal import Decimal
 import json
 import logging
 from time import monotonic, sleep
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from curl_cffi import requests
 
 from .errors import SourceError, is_challenge, require_html_response
 
 logger = logging.getLogger(__name__)
+
+# The public registry is served by either goszakup host; each has redirected the
+# same page to the other during its migration (observed October-December 2026).
+GOSZAKUP_HOSTS = frozenset({'goszakup.gov.kz', 'old.goszakup.gov.kz'})
+REDIRECT_STATUSES = frozenset({301, 302, 307, 308})
+
+
+class _Moved(Exception):
+    """Internal: the page moved to the same path on the other goszakup host."""
+
+    def __init__(self, url, status):
+        super().__init__(status)
+        self.url, self.status = url, status
+
+
+def mirror_url(url, response):
+    """Same path and query on the other goszakup host, or None.
+
+    The Location header only selects the host: its path must match and its query
+    is ignored, so a redirect cannot change which record or search is requested.
+    """
+    if response.status_code not in REDIRECT_STATUSES:
+        return None
+    source = urlsplit(url)
+    try:
+        target = urlsplit(urljoin(url, response.headers.get('Location', '')))
+        port = target.port
+    except ValueError:
+        return None
+    if (source.hostname not in GOSZAKUP_HOSTS or target.hostname not in GOSZAKUP_HOSTS
+            or target.hostname == source.hostname or target.scheme != 'https' or port not in (None, 443)
+            or target.username or target.password
+            or target.path.rstrip('/') != source.path.rstrip('/')):
+        return None
+    return source._replace(netloc=target.hostname).geturl()
 
 
 class HttpTransport:
@@ -35,7 +70,14 @@ class HttpTransport:
         return frozenset(self._blocked)
 
     def get(self, url, *, timeout=30, headers=None, allow_not_found=False):
-        return self._get(url, timeout=timeout, headers=headers, allow_not_found=allow_not_found)
+        try:
+            return self._get(url, timeout=timeout, headers=headers, allow_not_found=allow_not_found)
+        except _Moved as moved:
+            # Follow one host move; a second move is an ordinary redirect failure.
+            try:
+                return self._get(moved.url, timeout=timeout, headers=headers, allow_not_found=allow_not_found)
+            except _Moved as again:
+                raise SourceError(f'source_http_{again.status}') from None
 
     def get_json(self, url, *, params=None, timeout=30, headers=None):
         """Authenticated JSON responses never enter the HTTP response cache."""
@@ -124,6 +166,9 @@ class HttpTransport:
                 elif response.status_code in (408, 500, 502, 503, 504):
                     code = f'source_http_{response.status_code}'
                 else:
+                    moved = None if (json_response or authenticated) else mirror_url(url, response)
+                    if moved:
+                        raise _Moved(moved, response.status_code)
                     if json_response and response.status_code != 200:
                         raise SourceError(f'source_http_{response.status_code}')
                     if not json_response and not (allow_not_found and response.status_code == 404):
