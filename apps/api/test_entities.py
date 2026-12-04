@@ -112,13 +112,15 @@ class EntityApiTests(TestCase):
         self.assertCountEqual(ids({}), [current.pk, historical.pk, owner_person.pk])
         self.assertEqual(self.client.get('/api/v1/people/', {'has_current_role': 'invalid'}).status_code, 400)
         self.assertEqual(self.client.get(f'/api/v1/people/{historical.pk}/').status_code, 200)
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             rows = self.client.get('/api/v1/people/').json()['results']
         contexts = {row['id']: row['role_context'] for row in rows}
         self.assertEqual(contexts[current.pk]['company_count'], 2)
         self.assertTrue(contexts[current.pk]['has_current_role'])
         self.assertEqual(contexts[historical.pk], {'has_current_role': False, 'company_count': 1, 'role_count': 1,
-            'companies': [{'id': self.company.pk, 'name': self.company.name, 'roles': ['director']}]})
+            'related_group_count': 0,
+            'companies': [{'id': self.company.pk, 'name': self.company.name, 'roles': ['director'],
+                           'region': self.company.region or ''}]})
         owner_context = contexts[owner_person.pk]
         self.assertEqual(owner_context['companies'][0]['roles'], ['owner'])
 

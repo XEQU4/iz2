@@ -415,4 +415,6 @@ export const entityMessages: Record<string, string> = {
   "Education order": "Образовательный заказ",
   "Social order": "Социальный заказ",
   "Housing purchase": "Закупка жилья",
+  "+{count} more companies": "Ещё компаний: {count}",
+  "Region and groups": "Регион и группы",
 };

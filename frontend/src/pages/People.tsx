@@ -1,6 +1,7 @@
 import { useI18n } from "../i18n";
-import { Fragment, useEffect, useState } from "react";
-import { cleanName, titleCase } from "../lib/names";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { cleanName, shortRegion, titleCase } from "../lib/names";
+import { Link2Icon } from "@radix-ui/react-icons";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApi } from "../lib/api";
 import { formatCount } from "../lib/utils";
@@ -85,7 +86,12 @@ export function People() {
   const showCount = results.some(
     (person) => (person.role_context?.company_count ?? 0) > 1,
   );
-  const columns = 2 + Number(showCount) + Number(showIdentity);
+  // Region or groups fill the space right of the name when any row has one.
+  const showPlace = results.some(
+    (person) => personRegion(person) || personGroups(person) > 0,
+  );
+  const columns =
+    2 + Number(showPlace) + Number(showCount) + Number(showIdentity);
   const firstLoad = loading && !held.data;
   const identityBadge = (person: Person) =>
     !verified(person) ? (
@@ -245,6 +251,11 @@ export function People() {
                           ordering={ordering}
                           onSort={(value) => update("ordering", value)}
                         />
+                        {showPlace && (
+                          <th scope="col" role="columnheader">
+                            {t("Region and groups")}
+                          </th>
+                        )}
                         {showCount && (
                           <th scope="col" role="columnheader">
                             {t("Companies")}
@@ -275,6 +286,19 @@ export function People() {
                                 roleScope={roleScope}
                               />
                             </td>
+                            {showPlace && (
+                              <td
+                                role="cell"
+                                data-label={t("Region and groups")}
+                                data-empty={
+                                  (!personRegion(person) &&
+                                    !personGroups(person)) ||
+                                  undefined
+                                }
+                              >
+                                <PersonPlace person={person} />
+                              </td>
+                            )}
                             {showCount && (
                               <td
                                 role="cell"
@@ -325,18 +349,23 @@ export function People() {
                       key={person.id}
                       style={rowStyle(index)}
                     >
-                      <PersonIdentity person={person} roleScope={roleScope} />
-                      <div className="dir-card__metrics">
-                        {showCount ? <RoleMetric person={person} /> : <span />}
-                        <span>{showIdentity && identityBadge(person)}</span>
-                      </div>
+                      <PersonIdentity
+                        person={person}
+                        roleScope={roleScope}
+                        card
+                      />
+                      <PersonCardBody
+                        person={person}
+                        badge={showIdentity && identityBadge(person)}
+                      />
                       <div className="dir-card__foot">
-                        <span />
+                        <PersonRegion person={person} />
                         {actions(person)}
                       </div>
                       <Reveal
                         open={preview.isOpen(person.id)}
                         id={`person-preview-${person.id}`}
+                        onClosed={() => preview.closed(person.id)}
                       >
                         <PersonPreview person={person} />
                       </Reveal>
@@ -378,9 +407,12 @@ const ROLE_LABELS = {
 function PersonIdentity({
   person,
   roleScope,
+  card = false,
 }: {
   person: Person;
   roleScope: string;
+  /** Cards show the company in full below, so the line keeps only the role. */
+  card?: boolean;
 }) {
   const { t, locale } = useI18n();
   const labels = ROLE_LABELS[locale === "ru-RU" ? "ru" : "en"];
@@ -391,7 +423,7 @@ function PersonIdentity({
   const role = first
     ? [
         (first.roles ?? []).map((kind) => labels[kind]).join(", "),
-        cleanName(first.name),
+        card ? "" : cleanName(first.name),
       ]
         .filter(Boolean)
         .join(" · ")
@@ -400,7 +432,7 @@ function PersonIdentity({
     <Link className="dir-identity" to={`/people/${person.id}`}>
       <Monogram name={name} round />
       <span>
-        <strong className="dir-ellipsis" title={saved}>
+        <strong className={card ? "dir-clamp" : "dir-ellipsis"} title={saved}>
           {name}
         </strong>
         {role ? (
@@ -421,6 +453,90 @@ function PersonIdentity({
         )}
       </span>
     </Link>
+  );
+}
+
+const personRegion = (person: Person) =>
+  person.role_context?.companies[0]?.region || "";
+const personGroups = (person: Person) =>
+  person.role_context?.related_group_count ?? 0;
+
+/** Groups as a chip to the person's group section; an empty count shows nothing. */
+function PersonGroups({ person }: { person: Person }) {
+  const { t } = useI18n();
+  const count = personGroups(person);
+  if (!count) return null;
+  return (
+    <Link
+      className="dir-link-count"
+      to={`/people/${person.id}#related-groups`}
+      aria-label={t("{count} relationship groups", { count })}
+      title={t("{count} relationship groups", { count })}
+    >
+      <Link2Icon aria-hidden="true" />
+      {formatCount(count)}
+    </Link>
+  );
+}
+
+/** The first company's region, shortened, with the saved text as tooltip. */
+function PersonRegion({ person }: { person: Person }) {
+  const region = personRegion(person);
+  if (!region) return <span />;
+  return (
+    <span className="dir-card__meta dir-ellipsis" title={region}>
+      {shortRegion(region)}
+    </span>
+  );
+}
+
+/** Right of the name in the list: group chip and region. */
+function PersonPlace({ person }: { person: Person }) {
+  return (
+    <span className="dir-place">
+      <PersonGroups person={person} />
+      <PersonRegion person={person} />
+    </span>
+  );
+}
+
+/** Card body: the company in full, then groups and company count. */
+function PersonCardBody({
+  person,
+  badge,
+}: {
+  person: Person;
+  badge: ReactNode;
+}) {
+  const { t } = useI18n();
+  const context = person.role_context;
+  const first = context?.companies[0];
+  const more = (context?.company_count ?? 0) - 1;
+  const chips = personGroups(person) > 0 || more > 0 || !!badge;
+  if (!first && !chips) return null;
+  return (
+    <div className="dir-card__body">
+      {first && (
+        <Link
+          className="dir-card__company"
+          to={`/companies/${first.id}`}
+          title={first.name}
+        >
+          {cleanName(first.name)}
+        </Link>
+      )}
+      {chips && (
+        <span className="dir-card__chips">
+          <PersonGroups person={person} />
+          {more > 0 && (
+            <span className="dir-chip-quiet">
+              {t("+{count} more companies", { count: more })}
+            </span>
+          )}
+          {badge}
+        </span>
+      )}
+    </div>
   );
 }
 

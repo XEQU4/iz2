@@ -1917,3 +1917,175 @@ html[data-motion="off"]
     line-clamp: 2;
   }
 }
+
+/* ---- Iteration 4: cards sized by their content ---- */
+.app-shell .dir-page .dir-card {
+  gap: 12px;
+  padding: 16px 16px 14px;
+}
+
+/* Names may take two lines in a card; sublines stay single. */
+.app-shell .dir-page .dir-card .dir-identity strong.dir-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.app-shell .dir-page .dir-card__body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--dir-line);
+}
+
+.app-shell .dir-page .dir-card__company {
+  color: #dfe2e6;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.app-shell .dir-page .dir-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-shell .dir-page .dir-card__chips:empty {
+  display: none;
+}
+
+.app-shell .dir-page .dir-card__chips .entity-badges {
+  display: contents;
+}
+
+.app-shell .dir-page .dir-card .dir-amount {
+  justify-items: start;
+}
+
+.app-shell .dir-page .dir-card .dir-amount .dir-bar {
+  width: 100%;
+  max-width: none;
+}
+
+/* The foot: quiet meta on the left, the two actions on the right. */
+.app-shell .dir-page .dir-card__foot {
+  min-height: 32px;
+}
+
+.app-shell .dir-page .dir-card__meta {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dir-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.app-shell .dir-page .dir-card__meta > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell .dir-page .dir-card__foot .dir-row-actions {
+  flex: none;
+}
+
+.app-shell .dir-page .dir-card__foot--wrap {
+  flex-wrap: wrap;
+}
+
+.app-shell .dir-page .dir-card__foot--wrap details {
+  flex: none;
+  margin: 0;
+}
+
+.app-shell .dir-page .dir-card__foot--wrap details[open] {
+  flex-basis: 100%;
+}
+
+.app-shell .dir-page .dir-chip-quiet {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #33373d;
+  border-radius: 999px;
+  color: var(--dir-muted);
+  font-size: 11px;
+}
+
+/* Contract cards: supplier on the first line, → customer on the next. */
+.app-shell .dir-page .dir-route--stack {
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.app-shell .dir-page .dir-route--stack .dir-party {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.app-shell .dir-page .dir-route--stack .dir-party:first-child {
+  flex: 1 0 100%;
+  max-width: none;
+}
+
+.app-shell .dir-page .dir-route--stack .dir-party:last-of-type {
+  flex: 1 1 0;
+}
+
+/* People list: groups and region right of the name. */
+.app-shell .dir-page .dir-place {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--dir-muted);
+  font-size: 12px;
+}
+
+.app-shell .dir-page .dir-place > .dir-card__meta {
+  flex: 0 1 auto;
+}
+
+/* Long names wrap inside the card instead of widening it. */
+.app-shell .dir-page .dir-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+}
+
+.app-shell .dir-page .dir-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-shell .dir-page .dir-card > *,
+.app-shell .dir-page .dir-card .dir-identity,
+.app-shell .dir-page .dir-card .dir-identity > span {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-shell .dir-page .dir-card .dir-identity strong {
+  overflow-wrap: anywhere;
+}
+
+.app-shell .dir-page .dir-route--stack {
+  align-items: flex-start;
+}
+
+.app-shell .dir-page .dir-route--stack .dir-route__arrow {
+  margin-top: 3px;
+}

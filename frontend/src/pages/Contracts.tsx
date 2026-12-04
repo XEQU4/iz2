@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApi, formatDate, formatMoney } from "../lib/api";
 import { ArrowRightIcon } from "@radix-ui/react-icons";
-import { formatCompactMoney, formatShortDate } from "../lib/utils";
+import { cx, formatCompactMoney, formatShortDate } from "../lib/utils";
 import { cleanName, companyNameParts, procurementMethod } from "../lib/names";
 import {
   DirectorySkeleton,
@@ -372,24 +372,7 @@ export function Contracts() {
                       key={contract.id}
                       style={rowStyle(index)}
                     >
-                      <ContractIdentity contract={contract} />
-                      <div className="dir-card__metrics">
-                        <span className="dir-metric dir-amount">
-                          <strong title={formatMoney(contract.amount)}>
-                            {formatCompactMoney(contract.amount)} ₸
-                          </strong>
-                          <MiniBar
-                            value={Number(contract.amount)}
-                            max={maxAmount}
-                          />
-                        </span>
-                        <span
-                          className="dir-date-cell"
-                          title={formatDate(contract.contract_date)}
-                        >
-                          {formatShortDate(contract.contract_date)}
-                        </span>
-                      </div>
+                      <ContractCard contract={contract} max={maxAmount} />
                     </li>
                   ))}
                 </ul>
@@ -427,7 +410,66 @@ const METHOD_LABELS = {
  * Supplier → customer as the heading; the saved title becomes a method tag
  * when it names a procurement method, or stays as the subject otherwise.
  */
-function ContractIdentity({ contract }: { contract: Contract }) {
+function MethodTag({ contract }: { contract: Contract }) {
+  const { t } = useI18n();
+  const method = procurementMethod(contract.title || "");
+  if (!method) return null;
+  return (
+    <span className="dir-method" title={contract.title}>
+      {t(METHOD_LABELS[method])}
+    </span>
+  );
+}
+
+function ContractNumber({ contract }: { contract: Contract }) {
+  const { t } = useI18n();
+  return (
+    <span
+      className={`dir-number${contract.contract_number ? "" : " dir-missing"}`}
+      title={contract.contract_number || undefined}
+    >
+      № {contract.contract_number || t("not recorded")}
+    </span>
+  );
+}
+
+/** A card: parties on top, amount and method in the body, date below. */
+function ContractCard({ contract, max }: { contract: Contract; max: number }) {
+  return (
+    <>
+      <ContractIdentity contract={contract} card />
+      <div className="dir-card__body">
+        <span className="dir-metric dir-amount" data-label="Amount, KZT">
+          <strong title={formatMoney(contract.amount)}>
+            {formatCompactMoney(contract.amount)} ₸
+          </strong>
+          <MiniBar value={Number(contract.amount)} max={max} />
+        </span>
+        <span className="dir-card__chips">
+          <MethodTag contract={contract} />
+        </span>
+      </div>
+      <div className="dir-card__foot dir-card__foot--wrap">
+        <span className="dir-card__meta">
+          <span title={formatDate(contract.contract_date)}>
+            {formatShortDate(contract.contract_date)}
+          </span>
+          <ContractNumber contract={contract} />
+        </span>
+        <ContractDetails contract={contract} />
+      </div>
+    </>
+  );
+}
+
+function ContractIdentity({
+  contract,
+  card = false,
+}: {
+  contract: Contract;
+  /** Cards stack the parties on two lines and show the meta below. */
+  card?: boolean;
+}) {
   const { t } = useI18n();
   const method = procurementMethod(contract.title || "");
   const subject = !method && contract.title ? cleanName(contract.title) : null;
@@ -441,7 +483,13 @@ function ContractIdentity({ contract }: { contract: Contract }) {
             {subject}
           </strong>
         )}
-        <span className={subject ? "dir-route dir-route--quiet" : "dir-route"}>
+        <span
+          className={cx(
+            "dir-route",
+            subject && "dir-route--quiet",
+            card && "dir-route--stack",
+          )}
+        >
           <Party
             name={contract.supplier.name}
             id={contract.supplier.id}
@@ -454,19 +502,13 @@ function ContractIdentity({ contract }: { contract: Contract }) {
             fallback="Customer not recorded"
           />
         </span>
-        <span className="dir-tags">
-          {method && (
-            <span className="dir-method" title={contract.title}>
-              {t(METHOD_LABELS[method])}
-            </span>
-          )}
-          <span
-            className={`dir-number${contract.contract_number ? "" : " dir-missing"}`}
-          >
-            № {contract.contract_number || t("not recorded")}
+        {!card && (
+          <span className="dir-tags">
+            <MethodTag contract={contract} />
+            <ContractNumber contract={contract} />
+            <ContractDetails contract={contract} />
           </span>
-          <ContractDetails contract={contract} />
-        </span>
+        )}
       </span>
     </div>
   );

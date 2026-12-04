@@ -278,7 +278,14 @@ export function FindingFlags({ findings }: { findings?: Company["findings"] }) {
 }
 
 /** Monogram, cleaned name (source name in the tooltip), form, BIN, findings. */
-export function CompanyIdentity({ company }: { company: Company }) {
+export function CompanyIdentity({
+  company,
+  card = false,
+}: {
+  company: Company;
+  /** Cards allow two lines for the name and show findings in their body. */
+  card?: boolean;
+}) {
   const { t } = useI18n();
   const source = company.name || t("Unnamed company");
   const { form, display } = companyNameParts(source);
@@ -286,7 +293,7 @@ export function CompanyIdentity({ company }: { company: Company }) {
     <Link className="dir-identity" to={`/companies/${company.id}`}>
       <Monogram name={display} />
       <span>
-        <strong className="dir-ellipsis" title={source}>
+        <strong className={card ? "dir-clamp" : "dir-ellipsis"} title={source}>
           {display}
         </strong>
         <span className="dir-tags">
@@ -294,7 +301,7 @@ export function CompanyIdentity({ company }: { company: Company }) {
           <span className={`dir-mono${company.bin ? "" : " dir-missing"}`}>
             {t("BIN")} {company.bin || t("not recorded")}
           </span>
-          <FindingFlags findings={company.findings} />
+          {!card && <FindingFlags findings={company.findings} />}
         </span>
       </span>
     </Link>
@@ -806,26 +813,23 @@ export function Companies() {
                         key={company.id}
                         style={rowStyle(index)}
                       >
-                        <CompanyIdentity company={company} />
-                        {showRoles && <CompanyRoles company={company} />}
-                        {(showContracts || !!company.related_group_count) && (
-                          <div className="dir-card__metrics">
-                            {showContracts && (
-                              <ContractMetric
-                                company={company}
-                                max={maxTotal}
-                              />
-                            )}
-                            {!!company.related_group_count && (
-                              <span className="dir-metric">
-                                <small>{t("Groups")}</small>
-                                <GroupMetric company={company} />
-                              </span>
-                            )}
-                          </div>
-                        )}
+                        <CompanyIdentity company={company} card />
+                        <div className="dir-card__body">
+                          <ContractMetric company={company} max={maxTotal} />
+                          {(showRoles ||
+                            !!company.related_group_count ||
+                            !!company.findings?.length) && (
+                            <span className="dir-card__chips">
+                              {showRoles && <CompanyRoles company={company} />}
+                              <GroupMetric company={company} />
+                              <FindingFlags findings={company.findings} />
+                            </span>
+                          )}
+                        </div>
                         <div className="dir-card__foot">
-                          <Location company={company} />
+                          <span className="dir-card__meta">
+                            <Location company={company} />
+                          </span>
                           <span className="dir-row-actions">
                             <ExpandToggle
                               open={isOpen}
@@ -838,7 +842,11 @@ export function Companies() {
                             <OpenLink company={company} />
                           </span>
                         </div>
-                        <Reveal open={isOpen} id={previewId}>
+                        <Reveal
+                          open={isOpen}
+                          id={previewId}
+                          onClosed={() => preview.closed(company.id)}
+                        >
                           <CompanyPreview company={company} />
                         </Reveal>
                       </li>

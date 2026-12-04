@@ -251,3 +251,18 @@ motion switch.
   `role_context.companies`.
 - Hover: soft light and a 3px shift of the row content; previews open and
   close with a height animation. Both stop under reduced motion.
+
+### Iteration 4: cards sized by content
+
+- A card is head (name up to two lines, then one meta line), an optional body
+  with useful facts, and a foot where the quiet meta sits on the same line as
+  the preview/open actions. No empty blocks: missing parts are not rendered.
+- People: role under the name; the first company in full in the body, group
+  chip and "+N more companies" when present; region in the foot. In the list,
+  a "Region and groups" column fills the space right of the name.
+- Companies: contract total with bar, role badge, group chip and findings in
+  the body; location in the foot.
+- Contracts: supplier, then → customer; amount with bar and the method tag in
+  the body; compact date, number and record details in the foot.
+- The People projection adds read-only `role_context.related_group_count`
+  (same rule as `clusters/?person_id`) and `companies[].region`.

@@ -331,8 +331,14 @@ describe("directory presentation preserves saved-data actions", () => {
         role_context: {
           has_current_role: true,
           company_count: 1,
+          related_group_count: 2,
           companies: [
-            { id: 17, name: 'ТОО "Synthetic North"', roles: ["director"] },
+            {
+              id: 17,
+              name: 'ТОО "Synthetic North"',
+              roles: ["director"],
+              region: "Synthetic область",
+            },
           ],
         },
       },
@@ -405,5 +411,27 @@ describe("directory presentation preserves saved-data actions", () => {
     ).toBeInTheDocument();
     // Only the person with several companies carries a count chip.
     expect(within(rows).getAllByText(/companies$/)).toHaveLength(1);
+    // Groups and region sit right of the name, only where they exist.
+    expect(
+      within(rows).getByRole("link", { name: "2 relationship groups" }),
+    ).toHaveAttribute("href", "/people/41#related-groups");
+    expect(within(rows).getByTitle("Synthetic область")).toHaveTextContent(
+      "Synthetic обл.",
+    );
+
+    // Cards: the company in full in the body, region with the actions.
+    fireEvent.click(screen.getByRole("button", { name: "Cards" }));
+    const cards = await screen.findByRole("list", { name: "People results" });
+    const first = within(cards).getAllByRole("listitem")[0];
+    expect(
+      within(first).getByRole("link", { name: "ТОО Synthetic North" }),
+    ).toHaveAttribute("href", "/companies/17");
+    expect(first.querySelector(".dir-card__foot")).toHaveTextContent(
+      "Synthetic обл.",
+    );
+    expect(
+      within(first).getByRole("button", { name: /^Preview/ }),
+    ).toBeInTheDocument();
+    localStorage.removeItem("iz2-directory-view:people");
   });
 });

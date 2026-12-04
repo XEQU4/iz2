@@ -1,6 +1,7 @@
 """Directory semantics are frozen, paginated in SQL and read-only."""
 from copy import deepcopy
 from datetime import date
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.db import connection
@@ -9,6 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from apps.ai.models import AnalysisSnapshot, AnalysisState, Explanation
+from apps.api.entities import person_group_counts
 from apps.companies.models import Supplier
 from apps.graph.models import GraphSnapshot, RiskCluster
 
@@ -93,6 +95,10 @@ class ClusterDirectoryTests(TestCase):
             target.save(update_fields=['current_snapshot'])
             self.assertEqual(self.get(person_id=71)['count'], expected)
             self.assertEqual(self.get(person_id=7)['count'], 0)
+            # The People list counts groups by the same rule as this filter.
+            counts = person_group_counts([SimpleNamespace(pk=71), SimpleNamespace(pk=7)])
+            self.assertEqual(counts.get(71, 0), expected)
+            self.assertEqual(counts.get(7, 0), 0)
 
     def test_title_companies_reasons_and_scores_use_saved_evidence(self):
         cluster = self.group(kind='phone', count=5)

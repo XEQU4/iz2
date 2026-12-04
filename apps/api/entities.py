@@ -110,6 +110,37 @@ class CompanyDirectorySerializer(CompanySerializer):
         return self.context.get('row_facts', {}).get(company.pk, {}).get('findings', [])
 
 
+def person_group_counts(people):
+    """Active groups per person on this page, by the rule of ``clusters/?person_id``.
+
+    A group counts when its saved snapshot links a member company to the verified
+    person node through a director or owner edge that carries evidence. One read
+    of the active snapshots; GET only.
+    """
+    from apps.graph.models import RiskCluster
+    wanted = {f'person:{person.pk}': person.pk for person in people}
+    counts = {}
+    if not wanted:
+        return counts
+    snapshots = RiskCluster.objects.filter(is_active=True, current_snapshot__isnull=False).values_list(
+        'current_snapshot__payload', 'current_snapshot__member_ids')
+    for payload, members in snapshots:
+        payload = payload or {}
+        member_text = {str(value) for value in members or ()}
+        nodes = {str(node.get('id')): node for node in payload.get('nodes') or () if isinstance(node, dict)}
+        found = set()
+        for link in payload.get('links') or ():
+            if not isinstance(link, dict) or link.get('type') not in ('director', 'owner')                     or not link.get('evidence') or str(link.get('target')) not in wanted:
+                continue
+            source = nodes.get(str(link.get('source')))
+            target = nodes.get(str(link.get('target')))
+            if source and target and source.get('kind') == 'company' and target.get('kind') == 'person'                     and target.get('identity_verified') is True                     and str(source.get('company_id')) in member_text                     and str(link.get('company_id')) == str(source.get('company_id')):
+                found.add(wanted[str(link.get('target'))])
+        for pk in found:
+            counts[pk] = counts.get(pk, 0) + 1
+    return counts
+
+
 def company_row_facts(companies):
     """Batch the page's group counts and positive findings (GET only, saved data only)."""
     from apps.ai.services import _status_entries, restricted_checks
@@ -384,6 +415,7 @@ class PersonCompanyPreviewSerializer(serializers.Serializer):
     name = serializers.CharField()
     roles = serializers.ListField(child=serializers.ChoiceField(choices=['director', 'owner']),
         help_text='Saved role kinds behind this company preview; a director is not an owner.')
+    region = serializers.CharField(help_text='Saved company region (may be empty).')
 
 
 class PersonRoleContextSerializer(serializers.Serializer):
@@ -391,6 +423,8 @@ class PersonRoleContextSerializer(serializers.Serializer):
     company_count = serializers.IntegerField()
     role_count = serializers.IntegerField(help_text='Saved role records behind company_count (current ones when any).')
     companies = PersonCompanyPreviewSerializer(many=True)
+    related_group_count = serializers.IntegerField(
+        help_text='Active saved groups linking this verified person to a member company by director/owner evidence.')
 
 
 class PersonDirectorySerializer(PersonSerializer):
@@ -405,13 +439,16 @@ class PersonDirectorySerializer(PersonSerializer):
         current = [role for role in roles if role.is_current]
         chosen = current or roles
         companies = {role.supplier_id: role.supplier.name for role in chosen}
+        regions = {role.supplier_id: role.supplier.region or '' for role in chosen}
         kinds = {}
         for role in chosen:
             kinds.setdefault(role.supplier_id, set()).add('owner' if isinstance(role, Ownership) else 'director')
         ordered = sorted(companies.items(), key=lambda pair: (pair[1], pair[0]))
         return {'has_current_role': bool(current), 'company_count': len(companies),
                 'role_count': len(chosen),
-                'companies': [{'id': pk, 'name': name, 'roles': sorted(kinds[pk])} for pk, name in ordered[:2]]}
+                'related_group_count': self.context.get('group_counts', {}).get(person.pk, 0),
+                'companies': [{'id': pk, 'name': name, 'roles': sorted(kinds[pk]), 'region': regions[pk]}
+                              for pk, name in ordered[:2]]}
 
 
 class ContractSerializer(serializers.ModelSerializer):
@@ -561,6 +598,14 @@ class CompanyDetailView(ApiDetailView):
 class PersonListView(ApiListView):
     serializer_class = PersonDirectorySerializer
     query_serializer_class = PersonQuerySerializer
+
+    def paginate_queryset(self, queryset):
+        page = super().paginate_queryset(queryset)
+        self.group_counts = person_group_counts(list(page) if page is not None else [])
+        return page
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), 'group_counts': getattr(self, 'group_counts', {})}
 
     def get_queryset(self):
         query = getattr(self, 'query', {})
