@@ -26,3 +26,26 @@ export function clusterDisplayTitle(cluster: Cluster): string {
     translate("Saved relationship group")
   );
 }
+
+/**
+ * A card title made of the group's own company names: "A + B" for two, "A and
+ * N more" for three or more. Source names are shown as stored. Without listed
+ * names it falls back to the generated display title.
+ */
+export function clusterCompanyTitle(cluster: Cluster): string {
+  const companies = cluster.directory?.companies ?? [];
+  if (!companies.length) return clusterDisplayTitle(cluster);
+  const names = companies.map(
+    (company) => company.name || `${translate("BIN")} ${company.bin}`,
+  );
+  const total = Math.max(
+    cluster.company_count,
+    companies.length + (cluster.directory?.additional_companies ?? 0),
+  );
+  if (total <= 1) return names[0];
+  if (total === 2 && names.length >= 2) return `${names[0]} + ${names[1]}`;
+  return translate("{name} and {count} more", {
+    name: names[0],
+    count: formatCount(total - 1),
+  });
+}

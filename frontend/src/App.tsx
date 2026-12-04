@@ -33,6 +33,7 @@ import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { FocusFrame } from "./components/motion/FocusFrame";
+import { isKeyboardFocus } from "./lib/utils";
 import Particles from "./components/effects/Particles";
 import WorkspaceFooter from "./components/WorkspaceFooter";
 import "./styles/topbar.css";
@@ -101,7 +102,10 @@ function SideNav({ close }: { close?: () => void }) {
               if (event.pointerType !== "touch") setHoverPath(path);
             }}
             onPointerLeave={() => setHoverPath(null)}
-            onFocus={() => setFocusedPath(path)}
+            onFocus={(event) => {
+              // Keyboard focus only: a mouse click leaves no focus frame.
+              if (isKeyboardFocus(event.currentTarget)) setFocusedPath(path);
+            }}
             onBlur={() => setFocusedPath(null)}
             className={({ isActive }) =>
               isActive ? "nav-link active" : "nav-link"
@@ -122,9 +126,9 @@ function SideNav({ close }: { close?: () => void }) {
                     aria-hidden="true"
                   />
                 )}
-                {(focusPath === path || (focusPath === null && isActive)) && (
-                  <FocusFrame scope={scope} />
-                )}
+                {/* Hover or keyboard focus only; the active page has its own
+                    surface, so a mouse click leaves no frame behind. */}
+                {focusPath === path && <FocusFrame scope={scope} />}
                 <Icon aria-hidden="true" />
                 <span className="nav-name">{t(name)}</span>
               </>

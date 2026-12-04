@@ -122,16 +122,24 @@ describe("relationship group directory", () => {
   it("shows the prepared reason, escaped frozen names and exact saved metrics with one list read", async () => {
     show();
     const results = await cards();
+    // The title names the companies; the connection type is a label.
     expect(
       within(results).getByRole("heading", {
-        name: "Shared phone · 5 companies",
+        name: "Synthetic <North> Services and 4 more",
       }),
     ).toBeInTheDocument();
     expect(
-      within(results).getByText(
+      within(
+        within(results).getByLabelText("Recorded relationship types"),
+      ).getByText("Shared phone"),
+    ).toBeInTheDocument();
+    expect(
+      within(results).queryByText(
         "5 company records have shared phone connections.",
       ),
-    ).toBeInTheDocument();
+    ).toBeNull();
+    // Active groups carry no state badge; only archived ones do.
+    expect(within(results).queryByText("Active group")).toBeNull();
     expect(
       within(results).getByText("Synthetic <North> Services"),
     ).toBeInTheDocument();
@@ -420,12 +428,10 @@ describe("relationship group directory", () => {
         },
       ]);
     choose("Connection", "Shared person across roles");
-    expect(
-      await screen.findByText(
-        "5 company records connect through verified people in different roles.",
-      ),
-    ).toBeInTheDocument();
     results = await cards();
+    expect(
+      await within(results).findByText("Shared person across roles"),
+    ).toBeInTheDocument();
     expect(results.textContent).not.toContain("same owner");
   });
 });
@@ -435,14 +441,16 @@ it("localizes derived group titles and filters without changing source labels, U
   const { container } = show(
     "/clusters?relationship=phone&minimum_review_priority=5",
   );
-  await screen.findByRole("heading", { name: "Shared phone · 5 companies" });
+  await screen.findByRole("heading", {
+    name: "Synthetic <North> Services and 4 more",
+  });
   const search = screen.getByPlaceholderText("Company name, BIN or connection");
   fireEvent.change(search, { target: { value: "unsent source name" } });
   const beforeReads = reads.length;
   const url = screen.getByTestId("location").textContent;
   act(() => setLanguage("ru"));
   expect(
-    screen.getByRole("heading", { name: "Общий телефон · компаний: 5" }),
+    screen.getByRole("heading", { name: "Synthetic <North> Services и ещё 4" }),
   ).toBeInTheDocument();
   expect(
     screen.getByPlaceholderText("Название компании, БИН или связь"),
@@ -452,13 +460,15 @@ it("localizes derived group titles and filters without changing source labels, U
   );
   expect(screen.getByText("Synthetic <North> Services")).toBeInTheDocument();
   expect(screen.getByTestId("location").textContent).toBe(url);
-  expect(container.querySelector(".group-card-reason")).toHaveTextContent(
-    "Компаний, связанных общим телефоном: 5.",
+  expect(container.querySelector(".group-card-reasons")).toHaveTextContent(
+    "Общий телефон",
   );
   expect(reads.length).toBe(beforeReads);
   expect(cluster).toEqual(original);
   act(() => setLanguage("en"));
   expect(
-    screen.getByRole("heading", { name: "Shared phone · 5 companies" }),
+    screen.getByRole("heading", {
+      name: "Synthetic <North> Services and 4 more",
+    }),
   ).toBeInTheDocument();
 });

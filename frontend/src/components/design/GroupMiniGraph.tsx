@@ -13,8 +13,10 @@ import type {
 } from "../../lib/types";
 import "./GroupMiniGraph.css";
 
-const WIDTH = 168;
-const HEIGHT = 92;
+const WIDTH = 150;
+const HEIGHT = 120;
+const CX = WIDTH / 2;
+const CY = HEIGHT / 2;
 const MAX_COMPANIES = 12;
 const MAX_LINKED = 18;
 
@@ -54,37 +56,81 @@ function toneOf(type: string | undefined): string {
     : "other";
 }
 
-/** Companies on an ellipse around the centre, starting on the left. */
-function ring(count: number) {
-  const cx = WIDTH / 2;
-  const cy = HEIGHT / 2;
-  if (count === 1) return [{ x: cx, y: cy }];
-  if (count === 2)
-    return [
-      { x: 22, y: cy + 12 },
-      { x: WIDTH - 22, y: cy - 12 },
-    ];
-  return Array.from({ length: count }, (_, index) => {
-    const angle = Math.PI + (index / count) * Math.PI * 2;
-    return {
-      x: cx + Math.cos(angle) * (WIDTH / 2 - 16),
-      y: cy + Math.sin(angle) * (HEIGHT / 2 - 12),
-    };
-  });
+const clampX = (x: number) => Math.min(WIDTH - 7, Math.max(7, x));
+const clampY = (y: number) => Math.min(HEIGHT - 7, Math.max(7, y));
+
+/**
+ * Companies as the points of a star around the shared nodes. Two companies
+ * with one shared node form a V rather than a line; with several shared
+ * nodes they sit left and right of the stacked hubs.
+ */
+function starPoints(count: number, hubs: number) {
+  const rx = WIDTH / 2 - 14;
+  const ry = HEIGHT / 2 - 14;
+  const angles =
+    count === 1
+      ? [-Math.PI / 2]
+      : count === 2
+        ? hubs > 1
+          ? [Math.PI, 0]
+          : [(215 * Math.PI) / 180, (325 * Math.PI) / 180]
+        : Array.from(
+            { length: count },
+            (_, index) => -Math.PI / 2 + (index / count) * Math.PI * 2,
+          );
+  return angles.map((angle) => ({
+    x: CX + Math.cos(angle) * rx,
+    y: CY + Math.sin(angle) * ry,
+  }));
+}
+
+/** Shared nodes: one sits in the centre; more share a small inner ring. */
+function hubPoint(
+  index: number,
+  count: number,
+  toward?: { x: number; y: number },
+) {
+  if (count === 1) return { x: CX, y: CY + 6 };
+  const angle = -Math.PI / 2 + (index / count) * Math.PI * 2;
+  const radius = Math.min(22, 9 + count * 4);
+  let x = CX + Math.cos(angle) * radius;
+  let y = CY + Math.sin(angle) * radius;
+  if (toward) {
+    x += (toward.x - CX) * 0.25;
+    y += (toward.y - CY) * 0.25;
+  }
+  return { x, y };
 }
 
 /**
- * Lay out the saved graph: companies on a ring, each person or contact at the
- * centre of the companies it links, pulled toward the middle and spread apart
- * when several land on the same spot. Deterministic for the same graph.
+ * Lay out the saved graph as a star: people and contacts shared by several
+ * companies in the middle, companies around them, and nodes tied to a single
+ * company just outside it. Deterministic for the same graph.
  */
 export function layoutGraph(graph: GraphResponse["graph"]): MiniLayout | null {
   const companies = graph.nodes
     .filter((node) => node.kind === "company")
     .slice(0, MAX_COMPANIES);
   if (!companies.length) return null;
+  const companyIds = new Set(companies.map((node) => node.id));
+  const neighbours = new Map<string, Set<string>>();
+  for (const link of graph.links) {
+    for (const [from, to] of [
+      [link.source, link.target],
+      [link.target, link.source],
+    ]) {
+      if (!companyIds.has(to) || companyIds.has(from)) continue;
+      if (!neighbours.has(from)) neighbours.set(from, new Set());
+      neighbours.get(from)!.add(to);
+    }
+  }
+  const linked = graph.nodes
+    .filter((node) => node.kind !== "company" && neighbours.has(node.id))
+    .slice(0, MAX_LINKED);
+  const shared = linked.filter((node) => neighbours.get(node.id)!.size > 1);
+  const leaves = linked.filter((node) => neighbours.get(node.id)!.size === 1);
   const placed = new Map<string, MiniNode>();
-  ring(companies.length).forEach((point, index) => {
+  starPoints(companies.length, shared.length).forEach((point, index) => {
     const node = companies[index];
     placed.set(node.id, {
       id: node.id,
@@ -93,55 +139,43 @@ export function layoutGraph(graph: GraphResponse["graph"]): MiniLayout | null {
       ...point,
     });
   });
-  const neighbours = new Map<string, Set<string>>();
-  for (const link of graph.links) {
-    const pairs: [string, string][] = [
-      [link.source, link.target],
-      [link.target, link.source],
-    ];
-    for (const [from, to] of pairs) {
-      if (!placed.has(to) || placed.has(from)) continue;
-      if (!neighbours.has(from)) neighbours.set(from, new Set());
-      neighbours.get(from)!.add(to);
-    }
-  }
-  const linked = graph.nodes
-    .filter((node) => node.kind !== "company" && neighbours.has(node.id))
-    .slice(0, MAX_LINKED);
-  const spots = new Map<string, number>();
-  let bowed = 0;
-  const cx = WIDTH / 2;
-  const cy = HEIGHT / 2;
-  for (const node of linked) {
-    const around = [...neighbours.get(node.id)!].map((id) => placed.get(id)!);
-    let x = around.reduce((sum, item) => sum + item.x, 0) / around.length;
-    let y = around.reduce((sum, item) => sum + item.y, 0) / around.length;
-    // A node linking a single company sits just inside it.
-    const pull = around.length === 1 ? 0.32 : 0.12;
-    x += (cx - x) * pull;
-    y += (cy - y) * pull;
-    // With two companies everything else would sit on one line: bow the
-    // linked nodes alternately above and below it.
-    if (companies.length <= 2) {
-      const order = bowed++;
-      y += (order % 2 ? 1 : -1) * (10 + 7 * Math.floor(order / 2));
-    }
-    const key = `${Math.round(x / 8)}:${Math.round(y / 8)}`;
-    const seen = spots.get(key) ?? 0;
-    spots.set(key, seen + 1);
-    if (seen) y += (seen % 2 ? 1 : -1) * Math.ceil(seen / 2) * 11;
+  const toneFor = (node: (typeof linked)[number]) => {
     const edge = graph.links.find(
       (link) => link.source === node.id || link.target === node.id,
     );
+    return node.kind === "person"
+      ? "person"
+      : toneOf(node.contact_type ?? edge?.type);
+  };
+  shared.forEach((node, index) => {
+    const around = [...neighbours.get(node.id)!].map((id) => placed.get(id)!);
+    const centroid = {
+      x: around.reduce((sum, item) => sum + item.x, 0) / around.length,
+      y: around.reduce((sum, item) => sum + item.y, 0) / around.length,
+    };
+    const point = hubPoint(index, shared.length, centroid);
     placed.set(node.id, {
       id: node.id,
       kind: node.kind === "person" ? "person" : "contact",
-      tone:
-        node.kind === "person"
-          ? "person"
-          : toneOf(node.contact_type ?? edge?.type),
-      x,
-      y: Math.min(HEIGHT - 6, Math.max(6, y)),
+      tone: toneFor(node),
+      x: clampX(point.x),
+      y: clampY(point.y),
+    });
+  });
+  // Leaves fan out beyond their company, away from the centre.
+  const fanned = new Map<string, number>();
+  for (const node of leaves) {
+    const company = placed.get([...neighbours.get(node.id)!][0])!;
+    const order = fanned.get(company.id) ?? 0;
+    fanned.set(company.id, order + 1);
+    const base = Math.atan2(company.y - CY, company.x - CX);
+    const angle = base + (order % 2 ? 1 : -1) * Math.ceil(order / 2) * 0.6;
+    placed.set(node.id, {
+      id: node.id,
+      kind: node.kind === "person" ? "person" : "contact",
+      tone: toneFor(node),
+      x: clampX(company.x + Math.cos(angle) * 15),
+      y: clampY(company.y + Math.sin(angle) * 15),
     });
   }
   const edges = graph.links
@@ -171,33 +205,24 @@ export function layoutSummary(
     { length: count },
     (_, index) => listed[index] ?? `company-unlisted-${index}`,
   );
-  const nodes: MiniNode[] = ring(count).map((point, index) => ({
-    id: ids[index],
-    kind: "company",
-    tone: "company",
-    ...point,
-  }));
   const reasons: ClusterConnectionType[] = directory?.reasons.length
-    ? directory.reasons.map((reason) => reason.type)
+    ? directory.reasons.slice(0, 3).map((reason) => reason.type)
     : ["address"];
+  const nodes: MiniNode[] = starPoints(count, reasons.length).map(
+    (point, index) => ({
+      id: ids[index],
+      kind: "company",
+      tone: "company",
+      ...point,
+    }),
+  );
   const edges: MiniEdge[] = [];
-  reasons.slice(0, 3).forEach((type, index, all) => {
+  reasons.forEach((type, index) => {
     const id = `hub-${type}`;
-    const offset = (index - (all.length - 1) / 2) * 16;
-    nodes.push({
-      id,
-      kind: "hub",
-      tone: toneOf(type === "mixed_roles" ? "owner" : type),
-      x: WIDTH / 2 + offset,
-      y: HEIGHT / 2 + (index % 2 ? 8 : -4),
-    });
+    const tone = toneOf(type === "mixed_roles" ? "owner" : type);
+    nodes.push({ id, kind: "hub", tone, ...hubPoint(index, reasons.length) });
     for (const company of ids)
-      edges.push({
-        id: `${id}-${company}`,
-        from: id,
-        to: company,
-        tone: toneOf(type === "mixed_roles" ? "owner" : type),
-      });
+      edges.push({ id: `${id}-${company}`, from: id, to: company, tone });
   });
   return { nodes, edges, source: "summary" };
 }

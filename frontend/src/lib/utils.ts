@@ -98,3 +98,17 @@ export function isNotFoundError(error: unknown): boolean {
     (error as Error & { status?: unknown }).status === 404
   );
 }
+
+/**
+ * True when the element was focused from the keyboard (it matches
+ * :focus-visible). Pointer clicks return false, so focus decorations stay
+ * keyboard-only. Environments without the selector count as keyboard focus.
+ */
+export function isKeyboardFocus(element: Element | null): boolean {
+  if (!element) return false;
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+}

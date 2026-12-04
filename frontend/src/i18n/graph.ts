@@ -45,6 +45,9 @@ export const graphMessages: Record<string, string> = {
   connection: "связи",
   "Search and filters": "Поиск и фильтры",
   "Group list": "Список групп",
+  "{name} and {count} more": "{name} и ещё {count}",
+  "Checked companies: {checked} of {total}":
+    "Проверено компаний: {checked} из {total}",
   "Clear search text": "Очистить поле поиска",
   "See why companies are grouped, what deserves a closer look and which checks are still missing.":
     "Узнайте, почему компании объединены, что требует внимания и каких проверок ещё не хватает.",

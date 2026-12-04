@@ -13,8 +13,8 @@
   --tone-email: #f472b6;
   --tone-other: #9aa1ab;
   width: 100%;
-  max-width: 220px;
-  aspect-ratio: 168 / 92;
+  max-width: 210px;
+  aspect-ratio: 150 / 120;
 }
 
 .gd-mini-graph svg {

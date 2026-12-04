@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useDecorationActive } from "../motion/useDecorationActive";
 import { proximityToRect, usePointerProximity } from "./usePointerProximity";
+import { isKeyboardFocus } from "../../lib/utils";
 import "./BorderGlow.css";
 
 const DEFAULT_COLORS = ["#a6a6a2", "#eeeeea", "#737370"] as const;
@@ -199,8 +200,10 @@ export function useBorderGlow<T extends HTMLElement = HTMLDivElement>(
       onPointerMove: move,
       onPointerLeave: reset,
       onPointerCancel: reset,
-      onFocusCapture: () => {
-        if (active) setFocused(true);
+      onFocusCapture: (event?: FocusEvent<T>) => {
+        // Keyboard focus only; a click on the card does not light the border.
+        if (active && (!event || isKeyboardFocus(event.target as Element)))
+          setFocused(true);
       },
       onBlurCapture: blur,
     } as const,
@@ -271,7 +274,7 @@ export function BorderGlow({
       }}
       onFocusCapture={(event) => {
         onFocusCapture?.(event);
-        if (!event.defaultPrevented) surfaceProps.onFocusCapture();
+        if (!event.defaultPrevented) surfaceProps.onFocusCapture(event);
       }}
       onBlurCapture={(event) => {
         onBlurCapture?.(event);

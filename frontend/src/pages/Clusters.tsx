@@ -16,10 +16,13 @@ import {
   Cross2Icon,
   ClockIcon,
   CheckCircledIcon,
+  CrossCircledIcon,
+  MinusCircledIcon,
+  QuestionMarkCircledIcon,
   InfoCircledIcon,
 } from "@radix-ui/react-icons";
 import { queryPath, useApi } from "../lib/api";
-import { clusterDisplayTitle } from "../lib/clusterDirectory";
+import { clusterCompanyTitle } from "../lib/clusterDirectory";
 import type { Cluster, Paginated, ClusterConnectionType } from "../lib/types";
 import { formatDate, formatCount } from "../lib/utils";
 import { Badge, PageState, Pagination } from "../components/ui";
@@ -116,7 +119,33 @@ function GroupCard({
   const coverageKnown =
     coverage && coverage.status !== "not_assessed" && checked !== null;
   const evidenceDate = cluster.current_snapshot?.as_of;
-  const reasons = directory?.reasons ?? [];
+  // The primary reason is always shown, even when older data omits it from
+  // the list of reasons.
+  const reasons = [
+    ...(directory?.reasons ?? []),
+    ...(directory?.primary_reason &&
+    !directory.reasons.some(
+      (reason) => reason.type === directory.primary_reason?.type,
+    )
+      ? [directory.primary_reason]
+      : []),
+  ];
+  // The title already names up to two companies; chips add value beyond that.
+  const showCompanies =
+    !directory?.companies.length || cluster.company_count > 2;
+  const kgdState = !coverageKnown
+    ? "unknown"
+    : coverage.status === "checked"
+      ? "checked"
+      : checked === 0
+        ? "none"
+        : "partial";
+  const KgdIcon = {
+    checked: CheckCircledIcon,
+    partial: MinusCircledIcon,
+    none: CrossCircledIcon,
+    unknown: QuestionMarkCircledIcon,
+  }[kgdState];
   return (
     <BorderGlowLink
       className="panel group-directory-card gd-mini-graph-host"
@@ -145,24 +174,69 @@ function GroupCard({
               ))}
             </div>
           )}
-          <div className="group-card-state">
-            {status === "stale" && (
-              <span className="group-card-stale">
-                <ClockIcon aria-hidden="true" />{" "}
-                {translate("Earlier analysis")}{" "}
-              </span>
-            )}
-            <Badge tone={cluster.is_active ? "blue" : "neutral"}>
-              {cluster.is_active
-                ? translate("Active group")
-                : translate("Archived group")}
-            </Badge>
-          </div>
+          {(status === "stale" || !cluster.is_active) && (
+            <div className="group-card-state">
+              {status === "stale" && (
+                <span className="group-card-stale">
+                  <ClockIcon aria-hidden="true" />{" "}
+                  {translate("Earlier analysis")}{" "}
+                </span>
+              )}
+              {!cluster.is_active && (
+                <Badge tone="neutral">{translate("Archived group")}</Badge>
+              )}
+            </div>
+          )}
         </div>
         <div className="gd-card-main">
-          <div className="group-card-heading">
-            <h2>{clusterDisplayTitle(cluster)}</h2>
-            <ConnectionSummary cluster={cluster} />
+          <div className="gd-card-copy">
+            <div className="group-card-heading">
+              <h2>{clusterCompanyTitle(cluster)}</h2>
+              {!reasons.length && <ConnectionSummary cluster={cluster} />}
+            </div>
+            {showCompanies && (
+              <div className="group-card-companies">
+                <span className="group-card-kicker">
+                  {translate("Companies in this graph")}
+                </span>
+                {directory?.companies.length ? (
+                  <ul>
+                    {directory.companies.map((company) => (
+                      <li key={company.id}>
+                        <span
+                          aria-hidden="true"
+                          className="group-company-dot"
+                        />
+                        <span>
+                          {company.name || `${translate("BIN")} ${company.bin}`}
+                        </span>
+                      </li>
+                    ))}
+                    {directory.additional_companies > 0 && (
+                      <li className="group-company-more">
+                        {translate(
+                          directory.additional_companies === 1
+                            ? "+ {count} more company"
+                            : "+ {count} more companies",
+                          {
+                            count: formatCount(directory.additional_companies),
+                          },
+                        )}
+                      </li>
+                    )}
+                  </ul>
+                ) : (
+                  <p className="group-card-unavailable">
+                    {translate(
+                      cluster.company_count === 1
+                        ? "{count} company · Names available in the saved graph"
+                        : "{count} companies · Names available in the saved graph",
+                      { count: formatCount(cluster.company_count) },
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <GroupMiniGraph
             uuid={cluster.uuid}
@@ -170,42 +244,6 @@ function GroupCard({
             companyCount={cluster.company_count}
             hasSnapshot={Boolean(cluster.current_snapshot)}
           />
-        </div>
-        <div className="group-card-companies">
-          <span className="group-card-kicker">
-            {translate("Companies in this graph")}
-          </span>
-          {directory?.companies.length ? (
-            <ul>
-              {directory.companies.map((company) => (
-                <li key={company.id}>
-                  <span aria-hidden="true" className="group-company-dot" />
-                  <span>
-                    {company.name || `${translate("BIN")} ${company.bin}`}
-                  </span>
-                </li>
-              ))}
-              {directory.additional_companies > 0 && (
-                <li className="group-company-more">
-                  {translate(
-                    directory.additional_companies === 1
-                      ? "+ {count} more company"
-                      : "+ {count} more companies",
-                    { count: formatCount(directory.additional_companies) },
-                  )}
-                </li>
-              )}
-            </ul>
-          ) : (
-            <p className="group-card-unavailable">
-              {translate(
-                cluster.company_count === 1
-                  ? "{count} company · Names available in the saved graph"
-                  : "{count} companies · Names available in the saved graph",
-                { count: formatCount(cluster.company_count) },
-              )}
-            </p>
-          )}
         </div>
         <div className="group-card-metrics">
           <div className="group-card-priority">
@@ -245,46 +283,25 @@ function GroupCard({
             <span className="group-card-metric-label">
               {translate("KGD arrears checks")}
             </span>
-            <strong
-              className={
-                coverageKnown ? "group-card-number" : "group-card-missing"
-              }
-            >
-              {coverageKnown ? (
-                <>
-                  <CountUp value={checked} />
-                  <small>
-                    {translate("of {count}", {
-                      count: formatCount(coverage.total),
-                    })}
-                  </small>
-                </>
-              ) : (
-                translate("Not assessed")
-              )}
-            </strong>
-            {coverageKnown && coverage.total > 0 && coverage.total <= 24 && (
-              <span className="gd-checks" aria-hidden="true">
-                {Array.from({ length: coverage.total }, (_, dot) => (
-                  <i key={dot} data-checked={dot < (checked ?? 0)} />
-                ))}
-              </span>
-            )}
+            <span className={`gd-kgd gd-kgd--${kgdState}`}>
+              <KgdIcon aria-hidden="true" />
+              <strong>
+                {coverageKnown
+                  ? coverage.status === "checked"
+                    ? translate("Usable checks at this date")
+                    : checked === 0
+                      ? translate("No usable checks at this date")
+                      : translate("Some companies lack a usable check")
+                  : translate("Not assessed")}
+              </strong>
+            </span>
             <span className="group-card-metric-note">
-              {coverageKnown ? (
-                coverage.status === "checked" ? (
-                  <>
-                    <CheckCircledIcon aria-hidden="true" />{" "}
-                    {translate("Usable checks at this date")}{" "}
-                  </>
-                ) : checked === 0 ? (
-                  translate("No usable checks at this date")
-                ) : (
-                  translate("Some companies lack a usable check")
-                )
-              ) : (
-                translate("No saved coverage available")
-              )}
+              {coverageKnown
+                ? translate("Checked companies: {checked} of {total}", {
+                    checked: formatCount(checked),
+                    total: formatCount(coverage.total),
+                  })
+                : translate("No saved coverage available")}
             </span>
             {coverageKnown && (
               <span className="group-card-coverage-date">

@@ -404,7 +404,8 @@
 
 .group-directory .gd-card-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(130px, 210px);
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 190px);
+  min-height: 150px;
   align-items: center;
   gap: 18px;
 }
@@ -429,6 +430,14 @@
 
 .group-directory .gd-mini-graph {
   justify-self: end;
+  align-self: center;
+}
+
+.group-directory .group-card-heading h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 .group-directory .group-card-kicker {
@@ -442,10 +451,14 @@
 }
 
 /* Companies as chips */
+.group-directory .gd-card-copy {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
 .group-directory .group-card-companies {
-  margin: 16px 0 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--gd-line);
+  margin: 0;
 }
 
 .group-directory .group-card-companies ul {
@@ -498,14 +511,8 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  margin: 16px 0 14px;
   padding: 14px 0 0;
-}
-
-.group-directory .group-card-metrics {
-  margin-bottom: 14px;
-}
-
-.group-directory .group-card-companies + .group-card-metrics {
   border-top: 1px solid var(--gd-line);
 }
 
@@ -579,23 +586,43 @@
   animation: gd-track-in 900ms var(--gd-ease) 200ms both;
 }
 
-.group-directory .gd-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  max-width: 180px;
+/* KGD status: an icon and a plain statement; colour stays muted. */
+.group-directory .gd-kgd {
+  --kgd: #a7acb4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+  color: #eef0f2;
 }
 
-.group-directory .gd-checks i {
-  width: 7px;
-  height: 7px;
-  border: 1px solid #555b63;
-  border-radius: 2px;
+.group-directory .gd-kgd svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--kgd);
 }
 
-.group-directory .gd-checks i[data-checked="true"] {
-  border-color: #e1e5eb;
-  background: #e1e5eb;
+.group-directory .gd-kgd strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.group-directory .gd-kgd--checked {
+  --kgd: #7fc8a9;
+}
+
+.group-directory .gd-kgd--partial {
+  --kgd: #d9bb86;
+}
+
+.group-directory .gd-kgd--none {
+  --kgd: #c9a0a0;
+}
+
+.group-directory .gd-kgd--unknown {
+  --kgd: #7c828c;
 }
 
 .group-directory .group-card-metric-note {
@@ -747,12 +774,19 @@
   }
 
   .group-directory .gd-card-main {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 92px;
+    min-height: 0;
   }
 
-  .group-directory .gd-mini-graph {
-    justify-self: start;
-    max-width: 128px;
+  .group-directory .group-card-metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .group-directory .group-card-coverage {
+    padding: 14px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--gd-line);
   }
 
   .group-directory .group-card-heading h2 {
