@@ -110,6 +110,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
   setLanguage("en");
 });
+function choose(name: string, option: string) {
+  fireEvent.click(screen.getByRole("combobox", { name }));
+  fireEvent.click(screen.getByRole("option", { name: option }));
+}
 async function cards() {
   return screen.findByRole("region", { name: "Relationship group results" });
 }
@@ -183,9 +187,7 @@ describe("relationship group directory", () => {
       json([
         { ...cluster, directory: { ...savedDirectory, review_priority: 0 } },
       ]);
-    fireEvent.change(screen.getByRole("combobox", { name: "Connection" }), {
-      target: { value: "phone" },
-    });
+    choose("Connection", "Shared phone");
     await waitFor(() =>
       expect(
         screen
@@ -274,10 +276,7 @@ describe("relationship group directory", () => {
   it("restores filters on browser back and carries the directory query into the native card link", async () => {
     show("/clusters?search=Riverstone&relationship=phone&page=2");
     await cards();
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Saved KGD coverage" }),
-      { target: { value: "partial" } },
-    );
+    choose("Saved KGD coverage", "Some with usable checks");
     await waitFor(() =>
       expect(reads.at(-1)?.searchParams.get("coverage")).toBe("partial"),
     );
@@ -285,7 +284,7 @@ describe("relationship group directory", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("combobox", { name: "Saved KGD coverage" }),
-      ).toHaveValue("");
+      ).toHaveTextContent("Any coverage");
       expect(reads.at(-1)?.searchParams.get("page")).toBe("2");
     });
     expect(screen.getByRole("searchbox")).toHaveValue("Riverstone");
@@ -303,12 +302,10 @@ describe("relationship group directory", () => {
     );
     await cards();
     expect(reads[0].searchParams.get("minimum_review_priority")).toBe("25");
-    expect(
-      screen.getByRole("option", { name: "Saved group name" }),
-    ).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("combobox", { name: "Group state" }), {
-      target: { value: "false" },
-    });
+    expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveTextContent(
+      "Saved group name",
+    );
+    choose("Group state", "Archived");
     await waitFor(() =>
       expect(reads.at(-1)?.searchParams.get("active")).toBe("false"),
     );
@@ -334,9 +331,7 @@ describe("relationship group directory", () => {
     expect(
       screen.queryByRole("region", { name: "Relationship group results" }),
     ).toBeNull();
-    fireEvent.change(screen.getByRole("combobox", { name: "Connection" }), {
-      target: { value: "owner" },
-    });
+    choose("Connection", "Shared owner");
     expect(
       await screen.findByText("No groups match these filters"),
     ).toBeInTheDocument();
@@ -424,9 +419,7 @@ describe("relationship group directory", () => {
           },
         },
       ]);
-    fireEvent.change(screen.getByRole("combobox", { name: "Connection" }), {
-      target: { value: "mixed_roles" },
-    });
+    choose("Connection", "Shared person across roles");
     expect(
       await screen.findByText(
         "5 company records connect through verified people in different roles.",
@@ -454,7 +447,9 @@ it("localizes derived group titles and filters without changing source labels, U
   expect(
     screen.getByPlaceholderText("Название компании, БИН или связь"),
   ).toHaveValue("unsent source name");
-  expect(screen.getByLabelText("Связь")).toHaveValue("phone");
+  expect(screen.getByRole("combobox", { name: "Связь" })).toHaveTextContent(
+    "Общий телефон",
+  );
   expect(screen.getByText("Synthetic <North> Services")).toBeInTheDocument();
   expect(screen.getByTestId("location").textContent).toBe(url);
   expect(container.querySelector(".group-card-reason")).toHaveTextContent(

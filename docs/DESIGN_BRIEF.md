@@ -143,3 +143,34 @@ on group cards. Each one already stops under reduced motion or the workspace mot
 `npm test -- --maxWorkers=2`, `npm run build`, `npm run format:check` and
 `node tests/frontend_regressions.cjs` pass, and Home tests are updated only where the markup
 intentionally changed.
+
+## Shared form controls and the Relationship groups page
+
+The Relationship groups page (`/app/clusters`) follows the Overview's language. Its parts:
+
+- A display heading with one accent word.
+- Numbered sections: `01` Search and filters, `02` Group list.
+- Graphite glass cards and the muted blue accent.
+
+Two shared controls live in `frontend/src/components/forms/`. Use them on other pages instead of
+native `<select>` elements and ad hoc search forms.
+
+- `Dropdown`: a select-only combobox following the WAI-ARIA APG pattern.
+  - Focus stays on the button, which carries `aria-activedescendant`.
+  - Keys: arrows, Home/End, PageUp/PageDown, Enter/Space, Escape, Tab and type-ahead.
+  - An outside press closes the menu.
+  - The menu opens with a short fade and rise. Under reduced motion it opens without animation.
+- `SearchField`: one bordered field with an icon, a borderless input, a clear button and a
+  submit button. Focus shows once, as a blue ring around the whole field.
+
+Group cards show the following:
+
+- Each relationship type as a coloured label, using the graph filter colours.
+- A mini-graph drawn from the group's saved graph:
+  - It is read with a GET once the card scrolls into view.
+  - If the graph cannot be read, a dashed summary is drawn from the directory instead.
+- Companies as chips, and compact priority and KGD rows.
+
+Hover adds a spotlight, the border glow, a 4px lift and a mini-graph whose links flow. Cards
+rise in turn as they scroll into view. All of this stops under reduced motion and the workspace
+motion switch.

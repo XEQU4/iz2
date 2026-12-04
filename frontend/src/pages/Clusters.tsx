@@ -1,18 +1,22 @@
 import { useI18n, translate } from "../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type PointerEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "react-router-dom";
 import { TechHeading } from "../components/motion/TechHeading";
-import GroupGlyph from "../components/motion/GroupGlyph";
+import CountUp from "../components/motion/CountUp";
+import { GroupMiniGraph } from "../components/design/GroupMiniGraph";
+import { SpotlightSurface } from "../components/design/SpotlightSurface";
+import { Dropdown } from "../components/forms/Dropdown";
+import { SearchField } from "../components/forms/SearchField";
+import { useMotionPreferences } from "../components/MotionPreferences";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import {
   ArrowRightIcon,
-  MagnifyingGlassIcon,
   MixerHorizontalIcon,
   Cross2Icon,
   ClockIcon,
   CheckCircledIcon,
   InfoCircledIcon,
-  Link2Icon,
 } from "@radix-ui/react-icons";
 import { queryPath, useApi } from "../lib/api";
 import { clusterDisplayTitle } from "../lib/clusterDirectory";
@@ -71,12 +75,37 @@ function ConnectionSummary({ cluster }: { cluster: Cluster }) {
   );
 }
 
+const RELATIONSHIP_TONE: Record<ClusterConnectionType, string> = {
+  director: "director",
+  owner: "owner",
+  address: "address",
+  phone: "phone",
+  email: "email",
+  mixed_roles: "owner",
+};
+
+/** The pointer position for the card's soft spotlight (decorative only). */
+function followPointer(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType === "touch") return;
+  const box = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty(
+    "--gd-spot-x",
+    `${event.clientX - box.left}px`,
+  );
+  event.currentTarget.style.setProperty(
+    "--gd-spot-y",
+    `${event.clientY - box.top}px`,
+  );
+}
+
 function GroupCard({
   cluster,
   directorySearch,
+  index,
 }: {
   cluster: Cluster;
   directorySearch: string;
+  index: number;
 }) {
   useI18n();
   const directory = cluster.directory;
@@ -87,188 +116,207 @@ function GroupCard({
   const coverageKnown =
     coverage && coverage.status !== "not_assessed" && checked !== null;
   const evidenceDate = cluster.current_snapshot?.as_of;
+  const reasons = directory?.reasons ?? [];
   return (
     <BorderGlowLink
-      className="panel group-directory-card"
+      className="panel group-directory-card gd-mini-graph-host"
       to={`/clusters/${cluster.uuid}`}
       state={{ directorySearch }}
     >
-      <div className="group-card-top">
-        <span className="group-card-emblem">
-          <GroupGlyph size={34} />
-        </span>
-        <div className="group-card-state">
-          <Badge tone={cluster.is_active ? "blue" : "neutral"}>
-            {cluster.is_active
-              ? translate("Active group")
-              : translate("Archived group")}
-          </Badge>
-          {status === "stale" && (
-            <span className="group-card-stale">
-              <ClockIcon aria-hidden="true" />{" "}
-              {translate("Earlier analysis")}{" "}
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="group-card-heading">
-        <span className="group-card-kicker">
-          {translate("Recorded connection")}
-        </span>
-        <h2>{clusterDisplayTitle(cluster)}</h2>
-        <ConnectionSummary cluster={cluster} />
-      </div>
-      {directory && directory.reasons.length > 1 && (
-        <div
-          className="group-card-reasons"
-          aria-label={translate("Recorded relationship types")}
-        >
-          {directory.reasons.map((reason) => (
-            <span key={reason.type}>
-              <Link2Icon aria-hidden="true" />
-              {translate(relationships[reason.type] ?? reason.label)}
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="group-card-companies">
-        <span className="group-card-kicker">
-          {translate("Companies in this graph")}
-        </span>
-        {directory?.companies.length ? (
-          <ul>
-            {directory.companies.map((company) => (
-              <li key={company.id}>
-                <span aria-hidden="true" className="group-company-dot" />
-                <span>
-                  {company.name || `${translate("BIN")} ${company.bin}`}
+      <div className="gd-card-body" onPointerMove={followPointer}>
+        <span className="gd-card-spot" aria-hidden="true" />
+        <div className="group-card-top">
+          <span className="gd-card-index" aria-hidden="true">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          {reasons.length > 0 && (
+            <div
+              className="group-card-reasons"
+              aria-label={translate("Recorded relationship types")}
+            >
+              {reasons.map((reason) => (
+                <span
+                  key={reason.type}
+                  className={`gd-type tone-${RELATIONSHIP_TONE[reason.type] ?? "other"}`}
+                >
+                  <i aria-hidden="true" />
+                  {translate(relationships[reason.type] ?? reason.label)}
                 </span>
-              </li>
-            ))}
-            {directory.additional_companies > 0 && (
-              <li className="group-company-more">
-                {translate(
-                  directory.additional_companies === 1
-                    ? "+ {count} more company"
-                    : "+ {count} more companies",
-                  { count: formatCount(directory.additional_companies) },
-                )}
-              </li>
-            )}
-          </ul>
-        ) : (
-          <p className="group-card-unavailable">
-            {translate(
-              cluster.company_count === 1
-                ? "{count} company · Names available in the saved graph"
-                : "{count} companies · Names available in the saved graph",
-              { count: formatCount(cluster.company_count) },
-            )}
-          </p>
-        )}
-      </div>
-      <div className="group-card-metrics">
-        <div className="group-card-priority">
-          <span className="group-card-metric-label">
-            {translate("Review priority")}
-          </span>
-          <strong
-            className={
-              score === null ? "group-card-missing" : "group-card-number"
-            }
-          >
-            {score === null ? (
-              translate("Not calculated")
-            ) : (
-              <>
-                {score}
-                <small>/100</small>
-              </>
-            )}
-          </strong>
-          {score !== null && (
-            <span className="group-card-priority-track" aria-hidden="true">
-              <span
-                style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
-              />
-            </span>
+              ))}
+            </div>
           )}
-          <span className="group-card-metric-note">
-            {status === "stale"
-              ? translate("No score for this saved graph")
-              : score === null
-                ? translate("No score for this graph")
-                : translate("Points for manual review")}
-          </span>
-        </div>
-        <div className="group-card-coverage">
-          <span className="group-card-metric-label">
-            {translate("KGD arrears checks")}
-          </span>
-          <strong
-            className={
-              coverageKnown ? "group-card-number" : "group-card-missing"
-            }
-          >
-            {coverageKnown ? (
-              <>
-                {formatCount(checked)}
-                <small>
-                  {translate("of {count}", {
-                    count: formatCount(coverage.total),
-                  })}
-                </small>
-              </>
-            ) : (
-              translate("Not assessed")
+          <div className="group-card-state">
+            {status === "stale" && (
+              <span className="group-card-stale">
+                <ClockIcon aria-hidden="true" />{" "}
+                {translate("Earlier analysis")}{" "}
+              </span>
             )}
-          </strong>
-          <span className="group-card-metric-note">
-            {coverageKnown ? (
-              coverage.status === "checked" ? (
-                <>
-                  <CheckCircledIcon aria-hidden="true" />{" "}
-                  {translate("Usable checks at this date")}{" "}
-                </>
-              ) : checked === 0 ? (
-                translate("No usable checks at this date")
+            <Badge tone={cluster.is_active ? "blue" : "neutral"}>
+              {cluster.is_active
+                ? translate("Active group")
+                : translate("Archived group")}
+            </Badge>
+          </div>
+        </div>
+        <div className="gd-card-main">
+          <div className="group-card-heading">
+            <h2>{clusterDisplayTitle(cluster)}</h2>
+            <ConnectionSummary cluster={cluster} />
+          </div>
+          <GroupMiniGraph
+            uuid={cluster.uuid}
+            directory={directory}
+            companyCount={cluster.company_count}
+            hasSnapshot={Boolean(cluster.current_snapshot)}
+          />
+        </div>
+        <div className="group-card-companies">
+          <span className="group-card-kicker">
+            {translate("Companies in this graph")}
+          </span>
+          {directory?.companies.length ? (
+            <ul>
+              {directory.companies.map((company) => (
+                <li key={company.id}>
+                  <span aria-hidden="true" className="group-company-dot" />
+                  <span>
+                    {company.name || `${translate("BIN")} ${company.bin}`}
+                  </span>
+                </li>
+              ))}
+              {directory.additional_companies > 0 && (
+                <li className="group-company-more">
+                  {translate(
+                    directory.additional_companies === 1
+                      ? "+ {count} more company"
+                      : "+ {count} more companies",
+                    { count: formatCount(directory.additional_companies) },
+                  )}
+                </li>
+              )}
+            </ul>
+          ) : (
+            <p className="group-card-unavailable">
+              {translate(
+                cluster.company_count === 1
+                  ? "{count} company · Names available in the saved graph"
+                  : "{count} companies · Names available in the saved graph",
+                { count: formatCount(cluster.company_count) },
+              )}
+            </p>
+          )}
+        </div>
+        <div className="group-card-metrics">
+          <div className="group-card-priority">
+            <span className="group-card-metric-label">
+              {translate("Review priority")}
+            </span>
+            <strong
+              className={
+                score === null ? "group-card-missing" : "group-card-number"
+              }
+            >
+              {score === null ? (
+                translate("Not calculated")
               ) : (
-                translate("Some companies lack a usable check")
-              )
-            ) : (
-              translate("No saved coverage available")
+                <>
+                  {score}
+                  <small>/100</small>
+                </>
+              )}
+            </strong>
+            {score !== null && (
+              <span className="group-card-priority-track" aria-hidden="true">
+                <span
+                  style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
+                />
+              </span>
             )}
-          </span>
-          {coverageKnown && (
-            <span className="group-card-coverage-date">
-              {translate("At analysis date · {date}", {
-                date: formatDate(coverage.as_of),
-              })}
+            <span className="group-card-metric-note">
+              {status === "stale"
+                ? translate("No score for this saved graph")
+                : score === null
+                  ? translate("No score for this graph")
+                  : translate("Points for manual review")}
             </span>
-          )}
+          </div>
+          <div className="group-card-coverage">
+            <span className="group-card-metric-label">
+              {translate("KGD arrears checks")}
+            </span>
+            <strong
+              className={
+                coverageKnown ? "group-card-number" : "group-card-missing"
+              }
+            >
+              {coverageKnown ? (
+                <>
+                  <CountUp value={checked} />
+                  <small>
+                    {translate("of {count}", {
+                      count: formatCount(coverage.total),
+                    })}
+                  </small>
+                </>
+              ) : (
+                translate("Not assessed")
+              )}
+            </strong>
+            {coverageKnown && coverage.total > 0 && coverage.total <= 24 && (
+              <span className="gd-checks" aria-hidden="true">
+                {Array.from({ length: coverage.total }, (_, dot) => (
+                  <i key={dot} data-checked={dot < (checked ?? 0)} />
+                ))}
+              </span>
+            )}
+            <span className="group-card-metric-note">
+              {coverageKnown ? (
+                coverage.status === "checked" ? (
+                  <>
+                    <CheckCircledIcon aria-hidden="true" />{" "}
+                    {translate("Usable checks at this date")}{" "}
+                  </>
+                ) : checked === 0 ? (
+                  translate("No usable checks at this date")
+                ) : (
+                  translate("Some companies lack a usable check")
+                )
+              ) : (
+                translate("No saved coverage available")
+              )}
+            </span>
+            {coverageKnown && (
+              <span className="group-card-coverage-date">
+                {translate("At analysis date · {date}", {
+                  date: formatDate(coverage.as_of),
+                })}
+              </span>
+            )}
+          </div>
         </div>
-      </div>
-      <div className="group-card-footer">
-        <div>
-          <span>
-            {cluster.current_snapshot
-              ? translate("Graph v{version}", {
-                  version: cluster.current_snapshot.version,
-                })
-              : translate("No saved graph")}
-          </span>
-          <span>
-            {evidenceDate
-              ? translate("Evidence · {date}", {
-                  date: formatDate(evidenceDate),
-                })
-              : translate("Evidence date not recorded")}
+        <div className="group-card-footer">
+          <div>
+            <span>
+              {cluster.current_snapshot
+                ? translate("Graph v{version}", {
+                    version: cluster.current_snapshot.version,
+                  })
+                : translate("No saved graph")}
+            </span>
+            <span>
+              {evidenceDate
+                ? translate("Evidence · {date}", {
+                    date: formatDate(evidenceDate),
+                  })
+                : translate("Evidence date not recorded")}
+            </span>
+          </div>
+          <span className="group-card-open">
+            {" "}
+            {translate("Explore")} <ArrowRightIcon aria-hidden="true" />
           </span>
         </div>
-        <span className="group-card-open">
-          {" "}
-          {translate("Explore")} <ArrowRightIcon aria-hidden="true" />
-        </span>
       </div>
     </BorderGlowLink>
   );
@@ -276,6 +324,9 @@ function GroupCard({
 
 export function Clusters() {
   useI18n();
+  const { enabled } = useMotionPreferences();
+  // Cards rise in turn as they scroll into view, where the browser can tell.
+  const reveal = enabled && typeof IntersectionObserver !== "undefined";
   const [params, setParams] = useSearchParams();
   const search = params.get("search") ?? "";
   const [draft, setDraft] = useState(search);
@@ -386,273 +437,276 @@ export function Clusters() {
     !records.loading && !records.error && records.data?.results.length === 0;
   return (
     <div className="clusters-page group-directory">
-      <header className="page-head group-directory-head">
-        <div>
-          <span className="eyebrow">
-            {translate("Relationship intelligence")}
-          </span>
-          <TechHeading as="h1" text={translate("Follow the connection.")} />
-          <p>
-            {" "}
-            {translate(
-              "See why companies are grouped, what deserves a closer look and which checks are still missing.",
-            )}{" "}
-          </p>
-        </div>
-        <span className="group-directory-head-mark" aria-hidden="true">
-          <GroupGlyph size={56} />
-        </span>
+      <header className="gd-head">
+        <p className="gd-kicker">
+          <span className="gd-kicker-line" aria-hidden="true" />
+          {translate("Relationship intelligence")}
+        </p>
+        <TechHeading
+          as="h1"
+          className="gd-display"
+          text={translate("Follow the connection.")}
+          accent={translate("connection")}
+          enabled={enabled}
+        />
+        <p className="gd-lede">
+          {translate(
+            "See why companies are grouped, what deserves a closer look and which checks are still missing.",
+          )}
+        </p>
       </header>
       <section
-        className="panel group-directory-tools"
-        aria-label={translate("Filter relationship groups")}
+        className="gd-section gd-section--tools"
+        aria-labelledby="gd-filters-label"
       >
-        <form
-          className="group-directory-search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setDraft(draft.trim());
-            update({ search: draft.trim(), page: 1 });
-          }}
+        <div className="gd-label" id="gd-filters-label">
+          <span className="gd-index">01</span>
+          {translate("Search and filters")}
+        </div>
+        <SpotlightSurface
+          className="panel group-directory-tools"
+          aria-label={translate("Filter relationship groups")}
+          role="region"
         >
-          <label className="sr-only" htmlFor="group-directory-search">
-            {" "}
-            {translate("Search groups by company, BIN or connection")}{" "}
-          </label>
-          <MagnifyingGlassIcon aria-hidden="true" />
-          <input
+          <SearchField
             id="group-directory-search"
-            type="search"
+            className="group-directory-search"
+            label={translate("Search groups by company, BIN or connection")}
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={setDraft}
+            onSubmit={(value) => {
+              setDraft(value.trim());
+              update({ search: value.trim(), page: 1 });
+            }}
             placeholder={translate("Company name, BIN or connection")}
-            maxLength={100}
-            autoComplete="off"
+            buttonLabel={translate("Search")}
           />
-          <button className="button button-secondary" type="submit">
-            {" "}
-            {translate("Search")} <ArrowRightIcon aria-hidden="true" />
-          </button>
-        </form>
-        <div className="group-directory-filters">
-          <label>
-            {" "}
-            {translate("Connection")}{" "}
-            <select
-              aria-label={translate("Connection")}
+          <div className="group-directory-filters">
+            <Dropdown
+              label={translate("Connection")}
               value={relationship}
-              onChange={(event) =>
-                update({ relationship: event.target.value, page: 1 })
-              }
-            >
-              <option value="">{translate("Any connection")}</option>
-              {Object.entries(relationships).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {translate(label)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {" "}
-            {translate("Saved KGD coverage")}{" "}
-            <select
-              aria-label={translate("Saved KGD coverage")}
+              onChange={(value) => update({ relationship: value, page: 1 })}
+              options={[
+                { value: "", label: translate("Any connection") },
+                ...Object.entries(relationships).map(([value, label]) => ({
+                  value,
+                  label: translate(label),
+                })),
+              ]}
+            />
+            <Dropdown
+              label={translate("Saved KGD coverage")}
               value={coverage}
-              onChange={(event) =>
-                update({ coverage: event.target.value, page: 1 })
-              }
-            >
-              <option value="">{translate("Any coverage")}</option>
-              {Object.entries(coverages).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {translate(label)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {" "}
-            {translate("Minimum priority")}{" "}
-            <select
-              aria-label={translate("Minimum priority")}
+              onChange={(value) => update({ coverage: value, page: 1 })}
+              options={[
+                { value: "", label: translate("Any coverage") },
+                ...Object.entries(coverages).map(([value, label]) => ({
+                  value,
+                  label: translate(label),
+                })),
+              ]}
+            />
+            <Dropdown
+              label={translate("Minimum priority")}
               value={minimum}
-              onChange={(event) =>
-                update({ minimum_review_priority: event.target.value, page: 1 })
+              onChange={(value) =>
+                update({ minimum_review_priority: value, page: 1 })
               }
-            >
-              <option value="">{translate("Any priority")}</option>
-              {[5, 10, 25, 50, 75].map((value) => (
-                <option key={value} value={value}>
-                  {translate("{count}+ points", { count: value })}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {" "}
-            {translate("Group state")}{" "}
-            <select
-              aria-label={translate("Group state")}
+              options={[
+                { value: "", label: translate("Any priority") },
+                ...[5, 10, 25, 50, 75].map((value) => ({
+                  value: String(value),
+                  label: translate("{count}+ points", { count: value }),
+                })),
+              ]}
+            />
+            <Dropdown
+              label={translate("Group state")}
               value={active}
-              onChange={(event) =>
-                update({ active: event.target.value, page: 1 })
-              }
-            >
-              <option value="true">{translate("Active")}</option>
-              <option value="false">{translate("Archived")}</option>
-            </select>
-          </label>
-          <label>
-            {" "}
-            {translate("Sort by")}{" "}
-            <select
-              aria-label={translate("Sort by")}
+              onChange={(value) => update({ active: value, page: 1 })}
+              options={[
+                { value: "true", label: translate("Active") },
+                { value: "false", label: translate("Archived") },
+              ]}
+            />
+            <Dropdown
+              label={translate("Sort by")}
               value={ordering}
-              onChange={(event) =>
-                update({ ordering: event.target.value, page: 1 })
-              }
-            >
-              {Object.entries(orderings).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {translate(label)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {hasFilters && (
-          <div
-            className="group-directory-active"
-            aria-label={translate("Applied filters")}
-          >
-            <MixerHorizontalIcon aria-hidden="true" />
-            {filters.map((filter) => (
-              <button
-                type="button"
-                className="group-filter-chip"
-                key={filter.key}
-                aria-label={translate("Remove {filter}", {
-                  filter: filter.label,
-                })}
-                onClick={() => update({ [filter.key]: filter.reset, page: 1 })}
-              >
-                {filter.label}
-                <Cross2Icon aria-hidden="true" />
-              </button>
-            ))}
-            <button
-              type="button"
-              className="group-filter-reset"
-              onClick={reset}
-            >
-              {" "}
-              {translate("Reset filters")}{" "}
-            </button>
+              onChange={(value) => update({ ordering: value, page: 1 })}
+              options={Object.entries(orderings).map(([value, label]) => ({
+                value,
+                label: translate(label),
+              }))}
+            />
           </div>
-        )}
-      </section>
-      <div className="group-directory-results-head">
-        <div aria-live="polite" role="status">
-          <h2>
-            {" "}
-            {translate("Relationship groups")}{" "}
-            {records.data && !records.error && (
-              <span>{formatCount(records.data.count)}</span>
+          <AnimatePresence initial={false}>
+            {hasFilters && (
+              <motion.div
+                key="applied"
+                className="group-directory-active"
+                aria-label={translate("Applied filters")}
+                initial={enabled ? { opacity: 0, height: 0 } : false}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={enabled ? { opacity: 0, height: 0 } : undefined}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <MixerHorizontalIcon aria-hidden="true" />
+                <AnimatePresence initial={false} mode="popLayout">
+                  {filters.map((filter) => (
+                    <motion.button
+                      layout={enabled}
+                      type="button"
+                      className="group-filter-chip"
+                      key={filter.key}
+                      aria-label={translate("Remove {filter}", {
+                        filter: filter.label,
+                      })}
+                      onClick={() =>
+                        update({ [filter.key]: filter.reset, page: 1 })
+                      }
+                      initial={enabled ? { opacity: 0, scale: 0.9 } : false}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={enabled ? { opacity: 0, scale: 0.9 } : undefined}
+                      transition={{ duration: 0.18 }}
+                    >
+                      {filter.label}
+                      <Cross2Icon aria-hidden="true" />
+                    </motion.button>
+                  ))}
+                </AnimatePresence>
+                <button
+                  type="button"
+                  className="group-filter-reset"
+                  onClick={reset}
+                >
+                  {translate("Reset filters")}
+                </button>
+              </motion.div>
             )}
-          </h2>
-          <p>
-            {records.loading
-              ? translate("Reading saved groups…")
-              : records.error
-                ? translate("Saved results unavailable")
-                : hasFilters
-                  ? translate("Matching your current filters")
-                  : translate("Saved connections, ordered for review")}
-          </p>
+          </AnimatePresence>
+        </SpotlightSurface>
+      </section>
+      <section className="gd-section" aria-labelledby="gd-results-label">
+        <div className="gd-label" id="gd-results-label">
+          <span className="gd-index">02</span>
+          {translate("Group list")}
         </div>
-        <span className="group-directory-evidence-note">
-          <InfoCircledIcon aria-hidden="true" />{" "}
-          {translate(
-            "Shared contacts alone do not establish common control.",
-          )}{" "}
-        </span>
-      </div>
-      <PageState
-        loading={records.loading && !records.data}
-        error={records.error}
-        onRetry={records.reload}
-        empty={empty}
-        emptyTitle={
-          hasFilters
-            ? translate("No groups match these filters")
-            : active === "true"
-              ? translate("No active relationship groups saved")
-              : translate("No relationship groups saved")
-        }
-        emptyMessage={
-          hasFilters ? (
-            <>
-              <p>
-                {" "}
-                {translate(
-                  "Try another company or broaden the connection and coverage filters.",
-                )}{" "}
-              </p>
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={reset}
-              >
-                {" "}
-                {translate("Reset filters")}{" "}
-              </button>
-            </>
-          ) : (
-            translate(
-              "Groups appear here after an authorised analysis saves a company connection.",
-            )
-          )
-        }
-      />
-      {records.error?.status === 404 && page > 1 && (
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={() => update({ page: 1 })}
-        >
-          {" "}
-          {translate("Return to first page")}{" "}
-        </button>
-      )}
-      {records.data && !records.error && !empty && (
-        <section
-          aria-label={translate("Relationship group results")}
-          aria-busy={records.loading}
-        >
-          <div className="group-directory-grid">
-            {records.data.results.map((cluster) => (
-              <GroupCard
-                key={cluster.uuid}
-                cluster={cluster}
-                directorySearch={params.toString()}
-              />
-            ))}
+        <div className="group-directory-results-head">
+          <div aria-live="polite" role="status">
+            <h2>
+              {translate("Relationship groups")}{" "}
+              {records.data && !records.error && (
+                <span>
+                  <CountUp value={records.data.count} />
+                </span>
+              )}
+            </h2>
+            <p>
+              {records.loading
+                ? translate("Reading saved groups…")
+                : records.error
+                  ? translate("Saved results unavailable")
+                  : hasFilters
+                    ? translate("Matching your current filters")
+                    : translate("Saved connections, ordered for review")}
+            </p>
           </div>
-          <Pagination
-            page={page}
-            total={records.data.count}
-            pageSize={12}
-            onPage={(value) => update({ page: value })}
-          />
-        </section>
-      )}
-      <p className="group-directory-note">
-        {" "}
-        {translate(
-          "Review priority is a rule-based index for manual review, not a probability of wrongdoing. KGD coverage describes usable arrears checks at the saved analysis date; it does not cover every source or confirm the absence of debt.",
-        )}{" "}
-      </p>
+          <span className="group-directory-evidence-note">
+            <InfoCircledIcon aria-hidden="true" />{" "}
+            {translate(
+              "Shared contacts alone do not establish common control.",
+            )}{" "}
+          </span>
+        </div>
+        <PageState
+          loading={records.loading && !records.data}
+          error={records.error}
+          onRetry={records.reload}
+          empty={empty}
+          emptyTitle={
+            hasFilters
+              ? translate("No groups match these filters")
+              : active === "true"
+                ? translate("No active relationship groups saved")
+                : translate("No relationship groups saved")
+          }
+          emptyMessage={
+            hasFilters ? (
+              <>
+                <p>
+                  {translate(
+                    "Try another company or broaden the connection and coverage filters.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={reset}
+                >
+                  {translate("Reset filters")}
+                </button>
+              </>
+            ) : (
+              translate(
+                "Groups appear here after an authorised analysis saves a company connection.",
+              )
+            )
+          }
+        />
+        {records.error?.status === 404 && page > 1 && (
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={() => update({ page: 1 })}
+          >
+            {translate("Return to first page")}
+          </button>
+        )}
+        {records.data && !records.error && !empty && (
+          <section
+            aria-label={translate("Relationship group results")}
+            aria-busy={records.loading}
+          >
+            <div className="group-directory-grid">
+              {records.data.results.map((cluster, index) => (
+                <motion.div
+                  key={cluster.uuid}
+                  className="gd-grid-item"
+                  {...(reveal
+                    ? {
+                        initial: { opacity: 0, y: 22 },
+                        whileInView: { opacity: 1, y: 0 },
+                        viewport: { once: true, amount: 0.12 },
+                        transition: {
+                          duration: 0.6,
+                          delay: Math.min(index, 6) * 0.07,
+                          ease: [0.22, 1, 0.36, 1] as const,
+                        },
+                      }
+                    : { initial: false })}
+                >
+                  <GroupCard
+                    cluster={cluster}
+                    directorySearch={params.toString()}
+                    index={(page - 1) * 12 + index}
+                  />
+                </motion.div>
+              ))}
+            </div>
+            <Pagination
+              page={page}
+              total={records.data.count}
+              pageSize={12}
+              onPage={(value) => update({ page: value })}
+            />
+          </section>
+        )}
+        <p className="group-directory-note">
+          {translate(
+            "Review priority is a rule-based index for manual review, not a probability of wrongdoing. KGD coverage describes usable arrears checks at the saved analysis date; it does not cover every source or confirm the absence of debt.",
+          )}
+        </p>
+      </section>
     </div>
   );
 }

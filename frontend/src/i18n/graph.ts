@@ -42,6 +42,10 @@ export const graphMessages: Record<string, string> = {
   "Archived groups": "Архивные группы",
   "Relationship intelligence": "Анализ связей",
   "Follow the connection.": "Проследите связи.",
+  connection: "связи",
+  "Search and filters": "Поиск и фильтры",
+  "Group list": "Список групп",
+  "Clear search text": "Очистить поле поиска",
   "See why companies are grouped, what deserves a closer look and which checks are still missing.":
     "Узнайте, почему компании объединены, что требует внимания и каких проверок ещё не хватает.",
   "Search groups by company, BIN or connection":
