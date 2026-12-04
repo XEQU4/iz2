@@ -41,6 +41,9 @@ def run_records(run):
 DRAIN_CONTRACTS = 5
 STAGE_BUDGET = {'goszakup_supplier': 30, 'adata': 20}
 DRAIN_STAGE_BUDGET = {'goszakup_supplier': 45, 'adata': 30}
+# The KGD list check is useful context but must not crowd out profile draining
+# or the small contract slice when the cycle cap is reached.
+DRAIN_LIST_BUDGET = 10
 
 
 def draining(backlog):
@@ -162,6 +165,8 @@ def run_cycle(*, providers=None):
             # One stage cannot spend the entire cycle's HTTP budget.
             budgets = DRAIN_STAGE_BUDGET if draining(backlog) else STAGE_BUDGET
             stage_budget = budgets.get(stage, 20 if on_kgd_portal else 28)
+            if stage == KGD_STATUS_SOURCE and draining(backlog):
+                stage_budget = min(stage_budget, DRAIN_LIST_BUDGET)
             if stage in ('goszakup_contracts', 'contract_history'):
                 # A page plus one party page per admitted contract, with slack for a retry.
                 stage_budget = min(stage_budget, contract_limit + 3)

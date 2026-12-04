@@ -187,7 +187,9 @@ absence at that check. Another identifier, a broken shape or a source failure is
 invalid or unavailable, never clean. Without `ENABLE_KGD_CHECKS`,
 `ENABLE_SCHEDULED_KGD` and a valid `KGD_PORTAL_TOKEN` the stage is disabled and
 sends nothing. It uses the KGD request budget and pacing, and its freshness is
-measured against its own parser version.
+measured against its own parser version. While the profile backlog drains it
+spends at most 10 requests per cycle: on its first live cycles a 20-request share
+pushed the contract stages past the 120-request cycle cap.
 
 Terms check, 4 December 2026: `kgd.gov.kz/robots.txt` disallows nothing; the
 portal's user agreement is a privacy policy with no clause on automated access;

@@ -170,7 +170,10 @@ class StatusProvider(FakeProviders):
         self.kgd_status = SimpleNamespace(ready=ready, VERSION=KgdStatusParser.VERSION)
 
     def company(self, source, bin_value):
+        if source != KGD_STATUS_SOURCE:
+            return super().company(source, bin_value)
         self.company_calls.append((source, bin_value))
+        self.transport.requests_made += 1
         return SourceResult(source, f'company:{bin_value}', ResultStatus.SUCCESS, source_url=DOCUMENTATION_URL,
                             parser_version=KgdStatusParser.VERSION,
                             data={'bin': bin_value, 'kgd_status_listed': False, 'kgd_status_entries': []})
@@ -210,3 +213,14 @@ class KgdStatusStageTests(TestCase):
         later = now + timedelta(days=60)
         self.assertEqual(list(due_companies(KGD_STATUS_SOURCE, version=KgdStatusParser.VERSION, now=later)),
                          [self.company])
+
+    @override_settings(BACKGROUND_COMPANY_BATCH=20, BACKGROUND_ENRICHMENT_HIGH_WATER=10)
+    def test_list_stage_spends_less_while_the_profile_backlog_drains(self):
+        for index in range(2, 16):
+            Supplier.objects.create(bin=f'{index:012}', name='Synthetic company')
+        provider = StatusProvider(ready=True)
+        summary = run_cycle(providers=provider)
+        self.assertGreater(summary['enrichment_backlog'], 5)
+        calls = [call for call in provider.company_calls if call[0] == KGD_STATUS_SOURCE]
+        self.assertEqual(len(calls), 10)
+        self.assertEqual(self.stage(summary)['status'], 'completed')
