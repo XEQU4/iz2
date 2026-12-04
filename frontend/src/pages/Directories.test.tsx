@@ -297,7 +297,7 @@ describe("directory presentation preserves saved-data actions", () => {
     expect(header).toHaveAttribute("aria-sort", "descending");
 
     const toggle = await screen.findByRole("button", {
-      name: 'Preview ТОО "Synthetic Riverside"',
+      name: "Preview ТОО Synthetic Riverside",
     });
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -320,5 +320,90 @@ describe("directory presentation preserves saved-data actions", () => {
     ).toBeInTheDocument();
     expect(localStorage.getItem("iz2-directory-view:companies")).toBe("cards");
     localStorage.removeItem("iz2-directory-view:companies");
+  });
+
+  it("titles contracts by their parties and shows a person's role and company", async () => {
+    const people: Person[] = [
+      {
+        ...person,
+        id: 41,
+        full_name: "SYNTHETIC ALPHA PERSON",
+        role_context: {
+          has_current_role: true,
+          company_count: 1,
+          companies: [
+            { id: 17, name: 'ТОО "Synthetic North"', roles: ["director"] },
+          ],
+        },
+      },
+      {
+        ...person,
+        id: 42,
+        full_name: "Synthetic Beta",
+        role_context: {
+          has_current_role: true,
+          company_count: 3,
+          companies: [{ id: 18, name: "Synthetic South", roles: ["owner"] }],
+        },
+      },
+    ];
+    const methodContract: Contract = {
+      ...contract,
+      title: "Запрос ценовых предложений",
+      supplier: { ...company, name: 'ТОО "Synthetic North"' },
+      customer_name: 'ГУ "Synthetic Office"',
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        const url = new URL(input, "http://localhost");
+        const results = url.pathname.includes("/contracts/")
+          ? [methodContract]
+          : people;
+        return new Response(
+          JSON.stringify({ count: results.length, results, next: null }),
+          { headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+    const view = render(
+      <MemoryRouter>
+        <Contracts />
+      </MemoryRouter>,
+    );
+    const contracts = await screen.findByRole("region", {
+      name: "Contracts results",
+    });
+    // The saved title names the method, so it becomes a tag.
+    expect(within(contracts).getByText("Price quotes")).toHaveAttribute(
+      "title",
+      "Запрос ценовых предложений",
+    );
+    expect(
+      within(contracts).getByTitle('ТОО "Synthetic North"'),
+    ).toHaveTextContent(/^Synthetic North$/);
+    expect(
+      within(contracts).getByTitle('ГУ "Synthetic Office"'),
+    ).toHaveTextContent(/^Synthetic Office$/);
+    expect(within(contracts).queryByText("Supplier")).toBeNull();
+    view.unmount();
+
+    render(
+      <MemoryRouter>
+        <People />
+      </MemoryRouter>,
+    );
+    const rows = await screen.findByRole("region", { name: "People results" });
+    expect(within(rows).getByTitle("SYNTHETIC ALPHA PERSON")).toHaveTextContent(
+      "Synthetic Alpha Person",
+    );
+    expect(
+      within(rows).getByText("Director · ТОО Synthetic North"),
+    ).toBeInTheDocument();
+    expect(
+      within(rows).getByText("Founder · Synthetic South"),
+    ).toBeInTheDocument();
+    // Only the person with several companies carries a count chip.
+    expect(within(rows).getAllByText(/companies$/)).toHaveLength(1);
   });
 });

@@ -1465,3 +1465,455 @@ html[data-motion="off"] .app-shell .dir-page :is(.dir-card, .dir-avatar) {
     word-break: normal;
   }
 }
+
+/* ---- Iteration 3: even rows, one action style, livelier hover ---- */
+
+/* Every row action is the same 32px square, always visible. */
+.app-shell .dir-page .dir-action {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #33373d;
+  border-radius: 9px;
+  background: transparent;
+  color: #aeb3ba;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 160ms,
+    color 160ms,
+    background-color 160ms,
+    transform 160ms var(--dir-ease);
+}
+
+.app-shell .dir-page .dir-action svg {
+  width: 15px;
+  height: 15px;
+}
+
+.app-shell .dir-page .dir-action:hover,
+.app-shell .dir-page .dir-expand[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--dir-blue) 55%, #33373d);
+  background: color-mix(in srgb, var(--dir-blue) 10%, transparent);
+  color: var(--dir-blue);
+}
+
+/* Hovering the row no longer lights the buttons: they stay identical. */
+.app-shell
+  .dir-page
+  :is(.dir-row:hover, .dir-card:hover)
+  .dir-expand:not(:hover, [aria-expanded="true"]) {
+  border-color: #33373d;
+  background: transparent;
+  color: #aeb3ba;
+}
+
+.app-shell .dir-page .dir-action:focus-visible {
+  outline: 2px solid var(--dir-blue);
+  outline-offset: 2px;
+}
+
+.app-shell .dir-page .entity-table td {
+  vertical-align: middle;
+}
+
+@media (min-width: 901px) {
+  .app-shell .dir-page .directory-action-cell {
+    width: 1%;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell .dir-page .entity-table td.directory-action-cell {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+}
+
+/* Secondary text: one line, then "…"; the full text is in the tooltip. */
+.app-shell .dir-page .dir-ellipsis {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .dir-page .dir-identity > span {
+  min-width: 0;
+}
+
+.app-shell .dir-page .dir-identity .dir-tags {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (min-width: 901px) {
+  .app-shell .dir-page .entity-table .dir-col-name,
+  .app-shell .dir-page .entity-table td:first-child {
+    width: 46%;
+  }
+
+  .app-shell .dir-page .entity-table td:first-child .dir-identity {
+    max-width: 560px;
+  }
+}
+
+/* Links read as text; the underline appears on hover. */
+.app-shell .dir-page .entity-table a:not(.dir-action, .dir-chip),
+.app-shell .dir-page .dir-card a:not(.dir-action, .dir-chip) {
+  text-decoration: none;
+}
+
+.app-shell
+  .dir-page
+  .entity-table
+  a:not(.dir-action, .dir-chip, .dir-identity):hover,
+.app-shell
+  .dir-page
+  .dir-card
+  a:not(.dir-action, .dir-chip, .dir-identity):hover,
+.app-shell .dir-page .dir-identity:hover strong {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+/* Contracts: supplier → customer, a quiet method tag and number. */
+.app-shell .dir-page .dir-route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #f4f4f2;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.app-shell .dir-page .dir-route--quiet {
+  color: #c9cdd3;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.app-shell .dir-page .dir-route .dir-party {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .dir-page .dir-route .dir-party:first-child {
+  flex: 0 1 auto;
+  max-width: 50%;
+}
+
+.app-shell .dir-page .dir-route .dir-party:last-of-type {
+  flex: 1 1 0;
+  color: #c9cdd3;
+  font-weight: 500;
+}
+
+.app-shell .dir-page .dir-route__arrow {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--dir-dim);
+}
+
+.app-shell .dir-page .dir-method {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid #33373d;
+  border-radius: 5px;
+  color: #b9bec5;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.app-shell .dir-page .dir-number {
+  flex: none;
+  color: var(--dir-dim);
+  font:
+    10.5px/1 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.02em;
+}
+
+.app-shell .dir-page .dir-contract .dir-tags details {
+  flex: none;
+}
+
+.app-shell .dir-page .dir-date-cell {
+  color: var(--dir-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Amount bars: a readable 5px track filled left to right. */
+.app-shell .dir-page .dir-bar {
+  width: 120px;
+  height: 5px;
+  border-radius: 5px;
+}
+
+.app-shell .dir-page .entity-money .dir-amount {
+  justify-items: end;
+}
+
+/* Rows come alive on hover: a soft light and a slight shift of the content. */
+.app-shell .dir-page .entity-table tbody tr.dir-row td {
+  transition: background-color 200ms ease;
+}
+
+.app-shell .dir-page .entity-table tbody tr.dir-row td > * {
+  transition: transform 220ms var(--dir-ease);
+}
+
+.app-shell
+  .dir-page
+  .entity-table
+  tbody
+  tr.dir-row:is(:hover, :focus-within)
+  td {
+  background: rgba(225, 229, 235, 0.05);
+}
+
+@media (min-width: 901px) {
+  .app-shell .dir-page .entity-table tbody tr.dir-row:hover td:first-child > * {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .dir-page .entity-table tbody tr.dir-row td > *,
+  .app-shell .dir-page .dir-action {
+    transition: none;
+  }
+
+  .app-shell .dir-page .entity-table tbody tr.dir-row:hover td:first-child > * {
+    transform: none;
+  }
+}
+
+html[data-motion="off"]
+  .app-shell
+  .dir-page
+  .entity-table
+  tbody
+  tr.dir-row
+  td
+  > * {
+  transition: none;
+  transform: none !important;
+}
+
+/* Contracts: the meta line keeps the details control whole; the number
+   gives way first, and an opened record drops to its own line. */
+.app-shell .dir-page .dir-contract .dir-tags {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.app-shell .dir-page .dir-contract .dir-number {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .dir-page .dir-contract .dir-tags details[open] {
+  flex-basis: 100%;
+}
+
+.app-shell .dir-page .dir-contract .dir-tags summary {
+  white-space: nowrap;
+}
+
+@media (min-width: 901px) {
+  .app-shell .dir-page.contracts-directory-page .entity-table td:first-child {
+    width: 64%;
+  }
+
+  .app-shell .dir-page.contracts-directory-page td:first-child .dir-identity {
+    max-width: 720px;
+  }
+
+  .app-shell .dir-page .entity-table td.dir-location {
+    min-width: 210px;
+    max-width: 260px;
+  }
+
+  .app-shell .dir-page .entity-table .dir-col-name,
+  .app-shell .dir-page.companies-directory-page .entity-table td:first-child {
+    width: 38%;
+  }
+}
+
+/* Column widths follow the content now that empty columns can disappear:
+   the name takes the room, metrics and places get what they need. */
+@media (min-width: 901px) {
+  .app-shell
+    .dir-page.directory-page
+    .entity-table
+    th:is(:first-child, :nth-child(n)) {
+    width: auto;
+  }
+
+  .app-shell .dir-page.companies-directory-page .entity-table th:first-child {
+    width: 34%;
+  }
+
+  .app-shell .dir-page.directory-page .entity-table th:last-child:empty,
+  .app-shell .dir-page.directory-page .entity-table th:has(> .sr-only) {
+    width: 92px;
+  }
+
+  .app-shell .dir-page.contracts-directory-page .entity-table th:first-child {
+    width: auto;
+  }
+
+  .app-shell .dir-page.contracts-directory-page .entity-table th:nth-child(2) {
+    width: 120px;
+  }
+
+  .app-shell .dir-page.contracts-directory-page .entity-table th:last-child {
+    width: 190px;
+  }
+
+  .app-shell .dir-page.directory-page .entity-table th.dir-col-location {
+    width: 230px;
+  }
+}
+
+/* Even rows: the meta line has a fixed height, and each row a common floor
+   (table cells treat height as a minimum). */
+.app-shell .dir-page .dir-identity .dir-tags {
+  min-height: 20px;
+}
+
+.app-shell .dir-page .dir-identity .dir-form {
+  height: 18px;
+}
+
+@media (min-width: 901px) {
+  .app-shell .dir-page .entity-table tbody tr.dir-row > td {
+    height: 72px;
+  }
+}
+
+/* Contract cards on narrow screens: date and amount share one line. */
+@media (max-width: 900px) {
+  .app-shell .dir-page.contracts-directory-page .entity-table tbody tr.dir-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 12px 16px;
+  }
+
+  .app-shell
+    .dir-page.contracts-directory-page
+    .entity-table
+    tbody
+    tr.dir-row
+    > td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell
+    .dir-page.contracts-directory-page
+    .entity-table
+    tbody
+    tr.dir-row
+    > td:not(:first-child) {
+    grid-column: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .app-shell
+    .dir-page.contracts-directory-page
+    .entity-table
+    tbody
+    tr.dir-row
+    > td:not(:first-child)::before {
+    display: none;
+  }
+
+  .app-shell .dir-page.contracts-directory-page .entity-money .dir-amount {
+    justify-items: end;
+    text-align: right;
+  }
+}
+
+@media (min-width: 901px) {
+  .app-shell .dir-page .dir-contract .dir-number {
+    max-width: 32ch;
+  }
+}
+
+/* People cards on narrow screens: name and actions on one line. */
+@media (max-width: 900px) {
+  .app-shell .dir-page.people-directory-page .entity-table tbody tr.dir-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 16px 16px 18px;
+  }
+
+  .app-shell
+    .dir-page.people-directory-page
+    .entity-table
+    tbody
+    tr.dir-row
+    > td:first-child {
+    grid-column: 1;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .app-shell
+    .dir-page.people-directory-page
+    .entity-table
+    tbody
+    tr.dir-row
+    > td.directory-action-cell {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app-shell
+    .dir-page.people-directory-page
+    .entity-table
+    tbody
+    tr.dir-row
+    > td:not(:first-child, .directory-action-cell) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On phones a long name may take two lines; the meta line stays single. */
+@media (max-width: 600px) {
+  .app-shell .dir-page .dir-identity strong.dir-ellipsis {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}

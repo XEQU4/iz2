@@ -41,6 +41,23 @@ export function formatDate(value: string | null | undefined): string {
   }).format(date);
 }
 
+/** "04.12.2026": the compact numeric form for dense lists. */
+export function formatShortDate(value: string | null | undefined): string {
+  if (!value || value.length !== 10) return formatDate(value);
+  const date = new Date(value + "T00:00:00Z");
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  )
+    return t("Not recorded");
+  return new Intl.DateTimeFormat(getLanguage() === "ru" ? "ru-RU" : "en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return t("Not recorded");
   const date = new Date(value);

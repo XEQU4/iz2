@@ -2,8 +2,9 @@ import { useI18n } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApi, formatDate, formatMoney } from "../lib/api";
-import { formatCompactMoney } from "../lib/utils";
-import { companyNameParts } from "../lib/names";
+import { ArrowRightIcon } from "@radix-ui/react-icons";
+import { formatCompactMoney, formatShortDate } from "../lib/utils";
+import { cleanName, companyNameParts, procurementMethod } from "../lib/names";
 import {
   DirectorySkeleton,
   MiniBar,
@@ -299,14 +300,8 @@ export function Contracts() {
                   >
                     <thead role="rowgroup">
                       <tr role="row">
-                        <SortHeader
-                          label={t("Contract / source")}
-                          field="contract_number"
-                          ordering={ordering}
-                          onSort={sort}
-                        />
                         <th scope="col" role="columnheader">
-                          {t("Supplier / customer")}
+                          {t("Supplier → customer")}
                         </th>
                         <SortHeader
                           label={t("Date")}
@@ -321,6 +316,7 @@ export function Contracts() {
                           ordering={ordering}
                           onSort={sort}
                           descFirst
+                          className="dir-col-amount"
                         />
                       </tr>
                     </thead>
@@ -334,21 +330,19 @@ export function Contracts() {
                         >
                           <td
                             role="cell"
-                            data-label={t("Contract / source")}
+                            data-label={t("Supplier → customer")}
                             className="entity-contract-title"
                           >
                             <ContractIdentity contract={contract} />
-                            <ContractDetails contract={contract} />
-                          </td>
-                          <td role="cell" data-label={t("Supplier / customer")}>
-                            <ContractParties contract={contract} />
                           </td>
                           <td
                             role="cell"
                             data-label={t("Date")}
-                            className="directory-date"
+                            className="dir-date-cell"
                           >
-                            {formatDate(contract.contract_date)}
+                            <span title={formatDate(contract.contract_date)}>
+                              {formatShortDate(contract.contract_date)}
+                            </span>
                           </td>
                           <td
                             role="cell"
@@ -379,11 +373,7 @@ export function Contracts() {
                       style={rowStyle(index)}
                     >
                       <ContractIdentity contract={contract} />
-                      <ContractParties contract={contract} />
                       <div className="dir-card__metrics">
-                        <span className="dir-metric">
-                          <small>{formatDate(contract.contract_date)}</small>
-                        </span>
                         <span className="dir-metric dir-amount">
                           <strong title={formatMoney(contract.amount)}>
                             {formatCompactMoney(contract.amount)} ₸
@@ -393,8 +383,13 @@ export function Contracts() {
                             max={maxAmount}
                           />
                         </span>
+                        <span
+                          className="dir-date-cell"
+                          title={formatDate(contract.contract_date)}
+                        >
+                          {formatShortDate(contract.contract_date)}
+                        </span>
                       </div>
-                      <ContractDetails contract={contract} />
                     </li>
                   ))}
                 </ul>
@@ -417,28 +412,67 @@ export function Contracts() {
   );
 }
 
+const METHOD_LABELS = {
+  single_source: "Single source",
+  price_quotes: "Price quotes",
+  e_shop: "E-shop",
+  tender: "Tender",
+  auction: "Auction",
+  education_order: "Education order",
+  social_order: "Social order",
+  housing: "Housing purchase",
+} as const;
+
+/**
+ * Supplier → customer as the heading; the saved title becomes a method tag
+ * when it names a procurement method, or stays as the subject otherwise.
+ */
 function ContractIdentity({ contract }: { contract: Contract }) {
   const { t } = useI18n();
-  const title = contract.title || t("Untitled contract");
-  const supplier = companyNameParts(contract.supplier.name || "");
+  const method = procurementMethod(contract.title || "");
+  const subject = !method && contract.title ? cleanName(contract.title) : null;
+  const supplier = cleanName(contract.supplier.name || "");
   return (
-    <div className="dir-identity">
-      <Monogram name={supplier.display || title} />
+    <div className="dir-identity dir-contract">
+      <Monogram name={companyNameParts(supplier).display || "·"} />
       <span>
-        <strong className="dir-clamp" title={title}>
-          {title}
-        </strong>
-        <span
-          className={`entity-subline dir-mono${contract.contract_number ? "" : " dir-missing"}`}
-        >
-          № {contract.contract_number || t("not recorded")}
+        {subject && (
+          <strong className="dir-ellipsis" title={contract.title}>
+            {subject}
+          </strong>
+        )}
+        <span className={subject ? "dir-route dir-route--quiet" : "dir-route"}>
+          <Party
+            name={contract.supplier.name}
+            id={contract.supplier.id}
+            fallback="Unnamed supplier"
+          />
+          <ArrowRightIcon className="dir-route__arrow" aria-label={t("to")} />
+          <Party
+            name={contract.customer?.name || contract.customer_name}
+            id={contract.customer?.id}
+            fallback="Customer not recorded"
+          />
+        </span>
+        <span className="dir-tags">
+          {method && (
+            <span className="dir-method" title={contract.title}>
+              {t(METHOD_LABELS[method])}
+            </span>
+          )}
+          <span
+            className={`dir-number${contract.contract_number ? "" : " dir-missing"}`}
+          >
+            № {contract.contract_number || t("not recorded")}
+          </span>
+          <ContractDetails contract={contract} />
         </span>
       </span>
     </div>
   );
 }
 
-/** One party: legal-form tag and the cleaned name, source name as tooltip. */
+/** One party: the cleaned name without its legal form; full name as tooltip. */
 function Party({
   name,
   id,
@@ -449,45 +483,17 @@ function Party({
   fallback: string;
 }) {
   const { t } = useI18n();
-  if (!name) return <span className="dir-missing">{t(fallback)}</span>;
-  const { form, display } = companyNameParts(name);
-  const label = (
-    <>
-      {form && <span className="dir-form">{form}</span>} <span>{display}</span>
-    </>
-  );
+  if (!name)
+    return <span className="dir-party dir-missing">{t(fallback)}</span>;
+  const label = companyNameParts(name).display;
   return id ? (
-    <Link
-      className="entity-inline-link dir-clamp dir-party"
-      title={name}
-      to={`/companies/${id}`}
-    >
+    <Link className="dir-party" title={name} to={`/companies/${id}`}>
       {label}
     </Link>
   ) : (
-    <span className="dir-clamp dir-party" title={name}>
+    <span className="dir-party" title={name}>
       {label}
     </span>
-  );
-}
-
-function ContractParties({ contract }: { contract: Contract }) {
-  const { t } = useI18n();
-  return (
-    <div className="dir-parties">
-      <span className="directory-party-label">{t("Supplier")}</span>
-      <Party
-        name={contract.supplier.name}
-        id={contract.supplier.id}
-        fallback="Unnamed supplier"
-      />
-      <span className="entity-subline">{t("Customer")}</span>
-      <Party
-        name={contract.customer?.name || contract.customer_name}
-        id={contract.customer?.id}
-        fallback="Not recorded"
-      />
-    </div>
   );
 }
 

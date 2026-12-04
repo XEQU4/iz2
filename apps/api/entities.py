@@ -382,6 +382,8 @@ class PersonDetailSerializer(PersonSerializer):
 class PersonCompanyPreviewSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
+    roles = serializers.ListField(child=serializers.ChoiceField(choices=['director', 'owner']),
+        help_text='Saved role kinds behind this company preview; a director is not an owner.')
 
 
 class PersonRoleContextSerializer(serializers.Serializer):
@@ -401,11 +403,15 @@ class PersonDirectorySerializer(PersonSerializer):
     def get_role_context(self, person):
         roles = [*person._directory_directorships, *person._directory_ownerships]
         current = [role for role in roles if role.is_current]
-        companies = {role.supplier_id: role.supplier.name for role in (current or roles)}
+        chosen = current or roles
+        companies = {role.supplier_id: role.supplier.name for role in chosen}
+        kinds = {}
+        for role in chosen:
+            kinds.setdefault(role.supplier_id, set()).add('owner' if isinstance(role, Ownership) else 'director')
         ordered = sorted(companies.items(), key=lambda pair: (pair[1], pair[0]))
         return {'has_current_role': bool(current), 'company_count': len(companies),
-                'role_count': len(current or roles),
-                'companies': [{'id': pk, 'name': name} for pk, name in ordered[:2]]}
+                'role_count': len(chosen),
+                'companies': [{'id': pk, 'name': name, 'roles': sorted(kinds[pk])} for pk, name in ordered[:2]]}
 
 
 class ContractSerializer(serializers.ModelSerializer):

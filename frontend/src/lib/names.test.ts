@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { companyNameParts, monogram } from "./names";
+import {
+  cleanName,
+  companyNameParts,
+  monogram,
+  procurementMethod,
+  shortRegion,
+  titleCase,
+} from "./names";
 
 describe("company name presentation", () => {
   it("separates stated legal forms and drops quotation marks", () => {
@@ -41,5 +48,24 @@ describe("company name presentation", () => {
     expect(monogram('"Capital Win"')).toBe("CW");
     expect(monogram("абдир кайсар")).toBe("АК");
     expect(monogram("")).toBe("·");
+    expect(monogram("„Ұлар“ 7")).toBe("Ұ");
+    expect(monogram("«Средняя школа № 189»")).toBe("СШ");
+    expect(monogram(",, ¥лар ,,")).toBe("Л");
+  });
+  it("cleans quotes, title-cases capitals and shortens regions", () => {
+    expect(cleanName("КГУ «Школа „Арман“»")).toBe("КГУ Школа Арман");
+    expect(cleanName(",, Ұлар ,,")).toBe("Ұлар");
+    expect(titleCase("АБАЙҚЫЗЫ ЖАНАР")).toBe("Абайқызы Жанар");
+    expect(titleCase("ИВАНОВ-ПЕТРОВ ИВАН")).toBe("Иванов-Петров Иван");
+    expect(titleCase("Mixed Case")).toBe("Mixed Case");
+    expect(shortRegion("Акмолинская область")).toBe("Акмолинская обл.");
+    expect(shortRegion("г.Алматы")).toBe("г.Алматы");
+  });
+  it("recognises procurement methods saved as contract titles", () => {
+    expect(
+      procurementMethod("Из одного источника по несостоявшимся закупкам"),
+    ).toBe("single_source");
+    expect(procurementMethod("Открытый конкурс")).toBe("tender");
+    expect(procurementMethod("Поставка бумаги")).toBeNull();
   });
 });

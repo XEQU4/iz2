@@ -1,3 +1,4 @@
+import { cleanName } from "./names";
 import type { Cluster } from "./types";
 import { getLanguage, translate } from "../i18n";
 import { formatCount } from "./utils";
@@ -29,14 +30,17 @@ export function clusterDisplayTitle(cluster: Cluster): string {
 
 /**
  * A card title made of the group's own company names: "A + B" for two, "A and
- * N more" for three or more. Source names are shown as stored. Without listed
+ * N more" for three or more. Quotation marks are dropped for display; the
+ * stored names are otherwise unchanged. Without listed
  * names it falls back to the generated display title.
  */
 export function clusterCompanyTitle(cluster: Cluster): string {
   const companies = cluster.directory?.companies ?? [];
   if (!companies.length) return clusterDisplayTitle(cluster);
   const names = companies.map(
-    (company) => company.name || `${translate("BIN")} ${company.bin}`,
+    (company) =>
+      (company.name && cleanName(company.name)) ||
+      `${translate("BIN")} ${company.bin}`,
   );
   const total = Math.max(
     cluster.company_count,

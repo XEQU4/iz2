@@ -13,7 +13,12 @@ import {
 } from "@radix-ui/react-icons";
 import { formatDate, formatMoney, useApi } from "../lib/api";
 import { formatCompactMoney, formatCount, isNotFoundError } from "../lib/utils";
-import { companyNameParts } from "../lib/names";
+import {
+  cleanName,
+  companyNameParts,
+  shortRegion,
+  titleCase,
+} from "../lib/names";
 import type {
   Cluster,
   Company,
@@ -26,7 +31,9 @@ import {
   ExpandToggle,
   MiniBar,
   Monogram,
+  OpenButton,
   Reveal,
+  usePreview,
   SortHeader,
   ViewToggle,
   useHeldData,
@@ -279,7 +286,7 @@ export function CompanyIdentity({ company }: { company: Company }) {
     <Link className="dir-identity" to={`/companies/${company.id}`}>
       <Monogram name={display} />
       <span>
-        <strong className="dir-clamp" title={source}>
+        <strong className="dir-ellipsis" title={source}>
           {display}
         </strong>
         <span className="dir-tags">
@@ -327,10 +334,11 @@ function ContractMetric({ company, max }: { company: Company; max: number }) {
   );
 }
 
+/** A chip link only when the company is in a saved group. */
 function GroupMetric({ company }: { company: Company }) {
   const { t } = useI18n();
   const count = company.related_group_count ?? 0;
-  if (!count) return <span className="dir-missing">—</span>;
+  if (!count) return null;
   return (
     <Link
       className="dir-link-count"
@@ -367,11 +375,19 @@ function CompanyPreview({ company }: { company: Company }) {
             {directors.data.results.map((role) => (
               <li key={role.id}>
                 {role.person ? (
-                  <Link to={`/people/${role.person.id}`}>
-                    {role.person.full_name || role.observed_name}
+                  <Link
+                    className="dir-ellipsis"
+                    to={`/people/${role.person.id}`}
+                    title={role.person.full_name || role.observed_name}
+                  >
+                    {titleCase(role.person.full_name || role.observed_name)}
                   </Link>
                 ) : (
-                  <span>{role.observed_name || t("Not recorded")}</span>
+                  <span className="dir-ellipsis" title={role.observed_name}>
+                    {role.observed_name
+                      ? titleCase(role.observed_name)
+                      : t("Not recorded")}
+                  </span>
                 )}
                 <small>
                   {role.identity_verified
@@ -393,12 +409,14 @@ function CompanyPreview({ company }: { company: Company }) {
           <ul>
             {contracts.data.results.map((contract) => (
               <li key={contract.id}>
-                <span className="dir-clamp" title={contract.title}>
-                  {contract.title || t("Untitled contract")}
-                </span>
-                <small>
-                  {formatDate(contract.contract_date)} ·{" "}
+                <span className="dir-ellipsis">
                   {formatMoney(contract.amount)}
+                </span>
+                <small className="dir-ellipsis" title={contract.title}>
+                  {formatDate(contract.contract_date)} ·{" "}
+                  {cleanName(
+                    contract.customer?.name || contract.customer_name || "",
+                  ) || t("Customer not recorded")}
                 </small>
               </li>
             ))}
@@ -418,7 +436,7 @@ function CompanyPreview({ company }: { company: Company }) {
             {groups.data.results.map((group) => (
               <li key={group.uuid}>
                 <Link
-                  className="dir-clamp"
+                  className="dir-ellipsis"
                   to={`/clusters/${group.uuid}`}
                   title={clusterCompanyTitle(group)}
                 >
@@ -446,30 +464,28 @@ function CompanyPreview({ company }: { company: Company }) {
 function OpenLink({ company }: { company: Company }) {
   const { t } = useI18n();
   return (
-    <Link
-      className="entity-row-open"
+    <OpenButton
       to={`/companies/${company.id}`}
-      aria-label={t("Open {name}", { name: company.name })}
-    >
-      <span className="directory-open-label">{t("Open company")}</span>
-      <ArrowRightIcon aria-hidden="true" />
-    </Link>
+      label={t("Open {name}", { name: cleanName(company.name) })}
+    />
   );
 }
 
+/** One line: "г.Косшы · Акмолинская обл."; the full text is the tooltip. */
 function Location({ company }: { company: Company }) {
   const { t } = useI18n();
+  const parts = [company.city, company.region && shortRegion(company.region)]
+    .filter(Boolean)
+    .filter((part, index, list) => list.indexOf(part) === index);
+  if (!parts.length)
+    return <span className="dir-missing">{t("Not recorded")}</span>;
   return (
-    <>
-      {company.city || company.region ? (
-        <span>{company.city || company.region}</span>
-      ) : (
-        <span className="dir-missing">{t("Not recorded")}</span>
-      )}
-      {company.city && company.region && (
-        <span className="entity-subline">{company.region}</span>
-      )}
-    </>
+    <span
+      className="dir-ellipsis"
+      title={[company.city, company.region].filter(Boolean).join(" · ")}
+    >
+      {parts.join(" · ")}
+    </span>
   );
 }
 
@@ -481,7 +497,6 @@ export function Companies() {
   const [draft, setDraft] = useState(search);
   useEffect(() => setDraft(search), [search]);
   const [view, setView] = useViewMode("companies");
-  const [open, setOpen] = useState<number | null>(null);
   const page = validPage(params.get("page"));
   const profiles = ["all", "pending"].includes(params.get("profiles") || "")
     ? params.get("profiles")!
@@ -510,7 +525,7 @@ export function Companies() {
   const path = `companies/?${query}`;
   const { data, loading, error, reload } = useApi<Paginated<Company>>(path);
   const held = useHeldData(data, path);
-  useEffect(() => setOpen(null), [path]);
+  const preview = usePreview<number>(path);
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     value ? next.set(key, value) : next.delete(key);
@@ -525,8 +540,15 @@ export function Companies() {
     ...results.map((company) => Number(company.contracts?.supplier_total ?? 0)),
   );
   const filtered = !!(search || role || profiles !== "checked");
-  const toggle = (id: number) =>
-    setOpen((current) => (current === id ? null : id));
+  // Columns appear only when they tell rows apart or carry something.
+  const showGroups = results.some((company) => !!company.related_group_count);
+  const showContracts = results.some(
+    (company) =>
+      !!company.contracts?.supplier_count ||
+      !!company.contracts?.customer_count,
+  );
+  const columns =
+    3 + Number(showRoles) + Number(showGroups) + Number(showContracts);
   const firstLoad = loading && !held.data;
   return (
     <DirectoryPage
@@ -661,23 +683,32 @@ export function Companies() {
                           field="name"
                           ordering={ordering}
                           onSort={(value) => update("ordering", value)}
+                          className="dir-col-name"
                         />
                         {showRoles && (
                           <th scope="col" role="columnheader">
                             {t("Business role")}
                           </th>
                         )}
-                        <SortHeader
-                          label={t("Contracts")}
-                          field="contract_total"
-                          ordering={ordering}
-                          onSort={(value) => update("ordering", value)}
-                          descFirst
-                        />
-                        <th scope="col" role="columnheader">
-                          {t("Groups")}
-                        </th>
-                        <th scope="col" role="columnheader">
+                        {showContracts && (
+                          <SortHeader
+                            label={t("Contracts")}
+                            field="contract_total"
+                            ordering={ordering}
+                            onSort={(value) => update("ordering", value)}
+                            descFirst
+                          />
+                        )}
+                        {showGroups && (
+                          <th scope="col" role="columnheader">
+                            {t("Groups")}
+                          </th>
+                        )}
+                        <th
+                          scope="col"
+                          role="columnheader"
+                          className="dir-col-location"
+                        >
                           {t("Location")}
                         </th>
                         <th scope="col" role="columnheader">
@@ -687,7 +718,7 @@ export function Companies() {
                     </thead>
                     <tbody role="rowgroup">
                       {results.map((company, index) => {
-                        const isOpen = open === company.id;
+                        const isOpen = preview.isOpen(company.id);
                         const previewId = `company-preview-${company.id}`;
                         return (
                           <Fragment key={company.id}>
@@ -705,21 +736,25 @@ export function Companies() {
                                   <CompanyRoles company={company} />
                                 </td>
                               )}
-                              <td role="cell" data-label={t("Contracts")}>
-                                <ContractMetric
-                                  company={company}
-                                  max={maxTotal}
-                                />
-                              </td>
-                              <td
-                                role="cell"
-                                data-label={t("Groups")}
-                                data-empty={
-                                  !company.related_group_count || undefined
-                                }
-                              >
-                                <GroupMetric company={company} />
-                              </td>
+                              {showContracts && (
+                                <td role="cell" data-label={t("Contracts")}>
+                                  <ContractMetric
+                                    company={company}
+                                    max={maxTotal}
+                                  />
+                                </td>
+                              )}
+                              {showGroups && (
+                                <td
+                                  role="cell"
+                                  data-label={t("Groups")}
+                                  data-empty={
+                                    !company.related_group_count || undefined
+                                  }
+                                >
+                                  <GroupMetric company={company} />
+                                </td>
+                              )}
                               <td
                                 role="cell"
                                 data-label={t("Location")}
@@ -733,18 +768,22 @@ export function Companies() {
                                     open={isOpen}
                                     controls={previewId}
                                     label={t("Preview {name}", {
-                                      name: company.name,
+                                      name: cleanName(company.name),
                                     })}
-                                    onToggle={() => toggle(company.id)}
+                                    onToggle={() => preview.toggle(company.id)}
                                   />
                                   <OpenLink company={company} />
                                 </span>
                               </td>
                             </tr>
-                            {isOpen && (
+                            {preview.isMounted(company.id) && (
                               <tr className="dir-preview-row">
-                                <td colSpan={showRoles ? 6 : 5}>
-                                  <Reveal open id={previewId}>
+                                <td colSpan={columns}>
+                                  <Reveal
+                                    open={isOpen}
+                                    id={previewId}
+                                    onClosed={() => preview.closed(company.id)}
+                                  >
                                     <CompanyPreview company={company} />
                                   </Reveal>
                                 </td>
@@ -759,7 +798,7 @@ export function Companies() {
               ) : (
                 <ul className="dir-cards" aria-label={t("Companies results")}>
                   {results.map((company, index) => {
-                    const isOpen = open === company.id;
+                    const isOpen = preview.isOpen(company.id);
                     const previewId = `company-preview-${company.id}`;
                     return (
                       <li
@@ -769,27 +808,32 @@ export function Companies() {
                       >
                         <CompanyIdentity company={company} />
                         {showRoles && <CompanyRoles company={company} />}
-                        <div className="dir-card__metrics">
-                          <ContractMetric company={company} max={maxTotal} />
-                          {!!company.related_group_count && (
-                            <span className="dir-metric">
-                              <small>{t("Groups")}</small>
-                              <GroupMetric company={company} />
-                            </span>
-                          )}
-                        </div>
+                        {(showContracts || !!company.related_group_count) && (
+                          <div className="dir-card__metrics">
+                            {showContracts && (
+                              <ContractMetric
+                                company={company}
+                                max={maxTotal}
+                              />
+                            )}
+                            {!!company.related_group_count && (
+                              <span className="dir-metric">
+                                <small>{t("Groups")}</small>
+                                <GroupMetric company={company} />
+                              </span>
+                            )}
+                          </div>
+                        )}
                         <div className="dir-card__foot">
-                          <span>
-                            <Location company={company} />
-                          </span>
+                          <Location company={company} />
                           <span className="dir-row-actions">
                             <ExpandToggle
                               open={isOpen}
                               controls={previewId}
                               label={t("Preview {name}", {
-                                name: company.name,
+                                name: cleanName(company.name),
                               })}
-                              onToggle={() => toggle(company.id)}
+                              onToggle={() => preview.toggle(company.id)}
                             />
                             <OpenLink company={company} />
                           </span>

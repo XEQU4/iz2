@@ -134,7 +134,7 @@ export interface Person {
     has_current_role: boolean;
     company_count: number;
     role_count?: number;
-    companies: { id: number; name: string }[];
+    companies: { id: number; name: string; roles?: ("director" | "owner")[] }[];
   };
 }
 

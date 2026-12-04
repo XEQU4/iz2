@@ -56,7 +56,23 @@ const SHORT_FORMS: Record<string, string> = {
   ФХ: "ФХ",
 };
 
-const QUOTES = /["«»“”„'`]/g;
+/** Every quotation mark that appears in saved names. */
+const QUOTES = /["«»“”„‟‘’‚'`]/g;
+
+/** Quotation marks, including ",," typed in place of „ (display only). */
+function stripQuotes(name: string): string {
+  return name
+    .replace(QUOTES, "")
+    .replace(/,{2,}/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** A name without quotation marks or doubled spaces (display only). */
+export function cleanName(name: string): string {
+  const clean = stripQuotes(name);
+  return clean || name.trim();
+}
 
 export interface NameParts {
   /** Legal form abbreviation, when the name states one. */
@@ -67,7 +83,7 @@ export interface NameParts {
 
 /** Separate a stated legal form from a company name and drop quotation marks. */
 export function companyNameParts(name: string): NameParts {
-  let rest = name.trim().replace(/^[\s"«“„']+/, "");
+  let rest = name.trim().replace(/^[\s"«“„‘'`]+/, "");
   let form: string | null = null;
   for (const [pattern, short] of LONG_FORMS) {
     if (pattern.test(rest)) {
@@ -87,28 +103,71 @@ export function companyNameParts(name: string): NameParts {
       rest = rest.slice(match[0].length);
     }
   }
-  const display = rest.replace(QUOTES, "").replace(/\s+/g, " ").trim();
+  const display = stripQuotes(rest);
   // "ГКП на ПХВ акимата района": the rest is not a name on its own, so the
   // full name stays and no tag is drawn.
   if (form && /^\p{Ll}/u.test(display))
     return {
       form: null,
-      display: name.replace(QUOTES, "").replace(/\s+/g, " ").trim(),
+      display: stripQuotes(name),
     };
   return { form, display: display || name.trim() };
 }
 
-/** Two letters for an avatar: initials of the first two words. */
+/** Two letters for an avatar: the first letter of the first two words. */
 export function monogram(name: string): string {
   const words = name
     .replace(QUOTES, " ")
-    .split(/[\s\-–—.,·№()]+/)
-    .filter((word) => /[\p{L}\p{N}]/u.test(word));
-  const letters = words
-    .slice(0, 2)
-    .map((word) => [...word].find((char) => /[\p{L}\p{N}]/u.test(char)) ?? "")
-    .join("");
-  return letters.toLocaleUpperCase() || "·";
+    .replace(/,{2,}/g, " ")
+    .split(/\s+/)
+    .map((word) => [...word].find((char) => /\p{L}/u.test(char)))
+    .filter(Boolean);
+  return words.slice(0, 2).join("").toLocaleUpperCase() || "·";
+}
+
+/**
+ * Person names saved in capitals read as "Абайқызы Жанар". Display only: the
+ * saved name stays in the tooltip and search uses it unchanged.
+ */
+export function titleCase(name: string): string {
+  if (name !== name.toLocaleUpperCase()) return name;
+  return name
+    .toLocaleLowerCase("ru")
+    .replace(
+      /(^|[\s\-‐'’])(\p{L})/gu,
+      (_, gap: string, letter: string) => gap + letter.toLocaleUpperCase("ru"),
+    );
+}
+
+/** "Акмолинская область" → "Акмолинская обл." */
+export function shortRegion(region: string): string {
+  return region
+    .replace(/\s+область$/i, " обл.")
+    .replace(/^область\s+/i, "обл. ");
+}
+
+export type ProcurementMethod =
+  | "single_source"
+  | "price_quotes"
+  | "e_shop"
+  | "tender"
+  | "auction"
+  | "education_order"
+  | "social_order"
+  | "housing";
+
+/** Saved contract titles that name a procurement method rather than a subject. */
+export function procurementMethod(title: string): ProcurementMethod | null {
+  const text = title.trim().toLocaleLowerCase("ru");
+  if (text.startsWith("из одного источника")) return "single_source";
+  if (text.startsWith("запрос ценовых предложений")) return "price_quotes";
+  if (text.startsWith("электронный магазин")) return "e_shop";
+  if (/^(открытый )?конкурс|^тендер/.test(text)) return "tender";
+  if (text.startsWith("аукцион")) return "auction";
+  if (text.includes("образовательного заказа")) return "education_order";
+  if (text.includes("социальному заказу")) return "social_order";
+  if (text.startsWith("закупка жилища")) return "housing";
+  return null;
 }
 
 /** A stable hue for a name, so the same entity keeps its colour. */

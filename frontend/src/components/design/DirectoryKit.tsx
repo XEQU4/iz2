@@ -7,7 +7,9 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
+import { Link } from "react-router-dom";
 import {
+  ArrowRightIcon,
   ChevronDownIcon,
   DashboardIcon,
   InfoCircledIcon,
@@ -40,7 +42,7 @@ export function Monogram({
 
 /** A thin bar showing a value relative to the largest one on the page. */
 export function MiniBar({ value, max }: { value: number; max: number }) {
-  const share = max > 0 ? Math.max(0.02, Math.min(1, value / max)) : 0;
+  const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
     <span className="dir-bar" aria-hidden="true">
       <span style={{ "--share": share } as CSSProperties} />
@@ -183,6 +185,15 @@ export function InfoTip({ text, label }: { text: ReactNode; label: string }) {
   );
 }
 
+/** Open the record: the same square button as the preview toggle. */
+export function OpenButton({ to, label }: { to: string; label: string }) {
+  return (
+    <Link className="dir-action" to={to} aria-label={label} title={label}>
+      <ArrowRightIcon aria-hidden="true" />
+    </Link>
+  );
+}
+
 /** The chevron that opens a row preview. */
 export function ExpandToggle({
   open,
@@ -198,7 +209,8 @@ export function ExpandToggle({
   return (
     <button
       type="button"
-      className="dir-expand"
+      className="dir-action dir-expand"
+      title={label}
       aria-expanded={open}
       aria-controls={controls}
       aria-label={label}
@@ -258,21 +270,50 @@ export function DirectorySkeleton({
   );
 }
 
-/** Animate a preview open; on reduced motion it simply appears. */
+/**
+ * One open preview per list. The previous row stays mounted while it closes,
+ * so both opening and closing animate.
+ */
+export function usePreview<K extends string | number>(reset: unknown) {
+  const [open, setOpen] = useState<K | null>(null);
+  const [mounted, setMounted] = useState<K[]>([]);
+  useEffect(() => {
+    setOpen(null);
+    setMounted([]);
+  }, [reset]);
+  return {
+    isOpen: (key: K) => open === key,
+    isMounted: (key: K) => open === key || mounted.includes(key),
+    toggle: (key: K) => {
+      setMounted((list) => (list.includes(key) ? list : [...list, key]));
+      setOpen((current) => (current === key ? null : key));
+    },
+    closed: (key: K) =>
+      setMounted((list) => list.filter((item) => item !== key)),
+  };
+}
+
+/** Animate a preview open and closed; on reduced motion it simply appears. */
 export function Reveal({
   open,
   id,
   children,
+  onClosed,
 }: {
   open: boolean;
   id: string;
   children: ReactNode;
+  onClosed?: () => void;
 }) {
   const { enabled } = useMotionPreferences();
   const [mounted, setMounted] = useState(open);
   useEffect(() => {
     if (open) setMounted(true);
-  }, [open]);
+    else if (!enabled) {
+      setMounted(false);
+      onClosed?.();
+    }
+  }, [open, enabled]);
   if (!mounted) return null;
   return (
     <motion.div
@@ -282,9 +323,12 @@ export function Reveal({
       animate={
         open ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }
       }
-      transition={{ duration: enabled ? 0.28 : 0, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: enabled ? 0.32 : 0, ease: [0.22, 1, 0.36, 1] }}
       onAnimationComplete={() => {
-        if (!open) setMounted(false);
+        if (!open) {
+          setMounted(false);
+          onClosed?.();
+        }
       }}
     >
       {children}

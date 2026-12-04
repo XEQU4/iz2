@@ -180,7 +180,11 @@ it("localizes people filters while preserving identifiers, names and canonical q
       <People />
     </MemoryRouter>,
   );
-  await screen.findByRole("link", { name: "Открыть: АБДИР КАЙСАР" });
+  // Capitals read in title case; the saved spelling stays in the tooltip.
+  await screen.findByRole("link", { name: "Открыть: Абдир Кайсар" });
+  expect(screen.getAllByTitle("АБДИР КАЙСАР")[0]).toHaveTextContent(
+    "Абдир Кайсар",
+  );
   // A list of verified people alone carries no per-row identity badge.
   expect(screen.queryByText("Идентификатор подтверждён")).toBeNull();
   fireEvent.click(

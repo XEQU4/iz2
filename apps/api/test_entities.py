@@ -118,7 +118,9 @@ class EntityApiTests(TestCase):
         self.assertEqual(contexts[current.pk]['company_count'], 2)
         self.assertTrue(contexts[current.pk]['has_current_role'])
         self.assertEqual(contexts[historical.pk], {'has_current_role': False, 'company_count': 1, 'role_count': 1,
-            'companies': [{'id': self.company.pk, 'name': self.company.name}]})
+            'companies': [{'id': self.company.pk, 'name': self.company.name, 'roles': ['director']}]})
+        owner_context = contexts[owner_person.pk]
+        self.assertEqual(owner_context['companies'][0]['roles'], ['owner'])
 
     def test_namesakes_keep_separate_company_context_and_bounded_previews(self):
         for company in (self.company, self.customer):

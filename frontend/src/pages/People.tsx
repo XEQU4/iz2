@@ -1,7 +1,7 @@
 import { useI18n } from "../i18n";
 import { Fragment, useEffect, useState } from "react";
+import { cleanName, titleCase } from "../lib/names";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRightIcon } from "@radix-ui/react-icons";
 import { useApi } from "../lib/api";
 import { formatCount } from "../lib/utils";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
@@ -10,7 +10,9 @@ import {
   DirectorySkeleton,
   ExpandToggle,
   Monogram,
+  OpenButton,
   Reveal,
+  usePreview,
   SortHeader,
   ViewToggle,
   useHeldData,
@@ -65,8 +67,7 @@ export function People() {
   const { data, loading, error, reload } = useApi<Paginated<Person>>(path);
   const held = useHeldData(data, path);
   const [view, setView] = useViewMode("people");
-  const [open, setOpen] = useState<number | null>(null);
-  useEffect(() => setOpen(null), [path]);
+  const preview = usePreview<number>(path);
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     value ? next.set(key, value) : next.delete(key);
@@ -80,8 +81,11 @@ export function People() {
     results.some(verified) && results.some((person) => !verified(person));
   const showIdentity = results.some((person) => !verified(person));
   const filtered = !!(search || verification !== "true" || roleScope === "all");
-  const toggle = (id: number) =>
-    setOpen((current) => (current === id ? null : id));
+  // The company count says something only when some person has several.
+  const showCount = results.some(
+    (person) => (person.role_context?.company_count ?? 0) > 1,
+  );
+  const columns = 2 + Number(showCount) + Number(showIdentity);
   const firstLoad = loading && !held.data;
   const identityBadge = (person: Person) =>
     !verified(person) ? (
@@ -98,19 +102,15 @@ export function People() {
   const actions = (person: Person) => (
     <span className="dir-row-actions">
       <ExpandToggle
-        open={open === person.id}
+        open={preview.isOpen(person.id)}
         controls={`person-preview-${person.id}`}
-        label={t("Preview {name}", { name: person.full_name })}
-        onToggle={() => toggle(person.id)}
+        label={t("Preview {name}", { name: titleCase(person.full_name) })}
+        onToggle={() => preview.toggle(person.id)}
       />
-      <Link
-        className="entity-row-open"
+      <OpenButton
         to={`/people/${person.id}`}
-        aria-label={t("Open {name}", { name: person.full_name })}
-      >
-        <span className="directory-open-label">{t("Open person")}</span>
-        <ArrowRightIcon aria-hidden="true" />
-      </Link>
+        label={t("Open {name}", { name: titleCase(person.full_name) })}
+      />
     </span>
   );
   return (
@@ -245,9 +245,11 @@ export function People() {
                           ordering={ordering}
                           onSort={(value) => update("ordering", value)}
                         />
-                        <th scope="col" role="columnheader">
-                          {t("Companies and roles")}
-                        </th>
+                        {showCount && (
+                          <th scope="col" role="columnheader">
+                            {t("Companies")}
+                          </th>
+                        )}
                         {showIdentity && (
                           <th scope="col" role="columnheader">
                             {t("Identity evidence")}
@@ -264,7 +266,7 @@ export function People() {
                           <tr
                             role="row"
                             className="dir-row"
-                            data-open={open === person.id || undefined}
+                            data-open={preview.isOpen(person.id) || undefined}
                             style={rowStyle(index)}
                           >
                             <td role="cell" data-label={t("Person")}>
@@ -273,12 +275,18 @@ export function People() {
                                 roleScope={roleScope}
                               />
                             </td>
-                            <td
-                              role="cell"
-                              data-label={t("Companies and roles")}
-                            >
-                              <RoleMetric person={person} />
-                            </td>
+                            {showCount && (
+                              <td
+                                role="cell"
+                                data-label={t("Companies")}
+                                data-empty={
+                                  (person.role_context?.company_count ?? 0) <=
+                                    1 || undefined
+                                }
+                              >
+                                <RoleMetric person={person} />
+                              </td>
+                            )}
                             {showIdentity && (
                               <td
                                 role="cell"
@@ -291,10 +299,14 @@ export function People() {
                               {actions(person)}
                             </td>
                           </tr>
-                          {open === person.id && (
+                          {preview.isMounted(person.id) && (
                             <tr className="dir-preview-row">
-                              <td colSpan={showIdentity ? 4 : 3}>
-                                <Reveal open id={`person-preview-${person.id}`}>
+                              <td colSpan={columns}>
+                                <Reveal
+                                  open={preview.isOpen(person.id)}
+                                  id={`person-preview-${person.id}`}
+                                  onClosed={() => preview.closed(person.id)}
+                                >
                                   <PersonPreview person={person} />
                                 </Reveal>
                               </td>
@@ -315,7 +327,7 @@ export function People() {
                     >
                       <PersonIdentity person={person} roleScope={roleScope} />
                       <div className="dir-card__metrics">
-                        <RoleMetric person={person} />
+                        {showCount ? <RoleMetric person={person} /> : <span />}
                         <span>{showIdentity && identityBadge(person)}</span>
                       </div>
                       <div className="dir-card__foot">
@@ -323,7 +335,7 @@ export function People() {
                         {actions(person)}
                       </div>
                       <Reveal
-                        open={open === person.id}
+                        open={preview.isOpen(person.id)}
                         id={`person-preview-${person.id}`}
                       >
                         <PersonPreview person={person} />
@@ -353,6 +365,16 @@ export function People() {
 const verified = (person: Person) =>
   person.identity_status === "identifier_verified";
 
+// Graph legends call a director "Руководитель"; rows use the user's wording.
+const ROLE_LABELS = {
+  en: { director: "Director", owner: "Founder" },
+  ru: { director: "Директор", owner: "Учредитель" },
+} as const;
+
+/**
+ * Name in title case (the saved spelling stays in the tooltip) over one line:
+ * role and company.
+ */
 function PersonIdentity({
   person,
   roleScope,
@@ -360,25 +382,30 @@ function PersonIdentity({
   person: Person;
   roleScope: string;
 }) {
-  const { t } = useI18n();
-  const name = person.full_name || t("Unnamed identity");
+  const { t, locale } = useI18n();
+  const labels = ROLE_LABELS[locale === "ru-RU" ? "ru" : "en"];
+  const saved = person.full_name || t("Unnamed identity");
+  const name = titleCase(saved);
   const context = person.role_context;
-  const companies = context?.companies.length
-    ? context.companies.map((company) => company.name).join(" · ") +
-      (context.company_count > 2
-        ? t(" · +{count} more", { count: context.company_count - 2 })
-        : "")
+  const first = context?.companies[0];
+  const role = first
+    ? [
+        (first.roles ?? []).map((kind) => labels[kind]).join(", "),
+        cleanName(first.name),
+      ]
+        .filter(Boolean)
+        .join(" · ")
     : "";
   return (
     <Link className="dir-identity" to={`/people/${person.id}`}>
       <Monogram name={name} round />
       <span>
-        <strong className="dir-clamp" title={name}>
+        <strong className="dir-ellipsis" title={saved}>
           {name}
         </strong>
-        {companies ? (
-          <span className="entity-subline dir-clamp" title={companies}>
-            {companies}
+        {role ? (
+          <span className="entity-subline dir-ellipsis" title={first?.name}>
+            {role}
           </span>
         ) : (
           <span className="entity-subline dir-missing">
@@ -386,7 +413,7 @@ function PersonIdentity({
           </span>
         )}
         {roleScope === "all" && (
-          <span className="entity-subline">
+          <span className="entity-subline dir-ellipsis">
             {context?.has_current_role
               ? t("Current role record")
               : t("Historical source record")}
@@ -397,29 +424,17 @@ function PersonIdentity({
   );
 }
 
+/** A chip only when the person appears in several companies. */
 function RoleMetric({ person }: { person: Person }) {
   const { t } = useI18n();
-  const context = person.role_context;
-  if (!context?.company_count) return <span className="dir-missing">—</span>;
+  const count = person.role_context?.company_count ?? 0;
+  if (count <= 1) return null;
+  const names = person
+    .role_context!.companies.map((company) => cleanName(company.name))
+    .join(" · ");
   return (
-    <span className="dir-metric">
-      <strong>
-        {t(
-          context.company_count === 1 ? "{count} company" : "{count} companies",
-          {
-            count: formatCount(context.company_count),
-          },
-        )}
-      </strong>
-      {/* Role records matter only when they differ from the company count. */}
-      {context.role_count != null &&
-        context.role_count !== context.company_count && (
-          <small>
-            {t("{count} role records", {
-              count: formatCount(context.role_count),
-            })}
-          </small>
-        )}
+    <span className="dir-chip" title={names}>
+      {t("{count} companies", { count: formatCount(count) })}
     </span>
   );
 }
@@ -445,11 +460,11 @@ function PersonPreview({ person }: { person: Person }) {
             {roles.data.results.map((role) => (
               <li key={role.id}>
                 <Link
-                  className="dir-clamp"
+                  className="dir-ellipsis"
                   title={role.company.name}
                   to={`/companies/${role.company.id}`}
                 >
-                  {role.company.name}
+                  {cleanName(role.company.name)}
                 </Link>
                 <small>
                   {role.is_current
@@ -474,7 +489,7 @@ function PersonPreview({ person }: { person: Person }) {
             {groups.data.results.map((group) => (
               <li key={group.uuid}>
                 <Link
-                  className="dir-clamp"
+                  className="dir-ellipsis"
                   to={`/clusters/${group.uuid}`}
                   title={clusterCompanyTitle(group)}
                 >

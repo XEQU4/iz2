@@ -228,3 +228,26 @@ motion switch.
 - The company list API gained read-only `contracts`, `related_group_count` and
   `findings`, plus `contract_total` ordering; people gained
   `role_context.role_count`. No stored data or migrations changed.
+
+### Iteration 3: even rows
+
+- Row actions (preview, open) are the same 32px bordered square, always
+  visible and centred in the row; the old text "Open" links are gone.
+- Rows have one height on desktop: names and secondary lines are single-line
+  with an ellipsis and the full saved text in the tooltip; on phones a name
+  may take two lines.
+- A column or badge appears only when it distinguishes rows on the page
+  (Groups only as a positive chip, the company-count chip on People only when
+  some person has several companies).
+- Display names drop quotation marks (including `,,` typed for „); monograms
+  use letters only. Saved names, search and API values are unchanged.
+- Companies: one-line location, "область" shortened to "обл.".
+- Contracts: heading is supplier → customer (the saved titles name the
+  procurement method, which becomes a small tag with the full title as
+  tooltip), number in small mono, compact quiet date, 5px amount bar filled
+  left to right with no minimum.
+- People: capitals shown in title case (saved spelling in the tooltip), with
+  "Director/Founder · company" from the read-only `roles` list added to
+  `role_context.companies`.
+- Hover: soft light and a 3px shift of the row content; previews open and
+  close with a height animation. Both stop under reduced motion.
