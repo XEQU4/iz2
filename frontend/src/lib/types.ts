@@ -341,6 +341,7 @@ export interface AnalysisMetrics {
   financial_priority: number;
   compliance_priority?: number;
   register_listed_companies?: number[];
+  kgd_status_listed_companies?: number[];
   register_not_listed?: number;
   register_unknown?: number;
   link_strength: number;

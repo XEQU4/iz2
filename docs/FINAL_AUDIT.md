@@ -379,3 +379,25 @@ passes (up to 300 nodes). Largest active real group: 4 companies, so the
 AUD-016: GitHub Actions passed for `cccf088`, `d62192f` and `b50ebb6`; branch
 protection remains unconfigured. Current data volumes are recorded in
 [DATA_READINESS.md](DATA_READINESS.md#volumes-4-december-2026).
+
+**Update, 4 December 2026 (graph engine).** AUD-014: a canvas spike
+(react-force-graph-2d, branch `spike/force-graph-2d`, not merged) was compared
+with the D3 graph, and D3 was kept because it keeps keyboard, screen-reader,
+saved-view, pin, filter and SVG-export behaviour. `GraphExplorer` now treats
+graphs above `LARGE_GRAPH_NODES` (200) as large: no node halos, auras or glow
+filters, no label-collision force, no intermediate redraws while the layout
+settles across frames, and particles only for the hovered or selected node.
+On every graph a frame writes only the elements of nodes that moved, and label
+decluttering runs at most every 200 ms while nodes move. Synthetic 500-node
+graph, Vite development build, headless Chromium, medians of three runs (raw
+runs in the private `artifacts/graph-d3-visuals-20261204/bench-d3-500.json`):
+
+| CPU | Version | First graph (ms) | Layout fps | Blocked in layout (ms) | Idle fps | Zoom/pan fps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1× | before | 1062 | 40.0 | 730 | 107.9 | 4.4 |
+| 1× | after | 853 | 125.0 | 47 | 144.1 | 64.8 |
+| 4× | before | 10287 | 2.0 | 5181 | 2.2 | 1.7 |
+| 4× | after | 3699 | 93.7 | 599 | 144.0 | 40.3 |
+
+One machine and a synthetic graph; real groups stay at 9 nodes or fewer and keep
+full decoration. The density budget on a large real graph remains open.

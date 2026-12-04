@@ -138,6 +138,12 @@ processes and account operations fail closed when that backend is unavailable.
 
 The accepted interface has EN/RU presentation, responsive directories, D3 graph
 interaction, saved layouts, evidence/history panels and controllable motion.
+The group graph stays on D3/SVG (a canvas engine was evaluated and not adopted).
+Its decoration (particles on relationships, hover neighbourhood, a one-time
+intro) stops with reduced motion or paused motion; graphs above 200 nodes drop
+halos, glow filters and the label force. While nothing is selected, the
+evidence panel shows the saved summary and explanation of the same graph
+snapshot.
 The persistent workspace background retains its WebGL star field and shares
 `static/js/cosmic-scene.js` and `static/css/cosmic-background.css` with the
 standalone API reference. The shared layer owns the moon, constellations and

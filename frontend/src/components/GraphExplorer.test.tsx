@@ -17,6 +17,8 @@ import {
   sanitizeView,
   shortestPath,
   SYNC_SETTLE_NODES,
+  LARGE_GRAPH_NODES,
+  curvePoint,
   labelCollision,
   overlappingLabels,
   shortName,
@@ -24,6 +26,9 @@ import {
   zoomLevel,
 } from "./GraphExplorer";
 import type {
+  AnalysisSnapshot,
+  Explanation,
+  ExplanationDocument,
   GraphEdge,
   GraphNode,
   GraphResponse,
@@ -1457,5 +1462,439 @@ describe("graph canvas controls", () => {
     expect(
       screen.queryByText("Listed in the saved analysis of 2026-12-03"),
     ).toBeNull();
+  });
+});
+
+describe("graph visual layer", () => {
+  const ready = async () =>
+    waitFor(() =>
+      expect(screen.getByRole("button", { name: "Fit" })).toBeEnabled(),
+    );
+  const nodeButton = (name: string) =>
+    screen.getByRole("button", { name: new RegExp(`^company: ${name}`) });
+
+  it("moves particles along visible relationships only while motion is allowed", async () => {
+    const { container } = render(
+      <MotionPreferences>
+        <MotionSwitch />
+        <GraphExplorer graph={graph} />
+      </MotionPreferences>,
+    );
+    const canvas = container.querySelector(".graph-canvas") as HTMLElement;
+    await waitFor(() => expect(canvas.dataset.particles).toBe("on"));
+    const particles = () =>
+      Array.from(
+        container.querySelectorAll<SVGCircleElement>(".graph-particle"),
+      );
+    expect(particles()).toHaveLength(2);
+    expect(
+      particles().every((item) => item.classList.contains("edge-address")),
+    ).toBe(true);
+    expect(particles().every((item) => item.style.display === "")).toBe(true);
+    expect(particles()[0].closest("g")).toHaveAttribute("aria-hidden", "true");
+    // A hidden relationship type carries no particle.
+    fireEvent.click(screen.getByLabelText("Address"));
+    expect(particles().every((item) => item.style.display === "none")).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByLabelText("Address"));
+    fireEvent.click(screen.getByRole("button", { name: "Pause graph motion" }));
+    await waitFor(() => expect(canvas.dataset.particles).toBe("off"));
+    expect(particles().every((item) => item.style.display === "none")).toBe(
+      true,
+    );
+  });
+
+  it("keeps particles and the intro off under reduced motion", async () => {
+    const animate = vi.fn();
+    Object.defineProperty(Element.prototype, "animate", {
+      configurable: true,
+      value: animate,
+    });
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      ...original(query),
+      matches: query.includes("reduce"),
+    })) as typeof window.matchMedia;
+    try {
+      const { container } = render(<GraphExplorer graph={graph} />);
+      await ready();
+      const canvas = container.querySelector(".graph-canvas") as HTMLElement;
+      expect(canvas.dataset.motionActive).toBe("false");
+      expect(canvas.dataset.particles).toBe("off");
+      expect(animate).not.toHaveBeenCalled();
+    } finally {
+      window.matchMedia = original;
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+
+  it("plays the intro once on inner elements without changing saved coordinates; input finishes it", async () => {
+    const finish = vi.fn();
+    const animations: { target: Element }[] = [];
+    Object.defineProperty(Element.prototype, "animate", {
+      configurable: true,
+      value(this: Element) {
+        animations.push({ target: this });
+        return {
+          finished: new Promise(() => undefined),
+          finish,
+          cancel: vi.fn(),
+        };
+      },
+    });
+    try {
+      const { container } = render(<GraphExplorer graph={graph} />);
+      await ready();
+      const canvas = container.querySelector(".graph-canvas") as HTMLElement;
+      const bodies = animations.filter((item) =>
+        item.target.classList.contains("node-body"),
+      );
+      expect(bodies).toHaveLength(nodes.length);
+      expect(
+        animations.some((item) => item.target.classList.contains("graph-link")),
+      ).toBe(true);
+      // Node groups keep their translate() position; only the inner body animates.
+      for (const node of container.querySelectorAll(".graph-node"))
+        expect(node.getAttribute("transform")).toMatch(/^translate\(/);
+      // Particles wait for the intro to end.
+      expect(canvas.dataset.particles).toBe("off");
+      fireEvent.pointerDown(canvas);
+      expect(finish).toHaveBeenCalled();
+      expect(canvas.dataset.particles).toBe("on");
+      const count = animations.length;
+      fireEvent.click(screen.getByRole("button", { name: "Reset layout" }));
+      expect(animations).toHaveLength(count);
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+
+  it("lights the hovered or focused node, its neighbours and their lines, and dims the rest", async () => {
+    const extra: GraphNode = {
+      id: "company:3",
+      kind: "company",
+      name: "Synthetic Company Three",
+      company_id: 3,
+    };
+    const phone = { ...edge("c", "company:3", "company:2"), type: "phone" };
+    const { container } = render(
+      <GraphExplorer
+        graph={{
+          ...graph,
+          graph: {
+            nodes: [...nodes, extra],
+            links: [...graph.graph.links, phone],
+          },
+        }}
+      />,
+    );
+    await ready();
+    const canvas = container.querySelector(".graph-canvas")!;
+    const group = (id: string) =>
+      container.querySelector(`.graph-node[data-node-id="${id}"]`)!;
+    const lines = Array.from(container.querySelectorAll(".graph-link"));
+    group("company:1").dispatchEvent(new MouseEvent("mouseenter"));
+    expect(canvas).toHaveClass("graph-hovering");
+    expect(group("company:1")).toHaveClass("hover-near");
+    expect(group("contact:1")).toHaveClass("hover-near");
+    expect(group("company:2")).toHaveClass("hover-dim");
+    expect(group("company:3")).toHaveClass("hover-dim");
+    expect(lines[0]).toHaveClass("hover-edge");
+    expect(lines[1]).toHaveClass("hover-dim");
+    expect(lines[2]).toHaveClass("hover-dim");
+    group("company:1").dispatchEvent(new MouseEvent("mouseleave"));
+    expect(canvas).not.toHaveClass("graph-hovering");
+    expect(container.querySelectorAll(".hover-dim, .hover-near")).toHaveLength(
+      0,
+    );
+    // Keyboard focus gives the same neighbourhood under the current filters.
+    fireEvent.click(screen.getByLabelText("Phone"));
+    fireEvent.focus(group("company:2"));
+    expect(group("contact:1")).toHaveClass("hover-near");
+    expect(group("company:3")).toHaveClass("hover-dim");
+    fireEvent.blur(group("company:2"));
+    expect(canvas).not.toHaveClass("graph-hovering");
+  });
+
+  it("sizes nodes by relationships, enlarges hubs and marks register and KGD listings with rings and text", async () => {
+    const contacts: GraphNode[] = [1, 2, 3, 4].map((i) => ({
+      id: `contact:${i}`,
+      kind: "contact",
+      name: `Synthetic contact ${i}`,
+      contact_type: "address",
+    }));
+    const star: GraphResponse = {
+      ...graph,
+      graph: {
+        nodes: [nodes[0], nodes[1], ...contacts],
+        links: [
+          ...contacts.map((item, i) => edge(`s${i}`, "company:1", item.id)),
+          edge("t", "company:2", "contact:1"),
+        ],
+      },
+    };
+    const flags = { registerListed: [1], kgdListed: [2], asOf: "2026-12-03" };
+    const { container } = render(
+      <GraphExplorer graph={star} companyFlags={flags} />,
+    );
+    await ready();
+    const one = nodeButton("Synthetic Company One");
+    const two = nodeButton("Synthetic Company Two");
+    const size = (element: Element) =>
+      Math.abs(
+        Number(
+          element
+            .querySelector(".node-shape")!
+            .getAttribute("d")!
+            .match(/^M[-\d.]+,([-\d.]+)/)![1],
+        ),
+      );
+    expect(one).toHaveAttribute("data-degree", "4");
+    expect(one).toHaveClass("node-hub");
+    expect(two).not.toHaveClass("node-hub");
+    expect(size(one)).toBeGreaterThan(size(two) + 5);
+    expect(one).toHaveClass("flag-register");
+    expect(one.querySelector(".ring-register")).not.toBeNull();
+    expect(two).toHaveClass("flag-kgd");
+    expect(two).toHaveAccessibleName(
+      "company: Synthetic Company Two · listed in KGD lists of unreliable taxpayers",
+    );
+    expect(two.querySelector(".node-meta .node-flag-kgd")).toHaveTextContent(
+      "KGD",
+    );
+    expect(two.querySelector(".ring-kgd")).not.toBeNull();
+    expect(screen.getByText("Flagged company")).toBeInTheDocument();
+    const insights = container.querySelector(".graph-insights")!;
+    expect(
+      within(insights as HTMLElement).getByText("In KGD lists"),
+    ).toBeInTheDocument();
+    fireEvent.click(two);
+    expect(
+      within(container.querySelector(".graph-inspector")!).getByText(
+        "KGD lists of unreliable taxpayers",
+      ),
+    ).toBeInTheDocument();
+    // Edges take the colour class of their filter.
+    expect(container.querySelector(".graph-link")).toHaveClass("edge-address");
+  });
+
+  it("mutes relationship filters that have no relationships in this version", async () => {
+    render(<GraphExplorer graph={graph} />);
+    await ready();
+    const director = screen.getByLabelText("Director").closest("label")!;
+    expect(director).toHaveClass("graph-filter-empty");
+    expect(director).toHaveAttribute(
+      "title",
+      "No relationships of this type in this version",
+    );
+    expect(screen.getByLabelText("Director")).toBeEnabled();
+    expect(screen.getByLabelText("Address").closest("label")).not.toHaveClass(
+      "graph-filter-empty",
+    );
+  });
+
+  it("drops halos and the label force on large graphs and limits particles to the focused neighbourhood", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(650);
+    const size = LARGE_GRAPH_NODES + 10;
+    const companies: GraphNode[] = Array.from({ length: size }, (_, i) => ({
+      id: `company:${i + 1}`,
+      kind: "company",
+      name: `Synthetic Company ${i + 1}`,
+      company_id: i + 1,
+    }));
+    const large: GraphResponse = {
+      ...graph,
+      graph: {
+        nodes: [...companies, nodes[2]],
+        links: companies.map((node, i) =>
+          edge(`large-${i}`, node.id, "contact:1"),
+        ),
+      },
+    };
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const { container } = render(<GraphExplorer graph={large} />);
+    const canvas = () =>
+      container.querySelector(".graph-canvas") as HTMLElement;
+    await waitFor(() => expect(canvas().dataset.graphScale).toBe("large"));
+    let guard = 0;
+    while (canvas().dataset.layoutPending !== undefined && guard++ < 500) {
+      const callback = frames.shift();
+      if (!callback) break;
+      act(() => callback(performance.now()));
+    }
+    await ready();
+    expect(container.querySelector(".node-halo")).toBeNull();
+    expect(container.querySelector(".node-aura")).toBeNull();
+    const visible = () =>
+      Array.from(
+        container.querySelectorAll<SVGCircleElement>(".graph-particle"),
+      ).filter((item) => item.style.display !== "none");
+    expect(visible()).toHaveLength(0);
+    container
+      .querySelector('.graph-node[data-node-id="company:5"]')!
+      .dispatchEvent(new MouseEvent("mouseenter"));
+    expect(visible()).toHaveLength(1);
+  });
+
+  it("returns points on the drawn relationship curve", () => {
+    const curve = [0, 0, 50, -50, 100, 0];
+    expect(curvePoint(curve, 0)).toEqual([0, 0]);
+    expect(curvePoint(curve, 1)).toEqual([100, 0]);
+    expect(curvePoint(curve, 0.5)).toEqual([50, -25]);
+  });
+});
+
+describe("evidence panel overview", () => {
+  const analysis = {
+    id: 2,
+    version: 2,
+    graph_snapshot_id: 1,
+    graph_version: 1,
+    as_of: "2026-12-03",
+    findings: [],
+    limitations: [],
+    metrics: {
+      review_priority: 27,
+      score_breakdown: [
+        { finding_id: "f-address", points: 2 },
+        { finding_id: "f-register", points: 25 },
+      ],
+    },
+  } as unknown as AnalysisSnapshot;
+  const document = (language: string, opening: string, label: string) =>
+    ({
+      version: "readable-explanation-5.7",
+      language,
+      grounding_policy: "prepared-claims-1",
+      summary: "Summary.",
+      narrative: {
+        paragraphs: [{ text: opening, finding_ids: ["f-register"] }],
+        checks: [],
+      },
+      findings: [],
+      additional_findings: 0,
+      checks: [],
+      coverage: [],
+      score: {
+        value: 27,
+        items: [
+          { finding_id: "f-register", label, points: 25 },
+          { finding_id: "f-address", label: "Shared address", points: 2 },
+        ],
+        meaning: "",
+      },
+      conclusion: "",
+    }) as ExplanationDocument;
+  const explanation: Explanation = {
+    id: 5,
+    analysis_id: 2,
+    text: "",
+    language: "en",
+    provider: "ollama",
+    model: "qwen3:4b",
+    prompt_version: "evidence-presentation-5.8",
+    status: "ready",
+    created_at: "2026-12-04T10:00:00Z",
+    document: document("en", "The register listed one company.", "Register"),
+    translations: {
+      ru: document("ru", "Реестр содержал одну компанию.", "Реестр"),
+    },
+  };
+
+  it("shows the saved summary and explanation opening until something is selected", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const target = window.document.createElement("article");
+    target.id = "saved-explanation";
+    target.tabIndex = -1;
+    const scroll = vi.fn();
+    target.scrollIntoView = scroll;
+    window.document.body.append(target);
+    const { container } = render(
+      <GraphExplorer graph={graph} overview={{ analysis, explanation }} />,
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Group summary" }),
+      ).toBeVisible(),
+    );
+    const panel = within(
+      container.querySelector(".graph-inspector") as HTMLElement,
+    );
+    expect(panel.getByText("27")).toBeInTheDocument();
+    expect(
+      panel.getByText("The register listed one company."),
+    ).toBeInTheDocument();
+    expect(panel.getByText("Composed by model qwen3:4b")).toBeInTheDocument();
+    // The largest credit comes first, labelled from the saved document.
+    expect(
+      Array.from(
+        container.querySelectorAll(".graph-overview-credits li span"),
+        (item) => item.textContent,
+      ),
+    ).toEqual(["Register", "Shared address"]);
+    act(() => setLanguage("ru"));
+    expect(
+      panel.getByText("Реестр содержал одну компанию."),
+    ).toBeInTheDocument();
+    expect(panel.getByText("Реестр")).toBeInTheDocument();
+    expect(panel.queryByText("Доступно только на английском")).toBeNull();
+    act(() => setLanguage("en"));
+    fireEvent.click(
+      panel.getByRole("button", { name: "Read the full explanation" }),
+    );
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    expect(window.document.activeElement).toBe(target);
+    fireEvent.click(
+      screen.getByRole("button", { name: "company: Synthetic Company One" }),
+    );
+    expect(screen.queryByRole("heading", { name: "Group summary" })).toBeNull();
+    expect(panel.getByText("Company record")).toBeInTheDocument();
+    fireEvent.keyDown(container.querySelector(".graph-canvas")!, {
+      key: "Escape",
+    });
+    expect(
+      screen.getByRole("heading", { name: "Group summary" }),
+    ).toBeVisible();
+    expect(fetcher).not.toHaveBeenCalled();
+    target.remove();
+  });
+
+  it("notes an English-only explanation in the Russian interface and keeps hints without an analysis", async () => {
+    const { container, rerender } = render(
+      <GraphExplorer
+        graph={graph}
+        overview={{
+          analysis,
+          explanation: { ...explanation, translations: {} },
+        }}
+      />,
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Group summary" }),
+      ).toBeVisible(),
+    );
+    act(() => setLanguage("ru"));
+    expect(
+      screen.getByText("Доступно только на английском"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The register listed one company."),
+    ).toBeInTheDocument();
+    act(() => setLanguage("en"));
+    rerender(<GraphExplorer graph={graph} overview={null} />);
+    expect(
+      within(
+        container.querySelector(".graph-inspector") as HTMLElement,
+      ).getByText("Follow the connections"),
+    ).toBeInTheDocument();
   });
 });

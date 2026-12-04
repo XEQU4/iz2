@@ -440,6 +440,19 @@ export const graphMessages: Record<string, string> = {
   "Read evidence for {title}": "Открыть сведения: {title}",
   "Saved {date}": "Сохранено {date}",
   "Available only in English": "Доступно только на английском",
+  "Group summary": "Сводка группы",
+  "Rule points out of 100, not a probability of wrongdoing":
+    "Баллы правил из 100, а не вероятность нарушения",
+  "Saved explanation": "Сохранённое объяснение",
+  "Read the full explanation": "Читать объяснение полностью",
+  "In KGD lists": "В списках КГД",
+  KGD: "КГД",
+  "listed in KGD lists of unreliable taxpayers":
+    "в списках КГД о неблагонадёжных налогоплательщиках",
+  "Flagged company": "Компания с отметкой",
+  "Register or KGD list": "Реестр или список КГД",
+  "No relationships of this type in this version":
+    "В этой версии нет связей этого типа",
   "{type}: {value} · confidence {confidence}":
     "{type}: {value} · надёжность {confidence}",
   "Relationship in saved graph v{version}. {meaning}":

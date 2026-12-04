@@ -732,12 +732,22 @@ export function ClusterDetail() {
               // Only an analysis of this exact graph snapshot may mark its nodes.
               currentAnalysis &&
               currentAnalysis.graph_snapshot_id === graph.data.snapshot_id &&
-              currentAnalysis.metrics.register_listed_companies?.length
+              (currentAnalysis.metrics.register_listed_companies?.length ||
+                currentAnalysis.metrics.kgd_status_listed_companies?.length)
                 ? {
                     registerListed:
-                      currentAnalysis.metrics.register_listed_companies,
+                      currentAnalysis.metrics.register_listed_companies ?? [],
+                    kgdListed:
+                      currentAnalysis.metrics.kgd_status_listed_companies ?? [],
                     asOf: currentAnalysis.as_of,
                   }
+                : null
+            }
+            overview={
+              // The same rule: the summary describes this graph snapshot only.
+              currentAnalysis &&
+              currentAnalysis.graph_snapshot_id === graph.data.snapshot_id
+                ? { analysis: currentAnalysis, explanation }
                 : null
             }
           />

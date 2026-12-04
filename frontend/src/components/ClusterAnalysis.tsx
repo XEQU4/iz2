@@ -18,6 +18,11 @@ import type {
   GraphNode,
 } from "../lib/types";
 import { formatDate, formatDateTime } from "../lib/utils";
+import {
+  composedByModel,
+  displayedDocument,
+  SAVED_EXPLANATION_ID,
+} from "../lib/explanations";
 import { Badge } from "./ui";
 import "./ClusterAnalysis.css";
 
@@ -36,23 +41,6 @@ const findingLabels: Record<string, string> = {
   kgd_status_list: "KGD lists of unreliable taxpayers",
 };
 const findingTarget = (id: string) => "explanation-finding-" + id;
-
-/**
- * The saved document in the interface language. A Russian rendering is the same
- * saved choice of statements, prepared from the Russian catalogue when the
- * explanation was saved; older explanations have only the English document.
- */
-function displayedDocument(
-  explanation: Explanation | null | undefined,
-  language: string,
-): { document: ExplanationDocument | null; language: string } {
-  if (!explanation) return { document: null, language: "en" };
-  const translated =
-    language === "ru" ? explanation.translations?.ru : undefined;
-  return translated
-    ? { document: translated, language: "ru" }
-    : { document: explanation.document, language: explanation.language };
-}
 
 function SavedFacts({
   document,
@@ -149,7 +137,11 @@ export function SavedExplanation({
   const factsRef = useRef<HTMLDetailsElement>(null);
   if (!explanation)
     return (
-      <article className="panel cluster-explanation cluster-explanation-empty">
+      <article
+        id={SAVED_EXPLANATION_ID}
+        tabIndex={-1}
+        className="panel cluster-explanation cluster-explanation-empty"
+      >
         <div className="cluster-review-card-heading">
           <span className="cluster-review-card-icon">
             <ReaderIcon aria-hidden="true" />
@@ -170,8 +162,7 @@ export function SavedExplanation({
     ? document.narrative
     : null;
   const preparedClaims = document?.grounding_policy === "prepared-claims-1";
-  const composedByModel =
-    explanation.status !== "fallback" && explanation.provider !== "template";
+  const modelComposed = composedByModel(explanation);
   function evidenceLinks(ids: string[]) {
     if (!document) return null;
     const findings = Array.from(new Set(ids))
@@ -204,7 +195,11 @@ export function SavedExplanation({
     );
   }
   return (
-    <article className="panel cluster-explanation">
+    <article
+      id={SAVED_EXPLANATION_ID}
+      tabIndex={-1}
+      className="panel cluster-explanation"
+    >
       <header className="cluster-review-card-heading">
         <span className="cluster-review-card-icon">
           <ReaderIcon aria-hidden="true" />
@@ -223,7 +218,7 @@ export function SavedExplanation({
               : translate("Saved summary")}
           </h2>
           {/* Who wrote this saved text: a model, or the template when no model result was accepted. */}
-          {composedByModel ? (
+          {modelComposed ? (
             <Badge tone="success" className="explanation-provider-label">
               <LightningBoltIcon aria-hidden="true" />
               {translate("Composed by model {model}", {

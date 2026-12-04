@@ -16,9 +16,19 @@ import {
   ExitFullScreenIcon,
   DownloadIcon,
   ImageIcon,
+  InfoCircledIcon,
+  LightningBoltIcon,
+  ReaderIcon,
 } from "@radix-ui/react-icons";
 import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
+import {
+  composedByModel,
+  displayedDocument,
+  SAVED_EXPLANATION_ID,
+} from "../lib/explanations";
 import type {
+  AnalysisSnapshot,
+  Explanation,
   GraphEdge,
   GraphNode,
   GraphResponse,
@@ -26,6 +36,7 @@ import type {
   ViewPayload,
 } from "../lib/types";
 import { useSession } from "./Session";
+import { Badge } from "./ui";
 import { TechHeading } from "./motion/TechHeading";
 import { useDecorationActive } from "./motion/useDecorationActive";
 import "./graph.css";
@@ -43,7 +54,20 @@ type Node = GraphNode & d3.SimulationNodeDatum & { pinned?: boolean };
 type Edge = Omit<GraphEdge, "source" | "target"> & d3.SimulationLinkDatum<Node>;
 type Path = { nodes: string[]; edges: string[] };
 /** Company facts from the saved analysis of this exact graph snapshot. */
-export type CompanyFlags = { registerListed: number[]; asOf: string };
+export type CompanyFlags = {
+  registerListed: number[];
+  /** Companies found in the KGD lists of unreliable taxpayers. */
+  kgdListed?: number[];
+  asOf: string;
+};
+/**
+ * Saved results shown in the evidence panel while nothing is selected. The
+ * analysis must belong to the same graph snapshot; it is never recalculated here.
+ */
+export type GraphOverview = {
+  analysis: AnalysisSnapshot | null | undefined;
+  explanation: Explanation | null;
+};
 type Adjacent = { node: string; edge: Edge };
 const idOf = (node: string | number | Node) =>
   typeof node === "object" ? node.id : String(node);
@@ -391,8 +415,29 @@ export const FIT_MARGIN = 36;
 export const FIT_MAX_SCALE = 1.25;
 /** Matches the stage container query that shows the overlay cards. */
 export const GRAPH_OVERLAY_MIN_WIDTH = 640;
-/** Above this size the quadratic label force is skipped; circles still collide. */
-const LABEL_FORCE_NODES = 300;
+/**
+ * Above this size the graph drops decoration that costs more than it shows:
+ * node halos and auras, glow filters, the intro and the quadratic label force
+ * (circles still collide). Particles then run only for the focused neighbourhood.
+ */
+export const LARGE_GRAPH_NODES = 200;
+const LABEL_FORCE_NODES = LARGE_GRAPH_NODES;
+/** Intro length: nodes open out from the centre, then relationships draw in. */
+export const INTRO_MS = 1200;
+/** Edges carrying a moving particle when every edge would be too many. */
+const PARTICLE_LIMIT = 160;
+const WEAK_TYPES = ["address", "phone", "email"];
+/** Point at t on the quadratic curve used for every relationship line. */
+export function curvePoint(
+  [ax, ay, cx, cy, bx, by]: readonly number[],
+  t: number,
+): [number, number] {
+  const u = 1 - t;
+  return [
+    u * u * ax + 2 * u * t * cx + t * t * bx,
+    u * u * ay + 2 * u * t * cy + t * t * by,
+  ];
+}
 
 /**
  * Keeps node + label-card rectangles apart. Each node spans [x - left, x + right]
@@ -484,7 +529,8 @@ export function graphSvgMarkup(
     if (
       style.display === "none" ||
       element.classList.contains("graph-link-hit") ||
-      element.classList.contains("graph-link-glint")
+      element.classList.contains("graph-link-glint") ||
+      element.classList.contains("graph-particle")
     ) {
       drop.push(clone);
       return;
@@ -554,12 +600,15 @@ function mountGraph(
   onFilters: (values: Relationship[]) => void,
   onFrozen: (frozen: boolean) => void,
   initialMotion: boolean,
+  onIdle: (idle: boolean) => void = () => undefined,
 ): Controller {
   const nodes: Node[] = response.graph.nodes.map((node) => ({ ...node }));
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const links: Edge[] = response.graph.links
     .filter((edge) => byId.has(edge.source) && byId.has(edge.target))
     .map((edge) => ({ ...edge }));
+  const large = nodes.length > LARGE_GRAPH_NODES;
+  container.dataset.graphScale = large ? "large" : "normal";
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let decorationAllowed = initialMotion;
   let motionMS = decorationAllowed && !motionQuery.matches ? 320 : 0;
@@ -575,20 +624,26 @@ function mountGraph(
     node.kind === "company" &&
     node.company_id != null &&
     !!flags?.registerListed.includes(node.company_id);
+  const kgdListed = (node: Node) =>
+    node.kind === "company" &&
+    node.company_id != null &&
+    !!flags?.kgdListed?.includes(node.company_id);
   function nodeLabel(node: Node) {
     return (
       `${translate(node.kind)}: ${node.name}` +
       (listed(node)
         ? ` · ${translate("listed in the register of unscrupulous participants")}`
+        : "") +
+      (kgdListed(node)
+        ? ` · ${translate("listed in KGD lists of unreliable taxpayers")}`
         : "")
     );
   }
   function cardWidth(node: Node) {
-    const meta = nodeMeta(node);
-    return labelCardWidth(
-      shortName(node.name),
-      listed(node) ? `${meta} · ${translate("REGISTER")}` : meta,
-    );
+    let meta = nodeMeta(node);
+    if (listed(node)) meta += ` · ${translate("REGISTER")}`;
+    if (kgdListed(node)) meta += ` · ${translate("KGD")}`;
+    return labelCardWidth(shortName(node.name), meta);
   }
   let frozen = saved ? saved.frozen !== false : false;
   let filters: Relationship[] = saved?.filters
@@ -631,23 +686,34 @@ function mountGraph(
   for (const edge of links)
     for (const end of [idOf(edge.source), idOf(edge.target)])
       degree.set(end, (degree.get(end) ?? 0) + 1);
+  // Hubs: companies or people holding at least three relationships and at
+  // least 60 % of the busiest node's count. They are drawn larger and keep
+  // their name at far zoom.
+  const busiest = Math.max(
+    0,
+    ...nodes
+      .filter((node) => node.kind !== "contact")
+      .map((node) => degree.get(node.id) ?? 0),
+  );
+  const hubs = new Set(
+    nodes
+      .filter(
+        (node) =>
+          node.kind !== "contact" &&
+          (degree.get(node.id) ?? 0) >= Math.max(3, Math.ceil(busiest * 0.6)),
+      )
+      .sort((a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0))
+      .slice(0, large ? 12 : 5)
+      .map((node) => node.id),
+  );
   const radius = (node: Node) => {
     const links = degree.get(node.id) ?? 0;
     return node.kind === "contact"
       ? 8 + Math.min(4, Math.sqrt(links) * 1.5)
       : (node.kind === "company" ? 20 : 16) +
-          Math.min(12, Math.sqrt(links) * 2.6);
+          Math.min(12, Math.sqrt(links) * 2.6) +
+          (hubs.has(node.id) ? 5 : 0);
   };
-  const hub = nodes
-    .filter((node) => node.kind !== "contact")
-    .reduce<Node | null>(
-      (best, node) =>
-        (degree.get(node.id) ?? 0) >= 3 &&
-        (!best || (degree.get(node.id) ?? 0) > (degree.get(best.id) ?? 0))
-          ? node
-          : best,
-      null,
-    );
   const layer = svg.append("g");
   const tooltip = d3
     .select(container)
@@ -727,6 +793,19 @@ function mountGraph(
     .join("path")
     .attr("class", (edge) => `graph-link-glint edge-${edge.type}`)
     .attr("pathLength", 100);
+  // One particle per relationship travels from source to target in the
+  // relationship colour. Decoration only: hidden from assistive technology and
+  // export, stopped with reduced motion or paused workspace motion.
+  const particles = layer
+    .append("g")
+    .attr("class", "graph-particles")
+    .attr("aria-hidden", "true")
+    .selectAll<SVGCircleElement, Edge>("circle")
+    .data(links)
+    .join("circle")
+    .attr("class", (edge) => `graph-particle edge-${edge.type}`)
+    .attr("r", (edge) => (WEAK_TYPES.includes(edge.type) ? 1.8 : 2.4))
+    .style("display", "none");
   const edgeLabel = layer
     .append("g")
     .selectAll<SVGGElement, Edge>("g")
@@ -756,8 +835,9 @@ function mountGraph(
     .attr(
       "class",
       (node) =>
-        `graph-node node-${node.kind}${node.contact_type ? ` edge-${node.contact_type}` : ""}${node === hub ? " node-hub" : ""}`,
+        `graph-node node-${node.kind}${node.contact_type ? ` edge-${node.contact_type}` : ""}${hubs.has(node.id) ? " node-hub" : ""}`,
     )
+    .attr("data-degree", (node) => degree.get(node.id) ?? 0)
     .attr("tabindex", 0)
     .attr("role", "button")
     .attr("data-node-id", (node) => node.id)
@@ -790,22 +870,40 @@ function mountGraph(
     .on("mouseover", (event: MouseEvent, node) =>
       showTooltip(event, `${translate(node.kind)}: ${node.name}`),
     )
-    .on("mouseout", () => tooltip.style("display", "none"));
+    .on("mouseout", () => tooltip.style("display", "none"))
+    // Hover or keyboard focus lights the node, its neighbours and their lines.
+    .on("mouseenter.hover focus.hover", (_, node) => setHover(node.id))
+    .on("mouseleave.hover blur.hover", () => setHover(null));
   groups.each(function (node) {
-    const group = d3.select(this);
+    // The group's transform carries the saved position; the body may animate.
+    const group = d3.select(this).append("g").attr("class", "node-body");
     const r = radius(node);
     const outline = node.kind === "company" ? hexagon(r) : circlePath(r);
     const halo =
       node.kind === "contact" ? (node.contact_type ?? "contact") : node.kind;
-    group
-      .append("circle")
-      .attr("r", r * (node.kind === "contact" ? 2.6 : 2.9))
-      .attr("class", "node-halo")
-      .attr("fill", `url(#graph-halo-${halo}-${suffix})`);
-    group
-      .append("circle")
-      .attr("r", r + 7)
-      .attr("class", "node-aura");
+    if (!large) {
+      group
+        .append("circle")
+        .attr("r", r * (node.kind === "contact" ? 2.6 : 2.9))
+        .attr("class", "node-halo")
+        .attr("fill", `url(#graph-halo-${halo}-${suffix})`);
+      group
+        .append("circle")
+        .attr("r", r + 7)
+        .attr("class", "node-aura");
+    }
+    // Flag rings: register (inner) and KGD lists (outer); text in the card
+    // and the accessible name carries the same facts.
+    if (node.kind === "company") {
+      group
+        .append("circle")
+        .attr("r", r + 5)
+        .attr("class", "node-flag-ring ring-register");
+      group
+        .append("circle")
+        .attr("r", r + 9)
+        .attr("class", "node-flag-ring ring-kgd");
+    }
     // A wider transparent target keeps small nodes easy to click and drag.
     group
       .append("circle")
@@ -854,12 +952,18 @@ function mountGraph(
       .attr("class", "node-meta-text")
       .text(nodeMeta(node));
     // The register mark stays inside the card so it cannot cover other labels.
-    if (node.kind === "company")
+    if (node.kind === "company") {
       metaLine
         .append("tspan")
         .attr("class", "node-flag")
         .attr("aria-hidden", "true")
         .text(` · ${translate("REGISTER")}`);
+      metaLine
+        .append("tspan")
+        .attr("class", "node-flag-kgd")
+        .attr("aria-hidden", "true")
+        .text(` · ${translate("KGD")}`);
+    }
   });
   const simulation = d3
     .forceSimulation(nodes)
@@ -881,12 +985,16 @@ function mountGraph(
     .force("center", d3.forceCenter(0, 0))
     .force(
       "labels",
-      labelCollision(nodes, (node) => {
-        const r = radius(node);
-        return [r, r + 10 + cardWidth(node), Math.max(r, 18)];
-      }),
+      large
+        ? null
+        : labelCollision(nodes, (node) => {
+            const r = radius(node);
+            return [r, r + 10 + cardWidth(node), Math.max(r, 18)];
+          }),
     )
-    .on("tick", render);
+    .on("tick", render)
+    // Label decluttering is deferred while nodes move; settle it at rest.
+    .on("end", () => declutter());
   simulation.stop();
   // Settling a large layout synchronously blocks the page (AUD-014: ~0.7 s for
   // 1,000 nodes). Small graphs still settle at once so Fit sees final positions;
@@ -917,6 +1025,8 @@ function mountGraph(
     }
     container.dataset.layoutPending = "true";
     render();
+    // Intermediate frames show the layout forming. A large graph skips them:
+    // each redraw of hundreds of SVG nodes costs more than the ticks it shows.
     const step = () => {
       const started = performance.now();
       while (remaining > 0 && performance.now() - started < SETTLE_FRAME_MS) {
@@ -924,7 +1034,7 @@ function mountGraph(
         remaining -= 1;
       }
       if (remaining > 0) {
-        if (motionMS) render();
+        if (motionMS && !large) render();
         settleFrame = requestAnimationFrame(step);
         return;
       }
@@ -972,25 +1082,77 @@ function mountGraph(
       .style("top", Math.max(8, event.clientY - bounds.top + 12) + "px")
       .style("display", "block");
   }
+  /** Control points of the quadratic curve drawn for an edge. */
+  function curve(edge: Edge): number[] {
+    const a = edge.source as Node,
+      b = edge.target as Node,
+      offset = edge.type === "owner" ? 35 : 0;
+    return [
+      nodeX(a),
+      nodeY(a),
+      (nodeX(a) + nodeX(b)) / 2 + offset,
+      (nodeY(a) + nodeY(b)) / 2 - offset,
+      nodeX(b),
+      nodeY(b),
+    ];
+  }
+  const pathFor = (edge: Edge) => {
+    const [ax, ay, cx, cy, bx, by] = curve(edge);
+    return `M${ax},${ay} Q${cx},${cy} ${bx},${by}`;
+  };
+  // Positions last written to the DOM: a frame only touches the elements of
+  // nodes that moved and their edges, not every element on every tick.
+  const drawn = new Map<string, [number, number]>();
   function render() {
-    const pathFor = (edge: Edge) => {
-      const a = edge.source as Node,
-        b = edge.target as Node,
-        offset = edge.type === "owner" ? 35 : 0;
-      return `M${nodeX(a)},${nodeY(a)} Q${(nodeX(a) + nodeX(b)) / 2 + offset},${(nodeY(a) + nodeY(b)) / 2 - offset} ${nodeX(b)},${nodeY(b)}`;
-    };
-    line.attr("d", pathFor);
-    hitLine.attr("d", pathFor);
-    glowLine.attr("d", pathFor);
-    edgeLabel.attr("transform", (edge) => {
+    const moved = new Set<string>();
+    for (const node of nodes) {
+      const x = nodeX(node),
+        y = nodeY(node),
+        last = drawn.get(node.id);
+      if (
+        !last ||
+        Math.abs(last[0] - x) > 0.05 ||
+        Math.abs(last[1] - y) > 0.05
+      ) {
+        moved.add(node.id);
+        drawn.set(node.id, [x, y]);
+      }
+    }
+    if (!moved.size) return;
+    const every = moved.size === nodes.length;
+    const touches = (edge: Edge) =>
+      every || moved.has(idOf(edge.source)) || moved.has(idOf(edge.target));
+    line.filter(touches).attr("d", pathFor);
+    hitLine.filter(touches).attr("d", pathFor);
+    glowLine.filter(touches).attr("d", pathFor);
+    edgeLabel.filter(touches).attr("transform", (edge) => {
       const [x, y] = labelPoint(edge);
       return `translate(${x},${y})`;
     });
-    groups.attr(
-      "transform",
-      (node) => `translate(${nodeX(node)},${nodeY(node)})`,
-    );
-    declutter();
+    groups
+      .filter((node) => every || moved.has(node.id))
+      .attr("transform", (node) => `translate(${nodeX(node)},${nodeY(node)})`);
+    scheduleDeclutter();
+  }
+  // While nodes move, label decluttering runs at most every DECLUTTER_MS and
+  // once more after the last movement.
+  const DECLUTTER_MS = 200;
+  let declutteredAt = -Infinity,
+    declutterTimer = 0;
+  function scheduleDeclutter() {
+    const now = performance.now();
+    if (now - declutteredAt >= DECLUTTER_MS) {
+      declutter();
+      return;
+    }
+    if (!declutterTimer)
+      declutterTimer = window.setTimeout(
+        () => {
+          declutterTimer = 0;
+          declutter();
+        },
+        DECLUTTER_MS - (now - declutteredAt),
+      );
   }
   function labelPoint(edge: Edge): [number, number] {
     const shift = edge.type === "owner" ? 18 : 0;
@@ -1000,6 +1162,11 @@ function mountGraph(
     ];
   }
   function declutter() {
+    declutteredAt = performance.now();
+    if (declutterTimer) {
+      clearTimeout(declutterTimer);
+      declutterTimer = 0;
+    }
     const emphasised = (edge: Edge) =>
       edge.id === selectedEdge ||
       !!path?.edges.includes(edge.id) ||
@@ -1074,6 +1241,7 @@ function mountGraph(
       close = new Set(
         selected ? neighbours.get(selected)?.map((item) => item.node) : [],
       );
+    neighbourMap = neighbours;
     const active = new Set(
       links
         .filter((edge) => filters.includes(edge.type as Relationship))
@@ -1146,6 +1314,210 @@ function mountGraph(
       )
       .classed("graph-dimmed", dimmed);
     declutter();
+    applyHover();
+  }
+
+  // Hover neighbourhood: the node, its neighbours under the current filters
+  // and the lines between them stay bright; everything else dims.
+  let neighbourMap = adjacency(nodes, links, filters);
+  let hovered: string | null = null;
+  let hoverEdges = new Set<string>();
+  function setHover(id: string | null) {
+    if (hovered === id) return;
+    hovered = id;
+    applyHover();
+  }
+  function applyHover() {
+    const items = hovered ? (neighbourMap.get(hovered) ?? []) : [];
+    const near = new Set([
+      ...(hovered ? [hovered] : []),
+      ...items.map((item) => item.node),
+    ]);
+    const edges = new Set(items.map((item) => item.edge.id));
+    hoverEdges = edges;
+    container.classList.toggle("graph-hovering", hovered !== null);
+    groups
+      .classed("hover-near", (node) => hovered !== null && near.has(node.id))
+      .classed("hover-dim", (node) => hovered !== null && !near.has(node.id));
+    line
+      .classed("hover-edge", (edge) => edges.has(edge.id))
+      .classed("hover-dim", (edge) => hovered !== null && !edges.has(edge.id));
+    edgeLabel.classed(
+      "hover-dim",
+      (edge) => hovered !== null && !edges.has(edge.id),
+    );
+    refreshParticles();
+  }
+
+  // Particles: every visible relationship on ordinary graphs; on large graphs
+  // only the hovered or selected neighbourhood, so the frame cost stays small.
+  let particleFrame = 0;
+  let moving: { element: SVGCircleElement; edge: Edge; phase: number }[] = [];
+  const particleNodes = particles.nodes();
+  function particleEdges(): Set<string> {
+    const visible = (edge: Edge) => filters.includes(edge.type as Relationship);
+    const focus = hovered ?? selected;
+    const chosen = links.filter((edge) =>
+      large
+        ? focus !== null &&
+          visible(edge) &&
+          (idOf(edge.source) === focus || idOf(edge.target) === focus)
+        : visible(edge),
+    );
+    return new Set(chosen.slice(0, PARTICLE_LIMIT).map((edge) => edge.id));
+  }
+  function refreshParticles() {
+    const running = motionMS > 0 && !introRunning;
+    container.dataset.particles = running ? "on" : "off";
+    const chosen = running ? particleEdges() : new Set<string>();
+    moving = [];
+    links.forEach((edge, index) => {
+      const element = particleNodes[index];
+      const active =
+        chosen.has(edge.id) && (hovered === null || hoverEdges.has(edge.id));
+      element.style.display = active ? "" : "none";
+      if (active) moving.push({ element, edge, phase: (index * 0.618) % 1 });
+    });
+    if (moving.length && !particleFrame)
+      particleFrame = requestAnimationFrame(stepParticles);
+    if (!moving.length && particleFrame) {
+      cancelAnimationFrame(particleFrame);
+      particleFrame = 0;
+    }
+  }
+  function stepParticles(now: number) {
+    particleFrame = 0;
+    if (!motionMS || !moving.length) return;
+    for (const item of moving) {
+      const period = WEAK_TYPES.includes(item.edge.type) ? 4200 : 3000;
+      const [x, y] = curvePoint(
+        curve(item.edge),
+        (now / period + item.phase) % 1,
+      );
+      item.element.setAttribute("cx", x.toFixed(1));
+      item.element.setAttribute("cy", y.toFixed(1));
+    }
+    particleFrame = requestAnimationFrame(stepParticles);
+  }
+  function stopParticles() {
+    if (particleFrame) cancelAnimationFrame(particleFrame);
+    particleFrame = 0;
+    moving = [];
+    particles.style("display", "none");
+    container.dataset.particles = "off";
+  }
+
+  // Intro, once per mount: nodes open out from the centre of the layout, then
+  // relationship lines draw from source to target and labels fade in. Uses the
+  // Web Animations API on inner elements, so saved coordinates never change.
+  let introRunning = false;
+  let introAnimations: Animation[] = [];
+  // The intro may start when the layout is ready, or when motion turns on
+  // shortly afterwards (the workspace enables decoration once it is visible);
+  // never later, and never after the reader has interacted.
+  let layoutReadyAt = 0;
+  function playIntro() {
+    if (
+      revealed ||
+      !motionMS ||
+      large ||
+      !layoutReadyAt ||
+      performance.now() - layoutReadyAt > INTRO_MS
+    )
+      return;
+    revealed = true;
+    const bodies = groups.select<SVGGElement>(".node-body").nodes();
+    if (!bodies.length || typeof bodies[0].animate !== "function") return;
+    introRunning = true;
+    stopParticles();
+    const centreX =
+        nodes.reduce((sum, node) => sum + nodeX(node), 0) / nodes.length,
+      centreY =
+        nodes.reduce((sum, node) => sum + nodeY(node), 0) / nodes.length;
+    const nodeMS = INTRO_MS * 0.55,
+      lineMS = INTRO_MS * 0.6;
+    groups.each(function (node, index) {
+      const body = bodies[index];
+      const dx = centreX - nodeX(node),
+        dy = centreY - nodeY(node);
+      introAnimations.push(
+        body.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
+            { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+          ],
+          {
+            duration: nodeMS,
+            delay: Math.min(index, 12) * 14,
+            easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+            fill: "backwards",
+          },
+        ),
+      );
+    });
+    line.each(function (edge) {
+      // Solid role lines draw along their length; dashed contact lines fade in.
+      if (WEAK_TYPES.includes(edge.type)) {
+        introAnimations.push(
+          this.animate(
+            [{ opacity: 0 }, { opacity: getComputedStyle(this).opacity || 1 }],
+            {
+              duration: lineMS,
+              delay: INTRO_MS - lineMS,
+              easing: "ease-out",
+              fill: "backwards",
+            },
+          ),
+        );
+        return;
+      }
+      this.setAttribute("pathLength", "100");
+      const animation = this.animate(
+        [{ strokeDasharray: "0 100" }, { strokeDasharray: "100 0" }],
+        {
+          duration: lineMS,
+          delay: INTRO_MS - lineMS,
+          easing: "cubic-bezier(0.3, 0.7, 0.2, 1)",
+          fill: "backwards",
+        },
+      );
+      void animation.finished
+        .catch(() => undefined)
+        .then(() => this.removeAttribute("pathLength"));
+      introAnimations.push(animation);
+    });
+    edgeLabel.each(function () {
+      introAnimations.push(
+        this.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 260,
+          delay: INTRO_MS - 260,
+          fill: "backwards",
+        }),
+      );
+    });
+    void Promise.allSettled(introAnimations.map((item) => item.finished)).then(
+      () => {
+        introAnimations = [];
+        if (!introRunning) return;
+        introRunning = false;
+        refreshParticles();
+      },
+    );
+  }
+  /** Jump to the end of the intro: on input, paused motion or teardown. */
+  function finishIntro(cancel = false) {
+    if (!introRunning) return;
+    introRunning = false;
+    for (const animation of introAnimations)
+      try {
+        if (cancel) animation.cancel();
+        else animation.finish();
+      } catch {
+        animation.cancel();
+      }
+    introAnimations = [];
+    line.attr("pathLength", null);
+    if (!cancel) refreshParticles();
   }
   function add(tag: string, text: string) {
     const element = document.createElement(tag);
@@ -1193,6 +1565,7 @@ function mountGraph(
     selected = idOf(edge.source);
     selectedEdge = edge.id;
     path = null;
+    onIdle(false);
     inspector.replaceChildren();
     category(translate("Saved relationship"));
     add("h3", translate(edge.type[0].toUpperCase() + edge.type.slice(1)));
@@ -1251,6 +1624,7 @@ function mountGraph(
       pathStart && pathStart !== id
         ? shortestPath(nodes, links, pathStart, id, filters)
         : null;
+    onIdle(false);
     inspector.replaceChildren();
     category(
       node.kind === "company"
@@ -1264,6 +1638,13 @@ function mountGraph(
     if (listed(node))
       fact(
         translate("Register of unscrupulous participants"),
+        translate("Listed in the saved analysis of {date}", {
+          date: flags!.asOf,
+        }),
+      );
+    if (kgdListed(node))
+      fact(
+        translate("KGD lists of unreliable taxpayers"),
         translate("Listed in the saved analysis of {date}", {
           date: flags!.asOf,
         }),
@@ -1461,54 +1842,16 @@ function mountGraph(
           ? "Saved view restored. New nodes were placed near saved neighbours."
           : "No saved view. Initial layout restored.",
       );
+      if (!layoutReadyAt) layoutReadyAt = performance.now();
+      playIntro();
     };
     if (saved) finish();
     else settle(finish);
   }
   function emptyInspector() {
+    // Nothing selected: the React panel shows the group overview or hints.
     inspector.replaceChildren();
-    const emblem = add("div", "");
-    emblem.className = "graph-inspector-emblem";
-    emblem.setAttribute("aria-hidden", "true");
-    const artwork = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "svg",
-    );
-    artwork.setAttribute("viewBox", "0 0 64 64");
-    const outline = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "path",
-    );
-    outline.setAttribute("d", "M32 16L16 44h32z M32 16v30");
-    artwork.append(outline);
-    for (const [x, y] of [
-      [32, 16],
-      [16, 44],
-      [48, 44],
-    ]) {
-      const point = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "circle",
-      );
-      point.setAttribute("cx", String(x));
-      point.setAttribute("cy", String(y));
-      point.setAttribute("r", "5");
-      artwork.append(point);
-    }
-    emblem.append(artwork);
-    add("h3", translate("Follow the connections"));
-    add(
-      "p",
-      translate(
-        "Select a company, person or shared contact to see who is connected and why. Select a line to inspect its source and legal period.",
-      ),
-    );
-    add(
-      "p",
-      translate(
-        "Drag to arrange nodes. Double-click or press P to pin a node. Saved views keep your arrangement.",
-      ),
-    );
+    onIdle(true);
   }
   function zoomBy(factor: number) {
     cameraTarget = null;
@@ -1554,6 +1897,13 @@ function mountGraph(
     }
   };
   container.addEventListener("keydown", keydown);
+  // Any pointer input ends the intro at once and rules out a later start.
+  const skipIntro = () => {
+    revealed = true;
+    finishIntro();
+  };
+  container.addEventListener("pointerdown", skipIntro);
+  container.addEventListener("keydown", skipIntro);
   let previousWidth = container.clientWidth;
   const observer = new ResizeObserver(() => {
     svg.attr(
@@ -1568,20 +1918,15 @@ function mountGraph(
   const updateMotion = () => {
     motionMS = decorationAllowed && !motionQuery.matches ? 320 : 0;
     container.dataset.motionActive = String(motionMS > 0);
-    if (motionMS && !revealed) {
-      revealed = true;
-      groups
-        .interrupt()
-        .attr("opacity", 0.35)
-        .transition()
-        .duration(460)
-        .delay((_, index) => Math.min(index, 8) * 24)
-        .attr("opacity", 1);
-    }
-    if (!motionMS) {
+    if (motionMS) {
+      playIntro();
+      refreshParticles();
+    } else {
+      finishIntro();
+      stopParticles();
       simulation.stop();
       svg.interrupt();
-      groups.interrupt().attr("opacity", 1);
+      groups.interrupt();
       // Finish the requested camera position without an unattended timer.
       if (cameraTarget) {
         svg.call(zoom.transform, cameraTarget);
@@ -1639,6 +1984,7 @@ function mountGraph(
       flags = value;
       groups
         .classed("flag-register", listed)
+        .classed("flag-kgd", kgdListed)
         .attr("aria-label", nodeLabel)
         .select(".node-label-box")
         .attr("width", cardWidth);
@@ -1705,6 +2051,7 @@ function mountGraph(
       declutter();
       groups.attr("aria-label", nodeLabel);
       groups.select(".node-flag").text(` · ${translate("REGISTER")}`);
+      groups.select(".node-flag-kgd").text(` · ${translate("KGD")}`);
       groups.select(".node-meta-text").text(nodeMeta);
       groups.select(".node-label-box").attr("width", cardWidth);
       tooltip.style("display", "none");
@@ -1720,6 +2067,14 @@ function mountGraph(
     },
     destroy: () => {
       cancelSettle();
+      finishIntro(true);
+      stopParticles();
+      if (declutterTimer) clearTimeout(declutterTimer);
+      container.removeEventListener("pointerdown", skipIntro);
+      container.removeEventListener("keydown", skipIntro);
+      container.classList.remove("graph-hovering");
+      delete container.dataset.particles;
+      delete container.dataset.graphScale;
       simulation.on("tick", null).on("end", null).stop();
       observer.disconnect();
       motionQuery.removeEventListener("change", reducedMotion);
@@ -1738,14 +2093,185 @@ function mountGraph(
   };
 }
 
+/**
+ * The evidence panel while nothing is selected: saved group summary and the
+ * opening of the saved explanation in the interface language, with hints.
+ */
+function OverviewPanel({
+  graph,
+  overview,
+  companyFlags,
+  onReadExplanation,
+}: {
+  graph: GraphResponse;
+  overview: GraphOverview | null;
+  companyFlags: CompanyFlags | null;
+  onReadExplanation: () => void;
+}) {
+  const { language } = useI18n();
+  const analysis = overview?.analysis ?? null;
+  const explanation = overview?.explanation ?? null;
+  const shown = displayedDocument(explanation, language);
+  const document = shown.document;
+  const opening =
+    document?.narrative?.paragraphs[0]?.text || document?.summary || "";
+  const credits = analysis
+    ? [...analysis.metrics.score_breakdown]
+        .sort((a, b) => b.points - a.points)
+        .slice(0, 3)
+        .map((item) => ({
+          ...item,
+          label:
+            document?.score.items.find(
+              (entry) => entry.finding_id === item.finding_id,
+            )?.label ?? translate("Saved finding"),
+        }))
+    : [];
+  const count = (kind: GraphNode["kind"]) =>
+    graph.graph.nodes.filter((node) => node.kind === kind).length;
+  const hints = (
+    <p className="graph-overview-hint">
+      {translate(
+        "Select a company, person or shared contact to see who is connected and why. Select a line to inspect its source and legal period.",
+      )}
+    </p>
+  );
+  if (!analysis && !explanation)
+    return (
+      <div className="graph-overview graph-overview-empty">
+        <h3>{translate("Follow the connections")}</h3>
+        {hints}
+        <p className="graph-overview-hint">
+          {translate(
+            "Drag to arrange nodes. Double-click or press P to pin a node. Saved views keep your arrangement.",
+          )}
+        </p>
+      </div>
+    );
+  return (
+    <div className="graph-overview">
+      {analysis && (
+        <section
+          className="graph-overview-summary"
+          aria-labelledby="graph-overview-title"
+        >
+          <h3 id="graph-overview-title">{translate("Group summary")}</h3>
+          <div className="graph-overview-score">
+            <strong>{analysis.metrics.review_priority}</strong>
+            <span>
+              {translate("Review priority")}
+              <small>
+                {translate(
+                  "Rule points out of 100, not a probability of wrongdoing",
+                )}
+              </small>
+            </span>
+          </div>
+          <dl className="graph-overview-facts">
+            <div>
+              <dt>{translate("Companies")}</dt>
+              <dd>{count("company")}</dd>
+            </div>
+            <div>
+              <dt>{translate("People")}</dt>
+              <dd>{count("person")}</dd>
+            </div>
+            <div>
+              <dt>{translate("Shared contacts")}</dt>
+              <dd>{count("contact")}</dd>
+            </div>
+            <div>
+              <dt>{translate("Relationships")}</dt>
+              <dd>{graph.graph.links.length}</dd>
+            </div>
+            {!!companyFlags?.registerListed.length && (
+              <div className="graph-overview-flag flag-register">
+                <dt>{translate("In the register")}</dt>
+                <dd>{companyFlags.registerListed.length}</dd>
+              </div>
+            )}
+            {!!companyFlags?.kgdListed?.length && (
+              <div className="graph-overview-flag flag-kgd">
+                <dt>{translate("In KGD lists")}</dt>
+                <dd>{companyFlags.kgdListed.length}</dd>
+              </div>
+            )}
+          </dl>
+          {credits.length > 0 && (
+            <>
+              <h4 className="graph-inspector-section">
+                {translate("What adds points")}
+              </h4>
+              <ul className="graph-overview-credits">
+                {credits.map((item) => (
+                  <li key={item.finding_id}>
+                    <span>{item.label}</span>
+                    <strong>+{item.points}</strong>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+      {explanation && opening && (
+        <section
+          className="graph-overview-explanation"
+          aria-labelledby="graph-overview-explanation-title"
+        >
+          <h4
+            className="graph-inspector-section"
+            id="graph-overview-explanation-title"
+          >
+            <ReaderIcon aria-hidden="true" /> {translate("Saved explanation")}
+          </h4>
+          {composedByModel(explanation) ? (
+            <Badge tone="success" className="explanation-provider-label">
+              <LightningBoltIcon aria-hidden="true" />
+              {translate("Composed by model {model}", {
+                model: explanation.model || explanation.provider,
+              })}
+            </Badge>
+          ) : (
+            <Badge tone="amber" className="explanation-provider-label">
+              <InfoCircledIcon aria-hidden="true" />
+              {translate("Template (model unavailable)")}
+            </Badge>
+          )}
+          <p className="graph-overview-opening" lang={shown.language}>
+            {opening}
+          </p>
+          {language === "ru" &&
+            shown.language.toLowerCase().startsWith("en") && (
+              <p className="graph-overview-note">
+                {translate("Available only in English")}
+              </p>
+            )}
+          <button
+            type="button"
+            className="button button-quiet graph-inspector-action"
+            onClick={onReadExplanation}
+          >
+            {translate("Read the full explanation")}
+          </button>
+        </section>
+      )}
+      {hints}
+    </div>
+  );
+}
+
 export function GraphExplorer({
   graph,
   companyFlags = null,
+  overview = null,
 }: {
   graph: GraphResponse;
   companyFlags?: CompanyFlags | null;
+  overview?: GraphOverview | null;
 }) {
   const { language } = useI18n();
+  const [idle, setIdle] = useState(true);
   const { user, csrfToken, loading: sessionLoading } = useSession();
   const { ref: workspace, active: decorationActive } =
     useDecorationActive<HTMLElement>();
@@ -1817,6 +2343,19 @@ export function GraphExplorer({
     } else setExpanded(false);
     // Let the stage take its new size before fitting.
     requestAnimationFrame(() => controller.current?.fit());
+  };
+  const readExplanation = () => {
+    // The saved explanation card sits below the graph on the group page.
+    const target = document.getElementById(SAVED_EXPLANATION_ID);
+    if (!target) return;
+    if (expanded) setExpanded(false);
+    requestAnimationFrame(() => {
+      target.scrollIntoView({
+        behavior: motionActive.current ? "smooth" : "auto",
+        block: "start",
+      });
+      target.focus({ preventScroll: true });
+    });
   };
   const download = (format: "svg" | "png") => {
     const markup = controller.current?.exportSvg();
@@ -1963,6 +2502,7 @@ export function GraphExplorer({
         setFilters,
         setFrozen,
         motionActive.current,
+        setIdle,
       );
       setReady(true);
       setReadingView(false);
@@ -2000,7 +2540,7 @@ export function GraphExplorer({
   }, [language]);
 
   const flagKey = companyFlags
-    ? `${companyFlags.asOf}:${companyFlags.registerListed.join(",")}`
+    ? `${companyFlags.asOf}:${companyFlags.registerListed.join(",")}:${(companyFlags.kgdListed ?? []).join(",")}`
     : "";
   // The key captures the flag content; a new object with equal content is not a change.
   const latestFlags = useRef(companyFlags);
@@ -2343,7 +2883,15 @@ export function GraphExplorer({
       <fieldset className="graph-filters">
         <legend>{translate("Relationships")}</legend>
         {RELATIONSHIPS.map((type) => (
-          <label className={`filter-${type}`} key={type}>
+          <label
+            className={`filter-${type}${relationshipCounts.get(type) ? "" : " graph-filter-empty"}`}
+            key={type}
+            title={
+              relationshipCounts.get(type)
+                ? undefined
+                : translate("No relationships of this type in this version")
+            }
+          >
             <input
               type="checkbox"
               aria-label={translate(type[0].toUpperCase() + type.slice(1))}
@@ -2400,6 +2948,12 @@ export function GraphExplorer({
                   ["contact", "Shared contact", "Weak evidence"],
                   ["role", "Role", "Director or owner"],
                   ["weak", "Weak contact", "Shared address, phone or email"],
+                  ...(companyFlags?.registerListed.length ||
+                  companyFlags?.kgdListed?.length
+                    ? ([
+                        ["flag", "Flagged company", "Register or KGD list"],
+                      ] as const)
+                    : []),
                 ] as const
               ).map(([kind, title, detail]) => (
                 <div className="graph-legend-item" key={kind}>
@@ -2439,6 +2993,12 @@ export function GraphExplorer({
                 <>
                   <dt>{translate("In the register")}</dt>
                   <dd>{companyFlags.registerListed.length}</dd>
+                </>
+              )}
+              {!!companyFlags?.kgdListed?.length && (
+                <>
+                  <dt>{translate("In KGD lists")}</dt>
+                  <dd>{companyFlags.kgdListed.length}</dd>
                 </>
               )}
             </dl>
@@ -2517,6 +3077,14 @@ export function GraphExplorer({
           </div>
           <aside className="graph-inspector">
             <span className="eyebrow">{translate("Evidence panel")}</span>
+            {idle && ready && (
+              <OverviewPanel
+                graph={graph}
+                overview={overview}
+                companyFlags={companyFlags}
+                onReadExplanation={readExplanation}
+              />
+            )}
             <div ref={inspector} />
           </aside>
         </div>
