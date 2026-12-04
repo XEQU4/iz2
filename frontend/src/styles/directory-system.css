@@ -26,7 +26,7 @@
 .app-shell .dir-page .dir-head {
   display: grid;
   gap: 18px;
-  max-width: 920px;
+  max-width: 900px;
 }
 
 .app-shell .dir-page .dir-kicker {
@@ -58,7 +58,7 @@
 }
 
 .app-shell .dir-page .dir-lede {
-  max-width: 640px;
+  max-width: 620px;
   margin: 0;
   color: var(--dir-muted);
   font-size: 16px;
@@ -671,5 +671,797 @@
   .app-shell .dir-detail .breadcrumb,
   .app-shell .dir-detail .entity-section-nav a {
     transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Iteration 2: living lists. Monograms, legal-form tags, metrics with bars,
+ * sortable headers, row previews, list/cards layouts, skeletons.
+ * ------------------------------------------------------------------------- */
+
+/* Balanced lines so no single word hangs on the last line. */
+.app-shell .dir-page .dir-display {
+  text-wrap: balance;
+}
+
+.app-shell .dir-page .dir-results-title {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.app-shell .dir-page .dir-results-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ⓘ explanation */
+.app-shell .dir-page .dir-tip {
+  display: inline-flex;
+  margin-top: 9px;
+}
+
+.app-shell .dir-page .dir-tip > button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--dir-dim);
+  cursor: help;
+  transition:
+    color 160ms,
+    border-color 160ms;
+}
+
+.app-shell .dir-page .dir-tip > button:hover,
+.app-shell .dir-page .dir-tip > button:focus-visible {
+  color: #e6e8eb;
+  border-color: #3a3f46;
+  outline: none;
+}
+
+.app-shell .dir-page .dir-tip > button:focus-visible {
+  outline: 2px solid var(--dir-blue);
+  outline-offset: 2px;
+}
+
+.app-shell .dir-page .dir-tip svg {
+  width: 15px;
+  height: 15px;
+}
+
+.app-shell .dir-page .dir-tip__bubble {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 0;
+  display: none;
+  width: max-content;
+  max-width: min(380px, calc(100vw - 40px));
+  padding: 10px 12px;
+  border: 1px solid #3a3f46;
+  border-radius: 10px;
+  background: #1b1d21f7;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  color: #c9cdd3;
+  font-size: 12px;
+  line-height: 1.55;
+  pointer-events: none;
+}
+
+/* Hidden tips take no space, so they never widen the page. */
+.app-shell .dir-page .dir-tip:is(:hover, :focus-within) .dir-tip__bubble {
+  display: block;
+  animation: dir-tip-in 200ms var(--dir-ease) both;
+}
+
+@keyframes dir-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* List / cards switch */
+.app-shell .dir-page .dir-view {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid #33373d;
+  border-radius: 10px;
+  background: #15171a;
+}
+
+.app-shell .dir-page .dir-view button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dir-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.app-shell .dir-page .dir-view button[aria-pressed="true"] {
+  color: #ffffff;
+}
+
+.app-shell .dir-page .dir-view button > :not(.dir-view__marker) {
+  position: relative;
+}
+
+.app-shell .dir-page .dir-view__marker {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background: #2a2e34;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.app-shell .dir-page .dir-view button:focus-visible {
+  outline: 2px solid var(--dir-blue);
+  outline-offset: 1px;
+}
+
+/* Monograms */
+.app-shell .dir-page .dir-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid hsl(var(--hue) 18% 34% / 0.7);
+  border-radius: 9px;
+  background: linear-gradient(
+    145deg,
+    hsl(var(--hue) 22% 25%),
+    hsl(var(--hue) 16% 17%)
+  );
+  color: hsl(var(--hue) 30% 86%);
+  font:
+    600 12px/1 "Space Grotesk Variable",
+    sans-serif;
+  letter-spacing: 0.02em;
+  transition: transform 260ms var(--dir-ease);
+}
+
+.app-shell .dir-page .dir-avatar--round {
+  border-radius: 50%;
+}
+
+.app-shell .dir-page :is(.dir-row, .dir-card):hover .dir-avatar {
+  transform: scale(1.06) rotate(-3deg);
+}
+
+/* Identity line: name, then a tag line (form, BIN, findings). */
+.app-shell .dir-page .dir-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-shell .dir-page .dir-identity > span:last-child {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.app-shell .dir-page .dir-identity strong {
+  color: #f4f4f2;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  transition: color 160ms;
+}
+
+.app-shell .dir-page .dir-identity:hover strong {
+  color: #ffffff;
+}
+
+.app-shell .dir-page .dir-identity:focus-visible {
+  outline: 2px solid var(--dir-blue);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.app-shell .dir-page .dir-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  color: var(--dir-muted);
+  font-size: 11px;
+}
+
+.app-shell .dir-page .dir-form {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 6px;
+  border: 1px solid #3a3f46;
+  border-radius: 5px;
+  background: #1b1d21;
+  color: #c9cdd3;
+  font:
+    600 10px/1 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.04em;
+}
+
+.app-shell .dir-page .dir-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 19px;
+  padding: 0 7px;
+  border: 1px solid #6b3a3a;
+  border-radius: 5px;
+  background: #2a1a1b;
+  color: #f0b4b4;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.app-shell .dir-page .dir-flag::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e07a7a;
+}
+
+/* Metrics with a bar relative to the page maximum. */
+.app-shell .dir-page .dir-metric {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.app-shell .dir-page .dir-metric strong {
+  color: #e9ebee;
+  font:
+    500 13px/1.3 "IBM Plex Mono",
+    monospace;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.app-shell .dir-page .dir-metric small {
+  color: var(--dir-muted);
+  font-size: 11px;
+}
+
+.app-shell .dir-page .dir-bar {
+  display: block;
+  width: 100%;
+  max-width: 140px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #24272c;
+}
+
+.app-shell .dir-page .dir-bar > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5d7898, var(--dir-blue));
+  transform: scaleX(var(--share, 0));
+  transform-origin: left;
+  transition: transform 600ms var(--dir-ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .app-shell .dir-page .dir-bar > span {
+    animation: dir-bar-in 700ms var(--dir-ease) both;
+    animation-delay: calc(min(var(--row, 0), 12) * 28ms + 120ms);
+  }
+}
+
+@keyframes dir-bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.app-shell .dir-page .dir-link-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid #33373d;
+  border-radius: 999px;
+  color: #dfe2e6;
+  font:
+    500 12px/1.4 "IBM Plex Mono",
+    monospace;
+  text-decoration: none;
+  transition:
+    border-color 160ms,
+    color 160ms;
+}
+
+.app-shell .dir-page .dir-link-count:hover {
+  border-color: color-mix(in srgb, var(--dir-blue) 60%, #33373d);
+  color: var(--dir-blue);
+}
+
+.app-shell .dir-page .dir-link-count svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Sortable headers */
+.app-shell .dir-page .dir-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  transition:
+    color 160ms,
+    background-color 160ms;
+}
+
+.app-shell .dir-page .dir-sort:hover {
+  background: #1f2226;
+  color: #e6e8eb;
+}
+
+.app-shell .dir-page .dir-sort[data-active] {
+  color: var(--dir-blue);
+}
+
+.app-shell .dir-page .dir-sort:focus-visible {
+  outline: 2px solid var(--dir-blue);
+  outline-offset: 1px;
+}
+
+.app-shell .dir-page .dir-sort__arrow {
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 180ms,
+    transform 280ms var(--dir-ease);
+}
+
+.app-shell .dir-page .dir-sort:hover .dir-sort__arrow {
+  opacity: 0.5;
+  transform: none;
+}
+
+.app-shell .dir-page .dir-sort[data-active] .dir-sort__arrow {
+  opacity: 1;
+  transform: none;
+}
+
+.app-shell
+  .dir-page
+  .dir-sort[data-active]
+  .dir-sort__arrow[data-direction="down"] {
+  transform: rotate(180deg);
+}
+
+/* Row previews */
+.app-shell .dir-page .dir-expand {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #33373d;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dir-muted);
+  cursor: pointer;
+  transition:
+    border-color 160ms,
+    color 160ms,
+    background-color 160ms;
+}
+
+.app-shell .dir-page .dir-expand svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 300ms var(--dir-ease);
+}
+
+.app-shell .dir-page .dir-expand[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.app-shell .dir-page :is(.dir-row:hover, .dir-card:hover) .dir-expand,
+.app-shell .dir-page .dir-expand:hover,
+.app-shell .dir-page .dir-expand[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--dir-blue) 50%, #33373d);
+  background: color-mix(in srgb, var(--dir-blue) 8%, transparent);
+  color: var(--dir-blue);
+}
+
+.app-shell .dir-page .dir-expand:focus-visible {
+  outline: 2px solid var(--dir-blue);
+  outline-offset: 2px;
+}
+
+.app-shell .dir-page .dir-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.app-shell .dir-page .dir-row[data-open] td {
+  background: rgba(225, 229, 235, 0.03);
+  border-bottom-color: transparent;
+}
+
+.app-shell .dir-page tr.dir-preview-row > td {
+  padding: 0;
+  border-bottom: 1px solid var(--dir-line);
+  background: rgba(225, 229, 235, 0.03);
+}
+
+.app-shell .dir-page .dir-reveal {
+  overflow: hidden;
+}
+
+.app-shell .dir-page .dir-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  padding: 4px 16px 18px 62px;
+}
+
+.app-shell .dir-page .dir-card .dir-preview {
+  padding: 12px 0 0;
+}
+
+.app-shell .dir-page .dir-preview section {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #2c3035;
+  border-radius: 12px;
+  background: #15171ab8;
+}
+
+.app-shell .dir-page .dir-preview h3 {
+  margin: 0;
+  color: var(--dir-muted);
+  font:
+    500 10px/1.4 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-shell .dir-page .dir-preview ul {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell .dir-page .dir-preview li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.app-shell .dir-page .dir-preview li a {
+  color: #e6e8eb;
+  text-decoration: none;
+}
+
+.app-shell .dir-page .dir-preview li a:hover {
+  color: var(--dir-blue);
+}
+
+.app-shell .dir-page .dir-preview li small {
+  color: var(--dir-dim);
+  font-size: 11px;
+}
+
+.app-shell .dir-page .dir-preview .dir-missing {
+  font-size: 12px;
+}
+
+/* Held results fade while the next set loads. */
+.app-shell .dir-page .dir-results {
+  transition:
+    opacity 220ms ease,
+    filter 220ms ease;
+}
+
+.app-shell .dir-page .dir-results[data-stale] {
+  opacity: 0.45;
+  filter: saturate(0.6);
+  pointer-events: none;
+}
+
+/* Skeletons */
+.app-shell .dir-page .dir-skeleton {
+  display: grid;
+  gap: 2px;
+  padding: 12px 20px 18px;
+}
+
+.app-shell .dir-page .dir-skeleton__row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 120px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--dir-line);
+}
+
+.app-shell .dir-page .dir-skeleton--cards {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.app-shell .dir-page .dir-skeleton--cards .dir-skeleton__row {
+  grid-template-columns: 34px minmax(0, 1fr);
+  padding: 18px;
+  border: 1px solid var(--dir-line);
+  border-radius: 14px;
+}
+
+.app-shell .dir-page .dir-skeleton--cards .dir-skeleton__metric {
+  grid-column: 1 / -1;
+}
+
+.app-shell .dir-page .dir-skeleton__lines {
+  display: grid;
+  gap: 8px;
+}
+
+.app-shell
+  .dir-page
+  :is(
+    .dir-skeleton__avatar,
+    .dir-skeleton__lines > span,
+    .dir-skeleton__metric
+  ) {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(100deg, #1d2024 30%, #2a2e34 50%, #1d2024 70%);
+  background-size: 240% 100%;
+  animation: dir-shimmer 1.4s ease-in-out infinite;
+  animation-delay: calc(var(--row, 0) * 90ms);
+}
+
+.app-shell .dir-page .dir-skeleton__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.app-shell .dir-page .dir-skeleton__lines > span {
+  height: 11px;
+}
+
+.app-shell .dir-page .dir-skeleton__lines > span:first-child {
+  width: min(62%, 320px);
+}
+
+.app-shell .dir-page .dir-skeleton__lines > span:last-child {
+  width: min(36%, 160px);
+  height: 9px;
+}
+
+.app-shell .dir-page .dir-skeleton__metric {
+  height: 11px;
+}
+
+@keyframes dir-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+/* Cards layout */
+.app-shell .dir-page .dir-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  /* An opened preview grows only its own card. */
+  align-items: start;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell .dir-page .dir-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--dir-card-border);
+  border-radius: 16px;
+  background: var(--dir-card-fill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
+  transition:
+    border-color 220ms ease,
+    transform 320ms var(--dir-ease),
+    box-shadow 320ms ease;
+}
+
+.app-shell .dir-page .dir-card:hover,
+.app-shell .dir-page .dir-card:focus-within {
+  border-color: #50565f;
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 14px 36px rgba(0, 0, 0, 0.28);
+}
+
+.app-shell .dir-page .dir-card__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dir-line);
+}
+
+.app-shell .dir-page .dir-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--dir-muted);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .app-shell .dir-page .dir-card {
+    animation: dir-row-in 460ms var(--dir-ease) both;
+    animation-delay: calc(min(var(--row, 0), 12) * 32ms);
+  }
+}
+
+/* Card-style rows below 900px: sorting moves to the ordering menu, and
+   empty metric cells are dropped instead of showing a lone dash. */
+@media (max-width: 900px) {
+  .app-shell .dir-page .entity-table thead {
+    display: none;
+  }
+
+  .app-shell .dir-page .entity-table td[data-empty] {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .app-shell .dir-page .dir-results-head {
+    flex-direction: row;
+    align-items: end;
+    flex-wrap: wrap;
+  }
+
+  .app-shell .dir-page .dir-view span {
+    display: none;
+  }
+
+  .app-shell .dir-page .dir-preview {
+    padding: 4px 0 0;
+  }
+
+  .app-shell .dir-page .dir-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Reduced motion: no shimmer, no lifts, instant arrows and bars. */
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .dir-page .dir-tip:is(:hover, :focus-within) .dir-tip__bubble {
+    animation: none;
+  }
+
+  .app-shell
+    .dir-page
+    :is(
+      .dir-skeleton__avatar,
+      .dir-skeleton__lines > span,
+      .dir-skeleton__metric
+    ) {
+    animation: none;
+  }
+
+  .app-shell
+    .dir-page
+    :is(
+      .dir-card,
+      .dir-avatar,
+      .dir-sort__arrow,
+      .dir-expand svg,
+      .dir-bar > span
+    ) {
+    transition: none;
+  }
+
+  .app-shell .dir-page .dir-card:hover,
+  .app-shell .dir-page .dir-card:focus-within,
+  .app-shell .dir-page :is(.dir-row, .dir-card):hover .dir-avatar {
+    transform: none;
+  }
+}
+
+html[data-motion="off"]
+  .app-shell
+  .dir-page
+  :is(
+    .dir-skeleton__avatar,
+    .dir-skeleton__lines > span,
+    .dir-skeleton__metric
+  ) {
+  animation: none;
+}
+
+html[data-motion="off"] .app-shell .dir-page :is(.dir-card, .dir-avatar) {
+  transition: none;
+  transform: none;
+}
+
+/* Amounts align right with their bar. */
+.app-shell .dir-page .entity-money .dir-amount {
+  justify-items: end;
+}
+
+.app-shell .dir-page .dir-parties {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.app-shell .dir-page .dir-party .dir-form {
+  margin-right: 2px;
+  vertical-align: 1px;
+}
+
+/* Place names wrap between words, never inside one. */
+@media (min-width: 901px) {
+  .app-shell .dir-page .entity-table td.dir-location {
+    min-width: 170px;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 }

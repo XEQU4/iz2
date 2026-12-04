@@ -216,4 +216,109 @@ describe("directory presentation preserves saved-data actions", () => {
       expect(reads.at(-1)?.searchParams.get("page")).toBe("1");
     });
   });
+
+  it("sorts by column, previews a row with GET reads and switches to cards", async () => {
+    const rich: Company = {
+      ...company,
+      name: 'ТОО "Synthetic Riverside"',
+      contracts: {
+        supplier_count: 3,
+        supplier_total: "1500.00",
+        customer_count: 0,
+      },
+      related_group_count: 2,
+      findings: ["register"],
+    };
+    const plain: Company = {
+      ...company,
+      id: 18,
+      name: "Synthetic Plain",
+      bin: "000000000018",
+      contracts: {
+        supplier_count: 0,
+        supplier_total: "0.00",
+        customer_count: 0,
+      },
+      related_group_count: 0,
+      findings: [],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init?: RequestInit) => {
+        expect(init?.method ?? "GET").toBe("GET");
+        const url = new URL(input, "http://localhost");
+        reads.push(url);
+        const results = url.pathname.endsWith("/companies/")
+          ? [rich, plain]
+          : [];
+        return new Response(
+          JSON.stringify({
+            count: results.length,
+            results,
+            next: null,
+            previous: null,
+          }),
+          { headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+    localStorage.removeItem("iz2-directory-view:companies");
+    render(
+      <MemoryRouter>
+        <Companies />
+      </MemoryRouter>,
+    );
+    const results = await screen.findByRole("region", {
+      name: "Companies results",
+    });
+    // Legal form becomes a tag; the source name stays in the tooltip.
+    expect(within(results).getByText("ТОО")).toBeInTheDocument();
+    expect(
+      within(results).getByTitle('ТОО "Synthetic Riverside"'),
+    ).toHaveTextContent("Synthetic Riverside");
+    // Only the real finding is flagged; the plain company has none.
+    expect(within(results).getAllByText("Unscrupulous register")).toHaveLength(
+      1,
+    );
+    expect(within(results).getByText("No saved contracts")).toBeInTheDocument();
+    expect(
+      within(results).getByRole("link", { name: "2 relationship groups" }),
+    ).toHaveAttribute("href", "/clusters?search=000000000017");
+
+    fireEvent.click(within(results).getByRole("button", { name: "Contracts" }));
+    await waitFor(() =>
+      expect(reads.at(-1)?.searchParams.get("ordering")).toBe(
+        "-contract_total",
+      ),
+    );
+    const header = (
+      await screen.findByRole("button", { name: "Contracts" })
+    ).closest("th");
+    expect(header).toHaveAttribute("aria-sort", "descending");
+
+    const toggle = await screen.findByRole("button", {
+      name: 'Preview ТОО "Synthetic Riverside"',
+    });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => {
+      const paths = reads.map((url) => url.pathname + url.search);
+      expect(
+        paths.some((path) => path.includes("directorships/?company_id=17")),
+      ).toBe(true);
+      expect(
+        paths.some((path) => path.includes("contracts/?supplier_id=17")),
+      ).toBe(true);
+      expect(
+        paths.some((path) => path.includes("clusters/?company_id=17")),
+      ).toBe(true);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Cards" }));
+    expect(
+      await screen.findByRole("list", { name: "Companies results" }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem("iz2-directory-view:companies")).toBe("cards");
+    localStorage.removeItem("iz2-directory-view:companies");
+  });
 });

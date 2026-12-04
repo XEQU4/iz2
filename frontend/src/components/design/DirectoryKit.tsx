@@ -1,0 +1,293 @@
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { motion } from "motion/react";
+import {
+  ChevronDownIcon,
+  DashboardIcon,
+  InfoCircledIcon,
+  RowsIcon,
+  TriangleUpIcon,
+} from "@radix-ui/react-icons";
+import { useI18n } from "../../i18n";
+import { monogram, nameHue } from "../../lib/names";
+import { cx } from "../../lib/utils";
+import { useMotionPreferences } from "../MotionPreferences";
+
+/** Initials on a quiet tint derived from the name. */
+export function Monogram({
+  name,
+  round = false,
+}: {
+  name: string;
+  round?: boolean;
+}) {
+  return (
+    <span
+      className={cx("dir-avatar", round && "dir-avatar--round")}
+      style={{ "--hue": nameHue(name) } as CSSProperties}
+      aria-hidden="true"
+    >
+      {monogram(name)}
+    </span>
+  );
+}
+
+/** A thin bar showing a value relative to the largest one on the page. */
+export function MiniBar({ value, max }: { value: number; max: number }) {
+  const share = max > 0 ? Math.max(0.02, Math.min(1, value / max)) : 0;
+  return (
+    <span className="dir-bar" aria-hidden="true">
+      <span style={{ "--share": share } as CSSProperties} />
+    </span>
+  );
+}
+
+/**
+ * A column header that sorts. The field sorts ascending first unless
+ * descFirst; the arrow turns with the direction.
+ */
+export function SortHeader({
+  label,
+  field,
+  ordering,
+  onSort,
+  descFirst = false,
+  className,
+}: {
+  label: string;
+  field: string;
+  ordering: string;
+  onSort: (ordering: string) => void;
+  descFirst?: boolean;
+  className?: string;
+}) {
+  const { t } = useI18n();
+  const active = ordering === field || ordering === `-${field}`;
+  const descending = ordering === `-${field}`;
+  const next = active
+    ? descending
+      ? field
+      : `-${field}`
+    : descFirst
+      ? `-${field}`
+      : field;
+  return (
+    <th
+      scope="col"
+      role="columnheader"
+      className={className}
+      aria-sort={active ? (descending ? "descending" : "ascending") : "none"}
+    >
+      <button
+        type="button"
+        className="dir-sort"
+        data-active={active || undefined}
+        onClick={() => onSort(next)}
+        title={t("Sort by {column}", { column: label })}
+      >
+        {label}
+        <TriangleUpIcon
+          aria-hidden="true"
+          className="dir-sort__arrow"
+          data-direction={descending ? "down" : "up"}
+        />
+      </button>
+    </th>
+  );
+}
+
+export type DirectoryView = "list" | "cards";
+
+/** The remembered list or cards layout for one directory. */
+export function useViewMode(key: string) {
+  const storage = `iz2-directory-view:${key}`;
+  const [view, setView] = useState<DirectoryView>(() => {
+    try {
+      return localStorage.getItem(storage) === "cards" ? "cards" : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const choose = (next: DirectoryView) => {
+    setView(next);
+    try {
+      localStorage.setItem(storage, next);
+    } catch {
+      /* Private mode: the choice lasts for this visit. */
+    }
+  };
+  return [view, choose] as const;
+}
+
+/** Segmented list / cards switch with a sliding marker. */
+export function ViewToggle({
+  value,
+  onChange,
+}: {
+  value: DirectoryView;
+  onChange: (view: DirectoryView) => void;
+}) {
+  const { t } = useI18n();
+  const { enabled } = useMotionPreferences();
+  const id = useId();
+  const options: [DirectoryView, string, ReactNode][] = [
+    ["list", t("List"), <RowsIcon key="list" aria-hidden="true" />],
+    ["cards", t("Cards"), <DashboardIcon key="cards" aria-hidden="true" />],
+  ];
+  return (
+    <div className="dir-view" role="group" aria-label={t("Layout")}>
+      {options.map(([key, label, icon]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={value === key}
+          onClick={() => onChange(key)}
+        >
+          {value === key && (
+            <motion.span
+              layoutId={`${id}-view`}
+              className="dir-view__marker"
+              transition={
+                enabled
+                  ? { type: "spring", stiffness: 420, damping: 34 }
+                  : { duration: 0 }
+              }
+            />
+          )}
+          {icon}
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** An ⓘ button whose explanation shows on hover or focus. */
+export function InfoTip({ text, label }: { text: ReactNode; label: string }) {
+  const id = useId();
+  return (
+    <span className="dir-tip">
+      <button type="button" aria-label={label} aria-describedby={id}>
+        <InfoCircledIcon aria-hidden="true" />
+      </button>
+      <span role="tooltip" id={id} className="dir-tip__bubble">
+        {text}
+      </span>
+    </span>
+  );
+}
+
+/** The chevron that opens a row preview. */
+export function ExpandToggle({
+  open,
+  controls,
+  label,
+  onToggle,
+}: {
+  open: boolean;
+  controls: string;
+  label: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="dir-expand"
+      aria-expanded={open}
+      aria-controls={controls}
+      aria-label={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle();
+      }}
+    >
+      <ChevronDownIcon aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
+ * Keep the last loaded data while the next page or filter loads, so the list
+ * fades between results instead of flashing empty.
+ */
+export function useHeldData<T>(data: T | null | undefined, path: string) {
+  const held = useRef<{ data: T; path: string } | null>(null);
+  if (data) held.current = { data, path };
+  return {
+    data: data ?? held.current?.data ?? null,
+    stale: !data && !!held.current && held.current.path !== path,
+  };
+}
+
+/** Shimmering placeholders shaped like the coming rows or cards. */
+export function DirectorySkeleton({
+  view,
+  rows = 6,
+}: {
+  view: DirectoryView;
+  rows?: number;
+}) {
+  const { t } = useI18n();
+  return (
+    <div
+      className={cx("dir-skeleton", view === "cards" && "dir-skeleton--cards")}
+      role="status"
+      aria-label={t("Loading records")}
+    >
+      {Array.from({ length: rows }, (_, index) => (
+        <div
+          className="dir-skeleton__row"
+          key={index}
+          style={{ "--row": index } as CSSProperties}
+        >
+          <span className="dir-skeleton__avatar" />
+          <span className="dir-skeleton__lines">
+            <span />
+            <span />
+          </span>
+          <span className="dir-skeleton__metric" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Animate a preview open; on reduced motion it simply appears. */
+export function Reveal({
+  open,
+  id,
+  children,
+}: {
+  open: boolean;
+  id: string;
+  children: ReactNode;
+}) {
+  const { enabled } = useMotionPreferences();
+  const [mounted, setMounted] = useState(open);
+  useEffect(() => {
+    if (open) setMounted(true);
+  }, [open]);
+  if (!mounted) return null;
+  return (
+    <motion.div
+      id={id}
+      className="dir-reveal"
+      initial={enabled ? { height: 0, opacity: 0 } : false}
+      animate={
+        open ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }
+      }
+      transition={{ duration: enabled ? 0.28 : 0, ease: [0.22, 1, 0.36, 1] }}
+      onAnimationComplete={() => {
+        if (!open) setMounted(false);
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}

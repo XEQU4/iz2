@@ -86,6 +86,15 @@ export function formatCount(value: number | null | undefined): string {
       );
 }
 
+/** A short amount for lists ("10.3 bn"); the exact value belongs in a tooltip. */
+export function formatCompactMoney(value: string | null | undefined): string {
+  if (value == null || !/^-?\d+(?:\.\d+)?$/.test(value)) return "—";
+  return new Intl.NumberFormat(getLanguage() === "ru" ? "ru-RU" : "en-GB", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(Number(value));
+}
+
 export function cx(...values: (string | false | null | undefined)[]): string {
   return values.filter(Boolean).join(" ");
 }

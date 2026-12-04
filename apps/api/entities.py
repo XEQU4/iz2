@@ -2,7 +2,9 @@
 
 from datetime import timedelta
 from django.conf import settings
-from django.db.models import OuterRef, Prefetch, Q, Subquery
+from decimal import Decimal
+from django.db.models import Count, F, DecimalField, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_field, extend_schema_view
 from rest_framework import serializers
@@ -25,7 +27,9 @@ class CompanyQuerySerializer(ListQuerySerializer):
     bin = serializers.RegexField(r'\A[0-9]{12}\Z', required=False, trim_whitespace=False)
     is_supplier = serializers.BooleanField(required=False)
     is_customer = serializers.BooleanField(required=False)
-    ordering = serializers.ChoiceField(choices=['name', '-name', 'bin', '-bin', 'id', '-id'], default='name')
+    ordering = serializers.ChoiceField(choices=['name', '-name', 'bin', '-bin', 'id', '-id',
+                                               'contract_total', '-contract_total'], default='name',
+        help_text='contract_total orders by the saved total of contracts where the company is the supplier.')
 
 
 class PersonQuerySerializer(ListQuerySerializer):
@@ -69,6 +73,82 @@ class CompanySerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.CharField())
     def get_legacy_score_interpretation(self, company):
         return 'uncalibrated_legacy_index'
+
+
+class CompanyContractSummarySerializer(serializers.Serializer):
+    supplier_count = serializers.IntegerField()
+    supplier_total = serializers.DecimalField(max_digits=24, decimal_places=2, coerce_to_string=True)
+    customer_count = serializers.IntegerField()
+
+
+class CompanyDirectorySerializer(CompanySerializer):
+    """List row with read-only summaries computed from saved records; nothing is refreshed."""
+    contracts = serializers.SerializerMethodField()
+    related_group_count = serializers.SerializerMethodField()
+    findings = serializers.SerializerMethodField()
+
+    class Meta(CompanySerializer.Meta):
+        fields = CompanySerializer.Meta.fields + ['contracts', 'related_group_count', 'findings']
+        read_only_fields = fields
+
+    @extend_schema_field(CompanyContractSummarySerializer)
+    def get_contracts(self, company):
+        return CompanyContractSummarySerializer({
+            'supplier_count': company._api_supplier_count, 'supplier_total': company._api_supplier_total,
+            'customer_count': company._api_customer_count}).data
+
+    @extend_schema_field(serializers.IntegerField(
+        help_text='Active saved groups whose current graph contains this company.'))
+    def get_related_group_count(self, company):
+        return self.context.get('row_facts', {}).get(company.pk, {}).get('groups', 0)
+
+    @extend_schema_field(serializers.ListField(child=serializers.ChoiceField(
+        choices=['register', 'kgd_list', 'tax_arrears']),
+        help_text='Only positive saved findings: a register or KGD list entry, or arrears above zero in the last '
+                  'usable debt check. Missing, failed or unchecked searches never appear here.'))
+    def get_findings(self, company):
+        return self.context.get('row_facts', {}).get(company.pk, {}).get('findings', [])
+
+
+def company_row_facts(companies):
+    """Batch the page's group counts and positive findings (GET only, saved data only)."""
+    from apps.ai.services import _status_entries, restricted_checks
+    from apps.ingestion.parsers.kgd_status import KGD_STATUS_SOURCE
+    from apps.graph.models import RiskCluster
+    if not companies:
+        return {}
+    nodes = {company.pk: {'bin': company.bin} for company in companies}
+    ids = list(nodes)
+    listed = {
+        'register': {fact['company_id'] for fact in restricted_checks(ids, nodes) if fact['status'] == 'listed'},
+        'kgd_list': {fact['company_id'] for fact in restricted_checks(ids, nodes, KGD_STATUS_SOURCE, _status_entries)
+                     if fact['status'] == 'listed'},
+    }
+    states = CompanyKgdState.objects.filter(supplier_id__in=ids).select_related(
+        'latest_observation', 'last_successful_observation')
+    by_company = {}
+    for state in states:
+        by_company.setdefault(state.supplier_id, []).append(state)
+    # One read of the active groups' saved member lists, filtered to this page.
+    groups = {}
+    member_lists = RiskCluster.objects.filter(is_active=True, current_snapshot__isnull=False).values_list(
+        'current_snapshot__member_ids', flat=True)
+    for members in member_lists:
+        saved = {int(value) for value in members or () if str(value).isdigit()}
+        for pk in saved & set(ids):
+            groups[pk] = groups.get(pk, 0) + 1
+    facts = {}
+    for company in companies:
+        company._api_kgd_states = by_company.get(company.pk, [])
+        findings = [name for name in ('register', 'kgd_list') if company.pk in listed[name]]
+        for summary in saved_kgd_summaries(company):
+            result = summary['last_successful']
+            if summary['source'] == DEBT_SOURCE and summary['status'] == 'success' and result \
+                    and not result['stale'] and Decimal(str(result.get('total_arrears') or 0)) > 0:
+                findings.append('tax_arrears')
+        facts[company.pk] = {'findings': findings,
+                             'groups': groups.get(company.pk, 0)}
+    return facts
 
 
 class KgdSavedResultSerializer(serializers.Serializer):
@@ -307,6 +387,7 @@ class PersonCompanyPreviewSerializer(serializers.Serializer):
 class PersonRoleContextSerializer(serializers.Serializer):
     has_current_role = serializers.BooleanField()
     company_count = serializers.IntegerField()
+    role_count = serializers.IntegerField(help_text='Saved role records behind company_count (current ones when any).')
     companies = PersonCompanyPreviewSerializer(many=True)
 
 
@@ -323,6 +404,7 @@ class PersonDirectorySerializer(PersonSerializer):
         companies = {role.supplier_id: role.supplier.name for role in (current or roles)}
         ordered = sorted(companies.items(), key=lambda pair: (pair[1], pair[0]))
         return {'has_current_role': bool(current), 'company_count': len(companies),
+                'role_count': len(current or roles),
                 'companies': [{'id': pk, 'name': name} for pk, name in ordered[:2]]}
 
 
@@ -421,14 +503,35 @@ class OwnershipSerializer(DirectorshipSerializer):
         return confirmed_owner(role)
 
 
+def contract_aggregate(field, value):
+    rows = Contract.objects.filter(**{field: OuterRef('pk')}).order_by().values(field)
+    return rows.annotate(result=value).values('result')
+
+
 @extend_schema_view(get=extend_schema(parameters=[CompanyQuerySerializer], tags=['Companies']))
 class CompanyListView(ApiListView):
-    serializer_class = CompanySerializer
+    serializer_class = CompanyDirectorySerializer
     query_serializer_class = CompanyQuerySerializer
+
+    def paginate_queryset(self, queryset):
+        page = super().paginate_queryset(queryset)
+        self.row_facts = company_row_facts(list(page) if page is not None else [])
+        return page
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), 'row_facts': getattr(self, 'row_facts', {})}
 
     def get_queryset(self):
         query = getattr(self, 'query', {})
-        queryset = Supplier.objects.all()
+        money = DecimalField(max_digits=24, decimal_places=2)
+        queryset = Supplier.objects.annotate(
+            _api_supplier_count=Coalesce(Subquery(contract_aggregate('supplier', Count('pk')),
+                                                  output_field=IntegerField()), 0),
+            _api_supplier_total=Coalesce(Subquery(contract_aggregate('supplier', Sum('amount')), output_field=money),
+                                         Value(Decimal('0.00')), output_field=money),
+            _api_customer_count=Coalesce(Subquery(contract_aggregate('customer', Count('pk')),
+                                                  output_field=IntegerField()), 0),
+            contract_total=F('_api_supplier_total'))
         if 'profile_status' in query:
             queryset = company_profile_scope(queryset, checked=query['profile_status'] == 'checked')
         for field in ('bin', 'is_supplier', 'is_customer'):

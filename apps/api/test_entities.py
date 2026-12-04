@@ -59,6 +59,31 @@ class EntityApiTests(TestCase):
         exact = self.client.get('/api/v1/companies/', {'bin': self.company.bin}).json()
         self.assertEqual([row['id'] for row in exact['results']], [self.company.pk])
 
+    def test_company_rows_summarise_saved_contracts_and_only_positive_findings(self):
+        Contract.objects.create(supplier=self.company, contract_number='synthetic-second', title='Second',
+            amount=Decimal('0.09'), contract_date=timezone.localdate())
+        debt = self.observation(self.company, facts=self.debt_facts(amount='15.50'))
+        CompanyKgdState.objects.create(supplier=self.company, source='kgd_tax_debt',
+            latest_observation=debt, last_successful_observation=debt)
+        self.observation(self.company, source='goszakup_rnu', facts={'bin': self.company.bin, 'rnu_listed': True,
+            'rnu_entries': [{'customer_name': 'Synthetic', 'decision_number': '1', 'decision_date': None,
+                             'included_at': None}]})
+        self.observation(self.customer, source='goszakup_rnu', status='unavailable')
+        response = self.client.get('/api/v1/companies/', {'ordering': '-contract_total'})
+        self.assertEqual(response.status_code, 200)
+        rows = response.json()['results']
+        self.assertEqual([row['id'] for row in rows], [self.company.pk, self.customer.pk])
+        company, customer = rows
+        self.assertEqual(company['contracts'], {'supplier_count': 2, 'supplier_total': '123457.00',
+                                                'customer_count': 0})
+        self.assertEqual(customer['contracts'], {'supplier_count': 0, 'supplier_total': '0.00',
+                                                 'customer_count': 1})
+        self.assertCountEqual(company['findings'], ['register', 'tax_arrears'])
+        # A failed or missing search is not a finding.
+        self.assertEqual(customer['findings'], [])
+        self.assertEqual(company['related_group_count'], 0)
+        self.assertNotIn('synthetic-private-sentinel', response.content.decode())
+
     def test_company_detail_without_checks_does_not_imply_zero_debt(self):
         response = self.client.get(f'/api/v1/companies/{self.company.pk}/')
         self.assertEqual(response.status_code, 200)
@@ -92,7 +117,7 @@ class EntityApiTests(TestCase):
         contexts = {row['id']: row['role_context'] for row in rows}
         self.assertEqual(contexts[current.pk]['company_count'], 2)
         self.assertTrue(contexts[current.pk]['has_current_role'])
-        self.assertEqual(contexts[historical.pk], {'has_current_role': False, 'company_count': 1,
+        self.assertEqual(contexts[historical.pk], {'has_current_role': False, 'company_count': 1, 'role_count': 1,
             'companies': [{'id': self.company.pk, 'name': self.company.name}]})
 
     def test_namesakes_keep_separate_company_context_and_bounded_previews(self):
@@ -390,9 +415,10 @@ class EntityApiTests(TestCase):
         Contract.objects.bulk_create([Contract(supplier=self.company, customer=self.customer,
             contract_number=f'synthetic-bounded-{number}', title='Synthetic', amount=Decimal('1.01'),
             contract_date=timezone.localdate()) for number in range(30)])
-        with self.assertNumQueries(2):
+        # Count, page, then one batched read each for register, KGD lists, KGD states and groups.
+        with self.assertNumQueries(6):
             first = self.client.get('/api/v1/companies/', {'page_size': 5, 'ordering': 'name'})
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(6):
             second = self.client.get('/api/v1/companies/', {'page': 2, 'page_size': 5, 'ordering': 'name'})
         self.assertEqual(len(first.json()['results']), 5)
         self.assertTrue(first.json()['next'])

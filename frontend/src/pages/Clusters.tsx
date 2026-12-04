@@ -2,12 +2,11 @@ import { useI18n, translate } from "../i18n";
 import { useEffect, useState, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "react-router-dom";
-import { TechHeading } from "../components/motion/TechHeading";
 import CountUp from "../components/motion/CountUp";
 import { GroupMiniGraph } from "../components/design/GroupMiniGraph";
-import { SpotlightSurface } from "../components/design/SpotlightSurface";
 import { Dropdown } from "../components/forms/Dropdown";
 import { SearchField } from "../components/forms/SearchField";
+import { DirectoryPage } from "../components/design/DirectoryPage";
 import { useMotionPreferences } from "../components/MotionPreferences";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import {
@@ -444,38 +443,20 @@ export function Clusters() {
   const empty =
     !records.loading && !records.error && records.data?.results.length === 0;
   return (
-    <div className="clusters-page group-directory">
-      <header className="gd-head">
-        <p className="gd-kicker">
-          <span className="gd-kicker-line" aria-hidden="true" />
-          {translate("Relationship intelligence")}
-        </p>
-        <TechHeading
-          as="h1"
-          className="gd-display"
-          text={translate("Follow the connection.")}
-          accent={translate("connection")}
-          enabled={enabled}
-        />
-        <p className="gd-lede">
-          {translate(
-            "See why companies are grouped, what deserves a closer look and which checks are still missing.",
-          )}
-        </p>
-      </header>
-      <section
-        className="gd-section gd-section--tools"
-        aria-labelledby="gd-filters-label"
-      >
-        <div className="gd-label" id="gd-filters-label">
-          <span className="gd-index">01</span>
-          {translate("Search and filters")}
-        </div>
-        <SpotlightSurface
-          className="panel group-directory-tools"
-          aria-label={translate("Filter relationship groups")}
-          role="region"
-        >
+    <DirectoryPage
+      className="clusters-page group-directory"
+      kicker={translate("Relationship intelligence")}
+      title={translate("Follow the connection.")}
+      accent={translate("connection")}
+      lede={translate(
+        "See why companies are grouped, what deserves a closer look and which checks are still missing.",
+      )}
+      toolsTitle={translate("Search and filters")}
+      toolsLabel={translate("Filter relationship groups")}
+      toolsClassName="group-directory-tools"
+      resultsTitle={translate("Group list")}
+      tools={
+        <>
           <SearchField
             id="group-directory-search"
             className="group-directory-search"
@@ -592,129 +573,124 @@ export function Clusters() {
               </motion.div>
             )}
           </AnimatePresence>
-        </SpotlightSurface>
-      </section>
-      <section className="gd-section" aria-labelledby="gd-results-label">
-        <div className="gd-label" id="gd-results-label">
-          <span className="gd-index">02</span>
-          {translate("Group list")}
+        </>
+      }
+    >
+      <div className="group-directory-results-head">
+        <div aria-live="polite" role="status">
+          <h2>
+            {translate("Relationship groups")}{" "}
+            {records.data && !records.error && (
+              <span>
+                <CountUp value={records.data.count} />
+              </span>
+            )}
+          </h2>
+          <p>
+            {records.loading
+              ? translate("Reading saved groups…")
+              : records.error
+                ? translate("Saved results unavailable")
+                : hasFilters
+                  ? translate("Matching your current filters")
+                  : translate("Saved connections, ordered for review")}
+          </p>
         </div>
-        <div className="group-directory-results-head">
-          <div aria-live="polite" role="status">
-            <h2>
-              {translate("Relationship groups")}{" "}
-              {records.data && !records.error && (
-                <span>
-                  <CountUp value={records.data.count} />
-                </span>
-              )}
-            </h2>
-            <p>
-              {records.loading
-                ? translate("Reading saved groups…")
-                : records.error
-                  ? translate("Saved results unavailable")
-                  : hasFilters
-                    ? translate("Matching your current filters")
-                    : translate("Saved connections, ordered for review")}
-            </p>
-          </div>
-          <span className="group-directory-evidence-note">
-            <InfoCircledIcon aria-hidden="true" />{" "}
-            {translate(
-              "Shared contacts alone do not establish common control.",
-            )}{" "}
-          </span>
-        </div>
-        <PageState
-          loading={records.loading && !records.data}
-          error={records.error}
-          onRetry={records.reload}
-          empty={empty}
-          emptyTitle={
-            hasFilters
-              ? translate("No groups match these filters")
-              : active === "true"
-                ? translate("No active relationship groups saved")
-                : translate("No relationship groups saved")
-          }
-          emptyMessage={
-            hasFilters ? (
-              <>
-                <p>
-                  {translate(
-                    "Try another company or broaden the connection and coverage filters.",
-                  )}
-                </p>
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  onClick={reset}
-                >
-                  {translate("Reset filters")}
-                </button>
-              </>
-            ) : (
-              translate(
-                "Groups appear here after an authorised analysis saves a company connection.",
-              )
-            )
-          }
-        />
-        {records.error?.status === 404 && page > 1 && (
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => update({ page: 1 })}
-          >
-            {translate("Return to first page")}
-          </button>
-        )}
-        {records.data && !records.error && !empty && (
-          <section
-            aria-label={translate("Relationship group results")}
-            aria-busy={records.loading}
-          >
-            <div className="group-directory-grid">
-              {records.data.results.map((cluster, index) => (
-                <motion.div
-                  key={cluster.uuid}
-                  className="gd-grid-item"
-                  {...(reveal
-                    ? {
-                        initial: { opacity: 0, y: 22 },
-                        whileInView: { opacity: 1, y: 0 },
-                        viewport: { once: true, amount: 0.12 },
-                        transition: {
-                          duration: 0.6,
-                          delay: Math.min(index, 6) * 0.07,
-                          ease: [0.22, 1, 0.36, 1] as const,
-                        },
-                      }
-                    : { initial: false })}
-                >
-                  <GroupCard
-                    cluster={cluster}
-                    directorySearch={params.toString()}
-                    index={(page - 1) * 12 + index}
-                  />
-                </motion.div>
-              ))}
-            </div>
-            <Pagination
-              page={page}
-              total={records.data.count}
-              pageSize={12}
-              onPage={(value) => update({ page: value })}
-            />
-          </section>
-        )}
-        <p className="group-directory-note">
+        <span className="group-directory-evidence-note">
+          <InfoCircledIcon aria-hidden="true" />{" "}
           {translate(
-            "Review priority is a rule-based index for manual review, not a probability of wrongdoing. KGD coverage describes usable arrears checks at the saved analysis date; it does not cover every source or confirm the absence of debt.",
-          )}
-        </p>
-      </section>
-    </div>
+            "Shared contacts alone do not establish common control.",
+          )}{" "}
+        </span>
+      </div>
+      <PageState
+        loading={records.loading && !records.data}
+        error={records.error}
+        onRetry={records.reload}
+        empty={empty}
+        emptyTitle={
+          hasFilters
+            ? translate("No groups match these filters")
+            : active === "true"
+              ? translate("No active relationship groups saved")
+              : translate("No relationship groups saved")
+        }
+        emptyMessage={
+          hasFilters ? (
+            <>
+              <p>
+                {translate(
+                  "Try another company or broaden the connection and coverage filters.",
+                )}
+              </p>
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={reset}
+              >
+                {translate("Reset filters")}
+              </button>
+            </>
+          ) : (
+            translate(
+              "Groups appear here after an authorised analysis saves a company connection.",
+            )
+          )
+        }
+      />
+      {records.error?.status === 404 && page > 1 && (
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => update({ page: 1 })}
+        >
+          {translate("Return to first page")}
+        </button>
+      )}
+      {records.data && !records.error && !empty && (
+        <section
+          aria-label={translate("Relationship group results")}
+          aria-busy={records.loading}
+        >
+          <div className="group-directory-grid">
+            {records.data.results.map((cluster, index) => (
+              <motion.div
+                key={cluster.uuid}
+                className="gd-grid-item"
+                {...(reveal
+                  ? {
+                      initial: { opacity: 0, y: 22 },
+                      whileInView: { opacity: 1, y: 0 },
+                      viewport: { once: true, amount: 0.12 },
+                      transition: {
+                        duration: 0.6,
+                        delay: Math.min(index, 6) * 0.07,
+                        ease: [0.22, 1, 0.36, 1] as const,
+                      },
+                    }
+                  : { initial: false })}
+              >
+                <GroupCard
+                  cluster={cluster}
+                  directorySearch={params.toString()}
+                  index={(page - 1) * 12 + index}
+                />
+              </motion.div>
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            total={records.data.count}
+            pageSize={12}
+            onPage={(value) => update({ page: value })}
+          />
+        </section>
+      )}
+      <p className="group-directory-note">
+        {translate(
+          "Review priority is a rule-based index for manual review, not a probability of wrongdoing. KGD coverage describes usable arrears checks at the saved analysis date; it does not cover every source or confirm the absence of debt.",
+        )}
+      </p>
+    </DirectoryPage>
   );
 }

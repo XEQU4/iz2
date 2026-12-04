@@ -200,3 +200,31 @@ motion switch.
   person head carries no identity badge: the identity state is the first
   section's heading. Related-group cards are titled by their companies, with the
   connection reason underneath only when it differs.
+
+### Iteration 2: living lists
+
+- Display headings carry exactly one accent word (Companies "contract", People
+  "people", Contracts "trail", Relationship groups "connection"; the Russian accent
+  is the matching word form) and use `text-wrap: balance` so no word hangs alone.
+- The list explanation next to "02" lives in an ⓘ tip (`InfoTip`); hidden tips take
+  no space. Relationship groups now render through `DirectoryPage` with
+  pixel-identical output.
+- `components/design/DirectoryKit.tsx`: `Monogram` (initials on a hue derived from
+  the name), `MiniBar` (value against the page maximum), `SortHeader` (`aria-sort`,
+  turning arrow), `ViewToggle` + `useViewMode` (remembered list or cards),
+  `ExpandToggle` + `Reveal` (row preview), `DirectorySkeleton` (shimmer) and
+  `useHeldData` (previous results fade while the next set loads).
+- `lib/names.ts` separates a stated legal form (ТОО, ИП, ГУ, КГП…) into a tag and
+  drops quotation marks; the source name stays in the tooltip. When the remainder
+  is not a name on its own (lower-case start), the full name stays and no tag is
+  drawn.
+- Rows show saved data, not decoration: companies get contract total and counts
+  with a bar, a linked group count and red flags only for real findings (register,
+  KGD list, arrears above zero); people get company and, when different, role
+  counts; contracts get parties with legal-form tags and amounts with a bar.
+  Previews read existing GET endpoints only when opened.
+- Below 900px sortable headers give way to the ordering menu, and empty metric
+  cells are dropped instead of showing a lone dash.
+- The company list API gained read-only `contracts`, `related_group_count` and
+  `findings`, plus `contract_total` ordering; people gained
+  `role_context.role_count`. No stored data or migrations changed.

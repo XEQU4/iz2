@@ -1,8 +1,18 @@
 import { useI18n } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { FileTextIcon } from "@radix-ui/react-icons";
 import { useApi, formatDate, formatMoney } from "../lib/api";
+import { formatCompactMoney } from "../lib/utils";
+import { companyNameParts } from "../lib/names";
+import {
+  DirectorySkeleton,
+  MiniBar,
+  Monogram,
+  SortHeader,
+  ViewToggle,
+  useHeldData,
+  useViewMode,
+} from "../components/design/DirectoryKit";
 import type { Company, Contract, Paginated } from "../lib/types";
 import {
   EntityPagination,
@@ -12,7 +22,6 @@ import {
   validPage,
 } from "./Companies";
 import {
-  Clamp,
   DirectoryPage,
   DirectoryResultsHead,
 } from "../components/design/DirectoryPage";
@@ -31,7 +40,7 @@ function dateValue(value: string | null): string {
 }
 
 export function Contracts() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const decoration = useDecorationActive<HTMLDivElement>();
   const [params, setParams] = useSearchParams();
   const page = validPage(params.get("page"));
@@ -68,9 +77,10 @@ export function Contracts() {
   if (from) query.set("date_from", from);
   if (to) query.set("date_to", to);
   if (winner) query.set("winner", winner);
-  const { data, loading, error, reload } = useApi<Paginated<Contract>>(
-    `contracts/?${query}`,
-  );
+  const path = `contracts/?${query}`;
+  const { data, loading, error, reload } = useApi<Paginated<Contract>>(path);
+  const held = useHeldData(data, path);
+  const [view, setView] = useViewMode("contracts");
   const supplier = useApi<Company>(
     supplierId ? `companies/${supplierId}/` : null,
   ).data;
@@ -134,7 +144,13 @@ export function Contracts() {
         ]
       : []),
   ];
-  const results = data?.results ?? [];
+  const results = held.data?.results ?? [];
+  const maxAmount = Math.max(
+    0,
+    ...results.map((contract) => Number(contract.amount ?? 0)),
+  );
+  const firstLoad = loading && !held.data;
+  const sort = (value: string) => update("ordering", value);
   return (
     <DirectoryPage
       rootRef={decoration.ref}
@@ -142,7 +158,7 @@ export function Contracts() {
       className="entity-page directory-page contracts-directory-page"
       kicker={t("Procurement records")}
       title={t("Every contract leaves a trail.")}
-      accent={t("leaves a trail")}
+      accent={locale === "ru-RU" ? "история" : "trail"}
       lede={t(
         "Explore saved procurement records, their counterparties, amounts, and sources.",
       )}
@@ -233,7 +249,7 @@ export function Contracts() {
     >
       <DirectoryResultsHead
         title={t("Contracts")}
-        count={error ? null : data?.count}
+        count={error ? null : held.data?.count}
         status={
           loading
             ? t("Reading saved records…")
@@ -244,10 +260,17 @@ export function Contracts() {
         note={t(
           "Exact saved amounts in Kazakhstani tenge. Source coverage may be incomplete.",
         )}
+        actions={<ViewToggle value={view} onChange={setView} />}
       />
-      <section className="panel entity-directory" aria-label={t("Contracts")}>
+      <section
+        className={
+          view === "list" ? "panel entity-directory" : "dir-cards-panel"
+        }
+        aria-label={t("Contracts")}
+      >
+        {firstLoad && <DirectorySkeleton view={view} />}
         <EntityState
-          loading={loading}
+          loading={false}
           error={error}
           empty={!!data && !data.results.length}
           onRetry={reload}
@@ -256,138 +279,130 @@ export function Contracts() {
             "Try a broader date range or clear the filters. This search only covers saved records.",
           )}
         />
-        {!loading && !error && !!results.length && (
+        {!error && !!results.length && !(data && !data.results.length) && (
           <>
             <div
-              className="table-scroll directory-results"
-              tabIndex={0}
-              role="region"
-              aria-label={t("Contracts results")}
+              className="dir-results"
+              data-stale={held.stale || undefined}
+              aria-busy={loading}
             >
-              <table
-                className="data-table entity-table entity-contract-table"
-                role="table"
-              >
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th scope="col" role="columnheader">
-                      {t("Contract / source")}
-                    </th>
-                    <th scope="col" role="columnheader">
-                      {t("Supplier / customer")}
-                    </th>
-                    <th scope="col" role="columnheader">
-                      {t("Date")}
-                    </th>
-                    <th scope="col" role="columnheader">
-                      {t("Amount, KZT")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody role="rowgroup">
+              {view === "list" ? (
+                <div
+                  className="table-scroll directory-results"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={t("Contracts results")}
+                >
+                  <table
+                    className="data-table entity-table entity-contract-table"
+                    role="table"
+                  >
+                    <thead role="rowgroup">
+                      <tr role="row">
+                        <SortHeader
+                          label={t("Contract / source")}
+                          field="contract_number"
+                          ordering={ordering}
+                          onSort={sort}
+                        />
+                        <th scope="col" role="columnheader">
+                          {t("Supplier / customer")}
+                        </th>
+                        <SortHeader
+                          label={t("Date")}
+                          field="contract_date"
+                          ordering={ordering}
+                          onSort={sort}
+                          descFirst
+                        />
+                        <SortHeader
+                          label={t("Amount, KZT")}
+                          field="amount"
+                          ordering={ordering}
+                          onSort={sort}
+                          descFirst
+                        />
+                      </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                      {results.map((contract, index) => (
+                        <tr
+                          role="row"
+                          key={contract.id}
+                          className="dir-row"
+                          style={rowStyle(index)}
+                        >
+                          <td
+                            role="cell"
+                            data-label={t("Contract / source")}
+                            className="entity-contract-title"
+                          >
+                            <ContractIdentity contract={contract} />
+                            <ContractDetails contract={contract} />
+                          </td>
+                          <td role="cell" data-label={t("Supplier / customer")}>
+                            <ContractParties contract={contract} />
+                          </td>
+                          <td
+                            role="cell"
+                            data-label={t("Date")}
+                            className="directory-date"
+                          >
+                            {formatDate(contract.contract_date)}
+                          </td>
+                          <td
+                            role="cell"
+                            data-label={t("Amount, KZT")}
+                            className="entity-money"
+                          >
+                            <span className="dir-metric dir-amount">
+                              <span>
+                                {formatMoney(contract.amount, "").trim()}
+                              </span>
+                              <MiniBar
+                                value={Number(contract.amount)}
+                                max={maxAmount}
+                              />
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <ul className="dir-cards" aria-label={t("Contracts results")}>
                   {results.map((contract, index) => (
-                    <tr
-                      role="row"
+                    <li
+                      className="dir-card"
                       key={contract.id}
-                      className="dir-row"
                       style={rowStyle(index)}
                     >
-                      <td
-                        role="cell"
-                        data-label={t("Contract / source")}
-                        className="entity-contract-title"
-                      >
-                        <div className="directory-contract-identity">
-                          <span
-                            className="entity-company-symbol"
-                            aria-hidden="true"
-                          >
-                            <FileTextIcon />
-                          </span>
-                          <div className="directory-identity">
-                            <Clamp
-                              as="strong"
-                              text={contract.title || t("Untitled contract")}
-                            />
-                            <span
-                              className={`entity-subline dir-mono${contract.contract_number ? "" : " dir-missing"}`}
-                            >
-                              № {contract.contract_number || t("not recorded")}
-                            </span>
-                          </div>
-                        </div>
-                        <details>
-                          <summary>{t("Record details")}</summary>
-                          <p>
-                            {t("Tender ID:")}{" "}
-                            <span className="entity-mono">
-                              {contract.tender_id || t("not recorded")}
-                            </span>
-                            <br />
-                            {t("Winner flag:")}{" "}
-                            {contract.winner ? t("Yes") : t("No")}
-                            <br />
-                            {contract.source_observation_id
-                              ? t("Saved observation #{id}", {
-                                  id: contract.source_observation_id,
-                                })
-                              : t("No linked source observation")}
-                          </p>
-                          <ExternalSource url={contract.source_url}>
-                            {t("Procurement source")}
-                          </ExternalSource>
-                        </details>
-                      </td>
-                      <td role="cell" data-label={t("Supplier / customer")}>
-                        <span className="directory-party-label">
-                          {t("Supplier")}
+                      <ContractIdentity contract={contract} />
+                      <ContractParties contract={contract} />
+                      <div className="dir-card__metrics">
+                        <span className="dir-metric">
+                          <small>{formatDate(contract.contract_date)}</small>
                         </span>
-                        <Link
-                          className="entity-inline-link dir-clamp"
-                          title={contract.supplier.name || undefined}
-                          to={`/companies/${contract.supplier.id}`}
-                        >
-                          {contract.supplier.name || t("Unnamed supplier")}
-                        </Link>
-                        <span className="entity-subline">{t("Customer")}</span>
-                        {contract.customer ? (
-                          <Link
-                            className="entity-inline-link dir-clamp"
-                            title={contract.customer.name || undefined}
-                            to={`/companies/${contract.customer.id}`}
-                          >
-                            {contract.customer.name}
-                          </Link>
-                        ) : contract.customer_name ? (
-                          <Clamp text={contract.customer_name} />
-                        ) : (
-                          <span className="dir-missing">
-                            {t("Not recorded")}
-                          </span>
-                        )}
-                      </td>
-                      <td
-                        role="cell"
-                        data-label={t("Date")}
-                        className="directory-date"
-                      >
-                        {formatDate(contract.contract_date)}
-                      </td>
-                      <td
-                        role="cell"
-                        data-label={t("Amount, KZT")}
-                        className="entity-money"
-                      >
-                        {formatMoney(contract.amount, "").trim()}
-                      </td>
-                    </tr>
+                        <span className="dir-metric dir-amount">
+                          <strong title={formatMoney(contract.amount)}>
+                            {formatCompactMoney(contract.amount)} ₸
+                          </strong>
+                          <MiniBar
+                            value={Number(contract.amount)}
+                            max={maxAmount}
+                          />
+                        </span>
+                      </div>
+                      <ContractDetails contract={contract} />
+                    </li>
                   ))}
-                </tbody>
-              </table>
+                </ul>
+              )}
             </div>
             <EntityPagination
               page={page}
-              count={data!.count}
+              count={held.data!.count}
               pageSize={25}
               onPage={(p) => {
                 const next = new URLSearchParams(params);
@@ -399,5 +414,105 @@ export function Contracts() {
         )}
       </section>
     </DirectoryPage>
+  );
+}
+
+function ContractIdentity({ contract }: { contract: Contract }) {
+  const { t } = useI18n();
+  const title = contract.title || t("Untitled contract");
+  const supplier = companyNameParts(contract.supplier.name || "");
+  return (
+    <div className="dir-identity">
+      <Monogram name={supplier.display || title} />
+      <span>
+        <strong className="dir-clamp" title={title}>
+          {title}
+        </strong>
+        <span
+          className={`entity-subline dir-mono${contract.contract_number ? "" : " dir-missing"}`}
+        >
+          № {contract.contract_number || t("not recorded")}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** One party: legal-form tag and the cleaned name, source name as tooltip. */
+function Party({
+  name,
+  id,
+  fallback,
+}: {
+  name: string;
+  id?: number | null;
+  fallback: string;
+}) {
+  const { t } = useI18n();
+  if (!name) return <span className="dir-missing">{t(fallback)}</span>;
+  const { form, display } = companyNameParts(name);
+  const label = (
+    <>
+      {form && <span className="dir-form">{form}</span>} <span>{display}</span>
+    </>
+  );
+  return id ? (
+    <Link
+      className="entity-inline-link dir-clamp dir-party"
+      title={name}
+      to={`/companies/${id}`}
+    >
+      {label}
+    </Link>
+  ) : (
+    <span className="dir-clamp dir-party" title={name}>
+      {label}
+    </span>
+  );
+}
+
+function ContractParties({ contract }: { contract: Contract }) {
+  const { t } = useI18n();
+  return (
+    <div className="dir-parties">
+      <span className="directory-party-label">{t("Supplier")}</span>
+      <Party
+        name={contract.supplier.name}
+        id={contract.supplier.id}
+        fallback="Unnamed supplier"
+      />
+      <span className="entity-subline">{t("Customer")}</span>
+      <Party
+        name={contract.customer?.name || contract.customer_name}
+        id={contract.customer?.id}
+        fallback="Not recorded"
+      />
+    </div>
+  );
+}
+
+function ContractDetails({ contract }: { contract: Contract }) {
+  const { t } = useI18n();
+  return (
+    <details>
+      <summary>{t("Record details")}</summary>
+      <p>
+        {t("Tender ID:")}{" "}
+        <span className="entity-mono">
+          {contract.tender_id || t("not recorded")}
+        </span>
+        <br />
+        {t("Winner flag:")} {contract.winner ? t("Yes") : t("No")}
+        <br />
+        {contract.source_observation_id
+          ? t("Saved observation #{id}", {
+              id: contract.source_observation_id,
+            })
+          : t("No linked source observation")}
+      </p>
+      <ExternalSource url={contract.source_url}>
+        {t("Procurement source")}
+      </ExternalSource>
+    </details>
   );
 }

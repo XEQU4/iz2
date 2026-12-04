@@ -1,5 +1,5 @@
 import { useI18n } from "../i18n";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { CSSProperties, ReactNode } from "react";
 import {
@@ -7,16 +7,34 @@ import {
   MagnifyingGlassIcon,
   ReloadIcon,
   Cross2Icon,
-  CubeIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  Link2Icon,
 } from "@radix-ui/react-icons";
-import { useApi } from "../lib/api";
-import { isNotFoundError } from "../lib/utils";
-import type { Company, Paginated } from "../lib/types";
+import { formatDate, formatMoney, useApi } from "../lib/api";
+import { formatCompactMoney, formatCount, isNotFoundError } from "../lib/utils";
+import { companyNameParts } from "../lib/names";
+import type {
+  Cluster,
+  Company,
+  Contract,
+  Directorship,
+  Paginated,
+} from "../lib/types";
+import {
+  DirectorySkeleton,
+  ExpandToggle,
+  MiniBar,
+  Monogram,
+  Reveal,
+  SortHeader,
+  ViewToggle,
+  useHeldData,
+  useViewMode,
+} from "../components/design/DirectoryKit";
+import { clusterCompanyTitle } from "../lib/clusterDirectory";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
 import {
-  Clamp,
   DirectoryPage,
   DirectoryResultsHead,
 } from "../components/design/DirectoryPage";
@@ -221,13 +239,249 @@ export function CompanyRoles({ company }: { company: Company }) {
 const roleKey = (company: Company) =>
   `${company.is_supplier ? 1 : 0}${company.is_customer ? 1 : 0}`;
 
-export function Companies() {
+const FINDING_LABELS = {
+  register: [
+    "Unscrupulous register",
+    "Listed in the Goszakup register of unscrupulous participants",
+  ],
+  kgd_list: ["KGD list", "On a KGD list of unreliable taxpayers"],
+  tax_arrears: [
+    "Tax arrears",
+    "Arrears above zero in the last usable KGD debt check",
+  ],
+} as const;
+
+/** Red flags only for real saved findings; nothing is shown otherwise. */
+export function FindingFlags({ findings }: { findings?: Company["findings"] }) {
   const { t } = useI18n();
+  if (!findings?.length) return null;
+  return (
+    <>
+      {findings.map((finding) => (
+        <span
+          className="dir-flag"
+          key={finding}
+          title={t(FINDING_LABELS[finding][1])}
+        >
+          {t(FINDING_LABELS[finding][0])}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Monogram, cleaned name (source name in the tooltip), form, BIN, findings. */
+export function CompanyIdentity({ company }: { company: Company }) {
+  const { t } = useI18n();
+  const source = company.name || t("Unnamed company");
+  const { form, display } = companyNameParts(source);
+  return (
+    <Link className="dir-identity" to={`/companies/${company.id}`}>
+      <Monogram name={display} />
+      <span>
+        <strong className="dir-clamp" title={source}>
+          {display}
+        </strong>
+        <span className="dir-tags">
+          {form && <span className="dir-form">{form}</span>}
+          <span className={`dir-mono${company.bin ? "" : " dir-missing"}`}>
+            {t("BIN")} {company.bin || t("not recorded")}
+          </span>
+          <FindingFlags findings={company.findings} />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function ContractMetric({ company, max }: { company: Company; max: number }) {
+  const { t } = useI18n();
+  const summary = company.contracts;
+  if (!summary || (!summary.supplier_count && !summary.customer_count))
+    return <span className="dir-missing">{t("No saved contracts")}</span>;
+  if (!summary.supplier_count)
+    return (
+      <span className="dir-metric">
+        <small>
+          {t("As customer: {count}", {
+            count: formatCount(summary.customer_count),
+          })}
+        </small>
+      </span>
+    );
+  return (
+    <span className="dir-metric">
+      <strong title={`${formatMoney(summary.supplier_total)}`}>
+        {formatCompactMoney(summary.supplier_total)} ₸
+      </strong>
+      <MiniBar value={Number(summary.supplier_total)} max={max} />
+      <small>
+        {t("{count} as supplier", {
+          count: formatCount(summary.supplier_count),
+        })}
+        {summary.customer_count
+          ? ` · ${t("{count} as customer", { count: formatCount(summary.customer_count) })}`
+          : ""}
+      </small>
+    </span>
+  );
+}
+
+function GroupMetric({ company }: { company: Company }) {
+  const { t } = useI18n();
+  const count = company.related_group_count ?? 0;
+  if (!count) return <span className="dir-missing">—</span>;
+  return (
+    <Link
+      className="dir-link-count"
+      to={`/clusters?search=${encodeURIComponent(company.bin || company.name)}`}
+      aria-label={t("{count} relationship groups", { count })}
+    >
+      <Link2Icon aria-hidden="true" />
+      {formatCount(count)}
+    </Link>
+  );
+}
+
+/** The opened preview: current directors, latest contracts, groups. GET only. */
+function CompanyPreview({ company }: { company: Company }) {
+  const { t } = useI18n();
+  const directors = useApi<Paginated<Directorship>>(
+    `directorships/?company_id=${company.id}&is_current=true&page_size=3`,
+  );
+  const contracts = useApi<Paginated<Contract>>(
+    `contracts/?supplier_id=${company.id}&page_size=3`,
+  );
+  const groups = useApi<Paginated<Cluster>>(
+    `clusters/?company_id=${company.id}&page_size=3`,
+  );
+  const pending = <span className="dir-missing">{t("Loading…")}</span>;
+  return (
+    <div className="dir-preview">
+      <section>
+        <h3>{t("Current directors")}</h3>
+        {directors.loading ? (
+          pending
+        ) : directors.data?.results.length ? (
+          <ul>
+            {directors.data.results.map((role) => (
+              <li key={role.id}>
+                {role.person ? (
+                  <Link to={`/people/${role.person.id}`}>
+                    {role.person.full_name || role.observed_name}
+                  </Link>
+                ) : (
+                  <span>{role.observed_name || t("Not recorded")}</span>
+                )}
+                <small>
+                  {role.identity_verified
+                    ? t("Verified identity")
+                    : t("Unverified identity")}
+                </small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="dir-missing">{t("No current director saved")}</span>
+        )}
+      </section>
+      <section>
+        <h3>{t("Latest contracts")}</h3>
+        {contracts.loading ? (
+          pending
+        ) : contracts.data?.results.length ? (
+          <ul>
+            {contracts.data.results.map((contract) => (
+              <li key={contract.id}>
+                <span className="dir-clamp" title={contract.title}>
+                  {contract.title || t("Untitled contract")}
+                </span>
+                <small>
+                  {formatDate(contract.contract_date)} ·{" "}
+                  {formatMoney(contract.amount)}
+                </small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="dir-missing">
+            {t("No supplier contracts saved")}
+          </span>
+        )}
+      </section>
+      <section>
+        <h3>{t("Relationship groups")}</h3>
+        {groups.loading ? (
+          pending
+        ) : groups.data?.results.length ? (
+          <ul>
+            {groups.data.results.map((group) => (
+              <li key={group.uuid}>
+                <Link
+                  className="dir-clamp"
+                  to={`/clusters/${group.uuid}`}
+                  title={clusterCompanyTitle(group)}
+                >
+                  {clusterCompanyTitle(group)}
+                </Link>
+                <small>
+                  {t(
+                    group.company_count === 1
+                      ? "{count} company"
+                      : "{count} companies",
+                    { count: group.company_count },
+                  )}
+                </small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="dir-missing">{t("Not in a saved group")}</span>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function OpenLink({ company }: { company: Company }) {
+  const { t } = useI18n();
+  return (
+    <Link
+      className="entity-row-open"
+      to={`/companies/${company.id}`}
+      aria-label={t("Open {name}", { name: company.name })}
+    >
+      <span className="directory-open-label">{t("Open company")}</span>
+      <ArrowRightIcon aria-hidden="true" />
+    </Link>
+  );
+}
+
+function Location({ company }: { company: Company }) {
+  const { t } = useI18n();
+  return (
+    <>
+      {company.city || company.region ? (
+        <span>{company.city || company.region}</span>
+      ) : (
+        <span className="dir-missing">{t("Not recorded")}</span>
+      )}
+      {company.city && company.region && (
+        <span className="entity-subline">{company.region}</span>
+      )}
+    </>
+  );
+}
+
+export function Companies() {
+  const { t, locale } = useI18n();
   const decoration = useDecorationActive<HTMLDivElement>();
   const [params, setParams] = useSearchParams();
   const search = (params.get("search") || "").slice(0, 100);
   const [draft, setDraft] = useState(search);
   useEffect(() => setDraft(search), [search]);
+  const [view, setView] = useViewMode("companies");
+  const [open, setOpen] = useState<number | null>(null);
   const page = validPage(params.get("page"));
   const profiles = ["all", "pending"].includes(params.get("profiles") || "")
     ? params.get("profiles")!
@@ -235,9 +489,14 @@ export function Companies() {
   const role = ["supplier", "customer"].includes(params.get("role") || "")
     ? params.get("role")!
     : "";
-  const ordering = ["name", "-name", "bin", "-bin"].includes(
-    params.get("ordering") || "",
-  )
+  const ordering = [
+    "name",
+    "-name",
+    "bin",
+    "-bin",
+    "contract_total",
+    "-contract_total",
+  ].includes(params.get("ordering") || "")
     ? params.get("ordering")!
     : "name";
   const query = new URLSearchParams({
@@ -248,19 +507,27 @@ export function Companies() {
   if (search) query.set("search", search);
   if (role) query.set(`is_${role}`, "true");
   if (profiles !== "all") query.set("profile_status", profiles);
-  const { data, loading, error, reload } = useApi<Paginated<Company>>(
-    `companies/?${query}`,
-  );
+  const path = `companies/?${query}`;
+  const { data, loading, error, reload } = useApi<Paginated<Company>>(path);
+  const held = useHeldData(data, path);
+  useEffect(() => setOpen(null), [path]);
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     value ? next.set(key, value) : next.delete(key);
     next.delete("page");
     setParams(next);
   }
-  const results = data?.results ?? [];
+  const results = held.data?.results ?? [];
   // Role badges only when the shown rows differ in role.
   const showRoles = new Set(results.map(roleKey)).size > 1;
+  const maxTotal = Math.max(
+    0,
+    ...results.map((company) => Number(company.contracts?.supplier_total ?? 0)),
+  );
   const filtered = !!(search || role || profiles !== "checked");
+  const toggle = (id: number) =>
+    setOpen((current) => (current === id ? null : id));
+  const firstLoad = loading && !held.data;
   return (
     <DirectoryPage
       rootRef={decoration.ref}
@@ -268,7 +535,7 @@ export function Companies() {
       className="entity-page directory-page companies-directory-page"
       kicker={t("Company directory")}
       title={t("Know who is behind the contract.")}
-      accent={t("behind the contract")}
+      accent={locale === "ru-RU" ? "контрактом" : "contract"}
       lede={t(
         "Search saved company records, inspect their roles, and follow the evidence.",
       )}
@@ -319,6 +586,14 @@ export function Companies() {
               options={[
                 { value: "name", label: t("Name A–Z") },
                 { value: "-name", label: t("Name Z–A") },
+                {
+                  value: "-contract_total",
+                  label: t("Largest contract total"),
+                },
+                {
+                  value: "contract_total",
+                  label: t("Smallest contract total"),
+                },
                 { value: "bin", label: t("BIN ascending") },
                 { value: "-bin", label: t("BIN descending") },
               ]}
@@ -338,7 +613,7 @@ export function Companies() {
     >
       <DirectoryResultsHead
         title={t("Companies")}
-        count={error ? null : data?.count}
+        count={error ? null : held.data?.count}
         status={
           loading
             ? t("Reading saved records…")
@@ -349,121 +624,188 @@ export function Companies() {
         note={t(
           "Source-checked profiles appear here after collection. A checked profile does not mean every field or tax check is complete.",
         )}
+        actions={<ViewToggle value={view} onChange={setView} />}
       />
       <section
-        className="panel entity-directory"
+        className={
+          view === "list" ? "panel entity-directory" : "dir-cards-panel"
+        }
         aria-label={t("Company directory")}
       >
+        {firstLoad && <DirectorySkeleton view={view} />}
         <EntityState
-          loading={loading}
+          loading={false}
           error={error}
           empty={!!data && data.results.length === 0}
           onRetry={reload}
         />
-        {!loading && !error && !!results.length && (
+        {!error && !!results.length && !(data && !data.results.length) && (
           <>
             <div
-              className="table-scroll directory-results"
-              tabIndex={0}
-              role="region"
-              aria-label={t("Companies results")}
+              className="dir-results"
+              data-stale={held.stale || undefined}
+              aria-busy={loading}
             >
-              <table className="data-table entity-table" role="table">
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th scope="col" role="columnheader">
-                      {t("Company")}
-                    </th>
-                    {showRoles && (
-                      <th scope="col" role="columnheader">
-                        {t("Business role")}
-                      </th>
-                    )}
-                    <th scope="col" role="columnheader">
-                      {t("Location")}
-                    </th>
-                    <th scope="col" role="columnheader">
-                      <span className="sr-only">{t("Open company")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody role="rowgroup">
-                  {results.map((company, index) => (
-                    <tr
-                      role="row"
-                      key={company.id}
-                      className="dir-row"
-                      style={rowStyle(index)}
-                    >
-                      <td role="cell" data-label={t("Company")}>
-                        <Link
-                          className="entity-name-link"
-                          to={`/companies/${company.id}`}
-                        >
-                          <span
-                            className="entity-company-symbol"
-                            aria-hidden="true"
-                          >
-                            <CubeIcon />
-                          </span>
-                          <span className="directory-identity">
-                            <Clamp
-                              as="strong"
-                              text={company.name || t("Unnamed company")}
-                            />
-                            <span className="entity-subline dir-mono">
-                              {company.bin ? (
-                                <>
-                                  {t("BIN")} {company.bin}
-                                </>
-                              ) : (
-                                <span className="dir-missing">
-                                  {t("BIN")} {t("not recorded")}
-                                </span>
+              {view === "list" ? (
+                <div
+                  className="table-scroll directory-results"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={t("Companies results")}
+                >
+                  <table className="data-table entity-table" role="table">
+                    <thead role="rowgroup">
+                      <tr role="row">
+                        <SortHeader
+                          label={t("Company")}
+                          field="name"
+                          ordering={ordering}
+                          onSort={(value) => update("ordering", value)}
+                        />
+                        {showRoles && (
+                          <th scope="col" role="columnheader">
+                            {t("Business role")}
+                          </th>
+                        )}
+                        <SortHeader
+                          label={t("Contracts")}
+                          field="contract_total"
+                          ordering={ordering}
+                          onSort={(value) => update("ordering", value)}
+                          descFirst
+                        />
+                        <th scope="col" role="columnheader">
+                          {t("Groups")}
+                        </th>
+                        <th scope="col" role="columnheader">
+                          {t("Location")}
+                        </th>
+                        <th scope="col" role="columnheader">
+                          <span className="sr-only">{t("Open company")}</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                      {results.map((company, index) => {
+                        const isOpen = open === company.id;
+                        const previewId = `company-preview-${company.id}`;
+                        return (
+                          <Fragment key={company.id}>
+                            <tr
+                              role="row"
+                              className="dir-row"
+                              data-open={isOpen || undefined}
+                              style={rowStyle(index)}
+                            >
+                              <td role="cell" data-label={t("Company")}>
+                                <CompanyIdentity company={company} />
+                              </td>
+                              {showRoles && (
+                                <td role="cell" data-label={t("Business role")}>
+                                  <CompanyRoles company={company} />
+                                </td>
                               )}
+                              <td role="cell" data-label={t("Contracts")}>
+                                <ContractMetric
+                                  company={company}
+                                  max={maxTotal}
+                                />
+                              </td>
+                              <td
+                                role="cell"
+                                data-label={t("Groups")}
+                                data-empty={
+                                  !company.related_group_count || undefined
+                                }
+                              >
+                                <GroupMetric company={company} />
+                              </td>
+                              <td
+                                role="cell"
+                                data-label={t("Location")}
+                                className="dir-location"
+                              >
+                                <Location company={company} />
+                              </td>
+                              <td role="cell" className="directory-action-cell">
+                                <span className="dir-row-actions">
+                                  <ExpandToggle
+                                    open={isOpen}
+                                    controls={previewId}
+                                    label={t("Preview {name}", {
+                                      name: company.name,
+                                    })}
+                                    onToggle={() => toggle(company.id)}
+                                  />
+                                  <OpenLink company={company} />
+                                </span>
+                              </td>
+                            </tr>
+                            {isOpen && (
+                              <tr className="dir-preview-row">
+                                <td colSpan={showRoles ? 6 : 5}>
+                                  <Reveal open id={previewId}>
+                                    <CompanyPreview company={company} />
+                                  </Reveal>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <ul className="dir-cards" aria-label={t("Companies results")}>
+                  {results.map((company, index) => {
+                    const isOpen = open === company.id;
+                    const previewId = `company-preview-${company.id}`;
+                    return (
+                      <li
+                        className="dir-card"
+                        key={company.id}
+                        style={rowStyle(index)}
+                      >
+                        <CompanyIdentity company={company} />
+                        {showRoles && <CompanyRoles company={company} />}
+                        <div className="dir-card__metrics">
+                          <ContractMetric company={company} max={maxTotal} />
+                          {!!company.related_group_count && (
+                            <span className="dir-metric">
+                              <small>{t("Groups")}</small>
+                              <GroupMetric company={company} />
                             </span>
+                          )}
+                        </div>
+                        <div className="dir-card__foot">
+                          <span>
+                            <Location company={company} />
                           </span>
-                        </Link>
-                      </td>
-                      {showRoles && (
-                        <td role="cell" data-label={t("Business role")}>
-                          <CompanyRoles company={company} />
-                        </td>
-                      )}
-                      <td role="cell" data-label={t("Location")}>
-                        {company.city || company.region ? (
-                          <span>{company.city || company.region}</span>
-                        ) : (
-                          <span className="dir-missing">
-                            {t("Not recorded")}
+                          <span className="dir-row-actions">
+                            <ExpandToggle
+                              open={isOpen}
+                              controls={previewId}
+                              label={t("Preview {name}", {
+                                name: company.name,
+                              })}
+                              onToggle={() => toggle(company.id)}
+                            />
+                            <OpenLink company={company} />
                           </span>
-                        )}
-                        {company.city && company.region && (
-                          <span className="entity-subline">
-                            {company.region}
-                          </span>
-                        )}
-                      </td>
-                      <td role="cell" className="directory-action-cell">
-                        <Link
-                          className="entity-row-open"
-                          to={`/companies/${company.id}`}
-                          aria-label={t("Open {name}", { name: company.name })}
-                        >
-                          <span className="directory-open-label">
-                            {t("Open company")}
-                          </span>
-                          <ArrowRightIcon aria-hidden="true" />
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        </div>
+                        <Reveal open={isOpen} id={previewId}>
+                          <CompanyPreview company={company} />
+                        </Reveal>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
             <EntityPagination
               page={page}
-              count={data!.count}
+              count={held.data!.count}
               pageSize={25}
               onPage={(p) => {
                 const next = new URLSearchParams(params);

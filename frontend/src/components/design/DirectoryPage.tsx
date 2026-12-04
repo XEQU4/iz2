@@ -1,10 +1,11 @@
 import { useId, type ReactNode, type Ref } from "react";
-import { InfoCircledIcon } from "@radix-ui/react-icons";
 import { TechHeading } from "../motion/TechHeading";
 import CountUp from "../motion/CountUp";
 import { SpotlightSurface } from "./SpotlightSurface";
 import { useMotionPreferences } from "../MotionPreferences";
 import { cx } from "../../lib/utils";
+import { useI18n } from "../../i18n";
+import { InfoTip } from "./DirectoryKit";
 import "../../styles/directory-system.css";
 
 export interface DirectoryPageProps {
@@ -18,6 +19,8 @@ export interface DirectoryPageProps {
   /** Section 01: its visible title and the region's accessible name. */
   toolsTitle: string;
   toolsLabel: string;
+  /** Extra classes for the tools panel (Clusters keeps its own layout). */
+  toolsClassName?: string;
   tools: ReactNode;
   /** Section 02 title (the list). */
   resultsTitle: string;
@@ -40,6 +43,7 @@ export function DirectoryPage({
   lede,
   toolsTitle,
   toolsLabel,
+  toolsClassName,
   tools,
   resultsTitle,
   children,
@@ -78,7 +82,7 @@ export function DirectoryPage({
           {toolsTitle}
         </div>
         <SpotlightSurface
-          className="panel dir-tools"
+          className={cx("panel dir-tools", toolsClassName)}
           role="region"
           aria-label={toolsLabel}
         >
@@ -97,36 +101,43 @@ export function DirectoryPage({
   );
 }
 
-/** The list heading: title with a counted pill, a status line and a note. */
+/**
+ * The list heading: title with a counted pill and an optional ⓘ explanation,
+ * one status line, and actions (such as the layout switch) on the right.
+ */
 export function DirectoryResultsHead({
   title,
   count,
   status,
   note,
+  actions,
 }: {
   title: string;
   count?: number | null;
   status?: ReactNode;
   note?: ReactNode;
+  actions?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div className="dir-results-head">
-      <div aria-live="polite" role="status">
-        <h2>
-          {title}{" "}
-          {typeof count === "number" && (
-            <span className="dir-count">
-              <CountUp value={count} />
-            </span>
-          )}
-        </h2>
-        {status && <p>{status}</p>}
+      <div>
+        <div className="dir-results-title">
+          <div aria-live="polite" role="status">
+            <h2>
+              {title}{" "}
+              {typeof count === "number" && (
+                <span className="dir-count">
+                  <CountUp value={count} />
+                </span>
+              )}
+            </h2>
+            {status && <p>{status}</p>}
+          </div>
+          {note && <InfoTip label={t("About this list")} text={note} />}
+        </div>
       </div>
-      {note && (
-        <span className="dir-note">
-          <InfoCircledIcon aria-hidden="true" /> {note}
-        </span>
-      )}
+      {actions && <div className="dir-results-actions">{actions}</div>}
     </div>
   );
 }

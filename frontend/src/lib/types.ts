@@ -15,6 +15,15 @@ export interface Company {
   city: string;
   legacy_risk_score: number;
   legacy_score_interpretation: string;
+  /** Directory rows only: read-only summaries of saved records. */
+  contracts?: {
+    supplier_count: number;
+    supplier_total: string;
+    customer_count: number;
+  };
+  related_group_count?: number;
+  /** Only positive saved findings; unchecked states never appear. */
+  findings?: ("register" | "kgd_list" | "tax_arrears")[];
 }
 
 export interface KgdSavedResult {
@@ -124,6 +133,7 @@ export interface Person {
   role_context?: {
     has_current_role: boolean;
     company_count: number;
+    role_count?: number;
     companies: { id: number; name: string }[];
   };
 }
