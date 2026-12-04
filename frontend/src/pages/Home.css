@@ -169,7 +169,8 @@ html[lang="ru"] .ov {
 
 .ov-date {
   margin-top: var(--ov-s2);
-  color: var(--ov-dim);
+  /* Small text: --ov-muted keeps AA contrast; --ov-dim is for large text. */
+  color: var(--ov-muted);
 }
 
 .ov-hero-copy {
@@ -382,7 +383,8 @@ html[lang="ru"] .ov {
 .ov-step-index {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--ov-dim);
+  /* Small text: --ov-muted keeps AA contrast; --ov-dim is for large text. */
+  color: var(--ov-muted);
   transition: color 0.4s ease;
 }
 
@@ -483,7 +485,8 @@ html[lang="ru"] .ov {
 .ov-group-index {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--ov-dim);
+  /* Small text: --ov-muted keeps AA contrast; --ov-dim is for large text. */
+  color: var(--ov-muted);
 }
 
 .ov-group-count {
