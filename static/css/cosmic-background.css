@@ -123,9 +123,9 @@
 .iz2-moon-wrap {
   position: absolute;
   z-index: 3;
-  top: 74px;
-  right: 30px;
-  width: 112px;
+  top: 68px;
+  right: 32px;
+  width: 76px;
   transform: translate3d(
     calc(var(--cosmos-x) * -8px),
     calc(var(--cosmos-y) * -6px - var(--cosmos-scroll) * 0.45px),
@@ -258,6 +258,13 @@
   .iz2-cosmos__asteroid {
     width: 8px;
     height: 6px;
+  }
+}
+/* Phones have a two-row top bar: keep the small moon below it, beside the label row. */
+@media (max-width: 600px) {
+  .iz2-moon-wrap {
+    width: 40px;
+    top: 126px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

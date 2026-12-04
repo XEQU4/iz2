@@ -36,7 +36,7 @@
   /* Full bleed inside the main column: cancel its padding. */
   margin: calc(-1 * var(--ov-bleed-top)) calc(-1 * var(--ov-bleed-x))
     calc(-1 * var(--ov-bleed-bottom));
-  padding-bottom: var(--ov-s8);
+  padding-bottom: var(--ov-s6);
   color: var(--ov-text);
   overflow: hidden;
 }
@@ -85,6 +85,11 @@ html[lang="ru"] .ov {
   border-top: 1px solid var(--ov-line);
 }
 
+/* The page's own bottom padding already separates the last section from the footer. */
+.ov-section:last-child {
+  padding-bottom: 0;
+}
+
 .ov-label {
   display: flex;
   align-items: center;
@@ -131,9 +136,9 @@ html[lang="ru"] .ov {
 
 /* 01 Hero: a glass panel with moving aurora light, a beam on its border and the
    relationship network; the heading reveals letter by letter. */
-/* Extra top room keeps the whole moon clear of the hero panel. */
+/* A little top room keeps the (smaller) moon clear of the hero panel. */
 .ov-hero {
-  padding-top: 92px;
+  padding-top: 52px;
   border-top: 0;
 }
 
