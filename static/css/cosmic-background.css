@@ -39,13 +39,100 @@
   inset: -3px 0;
   background: linear-gradient(transparent, #e2e6eb80, transparent);
 }
-.iz2-moon {
+/* Depth: a graphite nebula behind, grain and a vignette in front of the sky.
+   --cosmos-x/-y (pointer, -1..1) and --cosmos-scroll (px) come from the scene. */
+.iz2-cosmos {
+  --cosmos-x: 0;
+  --cosmos-y: 0;
+  --cosmos-scroll: 0;
+}
+.iz2-cosmos__nebula {
   position: absolute;
-  width: clamp(200px, 16vw, 250px);
+  inset: -12%;
+  transform: translate3d(
+    calc(var(--cosmos-x) * -14px),
+    calc(var(--cosmos-y) * -10px - var(--cosmos-scroll) * 0.05px),
+    0
+  );
+}
+.iz2-cosmos__nebula i {
+  position: absolute;
+  border-radius: 50%;
+  animation: iz2-nebula-drift 90s ease-in-out infinite alternate;
+}
+.iz2-cosmos__nebula i:nth-child(1) {
+  top: 0;
+  left: 48%;
+  width: 60%;
+  height: 46%;
+  background: radial-gradient(
+    closest-side,
+    rgba(214, 217, 222, 0.075),
+    rgba(214, 217, 222, 0.02) 55%,
+    transparent
+  );
+}
+.iz2-cosmos__nebula i:nth-child(2) {
+  top: 42%;
+  left: -6%;
+  width: 54%;
+  height: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(186, 180, 170, 0.055),
+    rgba(186, 180, 170, 0.015) 60%,
+    transparent
+  );
+  animation-duration: 120s;
+  animation-delay: -40s;
+}
+.iz2-cosmos__nebula i:nth-child(3) {
+  bottom: -4%;
+  right: 2%;
+  width: 46%;
+  height: 40%;
+  background: radial-gradient(
+    closest-side,
+    rgba(200, 205, 212, 0.05),
+    transparent
+  );
+  animation-duration: 105s;
+  animation-delay: -70s;
+}
+.iz2-cosmos__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.iz2-cosmos__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 75% 70% at 55% 45%,
+    transparent 50%,
+    rgba(0, 0, 0, 0.45) 100%
+  );
+}
+/* The moon sits high at the right edge, half outside the viewport, and moves
+   up and away as the page scrolls, so it never sits beside lower content. */
+.iz2-moon-wrap {
+  position: absolute;
+  top: -6px;
+  right: -72px;
+  width: clamp(220px, 17vw, 270px);
+  transform: translate3d(
+    calc(var(--cosmos-x) * -8px),
+    calc(var(--cosmos-y) * -6px - var(--cosmos-scroll) * 0.45px),
+    0
+  );
+}
+.iz2-moon {
+  display: block;
+  width: 100%;
   height: auto;
-  top: 68px;
-  right: -37px;
-  opacity: 0.78;
+  opacity: 0.86;
   animation: iz2-moon-drift 74s ease-in-out infinite alternate;
 }
 .iz2-moon__halo {
@@ -100,6 +187,7 @@
   :is(
     .iz2-cosmos__stars,
     .iz2-cosmos__star,
+    .iz2-cosmos__nebula i,
     .iz2-moon,
     .iz2-moon__halo,
     .iz2-moon__shade
@@ -120,6 +208,11 @@
     opacity: calc(var(--star-alpha) * 0.32);
   }
 }
+@keyframes iz2-nebula-drift {
+  to {
+    transform: translate3d(3%, -2%, 0) scale(1.08);
+  }
+}
 @keyframes iz2-moon-drift {
   from {
     transform: translate3d(0, 0, 0) rotate(-12deg);
@@ -137,13 +230,15 @@
   }
 }
 @media (max-width: 767px) {
-  .api-docs-atmosphere .iz2-moon {
+  .api-docs-atmosphere .iz2-moon-wrap {
     top: 145px;
   }
+  .iz2-moon-wrap {
+    width: 150px;
+    top: 64px;
+    right: -70px;
+  }
   .iz2-moon {
-    width: 160px;
-    top: 65px;
-    right: -53px;
     opacity: 0.56;
   }
   .iz2-cosmos__star:nth-child(2n),

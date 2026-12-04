@@ -6,9 +6,14 @@ route `/app/`). AGENTS.md still wins on any conflict.
 **Decision of 4 December 2026.** After review, the ink-blue tint and the reduced effects
 budget below were rejected. The Overview keeps the section structure `01`-`05`, but uses the
 workspace's graphite palette over the shared page background, glass cards, and the existing
-effects: AuroraAtmosphere, BorderBeam and EvidenceSculpture in the hero, TechHeading letter
-hover on every heading, the pointer spotlight on cards and border glow on group cards. Where
-the sections below disagree with this note, this note wins.
+effects: AuroraAtmosphere, BorderBeam and the HeroNetwork illustration in the hero (a slowly
+turning sphere of network nodes linked to aligned Companies / People / Contracts cards, with
+pulses along the links; it replaced EvidenceSculpture), TechHeading letter hover on every
+heading, the pointer spotlight on cards and border glow on group cards. Section labels
+(`01 OVERVIEW`) sit above their content, which uses the full width. The shared sky has three
+star depth layers, a graphite nebula, grain, a vignette, pointer and scroll parallax, and a
+textured moon that scrolls away. Where the sections below disagree with this note, this note
+wins.
 
 ## Goal
 
@@ -31,8 +36,8 @@ clarity of the data still comes first.
 ## Take from the Transform9 reference (structure only)
 
 - Hairline dividers inside lists and steps (the cards themselves stay rounded glass surfaces).
-- A narrow left label column per section ("Overview", "How it works") with section numbers
-  `01`, `02`, `03` in mono.
+- A mono label row above each section ("Overview", "How it works") with section numbers
+  `01`, `02`, `03`.
 - Large headings (TechHeading, no separate accent colour).
 - A "How it works" block as a stacked list of large words: the active step bright, the rest
   dimmed, separated by hairlines. For IZ2: Sources → Saved evidence → Relationship groups → Review.
@@ -68,13 +73,13 @@ moody presentation decks). Achieve it with these levers, in priority order:
 
 ## Effects
 
-Keep AuroraAtmosphere, the hero grid, BorderBeam and EvidenceSculpture in the hero; TechHeading
+Keep AuroraAtmosphere, the hero grid, BorderBeam and HeroNetwork in the hero; TechHeading
 on the hero and section headings; the spotlight on totals, steps and coverage cards; border glow
 on group cards. Each one already stops under reduced motion or the workspace motion switch.
 
 ## Target Overview structure
 
-1. `01` Hero: label column + headline "See the connections. Find the context." (light + bold lines),
+1. `01` Hero: label row + headline "See the connections. Find the context." (light + bold lines),
    one-line description, primary CTA "Explore relationships", secondary "Find a company".
 2. `02` Totals: the four counts as four glass cards with the spotlight.
 3. `03` How it works: the stacked four-step list described above, one short sentence per step.

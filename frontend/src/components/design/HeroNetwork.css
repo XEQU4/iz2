@@ -1,0 +1,170 @@
+/* Overview hero illustration. The box keeps the SVG's aspect ratio, so the
+   cards' percentage positions match the drawing's coordinates. */
+.hero-network {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  aspect-ratio: 560 / 430;
+  container-type: inline-size;
+}
+
+.hero-network__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hero-network__globe {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+
+.hero-network__orbit {
+  stroke: rgba(255, 255, 255, 0.09);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 5;
+}
+
+.hero-network__edges line {
+  stroke: #c9cdd2;
+  stroke-width: 0.7;
+}
+
+.hero-network__links path {
+  stroke: rgba(225, 229, 235, 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  animation: hero-network-flow 1.6s linear infinite;
+}
+
+.hero-network__ring {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 0.8;
+  fill: rgba(16, 17, 19, 0.4);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hero-network-ring 3.2s ease-in-out infinite;
+}
+
+.hero-network__nodes .is-anchor:nth-child(2) .hero-network__ring {
+  animation-delay: -1.1s;
+}
+
+.hero-network__nodes .is-anchor:nth-child(3) .hero-network__ring {
+  animation-delay: -2.2s;
+}
+
+.hero-network__pulse {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+}
+
+.hero-network__card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.8cqi, 10px);
+  box-sizing: border-box;
+  padding: clamp(5px, 1.6cqi, 9px) clamp(6px, 2cqi, 11px);
+  border: 1px solid rgba(111, 116, 123, 0.55);
+  border-radius: 10px;
+  background: rgba(31, 33, 37, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+  color: #f0f0ee;
+  transform: translateY(-50%);
+  will-change: transform;
+}
+
+.hero-network__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(22px, 6cqi, 34px);
+  height: clamp(22px, 6cqi, 34px);
+  border: 1px solid rgba(185, 185, 185, 0.25);
+  border-radius: 9px;
+  background: rgba(108, 108, 108, 0.17);
+}
+
+.hero-network__icon svg {
+  width: clamp(12px, 3cqi, 17px);
+  height: clamp(12px, 3cqi, 17px);
+}
+
+.hero-network__text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-network__text small {
+  overflow: hidden;
+  font-size: clamp(7px, 1.45cqi, 9px);
+  letter-spacing: 0.08em;
+  color: #bdbdbd;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-network__text strong {
+  font-size: clamp(11px, 2.5cqi, 14px);
+  font-weight: 600;
+}
+
+.hero-network__dot {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #d8d8d8;
+  box-shadow: 0 0 calc(4px + var(--hero-arrival, 0) * 12px)
+    rgba(255, 255, 255, calc(0.3 + var(--hero-arrival, 0) * 0.7));
+  transform: scale(calc(1 + var(--hero-arrival, 0) * 0.6));
+}
+
+@container (max-width: 420px) {
+  .hero-network__text small {
+    display: none;
+  }
+}
+
+.hero-network[data-active="false"] * {
+  animation-play-state: paused !important;
+}
+
+@keyframes hero-network-flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@keyframes hero-network-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-network * {
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .hero-network {
+    display: none;
+  }
+}

@@ -204,7 +204,7 @@ describe("Particles ownership and motion", () => {
     expect(container.querySelector("canvas")).toBeNull();
     expect(
       container.querySelectorAll(".iz2-particles-fallback > i"),
-    ).toHaveLength(240);
+    ).toHaveLength(400);
     expect(frames.size).toBe(0);
     expect(gpu.geometries[0].remove).toHaveBeenCalledOnce();
     expect(gpu.programs[0].remove).toHaveBeenCalledOnce();
@@ -219,7 +219,7 @@ describe("Particles ownership and motion", () => {
     );
     expect(
       container.querySelectorAll(".iz2-particles-fallback > i"),
-    ).toHaveLength(240);
+    ).toHaveLength(400);
     expect(gpu.rendererCount).toBe(0);
     expect(frames.size).toBe(0);
   });

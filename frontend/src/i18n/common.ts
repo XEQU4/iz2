@@ -124,6 +124,9 @@ export const commonMessages: Record<string, string> = {
   "Coverage and contracts": "Полнота и договоры",
   "What is saved, and what is {accent}.": "Что сохранено, а что {accent}.",
   "not yet": "ещё нет",
+  "Saved contract dates": "Даты сохранённых договоров",
+  "The earliest and latest contract date among saved contracts.":
+    "Самая ранняя и самая поздняя дата среди сохранённых договоров.",
   "Four steps from source to {accent}.": "Четыре шага от источника к {accent}.",
   review: "проверке",
   Sources: "Источники",

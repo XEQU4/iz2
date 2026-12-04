@@ -18,7 +18,7 @@ import type { Cluster, Contract, Paginated } from "../lib/types";
 import { PageState, Skeleton } from "../components/ui";
 import { useMotionPreferences } from "../components/MotionPreferences";
 import { EvidenceMeter } from "../components/design/EvidenceMeter";
-import { EvidenceSculpture } from "../components/design/EvidenceSculpture";
+import { HeroNetwork } from "../components/design/HeroNetwork";
 import {
   SpotlightSurface,
   useSpotlight,
@@ -278,7 +278,7 @@ export default function Home() {
             </Reveal>
           </div>
           <div className="ov-hero-visual" aria-hidden="true">
-            <EvidenceSculpture enabled={enabled} />
+            <HeroNetwork enabled={enabled} />
           </div>
         </motion.div>
       </section>
@@ -457,6 +457,21 @@ export default function Home() {
                     <dd className="ov-fact-note">
                       {t(
                         "Saved attempts; successful and failed checks remain separate.",
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("Saved contract dates")}</dt>
+                    <dd>
+                      {data?.contract_date_from && data.contract_date_to
+                        ? formatDate(data.contract_date_from) +
+                          " – " +
+                          formatDate(data.contract_date_to)
+                        : "—"}
+                    </dd>
+                    <dd className="ov-fact-note">
+                      {t(
+                        "The earliest and latest contract date among saved contracts.",
                       )}
                     </dd>
                   </div>

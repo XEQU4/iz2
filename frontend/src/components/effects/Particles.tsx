@@ -31,20 +31,34 @@ const vertex = /* glsl */ `
   uniform float uBaseSize;
   uniform float uSizeRandomness;
   uniform float uDpr;
+  uniform vec2 uParallax;
+  uniform float uScroll;
   varying vec4 vRandom;
   varying vec3 vColor;
+  varying float vTier;
   void main() {
     vRandom = random;
     vColor = color;
+    // Three depth layers: many faint far stars, fewer mid stars, a few near ones.
+    float nearness = random.w;
+    float tier = nearness < 0.68 ? 0.0 : (nearness < 0.92 ? 1.0 : 2.0);
+    vTier = tier;
+    // Nearer layers move more with the pointer and the page scroll (parallax).
+    float depth = 0.2 + 0.8 * nearness;
+    vec2 p = position.xy;
+    p.y = mod(p.y + uScroll * depth * 0.22 + 1.0, 2.0) - 1.0;
+    p += uParallax * depth * 0.03;
     float z = position.z * uDepth;
     float perspectiveScale = (uDistance - z) / uDistance;
-    vec3 pos = vec3(position.xy * uBounds * perspectiveScale, z);
+    vec3 pos = vec3(p * uBounds * perspectiveScale, z);
     vec4 mPos = modelMatrix * vec4(pos, 1.0);
     mPos.x += sin(uTime * random.z + 6.28 * random.w) * uBounds.x * 0.018;
     mPos.y += sin(uTime * random.y + 6.28 * random.x) * uBounds.y * 0.018;
     vec4 mvPos = viewMatrix * mPos;
-    float variedSize = uBaseSize * (1.0 + uSizeRandomness * (random.x - 0.5));
-    gl_PointSize = clamp(variedSize * uDpr / max(-mvPos.z, 1.0), 1.25 * uDpr, 4.0 * uDpr);
+    float spread = uSizeRandomness * random.x;
+    float size = tier < 0.5 ? 1.3 + 0.8 * spread : (tier < 1.5 ? 2.3 + 0.8 * spread : 3.2 + 1.4 * spread);
+    // Near stars get extra room for a soft halo around their core.
+    gl_PointSize = size * (tier > 1.5 ? 4.5 : 1.0) * (uBaseSize / 70.0) * uDpr;
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -54,15 +68,23 @@ const fragment = /* glsl */ `
   uniform float uAlphaParticles;
   varying vec4 vRandom;
   varying vec3 vColor;
+  varying float vTier;
   void main() {
     float d = length(gl_PointCoord.xy - vec2(0.5));
     if (d > 0.5) discard;
     float circle = uAlphaParticles > 0.5 ? 1.0 - smoothstep(0.12, 0.5, d) : 1.0;
+    if (vTier > 1.5) {
+      // A bright core inside a soft halo.
+      float core = 1.0 - smoothstep(0.03, 0.11, d);
+      float halo = exp(-d * 5.0) * 0.9 * (1.0 - smoothstep(0.35, 0.5, d));
+      circle = max(core, halo);
+    }
     float period = 6.0 + vRandom.z * 9.0;
     float wave = 0.5 + 0.5 * sin(uTwinkleTime * 6.283185 / period + vRandom.y * 6.283185);
     float twinkle = vRandom.x < 0.36 ? 0.32 + 0.68 * pow(wave, 1.6) : 0.72;
-    float opacity = (0.38 + vRandom.w * 0.5) * twinkle;
-    gl_FragColor = vec4(vColor, circle * opacity);
+    if (vTier > 1.5) twinkle = 0.85 + 0.15 * wave;
+    float brightness = vTier < 0.5 ? 0.5 + vRandom.y * 0.25 : (vTier < 1.5 ? 0.8 + vRandom.y * 0.2 : 1.0);
+    gl_FragColor = vec4(vColor, circle * brightness * twinkle);
   }
 `;
 
@@ -128,9 +150,13 @@ function hexToRgb(value: string) {
   ];
 }
 
+const fallbackSize = (point: ParticlePoint) =>
+  (point.random[3] < 0.68 ? 1 : point.random[3] < 0.92 ? 2 : 3) +
+  point.random[0] * 0.8;
+
 export function Particles({
   enabled = true,
-  particleCount = 240,
+  particleCount = 400,
   particleColors,
   particleSpread = 10,
   speed = 0.14,
@@ -144,7 +170,7 @@ export function Particles({
   pixelRatio = 1.25,
   className = "",
 }: ParticlesProps) {
-  const count = Math.round(bounded(particleCount, 120, 400, 240));
+  const count = Math.round(bounded(particleCount, 120, 480, 400));
   const paletteKey =
     (
       particleColors?.filter((color) =>
@@ -312,6 +338,8 @@ export function Particles({
           uSizeRandomness: { value: bounded(sizeRandomness, 0, 1, 0.85) },
           uAlphaParticles: { value: alphaParticles ? 1 : 0 },
           uDpr: { value: dpr },
+          uParallax: { value: [0, 0] },
+          uScroll: { value: 0 },
         },
         transparent: true,
         depthTest: false,
@@ -350,10 +378,33 @@ export function Particles({
           fail();
         }
       };
+      const parallax = { x: 0, y: 0, scroll: window.scrollY / innerHeight };
       const update = (time: number) => {
         frame = null;
         if (disposed || !activeRef.current) return;
-        if (previousRender === null || time - previousRender >= 1000 / 30) {
+        // Parallax eases toward the pointer and scroll; while it moves, draw every
+        // frame for smoothness, otherwise at 30 frames per second.
+        const hover = moveParticlesOnHover
+          ? bounded(particleHoverFactor, 0, 0.4, 0.12) / 0.12
+          : 0;
+        const targetX = -pointer.x * hover;
+        const targetY = -pointer.y * hover;
+        const targetScroll = window.scrollY / Math.max(window.innerHeight, 1);
+        const moving =
+          Math.abs(targetX - parallax.x) +
+            Math.abs(targetY - parallax.y) +
+            Math.abs(targetScroll - parallax.scroll) >
+          0.002;
+        if (
+          moving ||
+          previousRender === null ||
+          time - previousRender >= 1000 / 30
+        ) {
+          parallax.x += (targetX - parallax.x) * 0.06;
+          parallax.y += (targetY - parallax.y) * 0.06;
+          parallax.scroll += (targetScroll - parallax.scroll) * 0.18;
+          program!.uniforms.uParallax.value = [parallax.x, parallax.y];
+          program!.uniforms.uScroll.value = parallax.scroll;
           const delta =
             previousTime === null ? 0 : Math.min(time - previousTime, 100);
           previousTime = time;
@@ -362,13 +413,6 @@ export function Particles({
           twinkleElapsed += delta;
           program!.uniforms.uTime.value = elapsed * 0.001;
           program!.uniforms.uTwinkleTime.value = twinkleElapsed * 0.001;
-          if (moveParticlesOnHover) {
-            const hover = bounded(particleHoverFactor, 0, 0.4, 0.12);
-            particles.position.x +=
-              (-pointer.x * hover - particles.position.x) * 0.04;
-            particles.position.y +=
-              (-pointer.y * hover - particles.position.y) * 0.04;
-          }
           if (!disableRotation) {
             particles.rotation.x = Math.sin(elapsed * 0.0002) * 0.006;
             particles.rotation.y = Math.cos(elapsed * 0.00015) * 0.006;
@@ -444,8 +488,9 @@ export function Particles({
               {
                 left: `${(point.x + 1) * 50}%`,
                 top: `${(1 - point.y) * 50}%`,
-                width: 1.2 + point.random[0] * 1.1,
-                height: 1.2 + point.random[0] * 1.1,
+                // The same three depth layers as the WebGL stars.
+                width: fallbackSize(point),
+                height: fallbackSize(point),
                 background: point.color,
                 "--particle-opacity": 0.64 + point.random[3] * 0.3,
                 "--particle-duration": `${3 + point.random[2] * 4}s`,

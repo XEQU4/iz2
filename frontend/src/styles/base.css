@@ -936,76 +936,7 @@ input[type="radio"] {
     inset 0 1px 0 #e6e6e608,
     0 6px 24px #00000015;
 }
-.evidence-sculpture {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-.sculpture-art {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 22px 25px #0f0f0f80);
-}
-.sculpture-ground {
-  position: absolute;
-  width: 72%;
-  height: 24%;
-  bottom: 10%;
-  left: 16%;
-  background: radial-gradient(ellipse, #81818130, transparent 70%);
-  filter: blur(20px);
-}
-.sculpture-prism {
-  animation: prism-float 7s ease-in-out infinite;
-  transform-origin: center;
-}
-.sculpture-label svg {
-  width: 18px;
-  height: 18px;
-}
-.sculpture-label strong {
-  font-size: 13px;
-  font-weight: 600;
-}
-.sculpture-companies {
-  top: 23%;
-  left: 0;
-  transform: rotate(-7deg);
-}
-.sculpture-people {
-  top: 13%;
-  right: 5%;
-  transform: rotate(5deg);
-  animation-delay: -2s;
-}
-.sculpture-contracts {
-  bottom: 12%;
-  right: 5%;
-  transform: rotate(-4deg);
-  animation-delay: -4s;
-}
-.evidence-sculpture[data-active="false"] * {
-  animation-play-state: paused !important;
-}
-@keyframes prism-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-@keyframes label-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -7px;
-  }
-}
+
 .data-table th {
   letter-spacing: 0.07em;
   font-weight: 500;
@@ -1298,46 +1229,7 @@ input[type="radio"] {
   color: #17191c;
   box-shadow: none;
 }
-.sculpture-label {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid #c1c1c145;
-  backdrop-filter: blur(10px);
-  animation: label-float 6s ease-in-out infinite;
-  background: #25282ddd;
-  border-color: #6f747b70;
-  box-shadow: 0 8px 24px #0002;
-  border-radius: 8px;
-  padding: 9px 11px;
-}
-.sculpture-label > span {
-  width: 35px;
-  height: 35px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #cacaca35;
-  background: #6c6c6c2b;
-  border-color: #b9b9b940;
-  color: #fff;
-}
-.sculpture-label > i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  margin-left: 8px;
-  background: #d8d8d8;
-  box-shadow: 0 0 12px #90909080;
-}
-.sculpture-label small {
-  display: block;
-  letter-spacing: 0.08em;
-  margin-bottom: 4px;
-  color: #bdbdbd;
-  font-size: 8px;
-}
+
 .stat-number {
   font-family: "Space Grotesk Variable", sans-serif;
   line-height: 1;
@@ -1915,46 +1807,7 @@ html[data-motion="off"]
     gap: 3px;
   }
 }
-@media (max-width: 1350px) {
-  .sculpture-label {
-    gap: 7px;
-  }
-  .sculpture-label > span {
-    width: 28px;
-    height: 28px;
-  }
-  .sculpture-label > i {
-    display: none;
-  }
-  .sculpture-label strong {
-    font-size: 11px;
-  }
-  .sculpture-companies {
-    left: 0;
-    top: 20%;
-  }
-  .sculpture-people {
-    right: 4%;
-    top: 14%;
-  }
-  .sculpture-contracts {
-    right: 8%;
-    bottom: 16%;
-  }
-}
-@media (max-width: 800px) {
-  .sculpture-label > span {
-    width: 24px;
-    height: 24px;
-    border-radius: 7px;
-  }
-  .sculpture-label small {
-    display: none;
-  }
-  .sculpture-label strong {
-    font-size: 10px;
-  }
-}
+
 @media (max-width: 600px) {
   .topbar .icon-button {
     min-width: 44px;
@@ -1977,46 +1830,13 @@ html[data-motion="off"]
   .main-content {
     padding-top: 24px;
   }
-  .sculpture-art {
-    width: 100%;
-    height: 100%;
-  }
-  .sculpture-label {
-    gap: 7px;
-  }
-  .sculpture-label > span {
-    width: 28px;
-    height: 28px;
-  }
-  .sculpture-label strong {
-    font-size: 11px;
-  }
-  .sculpture-label small {
-    display: block;
-  }
-  .sculpture-companies {
-    top: 23%;
-    left: 3%;
-  }
-  .sculpture-people {
-    right: 5%;
-    top: 10%;
-  }
-  .sculpture-contracts {
-    bottom: 12%;
-    right: 4%;
-  }
 }
 @media (max-width: 380px) {
   .topbar .mobile-brand .brand > span:nth-child(2) {
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .evidence-sculpture * {
-    animation: none !important;
-  }
-}
+
 @media (max-width: 820px) {
   .mobile-drawer {
     background: #0b0b0b;
@@ -2065,11 +1885,7 @@ html[data-motion="off"]
     font-size: 30px;
   }
 }
-@media (max-width: 1100px) {
-  .sculpture-label small {
-    display: none;
-  }
-}
+
 @media (max-width: 820px) {
   .main-content {
     padding: 20px 16px 28px;

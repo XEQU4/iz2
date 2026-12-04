@@ -28,7 +28,6 @@
   --ov-bleed-top: 24px;
   --ov-bleed-x: 28px;
   --ov-bleed-bottom: 32px;
-  --ov-label: 184px;
   --ov-display: "Space Grotesk Variable", "Manrope Variable", sans-serif;
   --ov-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
@@ -74,21 +73,20 @@ html[lang="ru"] .ov {
   outline-offset: 3px;
 }
 
-/* Section grid: a narrow label column and the content, divided by hairlines. */
+/* Each section: a mono label row above full-width content, divided by hairlines. */
 .ov-section {
   position: relative;
   display: grid;
-  grid-template-columns: var(--ov-label) minmax(0, 1fr);
-  gap: var(--ov-s4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ov-s3);
   padding: var(--ov-s8) var(--ov-gutter);
   border-top: 1px solid var(--ov-line);
 }
 
 .ov-label {
   display: flex;
-  flex-direction: column;
-  gap: var(--ov-s1);
-  padding-top: 6px;
+  align-items: center;
+  gap: var(--ov-s2);
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.08em;
@@ -130,7 +128,7 @@ html[lang="ru"] .ov {
 }
 
 /* 01 Hero: a glass panel with moving aurora light, a beam on its border and the
-   evidence sculpture; the heading reveals letter by letter. */
+   relationship network; the heading reveals letter by letter. */
 .ov-hero {
   padding-top: var(--ov-s6);
   border-top: 0;
@@ -139,7 +137,7 @@ html[lang="ru"] .ov {
 .ov-hero-panel {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: center;
   min-height: clamp(440px, 58vh, 560px);
   border: 1px solid #3c3f44;
@@ -177,18 +175,19 @@ html[lang="ru"] .ov {
 .ov-hero-visual {
   position: relative;
   z-index: 1;
-  align-self: stretch;
-  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: var(--ov-s4) var(--ov-s4) var(--ov-s4) 0;
 }
 
-.ov-hero-label {
-  align-self: start;
-  padding-top: var(--ov-s2);
+/* The date follows the label, so the right edge stays clear for the moon. */
+.ov-date::before {
+  content: "·" / "";
+  margin-right: var(--ov-s2);
 }
 
 .ov-date {
-  margin-top: var(--ov-s2);
   /* Small text: --ov-muted keeps AA contrast; --ov-dim is for large text. */
   color: var(--ov-muted);
 }
@@ -372,8 +371,8 @@ html[lang="ru"] .ov {
 
 .ov-step {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 340px);
-  align-items: baseline;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 360px);
+  align-items: center;
   gap: var(--ov-s3);
   padding: var(--ov-s3) 0;
   border-top: 1px solid var(--ov-line);
@@ -393,7 +392,7 @@ html[lang="ru"] .ov {
 
 .ov-step-word {
   font-family: var(--ov-display);
-  font-size: clamp(28px, 7cqi, 64px);
+  font-size: clamp(28px, 5.2cqi, 60px);
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.035em;
@@ -427,10 +426,18 @@ html[lang="ru"] .ov {
   color: #d4d7dc;
 }
 
+/* A wide card keeps each step word on one line. */
+@container (min-width: 900px) {
+  .ov-step-word {
+    white-space: nowrap;
+  }
+}
+
 /* A narrow card stacks each description under its word. */
 @container (max-width: 760px) {
   .ov-step {
     grid-template-columns: 40px minmax(0, 1fr);
+    align-items: baseline;
     row-gap: var(--ov-s1);
   }
 
@@ -606,7 +613,8 @@ html[lang="ru"] .ov {
 /* 05 Coverage and latest contracts: two columns, stacked on small screens. */
 .ov-columns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* The contract list gets more width, so both columns end at a similar height. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   gap: var(--ov-s2);
 }
 
@@ -616,7 +624,9 @@ html[lang="ru"] .ov {
 }
 
 .ov-column {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   padding: var(--ov-s4);
 }
@@ -712,7 +722,8 @@ html[lang="ru"] .ov {
   display: flex;
   align-items: center;
   gap: var(--ov-s1);
-  margin: 0;
+  /* Pinned to the bottom when the neighbouring column is taller. */
+  margin: auto 0 0;
   padding-top: var(--ov-s2);
   border-top: 1px solid var(--ov-line);
   font-family: var(--font-mono);
@@ -811,22 +822,6 @@ html[lang="ru"] .ov {
 }
 
 @media (max-width: 1024px) {
-  /* The label moves above the content, which keeps the full width. */
-  .ov-section {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ov-s3);
-  }
-
-  .ov-label {
-    flex-direction: row;
-    gap: var(--ov-s2);
-    padding-top: 0;
-  }
-
-  .ov-date {
-    margin: 0 0 0 auto;
-  }
-
   .ov-total-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -844,8 +839,6 @@ html[lang="ru"] .ov {
   }
 
   .ov-hero-visual {
-    min-height: 320px;
-    max-height: 380px;
     padding: 0 var(--ov-s4) var(--ov-s4);
   }
 }
@@ -884,7 +877,6 @@ html[lang="ru"] .ov {
   }
 
   .ov-hero-visual {
-    min-height: 260px;
     padding: 0 var(--ov-s2) var(--ov-s2);
   }
 
@@ -918,6 +910,15 @@ html[lang="ru"] .ov {
 
   .ov-contract-icon {
     display: none;
+  }
+
+  /* Long values such as a date range go under their label. */
+  .ov-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ov-facts dd {
+    text-align: left;
   }
 
   .ov-hero-copy {
