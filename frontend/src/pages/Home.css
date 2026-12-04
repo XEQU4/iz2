@@ -264,6 +264,104 @@ html[lang="ru"] .ov {
   transform: translateX(2px);
 }
 
+/* 02 Totals: one bordered row; 1px gaps over the line colour draw the dividers. */
+.ov-total-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--ov-line);
+  background: var(--ov-line);
+}
+
+.ov-total-row > div {
+  display: flex;
+  background: var(--ov-bg-1);
+}
+
+.ov-total {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ov-s1);
+  min-height: 208px;
+  padding: var(--ov-s3);
+  color: var(--ov-text);
+  text-decoration: none;
+  background: radial-gradient(
+    120% 90% at 0% 0%,
+    rgba(110, 168, 255, 0) 0%,
+    transparent 60%
+  );
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.35s var(--ov-ease);
+}
+
+.ov-total:hover {
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      rgba(110, 168, 255, 0.12) 0%,
+      transparent 60%
+    ),
+    var(--ov-bg-2);
+  box-shadow: inset 0 -2px 0 var(--ov-accent);
+}
+
+.ov-total-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ov-muted);
+}
+
+.ov-total-top svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ov-total-arrow {
+  transition:
+    transform 0.35s var(--ov-ease),
+    color 0.2s ease;
+}
+
+.ov-total:hover .ov-total-arrow {
+  color: var(--ov-accent);
+  transform: translate(3px, -3px);
+}
+
+.ov-total-number {
+  /* A fixed offset keeps the numbers on one line across cells. */
+  margin-top: var(--ov-s6);
+  font-family: var(--ov-display);
+  font-size: clamp(40px, 4.2vw, 64px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ov-text);
+}
+
+.ov-total-label {
+  margin-top: var(--ov-s1);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ov-text);
+}
+
+.ov-total-detail {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ov-muted);
+}
+
+.ov-state {
+  border: 1px solid var(--ov-line);
+  background: var(--ov-bg-1);
+}
+
 /* Older sections keep their own styles until they are rebuilt. */
 .ov-legacy {
   padding: 0 var(--ov-gutter);
@@ -272,6 +370,10 @@ html[lang="ru"] .ov {
 @media (max-width: 1024px) {
   .ov {
     --ov-label: 136px;
+  }
+
+  .ov-total-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ov-hero-visual {
@@ -332,6 +434,11 @@ html[lang="ru"] .ov {
 @media (max-width: 480px) {
   .ov {
     --ov-gutter: 16px;
+  }
+
+  .ov-total {
+    min-height: 168px;
+    padding: var(--ov-s2);
   }
 
   .ov-display {

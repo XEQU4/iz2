@@ -19,7 +19,6 @@ import type { Cluster, Contract, Paginated } from "../lib/types";
 import { Badge, PageState, Skeleton } from "../components/ui";
 import { useMotionPreferences } from "../components/MotionPreferences";
 import { NetworkField } from "../components/design/NetworkField";
-import { useSpotlight } from "../components/design/SpotlightSurface";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { EvidenceMeter } from "../components/design/EvidenceMeter";
 import CountUp from "../components/motion/CountUp";
@@ -42,27 +41,6 @@ interface Overview {
   legacy_observation_count: number;
   nonlegacy_success_count: number;
   companies_with_kgd_records: number;
-}
-function CardLink({
-  to,
-  className,
-  children,
-}: {
-  to: string;
-  className: string;
-  children: ReactNode;
-}) {
-  useI18n();
-  const { surfaceProps } = useSpotlight<HTMLAnchorElement>();
-  return (
-    <Link
-      {...surfaceProps}
-      to={to}
-      className={className + " " + surfaceProps.className}
-    >
-      {children}
-    </Link>
-  );
 }
 /** Fade-and-rise on entry; static when motion is off or reduced. */
 function Reveal({
@@ -202,52 +180,50 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
-      <div className="ov-legacy">
+      <section
+        className="ov-section ov-totals"
+        aria-label={t("Directory totals")}
+      >
+        <div className="ov-label">
+          <span className="ov-index">02</span>
+          <span>{t("Directory totals")}</span>
+        </div>
         {overview.error ? (
-          <div className="panel">
+          <div className="ov-state">
             <PageState error={overview.error} onRetry={overview.reload} />
           </div>
         ) : (
-          <section
-            className="stat-grid overview-stats"
-            aria-label={t("Directory totals")}
-          >
+          <div className="ov-total-row">
             {stats.map(({ label, value, detail, path, icon: Icon }, i) => (
-              <motion.div
-                key={label}
-                initial={enabled ? { opacity: 0, y: 10 } : false}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.08 * i, duration: 0.4 }}
-              >
-                <CardLink className={"stat-card stat-tone-" + i} to={path}>
-                  <Icon className="stat-watermark" aria-hidden="true" />
-                  <div className="stat-top">
-                    <span className="stat-icon">
-                      {path === "/clusters" ? (
-                        <GroupGlyph size={20} />
-                      ) : (
-                        <Icon aria-hidden="true" />
-                      )}
-                    </span>
+              <Reveal enabled={enabled} delay={0.06 * i} key={label}>
+                <Link className="ov-total" to={path}>
+                  <span className="ov-total-top">
+                    {path === "/clusters" ? (
+                      <GroupGlyph size={18} />
+                    ) : (
+                      <Icon aria-hidden="true" />
+                    )}
                     <ArrowTopRightIcon
-                      className="stat-arrow"
+                      className="ov-total-arrow"
                       aria-hidden="true"
                     />
-                  </div>
-                  <strong className="stat-number">
+                  </span>
+                  <strong className="ov-total-number">
                     {value === undefined ? (
-                      <Skeleton style={{ width: 90, height: 42 }} />
+                      <Skeleton style={{ width: 96, height: 48 }} />
                     ) : (
                       <CountUp value={value} />
                     )}
                   </strong>
-                  <span className="stat-label">{t(label)}</span>
-                  <span className="stat-detail">{t(detail)}</span>
-                </CardLink>
-              </motion.div>
+                  <span className="ov-total-label">{t(label)}</span>
+                  <span className="ov-total-detail">{t(detail)}</span>
+                </Link>
+              </Reveal>
             ))}
-          </section>
+          </div>
         )}
+      </section>
+      <div className="ov-legacy">
         <div className="overview-body">
           <section className="groups-section">
             <div className="section-head">
