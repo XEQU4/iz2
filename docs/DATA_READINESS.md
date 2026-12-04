@@ -147,6 +147,7 @@ collection session was running (numbers grow during it):
 
 The leading failure codes were `supplier_search_identity_invalid` (87) and
 `source_http_302` on supplier profiles, and `source_request_failed` on Adata.
+What these volumes cannot support is summarised in [Limitations](LIMITATIONS.md).
 These are dated observations: recount with read-only aggregate queries and
 `collect_background --status` instead of reusing them as current figures.
 

@@ -10,6 +10,7 @@ is dated; a previous successful check is not a fresh release gate.
 | [Development](DEVELOPMENT.md) | Native development and reproducible offline/PostgreSQL checks |
 | [Architecture](ARCHITECTURE.md) | App boundaries, evidence flow, graphs and runtime |
 | [Data readiness](DATA_READINESS.md) | Directory visibility, identity/source/date rules and coverage limits |
+| [Limitations](LIMITATIONS.md) | Missing founders, contract period, sample size, source terms and host dependence |
 | [AI explanations](AI_GROUNDING.md) | Current prepared-statement contract, fallback and legacy policy |
 | [Recovery](RECOVERY.md) | Backup guarantees, restore acceptance and dated proof |
 | [Current audit](FINAL_AUDIT.md) | Fresh results, AUD-001–020, cleanup decisions and limitations |
