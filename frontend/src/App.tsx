@@ -58,6 +58,11 @@ const ClusterDetail = lazy(() =>
 );
 const About = lazy(() => import("./pages/About"));
 const Profile = lazy(() => import("./pages/Profile"));
+// SPIKE (branch only): react-force-graph-2d comparison and FPS bench.
+const GraphSpike = lazy(() => import("./pages/GraphSpike"));
+const GraphSpikeBench = lazy(() =>
+  import("./pages/GraphSpike").then((m) => ({ default: m.GraphSpikeBench })),
+);
 const navigation = [
   { path: "/", name: "Overview", icon: DashboardIcon },
   { path: "/clusters", name: "Relationship groups", icon: LayersIcon },
@@ -377,6 +382,8 @@ export default function App() {
         <Route path="profile" element={<Profile />} />
         <Route path="clusters" element={<Clusters />} />
         <Route path="clusters/:uuid" element={<ClusterDetail />} />
+        <Route path="spike/graph/:uuid" element={<GraphSpike />} />
+        <Route path="spike/bench" element={<GraphSpikeBench />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
