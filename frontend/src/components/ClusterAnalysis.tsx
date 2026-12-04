@@ -152,6 +152,8 @@ export function SavedExplanation({
     ? document.narrative
     : null;
   const preparedClaims = document?.grounding_policy === "prepared-claims-1";
+  const composedByModel =
+    explanation.status !== "fallback" && explanation.provider !== "template";
   function evidenceLinks(ids: string[]) {
     if (!document) return null;
     const findings = Array.from(new Set(ids))
@@ -202,6 +204,20 @@ export function SavedExplanation({
                 : translate("Saved AI explanation")
               : translate("Saved summary")}
           </h2>
+          {/* Who wrote this saved text: a model, or the template when no model result was accepted. */}
+          {composedByModel ? (
+            <Badge tone="success" className="explanation-provider-label">
+              <LightningBoltIcon aria-hidden="true" />
+              {translate("Composed by model {model}", {
+                model: explanation.model || explanation.provider,
+              })}
+            </Badge>
+          ) : (
+            <Badge tone="amber" className="explanation-provider-label">
+              <InfoCircledIcon aria-hidden="true" />
+              {translate("Template (model unavailable)")}
+            </Badge>
+          )}
         </div>
         <Badge tone="blue">{explanation.language.toUpperCase()}</Badge>
       </header>

@@ -179,6 +179,8 @@ export const graphMessages: Record<string, string> = {
   "SAVED EXPLANATION": "СОХРАНЁННОЕ ОБЪЯСНЕНИЕ",
   "BASED ON SAVED EVIDENCE": "ПО СОХРАНЁННЫМ СВЕДЕНИЯМ",
   "Saved summary": "Сохранённое резюме",
+  "Composed by model {model}": "Составлено моделью {model}",
+  "Template (model unavailable)": "Шаблон (модель недоступна)",
   "AI explanation": "Объяснение ИИ",
   "AI-assisted explanation": "Объяснение с участием ИИ",
   "Saved AI explanation": "Сохранённое объяснение ИИ",

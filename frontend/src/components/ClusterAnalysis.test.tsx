@@ -159,6 +159,31 @@ describe("saved explanation presentation", () => {
     expect(screen.getByText("Generic saved summary.")).toBeVisible();
   });
 
+  it("labels who composed the saved text beside its heading", () => {
+    show({ ...explanation, provider: "ollama", model: "qwen3:4b", document });
+    expect(screen.getByText("Composed by model qwen3:4b")).toBeVisible();
+    expect(
+      screen.queryByText("Template (model unavailable)"),
+    ).not.toBeInTheDocument();
+    cleanup();
+    show({
+      ...explanation,
+      provider: "ollama",
+      model: "qwen3:4b",
+      status: "fallback",
+      document,
+    });
+    expect(screen.getByText("Template (model unavailable)")).toBeVisible();
+    expect(screen.queryByText(/Composed by model/)).not.toBeInTheDocument();
+    cleanup();
+    act(() => setLanguage("ru"));
+    show({ ...explanation, document });
+    expect(screen.getByText("Шаблон (модель недоступна)")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Сохранённое резюме" }),
+    ).toBeVisible();
+  });
+
   it("preserves original legacy paragraphs without requesting generation", () => {
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
