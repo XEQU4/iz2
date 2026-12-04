@@ -62,3 +62,26 @@ candidate chosen by several models is credited to each of them. Differences of a
 few tenths over 100 dependent items are indicative, not significant. A model that
 fails an item publishes the labelled template instead, so failures are reported
 separately and never scored as zero.
+
+## First run, 4 December 2026
+
+Set: 100 items from 109 distinct graph states in 39 groups, rules
+`review-rules-5.3`, prompt `evidence-presentation-5.7` (set SHA-256 `691dff47…`).
+Each model ran on an RTX 4060 laptop GPU (8 GB) with `AI_TIMEOUT_SECONDS=180`.
+Another application shared the GPU for part of the runs, so the durations are
+indicative only. The selections do not depend on load (temperature 0).
+
+| Model (digest) | Valid selections | First attempt | Repaired | Failures | Median / p90 duration |
+| --- | --- | --- | --- | --- | --- |
+| `qwen3:4b` (`359d7dd4…`) | 100 / 100 | 100 | 0 | none | 8.3 s / 10.2 s |
+| `gemma3:4b` (`68ceab7e…`) | 96 / 100 | 85 | 11 | 3 `output_evidence_invalid`, 1 `provider_unavailable` | 13.1 s / 32.1 s |
+| `qwen3:8b` (`500a1f06…`) | 100 / 100 | 96 | 4 | none | 15.4 s / 22.4 s |
+
+The three models chose the same findings for the narrative paragraphs on 88 of the
+96 items where all succeeded, but no item had identical wording from all three:
+the differences are mostly in variant choice. Every item with more than one
+finding got a second paragraph from `qwen3:4b` and `gemma3:4b` (74 of 77 from
+`qwen3:8b`), and that paragraph was a zero-point finding (usually the stored
+contract summary) in 72–75 cases, because most groups have one scored finding.
+The blinded sheet has 271 candidates; human scores are pending, so no wording
+quality claim is made yet.
