@@ -13,6 +13,8 @@ interface TechHeadingProps {
   className?: string;
   enabled?: boolean;
   accentLine?: number;
+  /** A word or phrase shown in the accent colour (its first occurrence). */
+  accent?: string;
 }
 
 interface GlyphSelection {
@@ -31,6 +33,7 @@ export function TechHeading({
   className = "",
   enabled = true,
   accentLine,
+  accent,
 }: TechHeadingProps) {
   const lines = Array.isArray(text) ? text : [text];
   const { enabled: allowed } = useMotionPreferences();
@@ -59,7 +62,13 @@ export function TechHeading({
     );
     return () => window.clearTimeout(completion);
   }, [active, canAnimate, revealed, totalGlyphs]);
-  const accent = accentLine ?? (lines.length > 1 ? lines.length - 1 : -1);
+  const accentLineIndex =
+    accentLine ?? (lines.length > 1 ? lines.length - 1 : -1);
+  // Character range of the accent phrase: the first line that contains it.
+  const accentAt = accent
+    ? lines.findIndex((line) => line.includes(accent))
+    : -1;
+  const accentStart = accentAt >= 0 ? lines[accentAt].indexOf(accent!) : -1;
   let index = 0;
 
   return (
@@ -78,22 +87,36 @@ export function TechHeading({
         <span
           key={lineIndex}
           aria-hidden="true"
-          className={`tech-heading__line ${lineIndex === accent ? "tech-heading__line--accent" : ""}`}
+          className={`tech-heading__line ${lineIndex === accentLineIndex ? "tech-heading__line--accent" : ""}`}
         >
-          {line.split(/(\s+)/).map((word, wordIndex) =>
-            /^\s+$/.test(word) ? (
+          {line.split(/(\s+)/).map((word, wordIndex, words) => {
+            // Offset of this word within the line, in UTF-16 units.
+            const wordOffset = words
+              .slice(0, wordIndex)
+              .reduce((sum, part) => sum + part.length, 0);
+            let charOffset = wordOffset;
+            return /^\s+$/.test(word) ? (
               word
             ) : (
               <span className="tech-heading__word" key={wordIndex}>
                 {Array.from(word).map((character) => {
                   const glyph = index++;
+                  const at = charOffset;
+                  charOffset += character.length;
+                  const accented =
+                    lineIndex === accentAt &&
+                    at >= accentStart &&
+                    at < accentStart + accent!.length;
                   const selection =
                     active && selected?.index === glyph ? selected : null;
                   const measurement = measurements[glyph];
                   return (
                     <span
                       key={glyph}
-                      className="tech-heading__glyph"
+                      className={
+                        "tech-heading__glyph" +
+                        (accented ? " tech-heading__glyph--accent" : "")
+                      }
                       data-selected={Boolean(selection)}
                       style={
                         {
@@ -176,8 +199,8 @@ export function TechHeading({
                   );
                 })}
               </span>
-            ),
-          )}
+            );
+          })}
         </span>
       ))}
     </Tag>

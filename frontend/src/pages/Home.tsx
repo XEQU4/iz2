@@ -1,7 +1,7 @@
 import { translate as t, useI18n } from "../i18n";
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { motion, useScroll, useSpring } from "motion/react";
 import {
   ArrowRightIcon,
   ArrowTopRightIcon,
@@ -71,6 +71,17 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
   useI18n();
   const [active, setActive] = useState(0);
   const items = useRef<(HTMLLIElement | null)[]>([]);
+  const list = useRef<HTMLOListElement>(null);
+  // A thin line on the left fills as the steps scroll through the viewport.
+  const { scrollYProgress } = useScroll({
+    target: list,
+    offset: ["start 75%", "end 45%"],
+  });
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 26,
+    restDelta: 0.001,
+  });
   const heading = t("Four steps from source to {accent}.").replace(
     "{accent}",
     t("review"),
@@ -102,11 +113,18 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
             id="how-title"
             className="ov-heading"
             text={heading}
+            accent={t("review")}
             enabled={enabled}
           />
         </Reveal>
         <SpotlightSurface className="ov-card ov-steps-card">
-          <ol className="ov-steps">
+          <span className="ov-steps-track" aria-hidden="true">
+            <motion.span
+              className="ov-steps-fill"
+              style={{ scaleY: enabled ? smooth : scrollYProgress }}
+            />
+          </span>
+          <ol className="ov-steps" ref={list}>
             {STEPS.map((step, i) => (
               <li
                 key={step.word}
@@ -126,6 +144,77 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
         </SpotlightSurface>
       </div>
     </section>
+  );
+}
+/**
+ * A small decorative graph beside a group's priority: a hub (the shared
+ * evidence), one node per company (up to seven) and a faint leaf on each
+ * company. On hover the spokes stretch, the graph turns slightly and pulses run
+ * along the spokes. It repeats the company count shown in text, so it is
+ * hidden from assistive technology.
+ */
+function MiniGraph({ count, seed }: { count: number; seed: number }) {
+  const nodes = Math.max(2, Math.min(count, 7));
+  // Companies fan out around the hub; two or three form a V rather than a line.
+  const step = Math.min((Math.PI * 2) / nodes, 1.7);
+  const first = -Math.PI / 2 - (step * (nodes - 1)) / 2 + seed * 0.5;
+  const spokes = Array.from({ length: nodes }, (_, i) => {
+    const angle = first + i * step;
+    const reach = 14 + ((i * 7 + seed * 3) % 4);
+    const x = 40 + Math.cos(angle) * reach * 1.55;
+    const y = 22 + Math.sin(angle) * reach * 0.95;
+    const leaves = [angle - 0.75, angle + 0.75].map((leaf, j) => ({
+      x: x + Math.cos(leaf) * (9 + j * 2),
+      y: y + Math.sin(leaf) * (6 + j),
+    }));
+    return { x, y, leaves };
+  });
+  return (
+    <svg
+      className="ov-mini-graph"
+      viewBox="0 0 80 40"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <g className="ov-mini-spin">
+        {spokes.map((node, i) => (
+          <g
+            className="ov-mini-spoke"
+            key={i}
+            style={{ transitionDelay: i * 30 + "ms" }}
+          >
+            {node.leaves.map((leaf, j) => (
+              <g key={j}>
+                <line
+                  className="ov-mini-leaf-link"
+                  x1={node.x}
+                  y1={node.y}
+                  x2={leaf.x}
+                  y2={leaf.y}
+                />
+                <circle
+                  className="ov-mini-leaf"
+                  cx={leaf.x}
+                  cy={leaf.y}
+                  r="1.3"
+                />
+              </g>
+            ))}
+            <line x1="40" y1="22" x2={node.x} y2={node.y} />
+            <line
+              className="ov-mini-flow"
+              x1="40"
+              y1="22"
+              x2={node.x}
+              y2={node.y}
+              pathLength={1}
+            />
+            <circle cx={node.x} cy={node.y} r="2.4" />
+          </g>
+        ))}
+      </g>
+      <circle className="ov-mini-hub" cx="40" cy="22" r="3.4" />
+    </svg>
   );
 }
 /** A whole card is one native link; the spotlight follows the pointer near it. */
@@ -258,6 +347,7 @@ export default function Home() {
               id="hero-title"
               className="ov-display"
               text={[t("See the connections."), t("Find the context.")]}
+              accent={t("context")}
               enabled={enabled}
             />
             <Reveal enabled={enabled} delay={0.35}>
@@ -314,7 +404,7 @@ export default function Home() {
                     {value === undefined ? (
                       <Skeleton style={{ width: 96, height: 48 }} />
                     ) : (
-                      <CountUp value={value} />
+                      <CountUp value={value} duration={1.6} />
                     )}
                   </strong>
                   <span className="ov-total-label">{t(label)}</span>
@@ -339,6 +429,7 @@ export default function Home() {
                 id="groups-title"
                 className="ov-heading"
                 text={groupsHeading}
+                accent={t("closer look")}
                 enabled={enabled}
               />
             </Reveal>
@@ -387,6 +478,7 @@ export default function Home() {
                               : group.review_priority + " / 100"}
                           </strong>
                         </span>
+                        <MiniGraph count={group.company_count} seed={i} />
                         <ArrowTopRightIcon
                           className="ov-group-arrow"
                           aria-hidden="true"
@@ -426,6 +518,7 @@ export default function Home() {
               id="records-title"
               className="ov-heading"
               text={recordsHeading}
+              accent={t("not yet")}
               enabled={enabled}
             />
           </Reveal>

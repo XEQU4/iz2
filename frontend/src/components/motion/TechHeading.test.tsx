@@ -96,3 +96,42 @@ describe("TechHeading reveal completion", () => {
     );
   });
 });
+
+describe("TechHeading accent", () => {
+  it("marks only the glyphs of the accent phrase and keeps the full name", () => {
+    const { container } = render(
+      <TechHeading
+        as="h2"
+        text={["See the connections.", "Find the context."]}
+        accent="context"
+      />,
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: "See the connections. Find the context.",
+      }),
+    ).toBeInTheDocument();
+    const accented = [
+      ...container.querySelectorAll(".tech-heading__glyph--accent"),
+    ].map((glyph) => glyph.firstChild?.textContent);
+    expect(accented.join("")).toBe("context");
+  });
+
+  it("marks a multi-word phrase and nothing when the phrase is absent", () => {
+    const { container, rerender } = render(
+      <TechHeading
+        text="Groups that deserve a closer look."
+        accent="closer look"
+      />,
+    );
+    expect(
+      container.querySelectorAll(".tech-heading__glyph--accent"),
+    ).toHaveLength("closerlook".length);
+    rerender(
+      <TechHeading text="Groups that deserve a closer look." accent="absent" />,
+    );
+    expect(
+      container.querySelectorAll(".tech-heading__glyph--accent"),
+    ).toHaveLength(0);
+  });
+});

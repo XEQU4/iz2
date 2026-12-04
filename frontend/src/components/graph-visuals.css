@@ -526,7 +526,7 @@
     color-mix(in srgb, var(--relationship-colour) 18%, transparent);
 }
 .graph-workspace .graph-filters label:has(input:focus-visible) {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-blue);
   outline-offset: 3px;
 }
 .graph-workspace .graph-filter-count {

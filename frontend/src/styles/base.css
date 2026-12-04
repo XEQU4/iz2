@@ -13,6 +13,9 @@
   --accent-soft: #e8ecf2;
   --blue: #c4d2e5;
   --cyan: #e0e8f2;
+  /* The one muted cool accent: active states, links, focus, accent words. */
+  --accent-blue: #8aabd6;
+  --accent-blue-soft: rgba(138, 171, 214, 0.16);
   --amber: #eab66d;
   --danger: #f28597;
   --radius: 12px;
@@ -55,7 +58,7 @@ svg {
   color: white;
 }
 :focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-blue);
   outline-offset: 4px;
 }
 h1,
@@ -1434,7 +1437,7 @@ body {
 }
 .app-shell .nav-link.active svg,
 .mobile-drawer .nav-link.active svg {
-  color: var(--accent);
+  color: var(--accent-blue);
 }
 .app-shell .brand-caption {
   letter-spacing: 0.2em;

@@ -58,7 +58,7 @@
   opacity: 1;
 }
 .language-switch:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-blue);
   outline-offset: 3px;
 }
 html[lang="ru"] .topbar-location {

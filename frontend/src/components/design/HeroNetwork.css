@@ -28,6 +28,12 @@
   stroke-dasharray: 2 5;
 }
 
+.hero-network__near line {
+  stroke: #e1e5eb;
+  stroke-width: 0.8;
+  opacity: 0;
+}
+
 .hero-network__edges line {
   stroke: #c9cdd2;
   stroke-width: 0.7;

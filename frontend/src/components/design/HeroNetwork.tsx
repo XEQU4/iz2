@@ -6,8 +6,8 @@ import "./HeroNetwork.css";
 
 /**
  * Decorative illustration for the Overview hero: a slowly turning sphere of
- * network nodes whose three anchor nodes link to aligned cards for companies,
- * people and contracts. It carries no data and is hidden from assistive
+ * network nodes; three fixed anchor nodes on its face link to aligned cards for
+ * companies, people and contracts and connect to whichever nodes pass nearby. It carries no data and is hidden from assistive
  * technology. Positions come from a fixed seed, so every static frame is the
  * same; the loop runs only while motion is allowed and the hero is visible.
  */
@@ -84,6 +84,14 @@ function buildNetwork() {
 }
 
 const NETWORK = buildNetwork();
+// Anchors stay fixed while the sphere turns, so only node-to-node edges are
+// fixed; anchor links are drawn to whichever nodes pass close by.
+const EDGES = NETWORK.edges.filter(
+  ([a, b]) => a >= ANCHORS.length && b >= ANCHORS.length,
+);
+const OTHERS = NETWORK.nodes.length - ANCHORS.length;
+const NEAR = RADIUS * 0.8;
+const PULSES_PER_LINK = 2;
 
 function project(point: Point, yaw: number, pitch: number) {
   // Turn around the vertical axis, then tilt toward the viewer.
@@ -117,6 +125,7 @@ export function HeroNetwork({ enabled }: { enabled: boolean }) {
   const id = useId().replace(/:/g, "");
   const nodeRefs = useRef<(SVGGElement | null)[]>([]);
   const edgeRefs = useRef<(SVGLineElement | null)[]>([]);
+  const nearRefs = useRef<(SVGLineElement | null)[]>([]);
   const linkRefs = useRef<(SVGPathElement | null)[]>([]);
   const pulseRefs = useRef<(SVGCircleElement | null)[]>([]);
   const walkerRef = useRef<SVGCircleElement | null>(null);
@@ -132,25 +141,61 @@ export function HeroNetwork({ enabled }: { enabled: boolean }) {
       return seed / 4294967296;
     };
     const neighbours = NETWORK.nodes.map((_, i) =>
-      NETWORK.edges
-        .filter(([a, b]) => a === i || b === i)
-        .map(([a, b]) => (a === i ? b : a)),
+      EDGES.filter(([a, b]) => a === i || b === i).map(([a, b]) =>
+        a === i ? b : a,
+      ),
     );
-    let walk = { from: 3, to: neighbours[3][0], start: 0 };
+    const first = neighbours.findIndex((list) => list.length > 0);
+    let walk = { from: first, to: neighbours[first][0], start: 0 };
     let frame: number | null = null;
     let origin: number | null = null;
 
     const draw = (elapsed: number) => {
       const seconds = elapsed / 1000;
-      const yaw = toRadians(-18) + Math.sin((seconds / 46) * Math.PI * 2) * 0.5;
+      // One turn every 80 s; the tilt sways a little and the whole figure floats.
+      const yaw = toRadians(-18) + (seconds / 80) * Math.PI * 2;
       const pitch =
-        toRadians(14) + Math.sin((seconds / 31) * Math.PI * 2) * 0.07;
+        toRadians(14) + Math.sin((seconds / 31) * Math.PI * 2) * 0.05;
       const bob = Math.sin((seconds / 9) * Math.PI * 2) * 4;
-      const points = NETWORK.nodes.map((node) => {
-        const p = project(node, yaw, pitch);
+      const rotated: Point[] = [];
+      const points = NETWORK.nodes.map((node, i) => {
+        const turn = i < ANCHORS.length ? toRadians(-18) : yaw;
+        // Keep the turned 3D position for distance checks to the anchors.
+        rotated.push({
+          x: node.x * Math.cos(turn) + node.z * Math.sin(turn),
+          y: node.y,
+          z: -node.x * Math.sin(turn) + node.z * Math.cos(turn),
+        });
+        const p = project(node, turn, pitch);
         return { ...p, y: p.y + bob };
       });
-      NETWORK.edges.forEach(([a, b], i) => {
+      // Anchor links fade in and out as nodes turn past them.
+      ANCHORS.forEach((_, a) => {
+        for (let k = 0; k < OTHERS; k++) {
+          const line = nearRefs.current[a * OTHERS + k];
+          if (!line) continue;
+          const j = ANCHORS.length + k;
+          const d = Math.hypot(
+            rotated[a].x - rotated[j].x,
+            rotated[a].y - rotated[j].y,
+            rotated[a].z - rotated[j].z,
+          );
+          const strength = Math.max(0, 1 - d / NEAR);
+          if (strength <= 0) {
+            line.style.opacity = "0";
+            continue;
+          }
+          line.setAttribute("x1", points[a].x.toFixed(1));
+          line.setAttribute("y1", points[a].y.toFixed(1));
+          line.setAttribute("x2", points[j].x.toFixed(1));
+          line.setAttribute("y2", points[j].y.toFixed(1));
+          line.style.opacity = (
+            strength ** 1.5 *
+            (0.2 + points[j].depth * 0.6)
+          ).toFixed(3);
+        }
+      });
+      EDGES.forEach(([a, b], i) => {
         const line = edgeRefs.current[i];
         if (!line) return;
         const depth = (points[a].depth + points[b].depth) / 2;
@@ -185,18 +230,22 @@ export function HeroNetwork({ enabled }: { enabled: boolean }) {
           "d",
           `M${start.x.toFixed(1)} ${start.y.toFixed(1)} C${c1x.toFixed(1)} ${start.y.toFixed(1)} ${c2x.toFixed(1)} ${endY.toFixed(1)} ${endX} ${endY.toFixed(1)}`,
         );
-        const phase = (seconds / 2.8 + i / 3) % 1;
-        const pulse = pulseRefs.current[i];
-        if (pulse) {
-          pulse.setAttribute(
-            "cx",
-            cubic(start.x, c1x, c2x, endX, phase).toFixed(1),
-          );
-          pulse.setAttribute(
-            "cy",
-            cubic(start.y, start.y, endY, endY, phase).toFixed(1),
-          );
-          pulse.style.opacity = Math.sin(phase * Math.PI).toFixed(3);
+        let arrival = 0;
+        for (let p = 0; p < PULSES_PER_LINK; p++) {
+          const phase = (seconds / 2.6 + i / 3 + p / PULSES_PER_LINK) % 1;
+          const pulse = pulseRefs.current[i * PULSES_PER_LINK + p];
+          if (pulse) {
+            pulse.setAttribute(
+              "cx",
+              cubic(start.x, c1x, c2x, endX, phase).toFixed(1),
+            );
+            pulse.setAttribute(
+              "cy",
+              cubic(start.y, start.y, endY, endY, phase).toFixed(1),
+            );
+            pulse.style.opacity = Math.sin(phase * Math.PI).toFixed(3);
+          }
+          arrival = Math.max(arrival, 1 - Math.abs(phase - 0.97) * 6);
         }
         const card = cardRefs.current[i];
         if (card) {
@@ -204,7 +253,7 @@ export function HeroNetwork({ enabled }: { enabled: boolean }) {
           // The card's dot brightens as a pulse arrives.
           card.style.setProperty(
             "--hero-arrival",
-            Math.max(0, 1 - Math.abs(phase - 0.97) * 6).toFixed(3),
+            Math.max(0, arrival).toFixed(3),
           );
         }
       });
@@ -294,8 +343,18 @@ export function HeroNetwork({ enabled }: { enabled: boolean }) {
           ry={(RADIUS + 34) * 0.32}
           transform={`rotate(-14 ${CENTRE.x} ${CENTRE.y})`}
         />
+        <g className="hero-network__near">
+          {Array.from({ length: ANCHORS.length * OTHERS }, (_, i) => (
+            <line
+              key={i}
+              ref={(node) => {
+                nearRefs.current[i] = node;
+              }}
+            />
+          ))}
+        </g>
         <g className="hero-network__edges">
-          {NETWORK.edges.map((_, i) => (
+          {EDGES.map((_, i) => (
             <line
               key={i}
               ref={(node) => {
@@ -342,11 +401,11 @@ export function HeroNetwork({ enabled }: { enabled: boolean }) {
           ref={walkerRef}
           fill="#ffffff"
         />
-        {ANCHORS.map((_, i) => (
+        {Array.from({ length: ANCHORS.length * PULSES_PER_LINK }, (_, i) => (
           <circle
             key={i}
             className="hero-network__pulse"
-            r="2.4"
+            r="2.6"
             fill="#ffffff"
             ref={(node) => {
               pulseRefs.current[i] = node;

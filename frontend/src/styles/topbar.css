@@ -1,0 +1,139 @@
+/*
+ * Top bar: breadcrumbs on the left, one row of 40px controls on the right with
+ * the same radius, border and spacing. The global stylesheet loads later, so
+ * every rule is scoped under .app-shell .topbar. Phones keep 44px touch targets.
+ */
+.app-shell .topbar {
+  --topbar-control: 40px;
+  --topbar-radius: 10px;
+  --topbar-border: #383c42;
+  --topbar-fill: #17191c;
+  --topbar-fill-hover: #202328;
+  gap: 12px;
+}
+
+/* Breadcrumbs: section root, chevron, current page with its icon. */
+.app-shell .topbar-location ol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell .topbar-crumb {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.app-shell .topbar-crumb-separator {
+  display: inline-flex;
+  color: #6f747b;
+}
+
+.app-shell .topbar-crumb-separator svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app-shell .topbar-crumb-current {
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px 0 9px;
+  border: 1px solid var(--topbar-border);
+  border-radius: 999px;
+  background: var(--topbar-fill);
+  color: var(--text);
+}
+
+.app-shell .topbar-crumb-current svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-blue);
+}
+
+.app-shell .topbar-crumb-current strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+@media (min-width: 601px) {
+  .app-shell .topbar .topbar-actions {
+    gap: 8px;
+  }
+
+  .app-shell .topbar .global-search input,
+  .app-shell .topbar .language-switch,
+  .app-shell .topbar .connection-status,
+  .app-shell .topbar .icon-button,
+  .app-shell .topbar .account-button,
+  .app-shell .topbar .account-signup {
+    box-sizing: border-box;
+    height: var(--topbar-control);
+    min-height: var(--topbar-control);
+    border-radius: var(--topbar-radius);
+  }
+
+  .app-shell .topbar .global-search input {
+    border: 1px solid var(--topbar-border);
+    background: var(--topbar-fill);
+  }
+
+  .app-shell .topbar .language-switch {
+    padding: 0 5px;
+    border-color: var(--topbar-border);
+    background: var(--topbar-fill);
+  }
+
+  .app-shell .topbar .language-flag {
+    height: 28px;
+  }
+
+  /* The API status reads as a quiet pill of the same height. */
+  .app-shell .topbar .connection-status {
+    display: inline-flex;
+    padding: 0 12px;
+    border: 1px solid var(--topbar-border);
+    background: transparent;
+    font-size: 11px;
+  }
+
+  .app-shell .topbar .icon-button {
+    width: var(--topbar-control);
+    padding: 0;
+    border: 1px solid var(--topbar-border);
+    background: var(--topbar-fill);
+  }
+
+  .app-shell .topbar .motion-toggle.is-on {
+    color: var(--accent-blue);
+  }
+
+  .app-shell .topbar .account-button,
+  .app-shell .topbar .account-signup {
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .app-shell .topbar .account-button {
+    border: 1px solid var(--topbar-border);
+    background: var(--topbar-fill);
+  }
+
+  .app-shell
+    .topbar
+    :is(.icon-button, .account-button, .language-switch):hover {
+    border-color: #717986;
+    background: var(--topbar-fill-hover);
+  }
+}
+
+@media (max-width: 1250px) {
+  .app-shell .topbar .connection-status {
+    font-size: 10px;
+  }
+}

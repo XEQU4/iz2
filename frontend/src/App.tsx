@@ -26,6 +26,7 @@ import {
   LightningBoltIcon,
   LockClosedIcon,
   InfoCircledIcon,
+  ChevronRightIcon,
 } from "@radix-ui/react-icons";
 import { LoginDialog, useSession } from "./components/Session";
 import { useMotionPreferences } from "./components/MotionPreferences";
@@ -34,6 +35,7 @@ import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { FocusFrame } from "./components/motion/FocusFrame";
 import Particles from "./components/effects/Particles";
 import WorkspaceFooter from "./components/WorkspaceFooter";
+import "./styles/topbar.css";
 import Home from "./pages/Home";
 const Companies = lazy(() =>
   import("./pages/Companies").then((m) => ({ default: m.Companies })),
@@ -185,6 +187,11 @@ function Layout() {
       )?.name ?? (pathname === "/profile" ? "Profile" : "Workspace");
     document.title = t(title) + " · IZ2";
   }, [pathname, language]);
+  const current = navigation.find((item) =>
+    item.path === "/" ? pathname === "/" : pathname.startsWith(item.path),
+  );
+  const CurrentIcon =
+    current?.icon ?? (pathname === "/profile" ? PersonIcon : DashboardIcon);
   function submit(event: FormEvent) {
     event.preventDefault();
     navigate(
@@ -233,18 +240,26 @@ function Layout() {
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
-          <div className="topbar-location">
-            {t("Workspace")} <span>/</span>{" "}
-            <strong>
-              {t(
-                navigation.find((item) =>
-                  item.path === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(item.path),
-                )?.name ?? (pathname === "/profile" ? "Profile" : "Overview"),
-              )}
-            </strong>
-          </div>
+          <nav className="topbar-location" aria-label={t("Breadcrumb")}>
+            <ol>
+              <li className="topbar-crumb">{t("Workspace")}</li>
+              <li className="topbar-crumb-separator" aria-hidden="true">
+                <ChevronRightIcon />
+              </li>
+              <li
+                className="topbar-crumb topbar-crumb-current"
+                aria-current="page"
+              >
+                <CurrentIcon aria-hidden="true" />
+                <strong>
+                  {t(
+                    current?.name ??
+                      (pathname === "/profile" ? "Profile" : "Overview"),
+                  )}
+                </strong>
+              </li>
+            </ol>
+          </nav>
           <form className="global-search" role="search" onSubmit={submit}>
             <MagnifyingGlassIcon aria-hidden="true" />
             <input

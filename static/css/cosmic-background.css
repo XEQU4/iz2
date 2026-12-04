@@ -16,6 +16,7 @@
 .iz2-cosmos__constellations {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 .iz2-cosmos__stars {
   animation: iz2-cosmic-drift 160s ease-in-out infinite alternate;
@@ -102,6 +103,7 @@
 .iz2-cosmos__grain {
   position: absolute;
   inset: 0;
+  z-index: 4;
   opacity: 0.07;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -109,19 +111,21 @@
 .iz2-cosmos__vignette {
   position: absolute;
   inset: 0;
+  z-index: 2;
   background: radial-gradient(
     ellipse 75% 70% at 55% 45%,
     transparent 50%,
     rgba(0, 0, 0, 0.45) 100%
   );
 }
-/* The moon sits high at the right edge, half outside the viewport, and moves
-   up and away as the page scrolls, so it never sits beside lower content. */
+/* The moon sits whole in the top-right corner, in front of every star and
+   meteor, and moves up and away as the page scrolls. */
 .iz2-moon-wrap {
   position: absolute;
-  top: -6px;
-  right: -72px;
-  width: clamp(220px, 17vw, 270px);
+  z-index: 3;
+  top: 74px;
+  right: 30px;
+  width: 112px;
   transform: translate3d(
     calc(var(--cosmos-x) * -8px),
     calc(var(--cosmos-y) * -6px - var(--cosmos-scroll) * 0.45px),
@@ -132,8 +136,7 @@
   display: block;
   width: 100%;
   height: auto;
-  opacity: 0.86;
-  animation: iz2-moon-drift 74s ease-in-out infinite alternate;
+  animation: iz2-moon-drift 90s ease-in-out infinite alternate;
 }
 .iz2-moon__halo {
   animation: iz2-moon-light 31s ease-in-out infinite alternate;
@@ -165,14 +168,17 @@
 }
 .iz2-cosmos__meteor {
   position: absolute;
-  width: 100px;
-  height: 1px;
+  z-index: 2;
+  width: 120px;
+  height: 1.5px;
+  border-radius: 2px;
   transform-origin: left center;
-  background: linear-gradient(90deg, #edf0f3, #c4cbd766 18%, transparent);
-  box-shadow: 0 0 3px #d3deeb22;
+  background: linear-gradient(90deg, #ffffff, #d6dbe2aa 14%, transparent);
+  box-shadow: 0 0 6px #ffffff40;
 }
 .iz2-cosmos__asteroid {
   position: absolute;
+  z-index: 2;
   width: 12px;
   height: 9px;
   border-radius: 42% 58% 64% 36% / 47% 33% 67% 53%;
@@ -218,7 +224,7 @@
     transform: translate3d(0, 0, 0) rotate(-12deg);
   }
   to {
-    transform: translate3d(-7px, 6px, 0) rotate(-10deg);
+    transform: translate3d(-10px, 6px, 0) rotate(-7deg);
   }
 }
 @keyframes iz2-moon-light {
@@ -234,12 +240,9 @@
     top: 145px;
   }
   .iz2-moon-wrap {
-    width: 150px;
-    top: 64px;
-    right: -70px;
-  }
-  .iz2-moon {
-    opacity: 0.56;
+    width: 56px;
+    top: 74px;
+    right: 18px;
   }
   .iz2-cosmos__star:nth-child(2n),
   .iz2-constellation--one {

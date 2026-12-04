@@ -169,7 +169,7 @@ html[data-motion="on"]
   border-color: var(--surface-border-hover);
 }
 .account-tabs button:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-blue);
   outline-offset: 2px;
 }
 .account-tabs button:disabled {

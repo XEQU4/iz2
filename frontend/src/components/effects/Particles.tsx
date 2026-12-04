@@ -39,9 +39,9 @@ const vertex = /* glsl */ `
   void main() {
     vRandom = random;
     vColor = color;
-    // Three depth layers: many faint far stars, fewer mid stars, a few near ones.
+    // Three layers: many tiny crisp far stars, fewer mid stars, a few bright ones.
     float nearness = random.w;
-    float tier = nearness < 0.68 ? 0.0 : (nearness < 0.92 ? 1.0 : 2.0);
+    float tier = nearness < 0.75 ? 0.0 : (nearness < 0.95 ? 1.0 : 2.0);
     vTier = tier;
     // Nearer layers move more with the pointer and the page scroll (parallax).
     float depth = 0.2 + 0.8 * nearness;
@@ -51,14 +51,13 @@ const vertex = /* glsl */ `
     float z = position.z * uDepth;
     float perspectiveScale = (uDistance - z) / uDistance;
     vec3 pos = vec3(p * uBounds * perspectiveScale, z);
+    // Stars stay fixed in the sky; only parallax moves them.
     vec4 mPos = modelMatrix * vec4(pos, 1.0);
-    mPos.x += sin(uTime * random.z + 6.28 * random.w) * uBounds.x * 0.018;
-    mPos.y += sin(uTime * random.y + 6.28 * random.x) * uBounds.y * 0.018;
     vec4 mvPos = viewMatrix * mPos;
     float spread = uSizeRandomness * random.x;
-    float size = tier < 0.5 ? 1.3 + 0.8 * spread : (tier < 1.5 ? 2.3 + 0.8 * spread : 3.2 + 1.4 * spread);
-    // Near stars get extra room for a soft halo around their core.
-    gl_PointSize = size * (tier > 1.5 ? 4.5 : 1.0) * (uBaseSize / 70.0) * uDpr;
+    float size = tier < 0.5 ? 1.0 + 0.6 * spread : (tier < 1.5 ? 1.6 + 0.6 * spread : 2.2 + 0.7 * spread);
+    // Bright stars get a little room for a faint glow around a crisp core.
+    gl_PointSize = size * (tier > 1.5 ? 2.6 : 1.0) * (uBaseSize / 70.0) * uDpr;
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -72,18 +71,18 @@ const fragment = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord.xy - vec2(0.5));
     if (d > 0.5) discard;
-    float circle = uAlphaParticles > 0.5 ? 1.0 - smoothstep(0.12, 0.5, d) : 1.0;
+    // Crisp points: only the outermost rim is antialiased.
+    float circle = uAlphaParticles > 0.5 ? 1.0 - smoothstep(0.4, 0.5, d) : 1.0;
     if (vTier > 1.5) {
-      // A bright core inside a soft halo.
-      float core = 1.0 - smoothstep(0.03, 0.11, d);
-      float halo = exp(-d * 5.0) * 0.9 * (1.0 - smoothstep(0.35, 0.5, d));
-      circle = max(core, halo);
+      float core = 1.0 - smoothstep(0.14, 0.2, d);
+      float glow = exp(-d * 12.0) * 0.35;
+      circle = max(core, glow);
     }
-    float period = 6.0 + vRandom.z * 9.0;
+    float period = 4.0 + vRandom.z * 6.0;
     float wave = 0.5 + 0.5 * sin(uTwinkleTime * 6.283185 / period + vRandom.y * 6.283185);
-    float twinkle = vRandom.x < 0.36 ? 0.32 + 0.68 * pow(wave, 1.6) : 0.72;
-    if (vTier > 1.5) twinkle = 0.85 + 0.15 * wave;
-    float brightness = vTier < 0.5 ? 0.5 + vRandom.y * 0.25 : (vTier < 1.5 ? 0.8 + vRandom.y * 0.2 : 1.0);
+    // Only bright stars (and a few mid ones) twinkle, and gently.
+    float twinkle = vTier > 1.5 || (vTier > 0.5 && vRandom.x < 0.2) ? 0.7 + 0.3 * wave : 1.0;
+    float brightness = vTier < 0.5 ? 0.42 + vRandom.y * 0.3 : (vTier < 1.5 ? 0.72 + vRandom.y * 0.2 : 1.0);
     gl_FragColor = vec4(vColor, circle * brightness * twinkle);
   }
 `;
@@ -151,8 +150,8 @@ function hexToRgb(value: string) {
 }
 
 const fallbackSize = (point: ParticlePoint) =>
-  (point.random[3] < 0.68 ? 1 : point.random[3] < 0.92 ? 2 : 3) +
-  point.random[0] * 0.8;
+  (point.random[3] < 0.75 ? 1 : point.random[3] < 0.95 ? 1.6 : 2.2) +
+  point.random[0] * 0.6;
 
 export function Particles({
   enabled = true,
@@ -164,7 +163,7 @@ export function Particles({
   sizeRandomness = 0.85,
   cameraDistance = 20,
   alphaParticles = true,
-  disableRotation = false,
+  disableRotation = true,
   moveParticlesOnHover = true,
   particleHoverFactor = 0.12,
   pixelRatio = 1.25,
@@ -440,7 +439,8 @@ export function Particles({
         window.addEventListener("pointermove", pointerMove, { passive: true });
         window.addEventListener("pointerout", pointerLeave, { passive: true });
       }
-      container.appendChild(canvas);
+      // Behind the moon and the rest of the sky decoration.
+      container.insertBefore(canvas, container.firstChild);
       resize();
       if (!disposed) {
         setMode("webgl");

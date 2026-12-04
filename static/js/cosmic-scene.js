@@ -53,19 +53,19 @@ function moon(id) {
       <clipPath id="${id}-disc"><circle cx="100" cy="100" r="80"/></clipPath>
       <filter id="${id}-relief" x="0" y="0" width="100%" height="100%">
         <feTurbulence type="fractalNoise" baseFrequency=".032" numOctaves="5" seed="11"/>
-        <feDiffuseLighting surfaceScale="2.4" lighting-color="#ffffff"><feDistantLight azimuth="-45" elevation="46"/></feDiffuseLighting>
+        <feDiffuseLighting surfaceScale="3" lighting-color="#ffffff"><feDistantLight azimuth="-45" elevation="46"/></feDiffuseLighting>
         <feColorMatrix type="saturate" values="0"/>
       </filter>
       <filter id="${id}-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5"/><feColorMatrix type="saturate" values="0"/></filter>
       <filter id="${id}-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
-      <filter id="${id}-terminator" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+      <filter id="${id}-terminator" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="15"/></filter>
       <filter id="${id}-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
     </defs>
     <g transform="translate(200 0) scale(-1 1)"><!-- mirrored: lit from the upper left -->
     <circle class="iz2-moon__halo" cx="100" cy="100" r="100" fill="url(#${id}-halo)"/>
     <g clip-path="url(#${id}-disc)">
       <circle cx="100" cy="100" r="80" fill="url(#${id}-light)"/>
-      <rect x="20" y="20" width="160" height="160" filter="url(#${id}-relief)" opacity=".6" style="mix-blend-mode:overlay"/>
+      <rect x="20" y="20" width="160" height="160" filter="url(#${id}-relief)" opacity=".72" style="mix-blend-mode:overlay"/>
       <g fill="#40464a" opacity=".5" filter="url(#${id}-soft)">
         <path d="M66 48c9-14 32-13 39-2s-3 20-12 22-8 17-23 13-17-22-4-33Z"/>
         <path d="M112 56c11-11 29-4 33 8s-8 17-9 26-16 18-25 8 4-19-3-26Z"/>
@@ -279,7 +279,7 @@ export function mountCosmicScene(host, { stars = false } = {}) {
       launch(job.type);
       job.remaining =
         job.type === "meteor"
-          ? 10000 + Math.random() * 10000
+          ? 18000 + Math.random() * 14000
           : (mobile() ? 65000 : 42000) + Math.random() * 20000;
       schedule(job);
     }, job.remaining);

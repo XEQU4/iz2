@@ -15,6 +15,8 @@
   --ov-dim: #7c828c;
   --ov-accent: #e1e5eb;
   --ov-accent-ink: #17191c;
+  /* The one muted cool accent: active states, links, focus and accent words. */
+  --ov-blue: var(--accent-blue, #8aabd6);
   --ov-radius: 16px;
   --ov-s1: 8px;
   --ov-s2: 16px;
@@ -69,7 +71,7 @@ html[lang="ru"] .ov {
 
 .ov a:focus-visible,
 .ov [tabindex]:focus-visible {
-  outline: 2px solid var(--ov-accent);
+  outline: 2px solid var(--ov-blue);
   outline-offset: 3px;
 }
 
@@ -129,8 +131,9 @@ html[lang="ru"] .ov {
 
 /* 01 Hero: a glass panel with moving aurora light, a beam on its border and the
    relationship network; the heading reveals letter by letter. */
+/* Extra top room keeps the whole moon clear of the hero panel. */
 .ov-hero {
-  padding-top: var(--ov-s6);
+  padding-top: 92px;
   border-top: 0;
 }
 
@@ -264,7 +267,8 @@ html[lang="ru"] .ov {
 }
 
 .ov-link:hover {
-  border-color: var(--ov-accent);
+  border-color: var(--ov-blue);
+  color: #ffffff;
   transform: translateX(2px);
 }
 
@@ -359,8 +363,33 @@ html[lang="ru"] .ov {
 
 /* 03 How it works: large stacked words; the active step is bright, the rest dimmed. */
 .ov-steps-card {
-  padding: 0 var(--ov-s4);
+  padding: 0 var(--ov-s4) 0 calc(var(--ov-s4) + 8px);
   container-type: inline-size;
+}
+
+/* Scroll progress: a hairline track on the left that fills in the accent. */
+.ov-steps-track {
+  position: absolute;
+  top: var(--ov-s3);
+  bottom: var(--ov-s3);
+  left: 18px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ov-line);
+  overflow: hidden;
+}
+
+.ov-steps-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(138, 171, 214, 0.35),
+    var(--ov-blue)
+  );
+  box-shadow: 0 0 8px rgba(138, 171, 214, 0.5);
+  transform-origin: top;
 }
 
 .ov-steps {
@@ -410,7 +439,7 @@ html[lang="ru"] .ov {
 }
 
 .ov-step.is-active .ov-step-index {
-  color: var(--ov-accent);
+  color: var(--ov-blue);
 }
 
 .ov-step.is-active .ov-step-word {
@@ -542,6 +571,99 @@ html[lang="ru"] .ov {
   justify-content: space-between;
   gap: var(--ov-s2);
   margin-top: auto;
+}
+
+/* Mini graph: quiet at rest; on hover the spokes stretch, turn and pulse. */
+.ov-mini-graph {
+  flex: 0 1 88px;
+  width: 88px;
+  height: 44px;
+  margin: 0 auto -4px;
+  overflow: visible;
+  opacity: 0.55;
+  transition: opacity 0.4s ease;
+}
+
+.ov-mini-spin {
+  transform-box: view-box;
+  transform-origin: 40px 22px;
+  transition: transform 0.9s var(--ov-ease);
+}
+
+.ov-mini-spoke {
+  transform-box: view-box;
+  transform-origin: 40px 22px;
+  transition: transform 0.6s var(--ov-ease);
+}
+
+.ov-mini-spoke line {
+  stroke: #8f949b;
+  stroke-width: 0.8;
+}
+
+.ov-mini-spoke circle {
+  fill: #c9ccd2;
+}
+
+.ov-mini-spoke .ov-mini-leaf-link {
+  stroke: #5d6168;
+  stroke-width: 0.6;
+}
+
+.ov-mini-spoke .ov-mini-leaf {
+  fill: #7c828c;
+}
+
+.ov-mini-flow {
+  stroke: var(--ov-blue) !important;
+  stroke-width: 1.2 !important;
+  stroke-dasharray: 0.18 0.82;
+  stroke-dashoffset: 0.18;
+  opacity: 0;
+}
+
+.ov-mini-hub {
+  fill: #f0f0ee;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ov-group:hover .ov-mini-graph,
+.ov-group:focus-visible .ov-mini-graph {
+  opacity: 1;
+}
+
+.ov-group:hover .ov-mini-spin,
+.ov-group:focus-visible .ov-mini-spin {
+  transform: rotate(12deg);
+}
+
+.ov-group:hover .ov-mini-spoke,
+.ov-group:focus-visible .ov-mini-spoke {
+  transform: scale(1.14);
+}
+
+.ov-group:hover .ov-mini-flow,
+.ov-group:focus-visible .ov-mini-flow {
+  opacity: 1;
+  animation: ov-mini-flow 1.4s linear infinite;
+}
+
+.ov-group:hover .ov-mini-hub,
+.ov-group:focus-visible .ov-mini-hub {
+  animation: ov-mini-hub 1.4s ease-in-out infinite;
+}
+
+@keyframes ov-mini-flow {
+  to {
+    stroke-dashoffset: -0.82;
+  }
+}
+
+@keyframes ov-mini-hub {
+  50% {
+    transform: scale(1.3);
+  }
 }
 
 .ov-group-priority {
@@ -789,7 +911,7 @@ html[lang="ru"] .ov {
 }
 
 .ov-contract-supplier:hover {
-  color: var(--ov-accent);
+  color: var(--ov-blue);
 }
 
 .ov-contract-number,
@@ -869,7 +991,7 @@ html[lang="ru"] .ov {
   }
 
   .ov-hero {
-    padding-top: var(--ov-s4);
+    padding-top: 40px;
   }
 
   .ov-hero-copy {
@@ -952,6 +1074,17 @@ html[lang="ru"] .ov {
   .ov-pulse {
     animation: none;
   }
+
+  .ov-mini-spin,
+  .ov-mini-spoke {
+    transition: none;
+    transform: none !important;
+  }
+
+  .ov-mini-flow,
+  .ov-mini-hub {
+    animation: none !important;
+  }
 }
 
 html[data-motion="off"] .ov-step-word,
@@ -970,6 +1103,14 @@ html[data-motion="off"] a.ov-card:focus-visible {
   transform: none;
 }
 
-html[data-motion="off"] .ov-pulse {
-  animation: none;
+html[data-motion="off"] .ov-pulse,
+html[data-motion="off"] .ov-mini-flow,
+html[data-motion="off"] .ov-mini-hub {
+  animation: none !important;
+}
+
+html[data-motion="off"] .ov-mini-spin,
+html[data-motion="off"] .ov-mini-spoke {
+  transition: none;
+  transform: none !important;
 }

@@ -15,6 +15,50 @@ star depth layers, a graphite nebula, grain, a vignette, pointer and scroll para
 textured moon that scrolls away. Where the sections below disagree with this note, this note
 wins.
 
+**Colour rule (4 December 2026, third pass).** The interface is monochrome (graphite, black,
+white) with one muted cool blue accent, `--accent-blue` (`#8aabd6`) in `base.css`, plus
+`--accent-blue-soft` for fills. The accent is used only for:
+
+- active states (current navigation item, current breadcrumb icon, motion switch when on);
+- links on hover;
+- keyboard focus outlines;
+- the active "How it works" step and its scroll progress line;
+- one accent word or phrase in a heading (the TechHeading `accent` prop).
+
+Status colours (success, warning, danger) appear only in data: graph nodes, check results and
+connection status. They are not used for decoration.
+
+**Motion and sky (third pass).**
+
+- Stars:
+  - Most stars are crisp 1-2px points without blur.
+  - A few bright stars have a small glow and a slow twinkle.
+  - About 20% of the mid-tier stars twinkle faintly.
+  - A meteor crosses roughly every 18-32 seconds.
+  - The star canvas sits behind the moon.
+- Moon:
+  - It is shown whole, below the top bar (the hero leaves room for it).
+  - It is lit from the upper left, with diffuse-lit relief, craters, maria and a soft terminator.
+  - It drifts slowly (90s loop) and moves away with scroll.
+- Hero sphere: it turns slowly (one turn per 80s). The near-neighbour lines fade with depth.
+  Pulses run along the links to the Companies / People / Contracts cards, which stay fixed.
+- TechHeading letter hover: glyphs appear and fade in 110-120ms.
+- Totals: CountUp starts when the card enters the viewport.
+- How it works: a thin line on the left fills as the list scrolls through the viewport
+  (spring-smoothed; it follows the scroll directly under reduced motion).
+- Group cards: a small hub-and-spokes mini-graph, sized by the company count, comes alive
+  on hover. It brightens, turns slightly, and its links carry a flowing dash.
+
+**Top bar (third pass).**
+
+- Every control on the right is 40px high with a 10px radius, the same border and the same
+  8px gap: search, languages, API status, icon buttons, Sign in and Sign up.
+- Phones keep 44px touch targets.
+- Breadcrumbs show the section root, a chevron separator, and the current page as a pill with
+  its section icon. They are vertically centred with the controls.
+
+All of the above stops under `prefers-reduced-motion` and the workspace motion switch.
+
 ## Goal
 
 Make the Overview page feel atmospheric and alive, like a cinematic editorial landing page,
@@ -23,7 +67,8 @@ clarity of the data still comes first.
 
 ## Keep (from AGENTS.md)
 
-- Cool graphite / black / white with blue action accents; semantic graph and status colours.
+- Cool graphite / black / white with one muted blue accent (see the colour rule above);
+  semantic graph and status colours only in data.
 - EN/RU interface: every new UI string needs a Russian entry in `frontend/src/i18n/`.
 - `prefers-reduced-motion` support for every animation.
 - Global CSS import order in `main.tsx`, Vite entry/chunk hashes.
@@ -38,7 +83,7 @@ clarity of the data still comes first.
 - Hairline dividers inside lists and steps (the cards themselves stay rounded glass surfaces).
 - A mono label row above each section ("Overview", "How it works") with section numbers
   `01`, `02`, `03`.
-- Large headings (TechHeading, no separate accent colour).
+- Large headings (TechHeading, with one muted blue accent word).
 - A "How it works" block as a stacked list of large words: the active step bright, the rest
   dimmed, separated by hairlines. For IZ2: Sources → Saved evidence → Relationship groups → Review.
 - Strict vertical rhythm: one spacing scale on an 8px grid, consistent section padding.

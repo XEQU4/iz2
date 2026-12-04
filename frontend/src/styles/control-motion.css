@@ -43,7 +43,7 @@
 }
 :is(.app-shell, .login-dialog, .dialog-content, .mobile-drawer)
   :is(.button, .icon-button):focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-blue);
   outline-offset: 3px;
 }
 .app-shell
