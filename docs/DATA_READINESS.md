@@ -99,6 +99,33 @@ work (AUD-008). These limits are not resolved by the newer crawler's passing fix
 tests. Use source/run outcomes alongside stage counters until those fixes pass
 independent recovery tests.
 
+## Volumes, 4 December 2026
+
+Read-only aggregate counts at 11:03 Asia/Qyzylorda, taken while an authorised
+collection session was running (numbers grow during it):
+
+| Measure | Value |
+| --- | --- |
+| Companies | 1,816 |
+| Contracts | 1,227, contract dates 18 June – 4 December 2026 |
+| Person identities | 2,062, all from director roles; 0 ownership records |
+| Relationship groups | 19 active (largest 4 companies, median 2), 40 in total; 102 graph snapshots |
+| Ingestion runs | 3,276 succeeded, 254 partial, 4 failed, 1 left `running` by an interrupted session |
+
+| Source | Observations | Successful |
+| --- | --- | --- |
+| goszakup contracts | 2,185 | 100% |
+| goszakup supplier profiles | 1,155 | 85% |
+| Adata profiles | 1,207 | 93% |
+| goszakup RNU register | 722 | 100% |
+| KGD taxpayer registration | 445 | 96% |
+| KGD tax debt | 5 | 100% (needs each company's own token) |
+
+The leading failure codes were `supplier_search_identity_invalid` (87) and
+`source_http_302` on supplier profiles, and `source_request_failed` on Adata.
+These are dated observations: recount with read-only aggregate queries and
+`collect_background --status` instead of reusing them as current figures.
+
 ## KGD states
 
 | State | Meaning |

@@ -72,9 +72,9 @@ Status refers to the original finding, with the scope stated explicitly.
 | AUD-011 | Fixed at header layer | XFrameOptionsMiddleware with DENY; fresh admin, Swagger and session response checks pass. Real public ingress remains unverified. |
 | AUD-012 | Open | Owned slow-body server exceeded a 5-second provider budget: 7.642 seconds before rejection. No inference or late publication occurred. |
 | AUD-013 | Open | Catalogue-wide graph inputs and conservative mass-contact impact remain. One seed reached all 2,000 synthetic companies despite 1,000 separate pairs. A dead duplicate traversal was removed, not the global algorithm. |
-| AUD-014 | Open | GraphExplorer still settles D3 ticks synchronously. CPU benchmark below; earlier dense-fit readability concern is not closed by visual refinement or small-graph checks. |
+| AUD-014 | Open on 11 October; partially fixed since ([§9](#9-follow-up-fixes-3-december-2026)) | On 11 October GraphExplorer settled D3 ticks synchronously. Current state: graphs above 150 nodes settle across animation frames; no density budget on a large real graph yet. |
 | AUD-015 | Open | providers.py stores configured AI_MODEL_REVISION, not the resolved weights digest/runtime. Actual identity of weights behind a mutable tag is not attested. |
-| AUD-016 | Partially fixed | A tracked disposable PostgreSQL runner and docs checker now make local gates reproducible. Clean frozen image build passed. No committed CI workflow or remote branch gate was verified. |
+| AUD-016 | Partially fixed | A tracked disposable PostgreSQL runner and docs checker make local gates reproducible. Since 3 December `.github/workflows/ci.yml` gates every push ([§9](#9-follow-up-fixes-3-december-2026)); branch protection is still not configured. |
 | AUD-017 | Partially fixed | Compose resource limits and 10 MiB × 3 logs are configured and startup-tested. Native redirected logs have no rollover/retention; native collection still requires model startup. |
 | AUD-018 | Fixed for current references | Current docs now match React/Vite, single Compose, EN/RU, grounded AI and current operations; diary/revoked restrictions archived. Local links/anchors and startup recipe were checked. |
 | AUD-019 | Fixed | No runtime logs/schedules are tracked. Ignored operational state remains local; old deleted-log claims are not current findings. |
@@ -97,9 +97,9 @@ No P0 finding was established. A hypothesis is labelled separately from a reprod
 | AUD-010 / P2 public | uv.lock, Django parser/admin renderer and provider streaming; vendor and bounded sink proof | Reachable header parsing work and conditional admin/provider attack surface | Separately update compatible locks, re-scan vendors/advisories, regress headers/admin/provider transport and rerun PG/frontend/image gates. |
 | AUD-012 / P2 | ai/providers.py:195–207 checks elapsed time only after iter_content yields; 5s → 7.642s | Configured budget is not a hard service deadline | Bound slow headers, stalled/dripping bodies and repair within documented tolerance; cancellation cannot publish late; preserve fallback. |
 | AUD-013 / P2 | graph/services.py load/analysis_fingerprint/impact_boundary; evidence.py components excludes mass contacts while closure includes them | Small evidence changes can do catalogue-wide work | Measure representative PostgreSQL query/memory/latency budgets; narrow dirty work only with threshold-crossing, old/new closure and lineage equivalence checks. |
-| AUD-014 / P2 | GraphExplorer.tsx:1052,1211 synchronous 100/160 settling ticks | Large graph opening/reset can block UI; labels need scalable navigation | Choose density/readability/performance budgets; worker/progressive layout or detail strategy must retain keyboard selection, filters, pins and saved views. |
+| AUD-014 / P2 | Partially fixed (§9): frame-sliced settling above 150 nodes; no measured density budget | Large real graphs are unmeasured; labels need scalable navigation | Choose density/readability/performance budgets; worker/progressive layout or detail strategy must retain keyboard selection, filters, pins and saved views. |
 | AUD-015 / P2 | ai/providers.py:76,274 configured revision in keys/metadata | Same tag can conceal changed weights; failures lack complete timing/token accounting | Resolve actual digest/runtime and define cache policy; two digests under one tag remain distinguishable; no raw sensitive prompts in reports. |
-| AUD-016 / P2 | No CI workflow; new scripts/test_postgresql.py is runnable locally | Future commits are not automatically gated | Clean frozen CI invokes PG, schema/drift, frontend/build, docs and synthetic smoke; failures block the chosen release path. |
+| AUD-016 / P2 | Partially fixed (§9): CI workflow gates pushes; no branch protection | A red run does not block merging into `master` | Clean frozen CI invokes PG, schema/drift, frontend/build, docs and synthetic smoke; failures block the chosen release path. |
 | AUD-017 / P2 | background.ps1:65,74 and local_ai.ps1:62; unbounded redirected logs, model-first native startup | Disk growth; native ingestion unavailable when model startup fails | Rotate/retain native logs, make native AI optional, simulate model absence, disk limits and shutdown/recovery. |
 | AUD-020 / P3 | api/common.py:47–55; frontend EntityState/detail routes; real browser/API 404 | User gets a useless retry instead of navigation | Dedicated missing-record state and directory link; preserve private 403 and retryable network/503 handling. |
 
@@ -370,3 +370,12 @@ dependency change was made.
 Still open: AUD-003, AUD-009 (a bounded collection session started on 3 December
 2026), AUD-010 (lock update was not authorised in this pass), AUD-013 (server-side
 graph scaling) and an AUD-014 density budget measured on a large real graph.
+
+**Update, 4 December 2026.** AUD-014: node shapes and name cards are now fixed
+obstacles for relationship labels, the register mark sits inside the card, fit
+zoom is capped at 1.25 and settled layouts get 40 full-strength card-separation
+passes (up to 300 nodes). Largest active real group: 4 companies, so the
+1,000-node budget is still measured only on synthetic graphs in jsdom.
+AUD-016: GitHub Actions passed for `cccf088`, `d62192f` and `b50ebb6`; branch
+protection remains unconfigured. Current data volumes are recorded in
+[DATA_READINESS.md](DATA_READINESS.md#volumes-4-december-2026).
