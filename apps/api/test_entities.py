@@ -150,8 +150,8 @@ class EntityApiTests(TestCase):
             response = self.client.get(f'/api/v1/companies/{self.company.pk}/')
             self.assertNotIn('synthetic-private-sentinel', response.content.decode())
             return next(row for row in response.json()['field_evidence'] if row['field'] == 'name')
-        # Company, KGD states, selected facts and one register (РНУ) lookup.
-        with self.assertNumQueries(4):
+        # Company, KGD states, selected facts, one register (РНУ) and one KGD list lookup.
+        with self.assertNumQueries(5):
             result = evidence()
         self.assertEqual(result['status'], 'source_backed')
         self.assertIsNotNone(result['observed_at'])
@@ -192,7 +192,7 @@ class EntityApiTests(TestCase):
         failed = self.observation(self.company, status='unavailable')
         CompanyKgdState.objects.create(supplier=self.company, source='kgd_tax_debt',
             latest_observation=failed, last_successful_observation=successful)
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.get(f'/api/v1/companies/{self.company.pk}/')
         check = response.json()['kgd_checks'][1]
         self.assertEqual(check['status'], 'unavailable')

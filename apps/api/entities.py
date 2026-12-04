@@ -178,6 +178,34 @@ def saved_register_check(company):
             'source_url': REGISTER_URL}
 
 
+class StatusListEntrySerializer(serializers.Serializer):
+    category = serializers.ChoiceField(choices=['false_enterprise', 'registration_invalid', 'reregistration_invalid',
+                                                'inactive', 'bankrupt'])
+    report_date = serializers.DateField(allow_null=True)
+    act_number = serializers.CharField(allow_blank=True)
+    act_date = serializers.DateField(allow_null=True)
+
+
+class StatusListCheckSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=['listed', 'not_listed', 'not_checked', 'unavailable', 'invalid'],
+        help_text='not_listed requires a successful KGD search; failures and missing searches stay unknown.')
+    checked_on = serializers.DateField(allow_null=True, help_text='Date of the saved search behind this result.')
+    latest_attempt_status = serializers.CharField()
+    entries = StatusListEntrySerializer(many=True)
+    source_url = serializers.URLField()
+
+
+def saved_status_list_check(company):
+    """KGD lists of unreliable taxpayers as saved; never inferred from absence."""
+    from apps.ai.services import _status_entries, restricted_checks
+    from apps.ingestion.parsers.kgd_status import DOCUMENTATION_URL, KGD_STATUS_SOURCE
+    fact = restricted_checks([company.pk], {company.pk: {'bin': company.bin}}, KGD_STATUS_SOURCE, _status_entries)[0]
+    return {'status': fact['status'], 'checked_on': fact.get('checked_on'),
+            'latest_attempt_status': fact['latest_status'], 'entries': fact.get('entries', []),
+            'source_url': DOCUMENTATION_URL}
+
+
 class FieldEvidenceSerializer(serializers.Serializer):
     field = serializers.CharField()
     source = serializers.CharField(allow_null=True)
@@ -189,13 +217,15 @@ class FieldEvidenceSerializer(serializers.Serializer):
 class CompanyDetailSerializer(CompanySerializer):
     kgd_checks = serializers.SerializerMethodField()
     register_check = serializers.SerializerMethodField()
+    status_list_check = serializers.SerializerMethodField()
     website = serializers.SerializerMethodField()
     field_evidence = serializers.SerializerMethodField()
 
     class Meta(CompanySerializer.Meta):
         fields = CompanySerializer.Meta.fields + ['oked', 'company_status', 'registration_date', 'address', 'phone', 'email',
                  'description', 'resident_status', 'company_size', 'kopf', 'economic_sector', 'website',
-                 'created_at', 'updated_at', 'adata_updated_at', 'kgd_checks', 'register_check', 'field_evidence']
+                 'created_at', 'updated_at', 'adata_updated_at', 'kgd_checks', 'register_check', 'status_list_check',
+                 'field_evidence']
         read_only_fields = fields
 
     @extend_schema_field(KgdSummarySerializer(many=True))
@@ -205,6 +235,10 @@ class CompanyDetailSerializer(CompanySerializer):
     @extend_schema_field(RegisterCheckSerializer)
     def get_register_check(self, company):
         return RegisterCheckSerializer(saved_register_check(company)).data
+
+    @extend_schema_field(StatusListCheckSerializer)
+    def get_status_list_check(self, company):
+        return StatusListCheckSerializer(saved_status_list_check(company)).data
 
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_website(self, company):

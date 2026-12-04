@@ -174,6 +174,27 @@ failing host). An empty window has null shares, not zero.
 | Unavailable or invalid | A source/response problem prevented a confirmed result. This does not mean absence of debt. |
 | Retained success after failure | The earlier result remains visible with its original date and the later failed-attempt status. |
 
+### Lists of unreliable taxpayers
+
+The `kgd_status_lists` stage asks the official KGD "Search for unreliable
+taxpayers" API service (`portal.kgd.gov.kz`, portal token, POST JSON) by exact
+identifier. It keeps only five list categories: inactive taxpayer, false
+enterprise, registration declared invalid, re-registration declared invalid and
+bankrupt, each with its report date and act number/date. Names, director
+identifiers and the tax-arrears lists in the same answer are dropped; arrears stay
+with the company-specific debt service. A successful empty answer is a confirmed
+absence at that check. Another identifier, a broken shape or a source failure is
+invalid or unavailable, never clean. Without `ENABLE_KGD_CHECKS`,
+`ENABLE_SCHEDULED_KGD` and a valid `KGD_PORTAL_TOKEN` the stage is disabled and
+sends nothing. It uses the KGD request budget and pacing, and its freshness is
+measured against its own parser version.
+
+Terms check, 4 December 2026: `kgd.gov.kz/robots.txt` disallows nothing; the
+portal's user agreement is a privacy policy with no clause on automated access;
+the service is published as a programmatic API with an issued token. A probe of
+40 companies found 39 not listed and one with tax-overdue categories only, which
+this check ignores.
+
 Registration and debt have separate clocks and retained successes. Debt requests
 require a configured credential for the exact company and supported legal-entity
 scope. Entrepreneur registration is supported where explicitly confirmed; current

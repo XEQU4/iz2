@@ -58,6 +58,26 @@ export interface RegisterCheck {
   source_url: string;
 }
 
+export interface StatusListEntry {
+  category:
+    | "false_enterprise"
+    | "registration_invalid"
+    | "reregistration_invalid"
+    | "inactive"
+    | "bankrupt";
+  report_date: string | null;
+  act_number: string;
+  act_date: string | null;
+}
+
+export interface StatusListCheck {
+  status: "listed" | "not_listed" | "not_checked" | "unavailable" | "invalid";
+  checked_on: string | null;
+  latest_attempt_status: string;
+  entries: StatusListEntry[];
+  source_url: string;
+}
+
 export interface CompanyDetail extends Company {
   field_evidence: FieldEvidence[];
   oked: string;
@@ -78,6 +98,8 @@ export interface CompanyDetail extends Company {
   kgd_checks: KgdSummary[];
   /** Absent in responses from servers older than the register integration. */
   register_check?: RegisterCheck;
+  /** Absent in responses from servers older than the KGD list integration. */
+  status_list_check?: StatusListCheck;
 }
 
 export interface FieldEvidence {

@@ -35,6 +35,8 @@ _GUIDANCE = {
                                'Check the customer, decision and listing period of each register entry against the tender date.'),
     'shared_customer': ('A common customer is ordinary procurement context; it does not show competition or coordination.',
                         'Check whether the companies took part in the same procedures for that customer.'),
+    'kgd_status_list': ('A KGD list entry is a dated taxpayer status of the company; it does not concern a person or show collusion. Bankruptcy is insolvency, not misconduct.',
+                        'Check the category and act date of each KGD status and whether it applied when the contracts were signed.'),
     'stored_contract_summary': ('Contract totals describe activity, not losses or tender competition.',
                                 'Obtain lot participants, bids and outcomes before assessing competition or bidding patterns.'),
 }

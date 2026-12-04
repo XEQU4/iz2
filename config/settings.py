@@ -292,6 +292,8 @@ SPECTACULAR_SETTINGS = {
     'ENUM_NAME_OVERRIDES': {
         'AnalysisStatusEnum': ['not_calculated', 'ready', 'stale'],
         'KgdCoverageStatusEnum': ['not_assessed', 'no_checks', 'partial', 'checked'],
+        # Shared by the register and KGD list checks: one search outcome vocabulary.
+        'ListCheckStatusEnum': ['listed', 'not_listed', 'not_checked', 'unavailable', 'invalid'],
     },
 }
 

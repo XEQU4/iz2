@@ -129,7 +129,7 @@ def enrichment_selection(total, force, days, company_bin, sources, version):
             eligible |= (Q(**{status_key + '__isnull': True})
                          | ~Q(**{status_key + '__in': ['success', 'not_found']})
                          | Q(**{time_key + '__lt': cutoff})
-                         | ~Q(**{version_key: version}))
+                         | ~Q(**{version_key: SourceProviders.version_of(source, version)}))
         companies = companies.filter(eligible)
     return list(companies.values_list('pk', flat=True)[:total])
 
@@ -312,7 +312,8 @@ def _enrichment_stage(run, lease, providers):
         lease.heartbeat()
         results = []
         for source in sources:
-            cached = None if run.options['force'] else cached_company_result(source, supplier, providers.VERSION)
+            cached = None if run.options['force'] else cached_company_result(
+                source, supplier, SourceProviders.version_of(source, providers.VERSION))
             try:
                 result = cached or providers.company(source, supplier.bin)
                 if result.source != source or result.subject_key != f'company:{supplier.bin}':
@@ -323,7 +324,8 @@ def _enrichment_stage(run, lease, providers):
             except Exception as error:
                 result = SourceResult(source, f'company:{supplier.bin}', ResultStatus.INVALID if isinstance(
                     error, (ValueError, ValidationError)) else ResultStatus.UNAVAILABLE,
-                    parser_version=providers.VERSION, error_code='source_result_invalid')
+                    parser_version=SourceProviders.version_of(source, providers.VERSION),
+                    error_code='source_result_invalid')
             results.append(result)
         try:
             with transaction.atomic():

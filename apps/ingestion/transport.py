@@ -82,6 +82,18 @@ class HttpTransport:
     def get_json(self, url, *, params=None, timeout=30, headers=None):
         """Authenticated JSON responses never enter the HTTP response cache."""
         response = self._get(url, params=params, timeout=timeout, headers=headers, json_response=True)
+        return self._decode_json(response)
+
+    def post_json(self, url, payload, *, timeout=30, headers=None):
+        """A JSON query sent as a POST body (official KGD search services). Never cached."""
+        body = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
+        if len(body) > 4096:
+            raise SourceError('source_request_too_large')
+        headers = {'Content-Type': 'application/json', 'Accept': 'application/json', **(headers or {})}
+        response = self._get(url, timeout=timeout, headers=headers, json_response=True, body=body)
+        return self._decode_json(response)
+
+    def _decode_json(self, response):
         content_type = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
         if content_type != 'application/json' and not (content_type.startswith('application/') and content_type.endswith('+json')):
             raise SourceError('source_json_content_type_invalid')
@@ -103,13 +115,14 @@ class HttpTransport:
         except (ValueError, TypeError, RecursionError):
             raise SourceError('source_json_invalid') from None
 
-    def _get(self, url, *, timeout=30, headers=None, allow_not_found=False, params=None, json_response=False):
+    def _get(self, url, *, timeout=30, headers=None, allow_not_found=False, params=None, json_response=False,
+             body=None):
         host = urlsplit(url).hostname
         if host in self._blocked:
             raise SourceError('source_batch_circuit_open')
         try:
             response = self._request(url, timeout=timeout, headers=headers, allow_not_found=allow_not_found,
-                                     params=params, json_response=json_response)
+                                     params=params, json_response=json_response, body=body)
         except SourceError as error:
             if error.code in ('source_http_401', 'source_http_403', 'source_challenge_or_rate_limit'):
                 self._blocked.add(host)
@@ -121,7 +134,8 @@ class HttpTransport:
         self._failures[host] = 0
         return response
 
-    def _request(self, url, *, timeout=30, headers=None, allow_not_found=False, params=None, json_response=False):
+    def _request(self, url, *, timeout=30, headers=None, allow_not_found=False, params=None, json_response=False,
+                 body=None):
         parsed = urlsplit(url)
         if (parsed.scheme != 'https' or parsed.hostname not in self.ALLOWED_HOSTS
                 or parsed.username or parsed.password or parsed.port not in (None, 443) or parsed.fragment):
@@ -129,7 +143,7 @@ class HttpTransport:
         authenticated = any(key.lower() in ('authorization', 'x-portal-token') for key in (headers or {}))
         if any(key.lower() == 'x-portal-token' for key in (headers or {})) and parsed.hostname != 'portal.kgd.gov.kz':
             raise SourceError('source_url_not_allowed')
-        cache_enabled = not (json_response or authenticated or params)
+        cache_enabled = not (json_response or authenticated or params or body is not None)
         key = (url, allow_not_found)
         cached = self._cache.get(key) if cache_enabled else None
         if cached and cached[0] > self.clock():
@@ -151,7 +165,10 @@ class HttpTransport:
                 if params is not None:
                     options['params'] = params
                 self.requests_made += 1
-                response = self.session.get(url, **options)
+                if body is None:
+                    response = self.session.get(url, **options)
+                else:
+                    response = self.session.post(url, data=body.encode('utf-8'), **options)
             except requests.RequestsError as error:
                 # Never log the exception message: it can contain authenticated URLs.
                 logger.warning('Source transport failed: host=%s curl_code=%s', parsed.hostname,

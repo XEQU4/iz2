@@ -15,12 +15,13 @@ from .leases import IngestionBusy, RunLease
 from .models import IngestionRun, SourceObservation
 from apps.companies.models import Supplier
 from .parsers.kgd import KgdParser, LEGAL_TYPES, TAXPAYER_SOURCE, DEBT_SOURCE
+from .parsers.kgd_status import KGD_STATUS_SOURCE
 from .providers import SourceProviders
 from .services import IngestionFailure, run_pipeline
 from .transport import HttpTransport
 
-STAGES = ('goszakup_supplier', 'adata', 'goszakup_rnu', 'kgd', 'kgd_debt', 'goszakup_contracts', 'contract_history',
-          'contract_repair')
+STAGES = ('goszakup_supplier', 'adata', 'goszakup_rnu', KGD_STATUS_SOURCE, 'kgd', 'kgd_debt', 'goszakup_contracts',
+          'contract_history', 'contract_repair')
 
 
 # Each run mode keeps its own attempt counter; stage summaries must read the
@@ -145,6 +146,7 @@ def run_cycle(*, providers=None):
                 summary['stages'][stage] = {'status': 'waiting'}
                 continue
             kgd = stage in ('kgd', 'kgd_debt')
+            on_kgd_portal = kgd or stage == KGD_STATUS_SOURCE
             contract_limit = min(settings.BACKGROUND_CONTRACT_BATCH, 3 if stage == 'contract_repair' else 25)
             if stage in ('goszakup_contracts', 'contract_history'):
                 contract_limit = contract_slice_limit(backlog, contract_limit)
@@ -152,13 +154,14 @@ def run_cycle(*, providers=None):
                     summary['stages'][stage] = {'status': 'enrichment_backlog', 'companies': backlog}
                     save_state(stage, {**state, 'status': 'enrichment_backlog', 'companies': backlog})
                     continue
-            if kgd and not (settings.ENABLE_SCHEDULED_KGD and settings.ENABLE_KGD_CHECKS and provider.kgd_ready):
+            if on_kgd_portal and not (settings.ENABLE_SCHEDULED_KGD and settings.ENABLE_KGD_CHECKS and (
+                    provider.kgd_status.ready if stage == KGD_STATUS_SOURCE else provider.kgd_ready)):
                 summary['stages'][stage] = {'status': 'disabled'}
                 continue
-            host = 'portal.kgd.gov.kz' if kgd else 'pk.adata.kz' if stage == 'adata' else 'old.goszakup.gov.kz'
+            host = 'portal.kgd.gov.kz' if on_kgd_portal else 'pk.adata.kz' if stage == 'adata' else 'old.goszakup.gov.kz'
             # One stage cannot spend the entire cycle's HTTP budget.
             budgets = DRAIN_STAGE_BUDGET if draining(backlog) else STAGE_BUDGET
-            stage_budget = budgets.get(stage, 20 if kgd else 28)
+            stage_budget = budgets.get(stage, 20 if on_kgd_portal else 28)
             if stage in ('goszakup_contracts', 'contract_history'):
                 # A page plus one party page per admitted contract, with slack for a retry.
                 stage_budget = min(stage_budget, contract_limit + 3)
@@ -166,7 +169,7 @@ def run_cycle(*, providers=None):
             if not available(host):
                 summary['stages'][stage] = {'status': 'source_paused'}
                 continue
-            interval = settings.BACKGROUND_KGD_SECONDS if kgd else settings.BACKGROUND_PROFILE_SECONDS
+            interval = settings.BACKGROUND_KGD_SECONDS if on_kgd_portal else settings.BACKGROUND_PROFILE_SECONDS
             if stage == 'contract_history':
                 interval = settings.BACKGROUND_INTERVAL_SECONDS
             if stage == 'contract_repair':
@@ -193,7 +196,9 @@ def run_cycle(*, providers=None):
                             kgd_service='tax_debt' if stage == 'kgd_debt' else 'taxpayer'))
                 else:
                     pressure = stage in DRAIN_STAGE_BUDGET and draining(backlog)
-                    for company in due_companies(stage, version=provider.VERSION, now=now,
+                    # The KGD list service is versioned by its own parser, not the HTML providers.
+                    version = SourceProviders.version_of(stage, provider.VERSION)
+                    for company in due_companies(stage, version=version, now=now,
                                                   limit=min(50, settings.BACKGROUND_COMPANY_BATCH * (2 if pressure else 1)),
                                                   refresh_share=0.25 if pressure else 0.5):
                         if not available(host):

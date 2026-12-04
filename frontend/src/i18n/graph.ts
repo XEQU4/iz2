@@ -162,6 +162,8 @@ export const graphMessages: Record<string, string> = {
   "Available procurement records": "Доступные записи закупок",
   "Register of unscrupulous participants": "Реестр недобросовестных участников",
   "Common procurement customer": "Общий заказчик",
+  "KGD lists of unreliable taxpayers":
+    "Списки неблагонадёжных налогоплательщиков КГД",
   REGISTER: "РНУ",
   "listed in the register of unscrupulous participants":
     "в реестре недобросовестных участников",

@@ -53,7 +53,7 @@ class ProbeModelTests(AnalysisFixtures, TestCase):
                    return_value=(plan, {'attempts': 1, 'duration_ms': 900})), \
                 patch('apps.ai.management.commands.probe_model.resolve_ollama_digest', return_value=None):
             current, _ = self.run_probe('--current-rules')
-        self.assertEqual((current['ok'], current['rules']), (1, 'review-rules-5.2'))
+        self.assertEqual((current['ok'], current['rules']), (1, 'review-rules-5.3'))
         self.assertIn('shared_address', current['finding_codes'])
         self.assertEqual(AnalysisSnapshot.objects.count(), analyses)
         # No company names, identifiers or evidence values in the report.

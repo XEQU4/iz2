@@ -15,7 +15,12 @@ from .identities import synchronize_director, synchronize_owners, normalized_nam
 from .models import SourceObservation, SelectedFact
 from .normalizers import normalize_bin, normalize_date, normalize_email, normalize_phone
 from .parsers.kgd import FIELDS_BY_SOURCE, KgdParser
+from .parsers.kgd_status import DOCUMENTATION_URL as KGD_STATUS_URL, KGD_STATUS_FIELDS, KGD_STATUS_SOURCE
 from .parsers.rnu import RNU_FIELDS, RNU_SOURCE
+
+# Sources with a fixed allow-list of saved fields, and fixed KGD provenance URLs.
+SOURCE_FIELDS = {**FIELDS_BY_SOURCE, RNU_SOURCE: RNU_FIELDS, KGD_STATUS_SOURCE: KGD_STATUS_FIELDS}
+KGD_SOURCE_URLS = {**KgdParser.SOURCE_URLS, KGD_STATUS_SOURCE: KGD_STATUS_URL}
 
 COMPANY_FIELDS = (
     'name', 'director_name', 'address', 'region', 'city', 'phone', 'email', 'oked', 'company_status',
@@ -75,7 +80,7 @@ def record_observation(run, result, supplier=None, contract=None):
         raise ValueError('invalid_observation_metadata')
     if not result.subject_key or len(result.subject_key) > 255 or not result.parser_version or len(result.parser_version) > 40:
         raise ValueError('invalid_observation_metadata')
-    allowed = RNU_FIELDS if result.source == RNU_SOURCE else FIELDS_BY_SOURCE.get(result.source, ALLOWED_FIELDS)
+    allowed = SOURCE_FIELDS.get(result.source, ALLOWED_FIELDS)
     values = {key: value for key, value in result.data.items() if key in allowed}
     raw = {key: value for key, value in result.raw.items() if key in allowed}
     owner_fields = {'full_name', 'iin', 'iin_verified', 'share_percent', 'start_date', 'end_date'}
@@ -88,11 +93,11 @@ def record_observation(run, result, supplier=None, contract=None):
     source_url = result.source_url
     if source_url:
         parsed = urlsplit(source_url)
-        kgd = result.source in FIELDS_BY_SOURCE
+        kgd = result.source in KGD_SOURCE_URLS
         allowed_hosts = ('portal.kgd.gov.kz',) if kgd else ('goszakup.gov.kz', 'old.goszakup.gov.kz', 'pk.adata.kz')
         if (parsed.scheme != 'https' or parsed.hostname not in allowed_hosts
                 or parsed.username or parsed.password or parsed.port not in (None, 443) or parsed.fragment
-                or (kgd and source_url != KgdParser.SOURCE_URLS[result.source])
+                or (kgd and source_url != KGD_SOURCE_URLS[result.source])
                 or len(source_url) > 1000 or set(parse_qs(parsed.query, keep_blank_values=True)) -
                 {'page', 'filter[name]', 'search', 'filter[attribute]', 'filter[biin]'}):
             raise ValueError('invalid_observation_url')

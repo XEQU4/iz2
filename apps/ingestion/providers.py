@@ -8,16 +8,23 @@ from .parsers.adata import fetch_company_data
 from .parsers.companies import SupplierRegistryParser
 from .parsers.contracts import ContractRegistryParser
 from .parsers.kgd import KgdParser, TAXPAYER_SOURCE, DEBT_SOURCE, LEGAL_TYPES, REGISTRATION_TYPES
+from .parsers.kgd_status import KGD_STATUS_SOURCE, KgdStatusParser
 from .parsers.rnu import RNU_SOURCE, RnuParser
 from .transport import HttpTransport
 
 
 class SourceProviders:
     """One connection pool and pacing policy per run, shared by all adapters."""
-    COMPANY_SOURCES = ('goszakup_supplier', 'adata', RNU_SOURCE)
+    COMPANY_SOURCES = ('goszakup_supplier', 'adata', RNU_SOURCE, KGD_STATUS_SOURCE)
     # Sources that fill the company profile; the register check is a separate company fact.
     PROFILE_SOURCES = ('goszakup_supplier', 'adata')
     VERSION = '2.5'
+    # Sources versioned by their own parser rather than by the shared HTML providers.
+    SOURCE_VERSIONS = {KGD_STATUS_SOURCE: KgdStatusParser.VERSION}
+
+    @classmethod
+    def version_of(cls, source, default=None):
+        return cls.SOURCE_VERSIONS.get(source, default or cls.VERSION)
 
     def __init__(self, heartbeat=None, transport=None):
         self.transport = transport or HttpTransport(
@@ -27,6 +34,8 @@ class SourceProviders:
         self.companies = SupplierRegistryParser(self.transport)
         self.rnu = RnuParser(self.transport)
         self._kgd = None
+        self.kgd_status = KgdStatusParser(self.transport, enabled=settings.ENABLE_KGD_CHECKS,
+                                          portal_token=settings.KGD_PORTAL_TOKEN)
 
     def contract_page(self, number):
         return self.contracts.fetch_page(number, include_parties=False)
@@ -38,6 +47,9 @@ class SourceProviders:
         bin_number = normalize_bin(bin_number)
         if source not in self.COMPANY_SOURCES:
             raise ValueError('unknown_source')
+        if source == KGD_STATUS_SOURCE:
+            # Official KGD JSON service: its own statuses, provenance URL and token rules.
+            return self.kgd_status.fetch(bin_number)
         url = (f'{self.companies.BASE_URL}/ru/registry/supplierreg?filter[name]={bin_number}'
                if source == 'goszakup_supplier' else self.rnu.search_url(bin_number) if source == RNU_SOURCE
                else f'https://pk.adata.kz/counterparty/main/company/{bin_number}/basic-info')

@@ -4,13 +4,21 @@ from decimal import Decimal
 
 from apps.graph.evidence import digest
 
-RULES_VERSION = 'review-rules-5.2'
+RULES_VERSION = 'review-rules-5.3'
 BASE_LIMITATIONS = [
     'Review priority is an uncalibrated heuristic index, not a probability of wrongdoing.',
     'Identity reliability, relationship strength and behavioural risk are separate dimensions.',
     'Bidders, bids and lot outcomes are unavailable; coordinated bidding cannot be assessed.',
     'Unknown checks do not establish absence of a finding. Company arrears are not owner arrears.',
 ]
+
+
+STATUS_ORDER = ('false_enterprise', 'registration_invalid', 'reregistration_invalid', 'inactive', 'bankrupt')
+STATUS_POINTS = {'false_enterprise': 15, 'registration_invalid': 15, 'reregistration_invalid': 15,
+                 'inactive': 10, 'bankrupt': 0}
+STATUS_LABELS = {'false_enterprise': 'false enterprise', 'registration_invalid': 'registration declared invalid',
+                 'reregistration_invalid': 're-registration declared invalid', 'inactive': 'inactive taxpayer',
+                 'bankrupt': 'bankrupt'}
 
 
 def evaluate(inputs):
@@ -135,6 +143,36 @@ def evaluate(inputs):
             register_clear += 1
         else:
             register_unknown += 1
+    # KGD status lists: one finding per listed company. A false enterprise or an
+    # invalid registration is a court/authority finding about the company (15
+    # points, like the register of unscrupulous participants); an inactive
+    # taxpayer earns 10; bankruptcy is insolvency, not misconduct, so 0 points.
+    # The compliance category still awards only its single strongest finding.
+    status_listed, status_clear, status_unknown = [], 0, 0
+    for fact in inputs.get('kgd_status_checks', []):
+        pk, status = fact['company_id'], fact['status']
+        if status == 'listed':
+            status_listed.append(pk)
+            categories_found = sorted({item['category'] for item in fact['entries']},
+                                      key=lambda name: STATUS_ORDER.index(name))
+            points = max(STATUS_POINTS[name] for name in categories_found)
+            labels = ', '.join(STATUS_LABELS[name] for name in categories_found)
+            evidence = [{'kind': 'observation', 'id': fact['observation']['observation_id'],
+                         'source': fact['observation']['source'], 'url': fact['observation']['url'],
+                         'observed_at': fact['observation']['observed_at']}]
+            limits = ['A KGD list entry concerns the company as a taxpayer; it is not a finding about a person or about collusion.']
+            if 'bankrupt' in categories_found:
+                limits.append('Bankruptcy is insolvency; it is context for the ability to perform, not misconduct.')
+            if fact['latest_status'] != 'success':
+                limits.append('The latest KGD list search was unsuccessful; the last successful result is retained.')
+            add('kgd_status_list', [pk], evidence,
+                [f'KGD lists of unreliable taxpayers included company {pk} at the {fact["checked_on"]} check: {labels}.',
+                 f'At the {fact["checked_on"]} KGD check, company {pk} was on these taxpayer lists: {labels}.'],
+                points, dimension='company_compliance', limits=limits)
+        elif status == 'not_listed':
+            status_clear += 1
+        else:
+            status_unknown += 1
     winners = {}
     for finding in sorted(findings, key=lambda item: (-item['candidate_contribution'], item['id'])):
         if finding['dimension'] == 'company_financial':
@@ -158,7 +196,7 @@ def evaluate(inputs):
             remaining -= points
     relationship_priority = 50 - remaining
     financial_priority = 20 if positive else 0
-    compliance_priority = 15 if listed else 0
+    compliance_priority = winners['compliance']['contribution'] if 'compliance' in winners else 0
     contracts = inputs['contracts']
     total = sum((Decimal(item['amount']) for item in contracts), Decimal('0.00'))
     buyers = defaultdict(set)
@@ -191,6 +229,8 @@ def evaluate(inputs):
                'compliance_priority': compliance_priority,
                'register_listed_companies': sorted(listed), 'register_not_listed': register_clear,
                'register_unknown': register_unknown,
+               'kgd_status_listed_companies': sorted(status_listed), 'kgd_status_not_listed': status_clear,
+               'kgd_status_unknown': status_unknown,
                'link_strength': max(strengths, default=0), 'behavioural_risk': None,
                'behavioural_status': 'not_assessable', 'company_count': len(inputs['members']),
                'fresh_arrears_checks': checked, 'unknown_current_arrears': missing,

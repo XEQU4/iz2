@@ -118,7 +118,9 @@ ENABLE_BACKGROUND_AI=false
 ```
 
 Copy authorised credentials privately. KGD registration and company-scoped debt
-tokens have different roles; missing entitlement never means zero debt. Native
+tokens have different roles; missing entitlement never means zero debt. The
+portal token also enables the KGD unreliable-taxpayer list stage; without it that
+stage stays disabled and the lists are unknown, not clean. Native
 and Docker database copies do not synchronise automatically.
 
 ```sh

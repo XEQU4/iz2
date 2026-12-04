@@ -49,8 +49,8 @@ Large-graph behaviour (AUD-014) has only been exercised on synthetic graphs.
 
 ## Source terms
 
-The terms of use of the sources have not been reviewed for automated
-collection. Status per source, as recorded for the thesis:
+Only the KGD services have been checked for automated access; the terms of the
+other sources have not been reviewed. Status per source, as recorded for the thesis:
 
 | Source | Access | Terms for automated collection |
 | --- | --- | --- |
@@ -58,6 +58,7 @@ collection. Status per source, as recorded for the thesis:
 | goszakup OWS v3 API | Token issued on request; requested on 4 December 2026, not yet received | restricted to the token's terms |
 | Adata (pk.adata.kz) | Public company page of a commercial aggregator | **unknown**: not reviewed; treat as restricted for any redistribution |
 | KGD taxpayer and tax-debt services | Official API with a portal token; debt needs each company's own token | governed by the KGD service terms; company-specific tokens must not be reused for another company |
+| KGD lists of unreliable taxpayers | Official API with the portal token | published for programmatic use; robots.txt disallows nothing and the portal agreement has no clause against automated access (checked 4 December 2026) |
 
 Public accessibility is not permission to republish. Saved raw source values stay
 out of Git, exports and the thesis materials.
@@ -76,6 +77,9 @@ unavailable results and never as confirmed absence.
 ## Unchecked is not clean
 
 KGD tax debt is checked only for companies whose own token is configured (5
-results so far). Court, bankruptcy and enforcement registers are not connected.
+results so far). KGD lists of unreliable taxpayers (inactive, false enterprise,
+invalid registration, bankrupt) are checked only where the portal token is
+configured; bankruptcy here is the tax authority's list, not a court register.
+Court and enforcement registers are not connected.
 A missing check, an unavailable source or an ambiguous registry record
 (`supplier_registry_ambiguous`) never establishes a clean finding.

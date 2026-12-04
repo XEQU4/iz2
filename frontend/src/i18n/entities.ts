@@ -276,6 +276,25 @@ export const entityMessages: Record<string, string> = {
     "Успешный поиск по реестру не сохранён. Отсутствие компании в реестре не подтверждено.",
   Searched: "Поиск выполнен",
   "Goszakup register": "Реестр на Госзакупе",
+  "TAX AUTHORITY LISTS": "СПИСКИ НАЛОГОВОГО ОРГАНА",
+  "Saved KGD list check": "Сохранённая проверка по спискам КГД",
+  "KGD lists of unreliable taxpayers":
+    "Списки неблагонадёжных налогоплательщиков КГД",
+  "On a KGD list": "Есть в списке КГД",
+  "False enterprise": "Лжепредприятие",
+  "Registration declared invalid": "Регистрация признана недействительной",
+  "Re-registration declared invalid":
+    "Перерегистрация признана недействительной",
+  "Inactive taxpayer": "Бездействующий налогоплательщик",
+  Bankrupt: "Банкрот",
+  "Tax authority lists of inactive taxpayers, false enterprises, invalid registrations and bankrupts. An entry concerns the company, not its director or owners; bankruptcy is insolvency, not misconduct.":
+    "Списки налогового органа: бездействующие налогоплательщики, лжепредприятия, недействительные регистрации и банкроты. Запись относится к компании, а не к её руководителю или владельцам; банкротство — это несостоятельность, а не нарушение.",
+  Reported: "Дата сведений",
+  "Act:": "Акт:",
+  "The KGD search returned no list entry for this company.":
+    "Поиск КГД не вернул записей в списках для этой компании.",
+  "No successful KGD list search is saved. The company is not confirmed absent from these lists.":
+    "Успешный поиск по спискам КГД не сохранён. Отсутствие компании в этих списках не подтверждено.",
   "No KGD check is saved. Current tax arrears and registration status remain unknown.":
     "Проверки КГД не сохранены. Текущая задолженность и статус регистрации неизвестны.",
   "This profile reads saved records. A company’s arrears belong to the company and are not assigned to its directors or owners.":

@@ -16,6 +16,7 @@ import type {
   KgdSummary,
   Paginated,
   RegisterCheck as RegisterRecord,
+  StatusListCheck as StatusListRecord,
 } from "../lib/types";
 import {
   CompanyRoles,
@@ -242,6 +243,88 @@ function RegisterCheck({ check }: { check: RegisterRecord }) {
       <ExternalSource url={check.source_url}>
         {t("Goszakup register")}
       </ExternalSource>
+    </div>
+  );
+}
+
+function StatusListCheck({ check }: { check: StatusListRecord }) {
+  const { t } = useI18n();
+  const labels = {
+    listed: t("On a KGD list"),
+    not_listed: t("Not listed at the check"),
+    unavailable: t("Source unavailable"),
+    invalid: t("Unusable result"),
+    not_checked: t("Not checked"),
+  };
+  const categories = {
+    false_enterprise: t("False enterprise"),
+    registration_invalid: t("Registration declared invalid"),
+    reregistration_invalid: t("Re-registration declared invalid"),
+    inactive: t("Inactive taxpayer"),
+    bankrupt: t("Bankrupt"),
+  };
+  const retained =
+    check.checked_on !== null && check.latest_attempt_status !== "success";
+  return (
+    <div className="entity-kgd-check" data-status-list-status={check.status}>
+      <div className="entity-kgd-top">
+        <h3>{t("KGD lists of unreliable taxpayers")}</h3>
+        <span
+          className={`badge ${check.status === "not_listed" ? "entity-badge-success" : "entity-badge-amber"}`}
+        >
+          {labels[check.status]}
+        </span>
+      </div>
+      <p className="entity-check-purpose">
+        {t(
+          "Tax authority lists of inactive taxpayers, false enterprises, invalid registrations and bankrupts. An entry concerns the company, not its director or owners; bankruptcy is insolvency, not misconduct.",
+        )}
+      </p>
+      {check.status === "listed" && (
+        <ul className="entity-register-entries">
+          {check.entries.map((entry, index) => (
+            <li key={`${entry.category}-${entry.act_number}-${index}`}>
+              <strong>{categories[entry.category]}</strong>
+              {entry.report_date && (
+                <span className="entity-subline">
+                  {t("Reported")} {formatDate(entry.report_date)}
+                </span>
+              )}
+              {(entry.act_number || entry.act_date) && (
+                <span className="entity-subline">
+                  {t("Act:")} {entry.act_number || t(missing)}
+                  {entry.act_date ? ` · ${formatDate(entry.act_date)}` : ""}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {check.status === "not_listed" && (
+        <p>{t("The KGD search returned no list entry for this company.")}</p>
+      )}
+      {(check.status === "not_checked" ||
+        check.status === "unavailable" ||
+        check.status === "invalid") && (
+        <p className="muted">
+          {t(
+            "No successful KGD list search is saved. The company is not confirmed absent from these lists.",
+          )}
+        </p>
+      )}
+      {check.checked_on && (
+        <div className="entity-kgd-meta">
+          {t("Searched")} {formatDate(check.checked_on)}
+        </div>
+      )}
+      {retained && (
+        <p className="muted">
+          {t(
+            "The latest attempt did not produce a usable result. The earlier successful check is retained above.",
+          )}
+        </p>
+      )}
+      <ExternalSource url={check.source_url}>{t("KGD source")}</ExternalSource>
     </div>
   );
 }
@@ -817,6 +900,13 @@ export function CompanyDetail() {
             <span className="eyebrow">{t("PROCUREMENT REGISTER")}</span>
             <h2>{t("Saved register check")}</h2>
             <RegisterCheck check={company.register_check} />
+          </section>
+        )}
+        {company.status_list_check && (
+          <section className="panel entity-detail-panel" id="status-list-check">
+            <span className="eyebrow">{t("TAX AUTHORITY LISTS")}</span>
+            <h2>{t("Saved KGD list check")}</h2>
+            <StatusListCheck check={company.status_list_check} />
           </section>
         )}
       </div>

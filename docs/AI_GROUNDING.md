@@ -30,16 +30,20 @@ neither simultaneous roles nor authority over tender decisions. Contract totals
 describe recorded activity, not losses or coordinated bidding. A listing in the
 register of unscrupulous participants is a dated company fact (15 points in a
 separate compliance category); an unsearched company is not confirmed absent.
+KGD lists of unreliable taxpayers are dated company facts in the same category:
+a false enterprise or an invalid (re-)registration earns 15 points, an inactive
+taxpayer 10, and bankruptcy 0 (insolvency is context, not misconduct). The
+compliance category awards only its single strongest finding.
 A common customer (two or more members holding saved contracts with the same
 customer) is zero-point procurement context scoped to the companies that share it.
 
 | Component | Current version |
 | --- | --- |
-| Provider prompt | `evidence-presentation-5.6` |
-| Saved document | `readable-explanation-5.5` |
-| Template | `explanation-template-5.5` |
+| Provider prompt | `evidence-presentation-5.7` |
+| Saved document | `readable-explanation-5.6` |
+| Template | `explanation-template-5.6` |
 | Grounding policy | `prepared-claims-1` |
-| Public review rules | `review-rules-5.2` |
+| Public review rules | `review-rules-5.3` |
 
 `manage.py probe_model` measures the local model's selection on saved analyses
 without saving anything. Its first run (4 December 2026, `qwen3:4b`, digest

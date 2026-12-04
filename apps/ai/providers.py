@@ -12,7 +12,7 @@ from apps.graph.evidence import digest
 from .grounding import (selection_context, validate_grounded_plan,
                         GroundingValidationError)
 
-PROMPT_VERSION = 'evidence-presentation-5.6'
+PROMPT_VERSION = 'evidence-presentation-5.7'
 
 
 class ProviderError(Exception):

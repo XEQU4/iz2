@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { CompanyDetail, RoleSection } from "./CompanyDetail";
 import { PersonDetail } from "./PersonDetail";
-import type { RegisterCheck } from "../lib/types";
+import type { RegisterCheck, StatusListCheck } from "../lib/types";
 
 let reads: URL[];
 const company = {
@@ -310,4 +310,53 @@ it("shows dated register entries and keeps a failed search unknown", async () =>
     await screen.findByText(/not confirmed absent from the register/),
   ).toBeInTheDocument();
   expect(screen.queryByText("Not listed at the check")).toBeNull();
+});
+it("shows KGD list categories and keeps a failed list search unknown", async () => {
+  const listed: typeof company & { status_list_check: StatusListCheck } = {
+    ...company,
+    status_list_check: {
+      status: "listed",
+      checked_on: "2026-12-04",
+      latest_attempt_status: "success",
+      source_url:
+        "https://portal.kgd.gov.kz/en/pages/api-services/unreliable-taxpayers",
+      entries: [
+        {
+          category: "false_enterprise",
+          report_date: "2026-03-01",
+          act_number: "A-7",
+          act_date: "2026-02-20",
+        },
+      ],
+    },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input, "http://localhost");
+      const data = url.pathname.endsWith("/companies/17/")
+        ? listed
+        : { count: 0, results: [], next: null, previous: null };
+      return new Response(JSON.stringify(data), {
+        headers: { "content-type": "application/json" },
+      });
+    }),
+  );
+  open("/companies/17");
+  expect(await screen.findByText("On a KGD list")).toBeInTheDocument();
+  expect(screen.getByText("False enterprise")).toBeInTheDocument();
+  expect(screen.getByText(/A-7/)).toBeInTheDocument();
+  cleanup();
+  listed.status_list_check = {
+    ...listed.status_list_check,
+    status: "unavailable",
+    checked_on: null,
+    latest_attempt_status: "unavailable",
+    entries: [],
+  };
+  open("/companies/17");
+  expect(
+    await screen.findByText(/not confirmed absent from these lists/),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("On a KGD list")).toBeNull();
 });

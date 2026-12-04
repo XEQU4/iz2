@@ -144,7 +144,7 @@ class PresentationTests(AnalysisFixtures, TestCase):
             analyse_cluster_task.run(job.pk)
         current = AnalysisState.objects.get(cluster=cluster).explanation
         self.assertNotEqual(current.pk, old.pk)
-        self.assertEqual(current.prompt_version, 'explanation-template-5.5')
+        self.assertEqual(current.prompt_version, 'explanation-template-5.6')
         self.assertEqual(AnalysisSnapshot.objects.count(), 1)
         self.assertEqual(Explanation.objects.get(pk=old.pk).text, old.text)
         self.assertEqual(self.request(cluster, use_model=False).pk, job.pk)

@@ -13,13 +13,14 @@ from apps.graph.models import RiskCluster
 from apps.contracts.models import Contract
 from apps.ingestion.models import CompanyKgdState, SourceObservation
 from apps.ingestion.parsers.kgd import DEBT_SOURCE, AMOUNT_FIELDS, validate_facts
+from apps.ingestion.parsers.kgd_status import CATEGORIES as KGD_STATUS_CATEGORIES, KGD_STATUS_SOURCE
 from apps.ingestion.parsers.rnu import RNU_SOURCE
 from .models import AnalysisSnapshot, AnalysisState, AnalysisTarget, Explanation
 from .rules import evaluate, RULES_VERSION
 from .presentation import build_document, document_text
 from .grounding import GroundingValidationError
 
-TEMPLATE_VERSION = 'explanation-template-5.5'
+TEMPLATE_VERSION = 'explanation-template-5.6'
 
 
 def plain(value):
@@ -44,10 +45,29 @@ def _register_entries(values, bin_number):
     return entries
 
 
-def restricted_checks(member_ids, nodes):
-    """Latest register attempt and last success per company; absence needs a successful search."""
+def _status_entries(values, bin_number):
+    """Revalidate saved KGD status-list values; malformed data is unusable, never a clean result."""
+    if (not isinstance(values, dict) or values.get('bin') != bin_number
+            or type(values.get('kgd_status_listed')) is not bool
+            or not isinstance(values.get('kgd_status_entries'), list)):
+        raise ValueError('kgd_status_values_invalid')
+    entries = []
+    for item in values['kgd_status_entries'][:100]:
+        if not isinstance(item, dict) or item.get('category') not in KGD_STATUS_CATEGORIES:
+            raise ValueError('kgd_status_values_invalid')
+        entry = {'category': item['category'], 'act_number': str(item.get('act_number') or '')}
+        for key in ('report_date', 'act_date'):
+            entry[key] = date.fromisoformat(item[key]).isoformat() if item.get(key) else None
+        entries.append(entry)
+    if values['kgd_status_listed'] != bool(entries):
+        raise ValueError('kgd_status_values_invalid')
+    return entries
+
+
+def restricted_checks(member_ids, nodes, source=RNU_SOURCE, entries_of=_register_entries):
+    """Latest list attempt and last success per company; absence needs a successful search."""
     latest, success, settled = {}, {}, set()
-    observations = SourceObservation.objects.filter(source=RNU_SOURCE, supplier_id__in=member_ids).only(
+    observations = SourceObservation.objects.filter(source=source, supplier_id__in=member_ids).only(
         'pk', 'supplier_id', 'subject_key', 'status', 'normalized_values', 'source', 'source_url',
         'observed_at').order_by('-observed_at', '-pk')
     for observation in observations:
@@ -74,7 +94,7 @@ def restricted_checks(member_ids, nodes):
             fact['attempt_evidence'] = [{'kind': 'observation', 'id': attempt.pk, 'source': attempt.source}]
         if good and pk in nodes:
             try:
-                entries = _register_entries(good.normalized_values, nodes[pk]['bin'])
+                entries = entries_of(good.normalized_values, nodes[pk]['bin'])
             except (ValueError, TypeError, KeyError):
                 fact['status'] = 'invalid'
             else:
@@ -124,7 +144,9 @@ def collect_inputs(snapshot, as_of=None):
     return {'members': sorted(snapshot.member_ids), 'graph_hash': snapshot.graph_hash,
             'graph_as_of': str(snapshot.as_of), 'graph_state': snapshot.state,
             'graph': snapshot.payload, 'company_checks': checks, 'contracts': contracts,
-            'restricted_checks': restricted_checks(sorted(snapshot.member_ids), nodes)}
+            'restricted_checks': restricted_checks(sorted(snapshot.member_ids), nodes),
+            'kgd_status_checks': restricted_checks(sorted(snapshot.member_ids), nodes, KGD_STATUS_SOURCE,
+                                                   _status_entries)}
 
 
 def input_hash(inputs):
@@ -135,9 +157,13 @@ def input_hash(inputs):
     register = [{key: value for key, value in item.items()
                  if key not in {'observation', 'attempt_evidence', 'checked_on'}}
                 for item in inputs.get('restricted_checks', [])]
+    status_lists = [{key: value for key, value in item.items()
+                     if key not in {'observation', 'attempt_evidence', 'checked_on'}}
+                    for item in inputs.get('kgd_status_checks', [])]
     return digest({'rules': RULES_VERSION, 'graph_hash': inputs['graph_hash'],
                    'graph_state': inputs['graph_state'], 'graph_as_of': inputs['graph_as_of'],
-                   'company_checks': checks, 'contracts': inputs['contracts'], 'restricted_checks': register})
+                   'company_checks': checks, 'contracts': inputs['contracts'], 'restricted_checks': register,
+                   'kgd_status_checks': status_lists})
 
 
 def explanation_content(analysis, plan=None):

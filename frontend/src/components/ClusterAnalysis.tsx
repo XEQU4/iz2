@@ -33,6 +33,7 @@ const findingLabels: Record<string, string> = {
   stored_contract_summary: "Available procurement records",
   restricted_participant: "Register of unscrupulous participants",
   shared_customer: "Common procurement customer",
+  kgd_status_list: "KGD lists of unreliable taxpayers",
 };
 const findingTarget = (id: string) => "explanation-finding-" + id;
 

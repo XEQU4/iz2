@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 import re
 
 
-DOCUMENT_VERSION = 'readable-explanation-5.5'
+DOCUMENT_VERSION = 'readable-explanation-5.6'
 GROUNDING_POLICY = 'prepared-claims-1'
 TITLES = {
     'shared_director': 'Shared director', 'shared_owner': 'Shared owner',
@@ -16,7 +16,27 @@ TITLES = {
     'stored_contract_summary': 'Available procurement records',
     'restricted_participant': 'Register of unscrupulous participants',
     'shared_customer': 'Common procurement customer',
+    'kgd_status_list': 'KGD lists of unreliable taxpayers',
 }
+STATUS_LABELS = {'false_enterprise': 'false enterprise', 'registration_invalid': 'registration declared invalid',
+                 'reregistration_invalid': 're-registration declared invalid', 'inactive': 'inactive taxpayer',
+                 'bankrupt': 'bankrupt'}
+
+
+def _status_fact(analysis, company_id):
+    fact = next((item for item in analysis.inputs.get('kgd_status_checks', [])
+                 if item['company_id'] == company_id and item['status'] == 'listed'), None)
+    if not fact or not fact.get('entries') or not fact.get('checked_on'):
+        raise ValueError('grounding_status_check_missing')
+    try:
+        checked = date.fromisoformat(fact['checked_on']).isoformat()
+        names = [STATUS_LABELS[name] for name in STATUS_LABELS
+                 if name in {item['category'] for item in fact['entries']}]
+    except (TypeError, ValueError, KeyError):
+        raise ValueError('grounding_status_check_invalid') from None
+    if not names:
+        raise ValueError('grounding_status_check_invalid')
+    return fact, checked, ', '.join(names)
 
 
 def _common_customers(analysis, company_ids):
@@ -84,6 +104,10 @@ def wording_variants(analysis, finding):
         entries = 'entry' if count == 1 else 'entries'
         return [f'The public register of unscrupulous participants listed this company at the {checked} check: {count} {entries}, earliest inclusion {first}.',
                 f'At the {checked} register search, this company had {count} {entries} in the register of unscrupulous participants (earliest inclusion {first}).']
+    if code == 'kgd_status_list':
+        _, checked, labels = _status_fact(analysis, finding['company_ids'][0])
+        return [f'At the {checked} KGD check, this company was on the lists of unreliable taxpayers: {labels}.',
+                f'KGD lists of unreliable taxpayers included this company at the {checked} check ({labels}).']
     if code == 'shared_customer':
         customers = _common_customers(analysis, finding['company_ids'])
         noun = 'customer' if customers == 1 else 'customers'
@@ -187,6 +211,17 @@ def grounded_wording(analysis, finding):
                       f'The register of unscrupulous participants had {count} {entries} for {subject} at the {checked} search; the earliest inclusion is {first}. {qualification}']
         checks = [f'Open the register entries for {subject}: check which customer requested inclusion, the decision number and whether the listing period has ended.',
                   f'Check the court or authority decision behind each register entry for {subject} and whether the listing still applies on the tender date.']
+    elif code == 'kgd_status_list':
+        if len(ids) != 1:
+            raise ValueError('grounding_company_scope_invalid')
+        fact, checked, labels = _status_fact(analysis, ids[0])
+        qualification = ('The latest KGD list search was unsuccessful; this earlier result is retained.'
+                         if fact.get('latest_status', 'success') != 'success' else
+                         'It concerns the company as a taxpayer, not a person, and does not show collusion.')
+        paragraphs = [f'At the {checked} check, KGD lists of unreliable taxpayers included {subject}: {labels}. {qualification}',
+                      f'{subject} appeared on KGD taxpayer lists at the {checked} check ({labels}). {qualification}']
+        checks = [f'Open the KGD unreliable-taxpayer service for {subject}: check the category, the act date and whether the status applied on the tender date.',
+                  f'Check whether {subject} was already on the KGD list when the contracts were signed, and whether the status has since been lifted.']
     elif code == 'shared_customer':
         if len(ids) < 2:
             raise ValueError('grounding_company_scope_invalid')
@@ -257,6 +292,8 @@ def build_document(analysis, plan=None):
         summary += ' A saved company-arrears result also needs attention; its reporting date matters.'
     if 'restricted_participant' in codes:
         summary += ' A company in this group appears in the register of unscrupulous participants; check the dated entries.'
+    if 'kgd_status_list' in codes:
+        summary += ' A company in this group is on a KGD list of unreliable taxpayers; check the category and date.'
     meanings = {
         'shared_director': 'Shared management is a reason to check who makes bidding decisions and whether the companies participate in the same tenders.',
         'shared_owner': 'Shared ownership is a reason to check control of the companies and whether their tender participation is independent.',
@@ -269,6 +306,7 @@ def build_document(analysis, plan=None):
         'stored_contract_summary': 'Contract totals describe procurement activity. They do not establish coordinated bidding.',
         'restricted_participant': 'A register listing follows a customer complaint and a court or authority decision about this company. It does not concern its owner or show collusion.',
         'shared_customer': 'Many suppliers serve the same public customers. A common customer matters only together with participation in the same procedures.',
+        'kgd_status_list': 'KGD lists taxpayers that are inactive, recognised as false enterprises, registered invalidly or bankrupt. The entry concerns the company, not its director or owner.',
     }
     items = []
     for finding in findings[:6]:
@@ -293,6 +331,8 @@ def build_document(analysis, plan=None):
         checks.append('Check whether the shared contact belongs to the companies themselves or to an office or service provider.')
     if 'restricted_participant' in codes:
         checks.append('Check each register entry: the customer, the decision and whether the listing period covers the tender date.')
+    if 'kgd_status_list' in codes:
+        checks.append('Check each KGD list status: its category, act date and whether it applied when the contracts were signed.')
     checks.append('Obtain lot participants, bids and outcomes; then check whether these companies competed in the same tenders and how their bids compare.')
     checks.append('Obtain dated company checks; verify any person-history information separately. Do not assign company arrears to an owner.')
     metrics = analysis.metrics
@@ -321,7 +361,17 @@ def build_document(analysis, plan=None):
         if unknown:
             coverage.append(f'No usable register search is saved for {company_count_label(unknown)}; '
                             'an unsearched company is not confirmed absent.')
-        coverage.append('Verified court and bankruptcy checks are not included in this analysis.')
+        if 'kgd_status_checks' in analysis.inputs:
+            lists = Counter(item['status'] for item in analysis.inputs['kgd_status_checks'])
+            searched_lists = lists['listed'] + lists['not_listed']
+            coverage.append(f"KGD lists of unreliable taxpayers (inactive, false enterprise, invalid registration, bankrupt) "
+                            f"searched for {searched_lists} of {metrics['company_count']} companies; {lists['listed']} listed.")
+            if metrics['company_count'] - searched_lists:
+                coverage.append(f"No usable KGD list search is saved for {company_count_label(metrics['company_count'] - searched_lists)}; "
+                                'an unsearched company is not confirmed absent.')
+            coverage.append('Verified court checks are not included in this analysis.')
+        else:
+            coverage.append('Verified court and bankruptcy checks are not included in this analysis.')
     else:
         coverage.append('Verified court, bankruptcy and restricted-participant checks are not included in this analysis.')
     score_items = [{'finding_id': item['id'], 'label': TITLES.get(item['code'], 'Saved finding'), 'points': item['contribution']}

@@ -363,6 +363,10 @@ class MetricsSerializer(serializers.Serializer):
     register_listed_companies = serializers.ListField(child=serializers.IntegerField(), required=False)
     register_not_listed = serializers.IntegerField(required=False)
     register_unknown = serializers.IntegerField(required=False)
+    # KGD unreliable-taxpayer lists exist from review rules 5.3; older analyses omit them.
+    kgd_status_listed_companies = serializers.ListField(child=serializers.IntegerField(), required=False)
+    kgd_status_not_listed = serializers.IntegerField(required=False)
+    kgd_status_unknown = serializers.IntegerField(required=False)
     link_strength = serializers.IntegerField()
     behavioural_risk = serializers.IntegerField(allow_null=True)
     behavioural_status = serializers.CharField()
