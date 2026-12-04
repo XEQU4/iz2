@@ -12,7 +12,8 @@ from apps.graph.evidence import digest
 from .grounding import (selection_context, validate_grounded_plan,
                         GroundingValidationError)
 
-PROMPT_VERSION = 'evidence-presentation-5.7'
+# 5.8: the request is unchanged; saved content gained the Russian rendering.
+PROMPT_VERSION = 'evidence-presentation-5.8'
 
 
 class ProviderError(Exception):

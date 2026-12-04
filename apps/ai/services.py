@@ -17,10 +17,10 @@ from apps.ingestion.parsers.kgd_status import CATEGORIES as KGD_STATUS_CATEGORIE
 from apps.ingestion.parsers.rnu import RNU_SOURCE
 from .models import AnalysisSnapshot, AnalysisState, AnalysisTarget, Explanation
 from .rules import evaluate, RULES_VERSION
-from .presentation import build_document, document_text
+from .presentation import build_document, build_translations, document_text
 from .grounding import GroundingValidationError
 
-TEMPLATE_VERSION = 'explanation-template-5.6'
+TEMPLATE_VERSION = 'explanation-template-5.7'
 
 
 def plain(value):
@@ -167,8 +167,10 @@ def input_hash(inputs):
 
 
 def explanation_content(analysis, plan=None):
+    """English text and document, plus the Russian rendering of the same choice when complete."""
     document = build_document(analysis, plan)
-    return {'text': document_text(document), 'presentation': {**(plan or {}), 'document': document}}
+    return {'text': document_text(document), 'presentation': {
+        **(plan or {}), 'document': document, 'translations': build_translations(analysis, plan)}}
 
 
 def validate_saved_explanation(analysis, explanation, *, expected_prompt=None):
@@ -189,7 +191,7 @@ def validate_saved_explanation(analysis, explanation, *, expected_prompt=None):
     if (not isinstance(presentation, dict) or 'document' not in presentation
             or explanation.status not in {'ready', 'fallback'}):
         raise GroundingValidationError('output_saved_document_invalid')
-    plan = {key: value for key, value in presentation.items() if key != 'document'}
+    plan = {key: value for key, value in presentation.items() if key not in {'document', 'translations'}}
     if explanation.status == 'fallback' or explanation.provider == 'template':
         if plan or explanation.experimental_score is not None or explanation.experimental_evidence:
             raise GroundingValidationError('output_saved_template_invalid')

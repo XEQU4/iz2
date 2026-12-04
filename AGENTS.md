@@ -86,7 +86,12 @@ indexed in [docs/README.md](docs/README.md).
 
 - Current direction is cool graphite/black/white with blue action accents and semantic graph/status
   colours, reduced-motion support and EN/RU website controls. API docs stay English.
-  Source identifiers/names and stored text do not translate with the interface.
+  Source identifiers/names and stored source text do not translate with the interface.
+  Saved explanations show in the interface language (EN/RU): the model's choice of
+  statement IDs and variants is language-independent and is rendered from parallel
+  prepared catalogues with the same facts and qualifiers, never regenerated or
+  machine-translated. A saved version without a Russian rendering shows in English
+  with an "available only in English" note.
   Business dates use Asia/Qyzylorda.
 - Preserve /legacy/, model/migration boundaries, management discovery, API assets,
   notices and compatibility imports. No ordinary imports is not proof of non-use.

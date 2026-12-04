@@ -377,6 +377,8 @@ export interface AnalysisSnapshot {
 
 export interface ExplanationDocument {
   version: string;
+  /** Rendering language; absent on documents saved before translations. */
+  language?: string;
   grounding_policy?: string;
   summary: string;
   narrative?: {
@@ -415,6 +417,8 @@ export interface Explanation {
   status: string;
   created_at: string;
   document: ExplanationDocument | null;
+  /** The same saved choice rendered from the Russian catalogue, when one exists. */
+  translations?: { ru?: ExplanationDocument };
 }
 
 export interface AnalysisResponse {

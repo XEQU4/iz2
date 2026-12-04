@@ -12,7 +12,7 @@ from apps.owners.models import Director
 from .jobs import analyse_cluster_task
 from .models import AnalysisSnapshot, AnalysisState, Explanation
 from .presentation import build_document, document_text, wording_variants
-from .services import prepare_analysis, template_for
+from .services import prepare_analysis, template_for, TEMPLATE_VERSION
 from .tests import AnalysisFixtures
 
 
@@ -144,7 +144,7 @@ class PresentationTests(AnalysisFixtures, TestCase):
             analyse_cluster_task.run(job.pk)
         current = AnalysisState.objects.get(cluster=cluster).explanation
         self.assertNotEqual(current.pk, old.pk)
-        self.assertEqual(current.prompt_version, 'explanation-template-5.6')
+        self.assertEqual(current.prompt_version, TEMPLATE_VERSION)
         self.assertEqual(AnalysisSnapshot.objects.count(), 1)
         self.assertEqual(Explanation.objects.get(pk=old.pk).text, old.text)
         self.assertEqual(self.request(cluster, use_model=False).pk, job.pk)

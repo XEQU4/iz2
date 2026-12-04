@@ -37,6 +37,23 @@ const findingLabels: Record<string, string> = {
 };
 const findingTarget = (id: string) => "explanation-finding-" + id;
 
+/**
+ * The saved document in the interface language. A Russian rendering is the same
+ * saved choice of statements, prepared from the Russian catalogue when the
+ * explanation was saved; older explanations have only the English document.
+ */
+function displayedDocument(
+  explanation: Explanation | null | undefined,
+  language: string,
+): { document: ExplanationDocument | null; language: string } {
+  if (!explanation) return { document: null, language: "en" };
+  const translated =
+    language === "ru" ? explanation.translations?.ru : undefined;
+  return translated
+    ? { document: translated, language: "ru" }
+    : { document: explanation.document, language: explanation.language };
+}
+
 function SavedFacts({
   document,
   factsRef,
@@ -147,7 +164,8 @@ export function SavedExplanation({
         </p>
       </article>
     );
-  const document = explanation.document;
+  const shown = displayedDocument(explanation, language);
+  const document = shown.document;
   const narrative = document?.narrative?.paragraphs.length
     ? document.narrative
     : null;
@@ -219,7 +237,7 @@ export function SavedExplanation({
             </Badge>
           )}
         </div>
-        <Badge tone="blue">{explanation.language.toUpperCase()}</Badge>
+        <Badge tone="blue">{shown.language.toUpperCase()}</Badge>
       </header>
       {narrative && (
         <p className="explanation-language-note">
@@ -230,14 +248,12 @@ export function SavedExplanation({
           )}
         </p>
       )}
-      {language === "ru" &&
-        explanation.language.toLowerCase().startsWith("en") && (
-          <p className="explanation-language-note">
-            {translate(
-              "This saved explanation is in English. Switching the interface language does not rewrite saved evidence or model text.",
-            )}
-          </p>
-        )}
+      {language === "ru" && shown.language.toLowerCase().startsWith("en") && (
+        <p className="explanation-language-note">
+          <InfoCircledIcon aria-hidden="true" />{" "}
+          {translate("Available only in English")}
+        </p>
+      )}
       {document ? (
         <>
           {narrative ? (
@@ -430,7 +446,10 @@ export function ReviewPriority({
                     (entry) => entry.id === item.finding_id,
                   );
                   const label =
-                    explanation?.document?.score.items.find(
+                    displayedDocument(
+                      explanation,
+                      language,
+                    ).document?.score.items.find(
                       (entry) => entry.finding_id === item.finding_id,
                     )?.label ||
                     (finding

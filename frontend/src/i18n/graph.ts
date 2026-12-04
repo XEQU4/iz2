@@ -439,8 +439,7 @@ export const graphMessages: Record<string, string> = {
     "Дополнительных фактов в сохранённых сведениях: {count}.",
   "Read evidence for {title}": "Открыть сведения: {title}",
   "Saved {date}": "Сохранено {date}",
-  "This saved explanation is in English. Switching the interface language does not rewrite saved evidence or model text.":
-    "Это объяснение сохранено на английском языке. Смена языка интерфейса не переписывает сохранённые сведения и текст модели.",
+  "Available only in English": "Доступно только на английском",
   "{type}: {value} · confidence {confidence}":
     "{type}: {value} · надёжность {confidence}",
   "Relationship in saved graph v{version}. {meaning}":

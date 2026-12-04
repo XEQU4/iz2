@@ -119,9 +119,7 @@ describe("saved explanation presentation", () => {
     expect(
       screen.getByRole("heading", { name: "Сохранённое резюме" }),
     ).toBeVisible();
-    expect(
-      screen.getByText(/Это объяснение сохранено на английском языке/),
-    ).toBeVisible();
+    expect(screen.getByText("Доступно только на английском")).toBeVisible();
     expect(screen.getByText("Generic saved summary.")).toBeVisible();
     expect(
       screen.getByText("Two companies list the same verified director."),
@@ -137,8 +135,75 @@ describe("saved explanation presentation", () => {
       screen.getByRole("heading", { name: "Saved summary" }),
     ).toBeVisible();
     expect(
-      screen.queryByText(/Это объяснение сохранено/),
+      screen.queryByText("Available only in English"),
     ).not.toBeInTheDocument();
+  });
+  it("shows the saved Russian rendering of the same choice in the Russian interface", () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const english = {
+      ...document,
+      language: "en",
+      grounding_policy: "prepared-claims-1",
+      narrative: {
+        paragraphs: [
+          {
+            text: "2 companies share a director. This does not establish common control.",
+            finding_ids: ["f-director"],
+          },
+        ],
+        checks: [
+          { text: "Confirm the role dates.", finding_ids: ["f-director"] },
+        ],
+      },
+    };
+    const russian = {
+      ...english,
+      language: "ru",
+      summary: "Сохранённое резюме на русском.",
+      narrative: {
+        paragraphs: [
+          {
+            text: "У 2 компаний общий руководитель. Это не устанавливает общий контроль.",
+            finding_ids: ["f-director"],
+          },
+        ],
+        checks: [
+          { text: "Подтвердите даты роли.", finding_ids: ["f-director"] },
+        ],
+      },
+    };
+    const saved = {
+      ...explanation,
+      provider: "ollama",
+      model: "qwen3:4b",
+      document: english,
+      translations: { ru: russian },
+    };
+    const original = structuredClone(saved);
+    show(saved);
+    expect(
+      screen.getByText(english.narrative.paragraphs[0].text),
+    ).toBeVisible();
+    expect(screen.getByText("EN")).toBeVisible();
+    act(() => setLanguage("ru"));
+    expect(
+      screen.getByText(russian.narrative.paragraphs[0].text),
+    ).toBeVisible();
+    expect(screen.getByText(russian.narrative.checks[0].text)).toBeVisible();
+    expect(
+      screen.queryByText(english.narrative.paragraphs[0].text),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("RU")).toBeVisible();
+    expect(
+      screen.queryByText("Доступно только на английском"),
+    ).not.toBeInTheDocument();
+    act(() => setLanguage("en"));
+    expect(
+      screen.getByText(english.narrative.paragraphs[0].text),
+    ).toBeVisible();
+    expect(saved).toEqual(original);
+    expect(fetcher).not.toHaveBeenCalled();
   });
   it("identifies a rejected model answer as a saved template fallback", () => {
     show({

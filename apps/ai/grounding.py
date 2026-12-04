@@ -71,11 +71,14 @@ def validate_grounded_plan(value, ids, context, experimental=False):
     return value
 
 
-def render_grounded_narrative(analysis, plan):
+def render_grounded_narrative(analysis, plan, language='en'):
     """Recheck the persisted choice plan against facts before rendering any text.
 
     This is also called at the document boundary. A mocked provider or another
     internal caller cannot bypass the grammar by supplying already-rendered prose.
+    The plan is validated against the English catalogue the model saw; the same
+    finding IDs and variant indexes then select entries of the requested
+    language, whose catalogue has the same shape.
     """
     if not isinstance(plan, dict) or not isinstance(plan.get('sections'), list):
         raise GroundingValidationError('output_schema_invalid')
@@ -91,6 +94,16 @@ def render_grounded_narrative(analysis, plan):
     # affects the wording catalogue, rule points, or rendered public document.
     validate_grounded_plan(plan, ids, context, experimental=True)
     by_id = {item['finding_id']: item for item in context}
+    if language != 'en':
+        from .presentation import grounded_wording, TranslationUnavailable
+        for finding in selected:
+            wording = grounded_wording(analysis, finding, language)
+            source = by_id[finding['id']]
+            if (len(wording['paragraphs']) != len(source['paragraph_variants'])
+                    or len(wording['checks']) != len(source['check_variants'])):
+                raise TranslationUnavailable('translation_catalogue_mismatch')
+            by_id[finding['id']] = {**source, 'paragraph_variants': wording['paragraphs'],
+                                    'check_variants': wording['checks']}
     return {key: [{'text': by_id[item['finding_id']][variant_key][item['variant']],
                    'finding_ids': [item['finding_id']]} for item in plan['narrative'][key]]
             for key, variant_key in [('paragraphs', 'paragraph_variants'), ('checks', 'check_variants')]}

@@ -39,9 +39,9 @@ customer) is zero-point procurement context scoped to the companies that share i
 
 | Component | Current version |
 | --- | --- |
-| Provider prompt | `evidence-presentation-5.7` |
-| Saved document | `readable-explanation-5.6` |
-| Template | `explanation-template-5.6` |
+| Provider prompt | `evidence-presentation-5.8` |
+| Saved document | `readable-explanation-5.7` |
+| Template | `explanation-template-5.7` |
 | Grounding policy | `prepared-claims-1` |
 | Public review rules | `review-rules-5.3` |
 
@@ -73,8 +73,25 @@ prompt or public errors. This budget is not yet a strict wall-clock deadline.
 
 GET reads saved explanations and never starts generation. Older prose remains
 readable under its original method and is not retroactively certified by the
-current grammar. EN/RU translates interface labels, not immutable saved English
-explanations. The legacy regex diagnostics remain outside the publication gate.
+current grammar. The legacy regex diagnostics remain outside the publication gate.
+
+## Languages
+
+The model sees and selects from the English catalogue only; its plan (finding
+IDs and variant indexes) is language-independent. Every prepared statement,
+variant, title, status label and known limitation has a Russian entry in
+[presentation.py](../apps/ai/presentation.py) with the same numbers, dates,
+company references and qualifiers, without softening or strengthening them.
+When an explanation is saved, the same validated plan is rendered once in each
+language: `presentation.document` (English) and `presentation.translations.ru`.
+Validation re-renders both and rejects a saved Russian document that differs.
+The interface shows the document in its language; it never regenerates or
+machine-translates. If any statement of an analysis has no Russian entry (for
+example an unknown limitation string), no Russian document is saved and the
+interface shows English with an "available only in English" note. Explanations
+saved before document 5.7 have no Russian rendering and stay unchanged.
+[test_translations.py](../apps/ai/test_translations.py) checks that the same
+choice yields the same facts and qualifiers in both languages.
 
 ## Limits and verification
 

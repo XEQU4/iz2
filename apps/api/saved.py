@@ -424,6 +424,7 @@ class NarrativeSerializer(serializers.Serializer):
 
 class DocumentSerializer(serializers.Serializer):
     version = serializers.CharField()
+    language = serializers.CharField(required=False)
     grounding_policy = serializers.CharField(required=False)
     summary = serializers.CharField()
     findings = DocumentFindingSerializer(many=True)
@@ -435,19 +436,33 @@ class DocumentSerializer(serializers.Serializer):
     narrative = NarrativeSerializer(required=False)
 
 
+class TranslationsSerializer(serializers.Serializer):
+    ru = DocumentSerializer(required=False)
+
+
 class ExplanationSerializer(serializers.ModelSerializer):
     document = serializers.SerializerMethodField()
+    translations = serializers.SerializerMethodField()
 
     class Meta:
         model = Explanation
         fields = ['id', 'analysis_id', 'text', 'language', 'provider', 'model', 'prompt_version',
-                  'status', 'created_at', 'document']
+                  'status', 'created_at', 'document', 'translations']
 
     @extend_schema_field(DocumentSerializer(allow_null=True))
     def get_document(self, obj):
         document = obj.presentation.get('document') if isinstance(obj.presentation, dict) else None
         # Old immutable texts do not acquire a document on a read request.
         return DocumentSerializer(document).data if document else None
+
+    @extend_schema_field(TranslationsSerializer())
+    def get_translations(self, obj):
+        # Saved renderings of the same choice in other languages; never created on read.
+        saved = obj.presentation.get('translations') if isinstance(obj.presentation, dict) else None
+        if not isinstance(saved, dict):
+            return {}
+        return {language: DocumentSerializer(document).data
+                for language, document in saved.items() if language == 'ru' and isinstance(document, dict)}
 
 
 class AnalysisSerializer(serializers.ModelSerializer):
