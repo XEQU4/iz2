@@ -1,19 +1,21 @@
 /*
  * Overview page. Every rule is scoped to .ov and uses ov- class names, so the
  * global stylesheet (imported later in main.tsx) cannot override it.
- * Spacing follows one 8px scale; colour stays in one ink-blue hue.
+ * Spacing follows one 8px scale; colour follows the workspace's graphite
+ * palette, and the page stays transparent over the shared background.
  */
 .ov {
-  --ov-bg-0: #070b12;
-  --ov-bg-1: #0a1019;
-  --ov-bg-2: #0e1622;
-  --ov-line: rgba(148, 178, 226, 0.14);
-  --ov-line-strong: rgba(148, 178, 226, 0.26);
-  --ov-text: #eaf0f8;
-  --ov-muted: #9aabc2;
-  --ov-dim: #5f708a;
-  --ov-accent: #6ea8ff;
-  --ov-accent-ink: #06101f;
+  --ov-bg-0: #101113;
+  --ov-bg-1: #17191c;
+  --ov-bg-2: #1e2024;
+  --ov-line: rgba(255, 255, 255, 0.08);
+  --ov-line-strong: rgba(255, 255, 255, 0.18);
+  --ov-text: #f0f0ee;
+  --ov-muted: #b0b4bc;
+  --ov-dim: #7c828c;
+  --ov-accent: #e1e5eb;
+  --ov-accent-ink: #17191c;
+  --ov-radius: 16px;
   --ov-s1: 8px;
   --ov-s2: 16px;
   --ov-s3: 24px;
@@ -35,15 +37,30 @@
     calc(-1 * var(--ov-bleed-bottom));
   padding-bottom: var(--ov-s8);
   color: var(--ov-text);
-  background:
-    radial-gradient(120% 60% at 80% 0%, #10203a 0%, transparent 60%),
-    linear-gradient(
-      180deg,
-      var(--ov-bg-0) 0%,
-      var(--ov-bg-1) 45%,
-      var(--ov-bg-0) 100%
-    );
   overflow: hidden;
+}
+
+/* Shared glass surface for every card; the spotlight and glow draw on top. */
+.ov-card {
+  border: 1px solid #383c42;
+  border-radius: var(--ov-radius);
+  background: linear-gradient(140deg, #222428eb, #161719f5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 0.5s var(--ov-ease),
+    border-color 0.3s ease,
+    box-shadow 0.5s var(--ov-ease);
+}
+
+a.ov-card:hover,
+a.ov-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: #717986;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 48px -12px rgba(0, 0, 0, 0.6);
 }
 
 /* Space Grotesk has no Cyrillic glyphs: Russian headings use Manrope. */
@@ -84,6 +101,7 @@ html[lang="ru"] .ov {
 }
 
 .ov-heading {
+  --tech-final-color: var(--ov-text);
   margin: 0 0 var(--ov-s4);
   font-family: var(--ov-display);
   font-size: clamp(32px, 3.4vw, 52px);
@@ -93,12 +111,10 @@ html[lang="ru"] .ov {
   color: var(--ov-text);
 }
 
-.ov-accent-word {
-  font-style: normal;
-  color: var(--ov-accent);
-}
-
 .ov-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0 0 var(--ov-s3);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -107,59 +123,63 @@ html[lang="ru"] .ov {
   color: var(--ov-muted);
 }
 
-/* 01 Hero: one light source, a vignette and a large network that bleeds off the edge. */
+.ov-kicker-line {
+  width: 28px;
+  height: 1px;
+  background: var(--ov-muted);
+}
+
+/* 01 Hero: a glass panel with moving aurora light, a beam on its border and the
+   evidence sculpture; the heading reveals letter by letter. */
 .ov-hero {
-  min-height: clamp(560px, 76vh, 760px);
-  padding-top: var(--ov-s12);
-  padding-bottom: var(--ov-s12);
+  padding-top: var(--ov-s6);
   border-top: 0;
+}
+
+.ov-hero-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   align-items: center;
+  min-height: clamp(440px, 58vh, 560px);
+  border: 1px solid #3c3f44;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 80% 20%, #42474e40, transparent 65%),
+    linear-gradient(140deg, #202226f0, #141517f8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 24px 80px -24px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
   isolation: isolate;
 }
 
-.ov-hero-light {
+.ov-hero-grid {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(
-      42% 58% at 74% 46%,
-      rgba(64, 124, 255, 0.3) 0%,
-      rgba(64, 124, 255, 0.08) 45%,
-      transparent 72%
-    ),
-    radial-gradient(
-      70% 90% at 50% 50%,
-      transparent 55%,
-      rgba(3, 5, 9, 0.85) 100%
-    );
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 70% 40%, #000 10%, transparent 70%);
+}
+
+.ov-hero-copy {
+  position: relative;
+  z-index: 2;
+  /* The heading scales with this column, so each line stays whole. */
+  container-type: inline-size;
+  padding: var(--ov-s8) var(--ov-s6);
 }
 
 .ov-hero-visual {
-  position: absolute;
-  z-index: -1;
-  top: -8%;
-  right: -14%;
-  width: 82%;
-  height: 116%;
-  /* Fade toward the headline so the text keeps its contrast. */
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 8%,
-    rgba(0, 0, 0, 0.35) 36%,
-    #000 58%,
-    #000 86%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent 8%,
-    rgba(0, 0, 0, 0.35) 36%,
-    #000 58%,
-    #000 86%,
-    transparent 100%
-  );
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  min-height: 360px;
+  padding: var(--ov-s4) var(--ov-s4) var(--ov-s4) 0;
 }
 
 .ov-hero-label {
@@ -173,35 +193,19 @@ html[lang="ru"] .ov {
   color: var(--ov-muted);
 }
 
-.ov-hero-copy {
-  max-width: 980px;
-}
-
 .ov-display {
+  --tech-final-color: var(--ov-text);
   margin: 0;
   font-family: var(--ov-display);
-  font-size: clamp(48px, 6.4vw, 112px);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
-  color: var(--ov-text);
-  text-wrap: balance;
-  /* A soft ink halo keeps letters clear where the network passes behind them. */
-  text-shadow:
-    0 0 32px var(--ov-bg-0),
-    0 0 2px var(--ov-bg-0);
-}
-
-.ov-display-line {
-  display: block;
-}
-
-.ov-display-light {
-  font-weight: 300;
-  color: #c9d6e8;
-}
-
-.ov-display-strong {
+  font-size: clamp(34px, 9.6cqi, 84px);
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.ov-display .tech-heading__line:first-child {
+  --tech-final-color: #c9ccd2;
+  font-weight: 300;
 }
 
 .ov-lede {
@@ -232,7 +236,7 @@ html[lang="ru"] .ov {
   font-weight: 700;
   font-size: 15px;
   text-decoration: none;
-  box-shadow: 0 0 0 0 rgba(110, 168, 255, 0);
+  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
   transition:
     transform 0.35s var(--ov-ease),
     box-shadow 0.35s var(--ov-ease),
@@ -241,8 +245,8 @@ html[lang="ru"] .ov {
 
 .ov-cta:hover {
   transform: translateY(-2px);
-  background: #8dbbff;
-  box-shadow: 0 10px 40px -8px rgba(110, 168, 255, 0.55);
+  background: #ffffff;
+  box-shadow: 0 10px 40px -8px rgba(255, 255, 255, 0.35);
 }
 
 .ov-link {
@@ -265,18 +269,15 @@ html[lang="ru"] .ov {
   transform: translateX(2px);
 }
 
-/* 02 Totals: one bordered row; 1px gaps over the line colour draw the dividers. */
+/* 02 Totals: four glass cards; the spotlight follows the pointer across them. */
 .ov-total-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  border: 1px solid var(--ov-line);
-  background: var(--ov-line);
+  gap: var(--ov-s2);
 }
 
 .ov-total-row > div {
   display: flex;
-  background: var(--ov-bg-1);
 }
 
 .ov-total {
@@ -289,25 +290,6 @@ html[lang="ru"] .ov {
   padding: var(--ov-s3);
   color: var(--ov-text);
   text-decoration: none;
-  background: radial-gradient(
-    120% 90% at 0% 0%,
-    rgba(110, 168, 255, 0) 0%,
-    transparent 60%
-  );
-  transition:
-    background-color 0.3s ease,
-    box-shadow 0.35s var(--ov-ease);
-}
-
-.ov-total:hover {
-  background:
-    radial-gradient(
-      120% 90% at 0% 0%,
-      rgba(110, 168, 255, 0.12) 0%,
-      transparent 60%
-    ),
-    var(--ov-bg-2);
-  box-shadow: inset 0 -2px 0 var(--ov-accent);
 }
 
 .ov-total-top {
@@ -317,7 +299,19 @@ html[lang="ru"] .ov {
   color: var(--ov-muted);
 }
 
-.ov-total-top svg {
+.ov-total-top > svg:first-child,
+.ov-total-top > .iz2-group-glyph {
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  padding: 8px;
+  border: 1px solid var(--ov-line-strong);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ov-text);
+}
+
+.ov-total-arrow {
   width: 18px;
   height: 18px;
 }
@@ -360,15 +354,20 @@ html[lang="ru"] .ov {
 
 .ov-state {
   border: 1px solid var(--ov-line);
+  border-radius: var(--ov-radius);
   background: var(--ov-bg-1);
 }
 
 /* 03 How it works: large stacked words; the active step is bright, the rest dimmed. */
+.ov-steps-card {
+  padding: 0 var(--ov-s4);
+  container-type: inline-size;
+}
+
 .ov-steps {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-bottom: 1px solid var(--ov-line);
 }
 
 .ov-step {
@@ -378,6 +377,10 @@ html[lang="ru"] .ov {
   gap: var(--ov-s3);
   padding: var(--ov-s3) 0;
   border-top: 1px solid var(--ov-line);
+}
+
+.ov-step:first-child {
+  border-top: 0;
 }
 
 .ov-step-index {
@@ -390,7 +393,7 @@ html[lang="ru"] .ov {
 
 .ov-step-word {
   font-family: var(--ov-display);
-  font-size: clamp(32px, 4.4vw, 68px);
+  font-size: clamp(28px, 7cqi, 64px);
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.035em;
@@ -416,8 +419,24 @@ html[lang="ru"] .ov {
   transform: translateX(4px);
 }
 
+.ov-step.is-active .ov-step-word {
+  text-shadow: 0 0 32px rgba(255, 255, 255, 0.18);
+}
+
 .ov-step.is-active .ov-step-text {
-  color: #c9d6e8;
+  color: #d4d7dc;
+}
+
+/* A narrow card stacks each description under its word. */
+@container (max-width: 760px) {
+  .ov-step {
+    grid-template-columns: 40px minmax(0, 1fr);
+    row-gap: var(--ov-s1);
+  }
+
+  .ov-step-text {
+    grid-column: 2;
+  }
 }
 
 /* Section heading with a link on the right. */
@@ -434,22 +453,19 @@ html[lang="ru"] .ov {
   margin: 0;
 }
 
-/* 04 Relationship groups: three flat cells in one hairline row. */
+/* 04 Relationship groups: three glass cards whose border glows toward the pointer. */
 .ov-group-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
+  gap: var(--ov-s2);
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--ov-line);
-  background: var(--ov-line);
 }
 
 .ov-group-row > li,
 .ov-group-row > li > div {
   display: flex;
-  background: var(--ov-bg-1);
 }
 
 .ov-group-row > li > div {
@@ -466,13 +482,6 @@ html[lang="ru"] .ov {
   padding: var(--ov-s3);
   color: var(--ov-text);
   text-decoration: none;
-  transition:
-    background-color 0.3s ease,
-    transform 0.35s var(--ov-ease);
-}
-
-.ov-group:hover {
-  background: var(--ov-bg-2);
 }
 
 .ov-group-top {
@@ -498,7 +507,7 @@ html[lang="ru"] .ov {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  color: #c9d6e8;
+  color: #d4d7dc;
 }
 
 .ov-group-count svg {
@@ -561,13 +570,21 @@ html[lang="ru"] .ov {
 .ov-group-bar {
   display: block;
   height: 2px;
+  border-radius: 2px;
   background: var(--ov-line);
+  overflow: hidden;
 }
 
 .ov-group-bar > span {
   display: block;
   height: 100%;
-  background: var(--ov-accent);
+  background: linear-gradient(90deg, #6f747b, var(--ov-accent));
+  transform-origin: left;
+  transition: filter 0.3s ease;
+}
+
+.ov-group:hover .ov-group-bar > span {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5));
 }
 
 .ov-note {
@@ -590,15 +607,18 @@ html[lang="ru"] .ov {
 .ov-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  border: 1px solid var(--ov-line);
-  background: var(--ov-line);
+  gap: var(--ov-s2);
+}
+
+.ov-columns > div {
+  display: flex;
+  min-width: 0;
 }
 
 .ov-column {
+  flex: 1;
   min-width: 0;
   padding: var(--ov-s4);
-  background: var(--ov-bg-1);
 }
 
 .ov-column-head {
@@ -630,15 +650,15 @@ html[lang="ru"] .ov {
   color: var(--ov-muted);
 }
 
-/* The shared meter, recoloured into the page's ink and accent. */
+/* The shared meter in the page's graphite tones. */
 .ov .iz2-evidence-meter-track {
   border-color: var(--ov-line-strong);
   background: var(--ov-bg-0);
 }
 
 .ov .iz2-evidence-meter-fill {
-  background: linear-gradient(90deg, #3d6fc4, var(--ov-accent));
-  box-shadow: 0 0 16px rgba(110, 168, 255, 0.4);
+  background: linear-gradient(90deg, #6f747b, var(--ov-accent));
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.25);
 }
 
 .ov .iz2-evidence-meter-count {
@@ -705,7 +725,14 @@ html[lang="ru"] .ov {
   height: 6px;
   border-radius: 50%;
   background: var(--ov-accent);
-  box-shadow: 0 0 0 4px rgba(110, 168, 255, 0.16);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+  animation: ov-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes ov-pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0);
+  }
 }
 
 .ov-contracts {
@@ -784,8 +811,20 @@ html[lang="ru"] .ov {
 }
 
 @media (max-width: 1024px) {
-  .ov {
-    --ov-label: 136px;
+  /* The label moves above the content, which keeps the full width. */
+  .ov-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ov-s3);
+  }
+
+  .ov-label {
+    flex-direction: row;
+    gap: var(--ov-s2);
+    padding-top: 0;
+  }
+
+  .ov-date {
+    margin: 0 0 0 auto;
   }
 
   .ov-total-row {
@@ -796,9 +835,18 @@ html[lang="ru"] .ov {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .ov-hero-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ov-hero-copy {
+    padding-bottom: 0;
+  }
+
   .ov-hero-visual {
-    right: -30%;
-    width: 100%;
+    min-height: 320px;
+    max-height: 380px;
+    padding: 0 var(--ov-s4) var(--ov-s4);
   }
 }
 
@@ -815,15 +863,6 @@ html[lang="ru"] .ov {
     --ov-gutter: 20px;
   }
 
-  .ov-step {
-    grid-template-columns: 40px minmax(0, 1fr);
-    row-gap: var(--ov-s1);
-  }
-
-  .ov-step-text {
-    grid-column: 2;
-  }
-
   .ov-group-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -833,34 +872,24 @@ html[lang="ru"] .ov {
   }
 
   .ov-section {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ov-s3);
     padding: var(--ov-s6) var(--ov-gutter);
   }
 
-  .ov-label {
-    flex-direction: row;
-    gap: var(--ov-s2);
-    padding-top: 0;
-  }
-
-  .ov-date {
-    margin: 0 0 0 auto;
-  }
-
   .ov-hero {
-    min-height: 0;
-    padding-top: var(--ov-s8);
-    padding-bottom: var(--ov-s8);
+    padding-top: var(--ov-s4);
+  }
+
+  .ov-hero-copy {
+    padding: var(--ov-s6) var(--ov-s3) 0;
   }
 
   .ov-hero-visual {
-    top: auto;
-    bottom: -10%;
-    right: -40%;
-    width: 140%;
-    height: 70%;
-    opacity: 0.7;
+    min-height: 260px;
+    padding: 0 var(--ov-s2) var(--ov-s2);
+  }
+
+  .ov-steps-card {
+    padding: 0 var(--ov-s3);
   }
 
   .ov-lede {
@@ -891,8 +920,12 @@ html[lang="ru"] .ov {
     display: none;
   }
 
-  .ov-display {
-    font-size: clamp(40px, 12vw, 56px);
+  .ov-hero-copy {
+    padding: var(--ov-s4) var(--ov-s2) 0;
+  }
+
+  .ov-steps-card {
+    padding: 0 var(--ov-s2);
   }
 }
 
@@ -904,12 +937,19 @@ html[lang="ru"] .ov {
   .ov-total,
   .ov-total-arrow,
   .ov-group,
-  .ov-group-arrow {
+  .ov-group-arrow,
+  .ov-card {
     transition: none;
   }
 
-  .ov-step.is-active .ov-step-word {
+  .ov-step.is-active .ov-step-word,
+  a.ov-card:hover,
+  a.ov-card:focus-visible {
     transform: none;
+  }
+
+  .ov-pulse {
+    animation: none;
   }
 }
 
@@ -919,6 +959,16 @@ html[data-motion="off"] .ov-link,
 html[data-motion="off"] .ov-total,
 html[data-motion="off"] .ov-total-arrow,
 html[data-motion="off"] .ov-group,
-html[data-motion="off"] .ov-group-arrow {
+html[data-motion="off"] .ov-group-arrow,
+html[data-motion="off"] .ov-card {
   transition: none;
+}
+
+html[data-motion="off"] a.ov-card:hover,
+html[data-motion="off"] a.ov-card:focus-visible {
+  transform: none;
+}
+
+html[data-motion="off"] .ov-pulse {
+  animation: none;
 }

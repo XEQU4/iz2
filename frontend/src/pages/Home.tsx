@@ -17,8 +17,16 @@ import { formatCount, formatDate } from "../lib/utils";
 import type { Cluster, Contract, Paginated } from "../lib/types";
 import { PageState, Skeleton } from "../components/ui";
 import { useMotionPreferences } from "../components/MotionPreferences";
-import { NetworkField } from "../components/design/NetworkField";
 import { EvidenceMeter } from "../components/design/EvidenceMeter";
+import { EvidenceSculpture } from "../components/design/EvidenceSculpture";
+import {
+  SpotlightSurface,
+  useSpotlight,
+} from "../components/design/SpotlightSurface";
+import { BorderGlowLink } from "../components/design/BorderGlowLink";
+import { AuroraAtmosphere } from "../components/effects/AuroraAtmosphere";
+import { BorderBeam } from "../components/effects/BorderBeam";
+import { TechHeading } from "../components/motion/TechHeading";
 import CountUp from "../components/motion/CountUp";
 import GroupGlyph from "../components/motion/GroupGlyph";
 interface Overview {
@@ -63,8 +71,9 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
   useI18n();
   const [active, setActive] = useState(0);
   const items = useRef<(HTMLLIElement | null)[]>([]);
-  const [before, after = ""] = t("Four steps from source to {accent}.").split(
+  const heading = t("Four steps from source to {accent}.").replace(
     "{accent}",
+    t("review"),
   );
   useEffect(() => {
     // The step crossing the middle of the viewport is the active one.
@@ -88,31 +97,56 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
       </div>
       <div>
         <Reveal enabled={enabled}>
-          <h2 id="how-title" className="ov-heading">
-            {before}
-            <em className="ov-accent-word">{t("review")}</em>
-            {after}
-          </h2>
+          <TechHeading
+            as="h2"
+            id="how-title"
+            className="ov-heading"
+            text={heading}
+            enabled={enabled}
+          />
         </Reveal>
-        <ol className="ov-steps">
-          {STEPS.map((step, i) => (
-            <li
-              key={step.word}
-              ref={(node) => {
-                items.current[i] = node;
-              }}
-              data-step={i}
-              className={"ov-step" + (i === active ? " is-active" : "")}
-              onMouseEnter={() => setActive(i)}
-            >
-              <span className="ov-step-index">0{i + 1}</span>
-              <span className="ov-step-word">{t(step.word)}</span>
-              <span className="ov-step-text">{t(step.text)}</span>
-            </li>
-          ))}
-        </ol>
+        <SpotlightSurface className="ov-card ov-steps-card">
+          <ol className="ov-steps">
+            {STEPS.map((step, i) => (
+              <li
+                key={step.word}
+                ref={(node) => {
+                  items.current[i] = node;
+                }}
+                data-step={i}
+                className={"ov-step" + (i === active ? " is-active" : "")}
+                onMouseEnter={() => setActive(i)}
+              >
+                <span className="ov-step-index">0{i + 1}</span>
+                <span className="ov-step-word">{t(step.word)}</span>
+                <span className="ov-step-text">{t(step.text)}</span>
+              </li>
+            ))}
+          </ol>
+        </SpotlightSurface>
       </div>
     </section>
+  );
+}
+/** A whole card is one native link; the spotlight follows the pointer near it. */
+function CardLink({
+  to,
+  className,
+  children,
+}: {
+  to: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const { surfaceProps } = useSpotlight<HTMLAnchorElement>();
+  return (
+    <Link
+      {...surfaceProps}
+      to={to}
+      className={className + " " + surfaceProps.className}
+    >
+      {children}
+    </Link>
   );
 }
 /** Fade-and-rise on entry; static when motion is off or reduced. */
@@ -130,10 +164,10 @@ function Reveal({
   return (
     <motion.div
       className={className}
-      initial={enabled ? { opacity: 0, y: 16 } : false}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
+      initial={enabled ? { opacity: 0, y: 24, filter: "blur(6px)" } : false}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -156,15 +190,15 @@ export default function Home() {
     year: "numeric",
     timeZone: "Asia/Qyzylorda",
   }).format(new Date());
-  // One accent word; its position follows each language's word order.
-  const [accentBefore, accentAfter = ""] =
-    t("Find the {accent}.").split("{accent}");
-  const [groupsBefore, groupsAfter = ""] = t(
-    "Groups that deserve a {accent}.",
-  ).split("{accent}");
-  const [recordsBefore, recordsAfter = ""] = t(
-    "What is saved, and what is {accent}.",
-  ).split("{accent}");
+  // The accent word's position follows each language's word order.
+  const groupsHeading = t("Groups that deserve a {accent}.").replace(
+    "{accent}",
+    t("closer look"),
+  );
+  const recordsHeading = t("What is saved, and what is {accent}.").replace(
+    "{accent}",
+    t("not yet"),
+  );
   const stats = [
     {
       label: "Companies",
@@ -198,49 +232,55 @@ export default function Home() {
   return (
     <div className="overview-page ov">
       <section className="ov-section ov-hero" aria-labelledby="hero-title">
-        <div className="ov-hero-light" aria-hidden="true" />
-        <div className="ov-hero-visual">
-          <NetworkField />
-        </div>
         <Reveal enabled={enabled} className="ov-label ov-hero-label">
           <span className="ov-index">01</span>
           <span>{t("Overview")}</span>
           <span className="ov-date">{today}</span>
         </Reveal>
-        <div className="ov-hero-copy">
-          <Reveal enabled={enabled} delay={0.05}>
-            <p className="ov-kicker">
-              {t("YOUR PROCUREMENT INTELLIGENCE WORKSPACE")}
-            </p>
-          </Reveal>
-          <Reveal enabled={enabled} delay={0.12}>
-            <h1 id="hero-title" className="ov-display">
-              <span className="ov-display-line ov-display-light">
-                {t("See the connections.")}
-              </span>
-              <span className="ov-display-line ov-display-strong">
-                {accentBefore}
-                <em className="ov-accent-word">{t("context")}</em>
-                {accentAfter}
-              </span>
-            </h1>
-          </Reveal>
-          <Reveal enabled={enabled} delay={0.22}>
-            <p className="ov-lede">
-              {t(
-                "Explore the companies, people and records behind Kazakhstan’s public procurement.",
-              )}
-            </p>
-          </Reveal>
-          <Reveal enabled={enabled} delay={0.3} className="ov-actions">
-            <Link className="ov-cta" to="/clusters">
-              {t("Explore relationships")} <ArrowRightIcon aria-hidden="true" />
-            </Link>
-            <Link className="ov-link" to="/companies">
-              {t("Find a company")} <ArrowTopRightIcon aria-hidden="true" />
-            </Link>
-          </Reveal>
-        </div>
+        <motion.div
+          className="ov-hero-panel"
+          initial={enabled ? { opacity: 0, y: 18, scale: 0.985 } : false}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <AuroraAtmosphere enabled={enabled} />
+          <div className="ov-hero-grid" aria-hidden="true" />
+          <BorderBeam enabled={enabled} />
+          <div className="ov-hero-copy">
+            <Reveal enabled={enabled} delay={0.1}>
+              <p className="ov-kicker">
+                <span className="ov-kicker-line" aria-hidden="true" />
+                {t("YOUR PROCUREMENT INTELLIGENCE WORKSPACE")}
+              </p>
+            </Reveal>
+            <TechHeading
+              as="h1"
+              id="hero-title"
+              className="ov-display"
+              text={[t("See the connections."), t("Find the context.")]}
+              enabled={enabled}
+            />
+            <Reveal enabled={enabled} delay={0.35}>
+              <p className="ov-lede">
+                {t(
+                  "Explore the companies, people and records behind Kazakhstan’s public procurement.",
+                )}
+              </p>
+            </Reveal>
+            <Reveal enabled={enabled} delay={0.45} className="ov-actions">
+              <Link className="ov-cta" to="/clusters">
+                {t("Explore relationships")}{" "}
+                <ArrowRightIcon aria-hidden="true" />
+              </Link>
+              <Link className="ov-link" to="/companies">
+                {t("Find a company")} <ArrowTopRightIcon aria-hidden="true" />
+              </Link>
+            </Reveal>
+          </div>
+          <div className="ov-hero-visual" aria-hidden="true">
+            <EvidenceSculpture enabled={enabled} />
+          </div>
+        </motion.div>
       </section>
       <section
         className="ov-section ov-totals"
@@ -258,7 +298,7 @@ export default function Home() {
           <div className="ov-total-row">
             {stats.map(({ label, value, detail, path, icon: Icon }, i) => (
               <Reveal enabled={enabled} delay={0.06 * i} key={label}>
-                <Link className="ov-total" to={path}>
+                <CardLink className="ov-total ov-card" to={path}>
                   <span className="ov-total-top">
                     {path === "/clusters" ? (
                       <GroupGlyph size={18} />
@@ -279,7 +319,7 @@ export default function Home() {
                   </strong>
                   <span className="ov-total-label">{t(label)}</span>
                   <span className="ov-total-detail">{t(detail)}</span>
-                </Link>
+                </CardLink>
               </Reveal>
             ))}
           </div>
@@ -294,11 +334,13 @@ export default function Home() {
         <div>
           <div className="ov-head">
             <Reveal enabled={enabled}>
-              <h2 id="groups-title" className="ov-heading">
-                {groupsBefore}
-                <em className="ov-accent-word">{t("closer look")}</em>
-                {groupsAfter}
-              </h2>
+              <TechHeading
+                as="h2"
+                id="groups-title"
+                className="ov-heading"
+                text={groupsHeading}
+                enabled={enabled}
+              />
             </Reveal>
             <Link className="ov-link" to="/clusters">
               {t("View all")} <ArrowRightIcon aria-hidden="true" />
@@ -322,7 +364,10 @@ export default function Home() {
               {groups.data.results.map((group, i) => (
                 <li key={group.uuid}>
                   <Reveal enabled={enabled} delay={0.08 * i}>
-                    <Link className="ov-group" to={"/clusters/" + group.uuid}>
+                    <BorderGlowLink
+                      className="ov-group ov-card"
+                      to={"/clusters/" + group.uuid}
+                    >
                       <span className="ov-group-top">
                         <span className="ov-group-index">0{i + 1}</span>
                         <span className="ov-group-count">
@@ -354,7 +399,7 @@ export default function Home() {
                           }}
                         />
                       </span>
-                    </Link>
+                    </BorderGlowLink>
                   </Reveal>
                 </li>
               ))}
@@ -376,115 +421,128 @@ export default function Home() {
         </div>
         <div>
           <Reveal enabled={enabled}>
-            <h2 id="records-title" className="ov-heading">
-              {recordsBefore}
-              <em className="ov-accent-word">{t("not yet")}</em>
-              {recordsAfter}
-            </h2>
+            <TechHeading
+              as="h2"
+              id="records-title"
+              className="ov-heading"
+              text={recordsHeading}
+              enabled={enabled}
+            />
           </Reveal>
           <div className="ov-columns">
-            <Reveal enabled={enabled} className="ov-column">
-              <h3 className="ov-subheading">{t("Evidence coverage")}</h3>
-              <p className="ov-column-lede">
-                {t(
-                  "A clear view of what is recorded and what still needs checking.",
-                )}
-              </p>
-              <EvidenceMeter
-                label={t("Saved identity records")}
-                value={data?.verified_people_count ?? null}
-                total={data?.people_count ?? null}
-                description={t(
-                  "Verified records out of all saved identity records, including earlier and unverified entries. The People directory shows verified identities with current roles by default.",
-                )}
-              />
-              <dl className="ov-facts">
-                <div>
-                  <dt>{t("KGD company records")}</dt>
-                  <dd>
-                    {data ? formatCount(data.companies_with_kgd_records) : "—"}
-                  </dd>
-                  <dd className="ov-fact-note">
-                    {t(
-                      "Saved attempts; successful and failed checks remain separate.",
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("Legacy observations")}</dt>
-                  <dd>
-                    {data ? formatCount(data.legacy_observation_count) : "—"}
-                  </dd>
-                  <dd className="ov-fact-note">
-                    {t("Historical records awaiting source verification")}
-                  </dd>
-                </div>
-              </dl>
-              <p className="ov-saved">
-                <span className="ov-pulse" aria-hidden="true" />
-                {data?.latest_saved_observation_at
-                  ? t("Last saved {date}", {
-                      date: formatDate(data.latest_saved_observation_at),
-                    })
-                  : t("No saved observation date")}
-              </p>
+            <Reveal enabled={enabled}>
+              <SpotlightSurface className="ov-column ov-card">
+                <h3 className="ov-subheading">{t("Evidence coverage")}</h3>
+                <p className="ov-column-lede">
+                  {t(
+                    "A clear view of what is recorded and what still needs checking.",
+                  )}
+                </p>
+                <EvidenceMeter
+                  label={t("Saved identity records")}
+                  value={data?.verified_people_count ?? null}
+                  total={data?.people_count ?? null}
+                  description={t(
+                    "Verified records out of all saved identity records, including earlier and unverified entries. The People directory shows verified identities with current roles by default.",
+                  )}
+                />
+                <dl className="ov-facts">
+                  <div>
+                    <dt>{t("KGD company records")}</dt>
+                    <dd>
+                      {data
+                        ? formatCount(data.companies_with_kgd_records)
+                        : "—"}
+                    </dd>
+                    <dd className="ov-fact-note">
+                      {t(
+                        "Saved attempts; successful and failed checks remain separate.",
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("Legacy observations")}</dt>
+                    <dd>
+                      {data ? formatCount(data.legacy_observation_count) : "—"}
+                    </dd>
+                    <dd className="ov-fact-note">
+                      {t("Historical records awaiting source verification")}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="ov-saved">
+                  <span className="ov-pulse" aria-hidden="true" />
+                  {data?.latest_saved_observation_at
+                    ? t("Last saved {date}", {
+                        date: formatDate(data.latest_saved_observation_at),
+                      })
+                    : t("No saved observation date")}
+                </p>
+              </SpotlightSurface>
             </Reveal>
-            <Reveal enabled={enabled} delay={0.1} className="ov-column">
-              <div className="ov-column-head">
-                <h3 className="ov-subheading">{t("Latest contract dates")}</h3>
-                <Link className="ov-link" to="/contracts">
-                  {t("All contracts")} <ArrowRightIcon aria-hidden="true" />
-                </Link>
-              </div>
-              {contracts.loading ||
-              contracts.error ||
-              !contracts.data?.count ? (
-                <div className="ov-state">
-                  <PageState
-                    loading={contracts.loading}
-                    error={contracts.error}
-                    onRetry={contracts.reload}
-                    empty={!contracts.loading && !contracts.data?.count}
-                    emptyTitle={t("No contracts saved")}
-                  />
+            <Reveal enabled={enabled} delay={0.1}>
+              <SpotlightSurface className="ov-column ov-card">
+                <div className="ov-column-head">
+                  <h3 className="ov-subheading">
+                    {t("Latest contract dates")}
+                  </h3>
+                  <Link className="ov-link" to="/contracts">
+                    {t("All contracts")} <ArrowRightIcon aria-hidden="true" />
+                  </Link>
                 </div>
-              ) : (
-                <ul className="ov-contracts" aria-label={t("Latest contracts")}>
-                  {contracts.data.results.map((contract) => (
-                    <li className="ov-contract" key={contract.id}>
-                      <FileTextIcon
-                        className="ov-contract-icon"
-                        aria-hidden="true"
-                      />
-                      <div className="ov-contract-main">
-                        <Link
-                          className="ov-contract-supplier"
-                          to={"/companies/" + contract.supplier.id}
-                        >
-                          {contract.supplier.name}
-                        </Link>
-                        <span className="ov-contract-number">
-                          {contract.contract_number}
-                        </span>
-                        <span className="ov-contract-customer">
-                          <span className="ov-visually-hidden">
-                            {t("Customer")}:{" "}
+                {contracts.loading ||
+                contracts.error ||
+                !contracts.data?.count ? (
+                  <div className="ov-state">
+                    <PageState
+                      loading={contracts.loading}
+                      error={contracts.error}
+                      onRetry={contracts.reload}
+                      empty={!contracts.loading && !contracts.data?.count}
+                      emptyTitle={t("No contracts saved")}
+                    />
+                  </div>
+                ) : (
+                  <ul
+                    className="ov-contracts"
+                    aria-label={t("Latest contracts")}
+                  >
+                    {contracts.data.results.map((contract) => (
+                      <li className="ov-contract" key={contract.id}>
+                        <FileTextIcon
+                          className="ov-contract-icon"
+                          aria-hidden="true"
+                        />
+                        <div className="ov-contract-main">
+                          <Link
+                            className="ov-contract-supplier"
+                            to={"/companies/" + contract.supplier.id}
+                          >
+                            {contract.supplier.name}
+                          </Link>
+                          <span className="ov-contract-number">
+                            {contract.contract_number}
                           </span>
-                          {contract.customer_name ||
-                            contract.customer?.name ||
-                            t("Not recorded")}
+                          <span className="ov-contract-customer">
+                            <span className="ov-visually-hidden">
+                              {t("Customer")}:{" "}
+                            </span>
+                            {contract.customer_name ||
+                              contract.customer?.name ||
+                              t("Not recorded")}
+                          </span>
+                        </div>
+                        <span className="ov-contract-date">
+                          <span className="ov-visually-hidden">
+                            {t("Contract date")}:{" "}
+                          </span>
+                          {formatDate(contract.contract_date)}
                         </span>
-                      </div>
-                      <span className="ov-contract-date">
-                        <span className="ov-visually-hidden">
-                          {t("Contract date")}:{" "}
-                        </span>
-                        {formatDate(contract.contract_date)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </SpotlightSurface>
             </Reveal>
           </div>
         </div>
