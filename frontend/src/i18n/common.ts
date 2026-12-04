@@ -120,6 +120,19 @@ export const commonMessages: Record<string, string> = {
   "Find the context.": "Понять контекст.",
   "Find the {accent}.": "Понять {accent}.",
   context: "контекст",
+  "How it works": "Как это работает",
+  "Four steps from source to {accent}.": "Четыре шага от источника к {accent}.",
+  review: "проверке",
+  Sources: "Источники",
+  Review: "Проверка",
+  "Public procurement registries and company sources are read on a paced schedule.":
+    "Реестры госзакупок и источники о компаниях читаются по расписанию с ограничением частоты запросов.",
+  "Each fact is saved with its source, retrieval date and parser version.":
+    "Каждый факт сохраняется вместе с источником, датой получения и версией парсера.",
+  "Shared directors, addresses, phones and emails link companies into versioned groups.":
+    "Общие руководители, адреса, телефоны и почта объединяют компании в группы с историей версий.",
+  "Rule-based priority and source-linked explanations guide a human check. A connection is not proof of wrongdoing.":
+    "Приоритет по правилам и объяснения со ссылками на источники помогают человеку проверить связь. Связь не доказывает нарушение.",
   "Explore the companies, people and records behind Kazakhstan’s public procurement.":
     "Исследуйте компании, людей и документы, связанные с государственными закупками Казахстана.",
   "Explore relationships": "Исследовать связи",

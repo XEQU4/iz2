@@ -362,6 +362,62 @@ html[lang="ru"] .ov {
   background: var(--ov-bg-1);
 }
 
+/* 03 How it works: large stacked words; the active step is bright, the rest dimmed. */
+.ov-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--ov-line);
+}
+
+.ov-step {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 340px);
+  align-items: baseline;
+  gap: var(--ov-s3);
+  padding: var(--ov-s3) 0;
+  border-top: 1px solid var(--ov-line);
+}
+
+.ov-step-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ov-dim);
+  transition: color 0.4s ease;
+}
+
+.ov-step-word {
+  font-family: var(--ov-display);
+  font-size: clamp(32px, 4.4vw, 68px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  /* Dimmed large text still meets 3:1 on the ink background. */
+  color: var(--ov-dim);
+  transition:
+    color 0.5s var(--ov-ease),
+    transform 0.5s var(--ov-ease);
+}
+
+.ov-step-text {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ov-muted);
+}
+
+.ov-step.is-active .ov-step-index {
+  color: var(--ov-accent);
+}
+
+.ov-step.is-active .ov-step-word {
+  color: var(--ov-text);
+  transform: translateX(4px);
+}
+
+.ov-step.is-active .ov-step-text {
+  color: #c9d6e8;
+}
+
 /* Older sections keep their own styles until they are rebuilt. */
 .ov-legacy {
   padding: 0 var(--ov-gutter);
@@ -393,6 +449,15 @@ html[lang="ru"] .ov {
 @media (max-width: 768px) {
   .ov {
     --ov-gutter: 20px;
+  }
+
+  .ov-step {
+    grid-template-columns: 40px minmax(0, 1fr);
+    row-gap: var(--ov-s1);
+  }
+
+  .ov-step-text {
+    grid-column: 2;
   }
 
   .ov-section {
@@ -444,4 +509,27 @@ html[lang="ru"] .ov {
   .ov-display {
     font-size: clamp(40px, 12vw, 56px);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-step-word,
+  .ov-step-index,
+  .ov-cta,
+  .ov-link,
+  .ov-total,
+  .ov-total-arrow {
+    transition: none;
+  }
+
+  .ov-step.is-active .ov-step-word {
+    transform: none;
+  }
+}
+
+html[data-motion="off"] .ov-step-word,
+html[data-motion="off"] .ov-cta,
+html[data-motion="off"] .ov-link,
+html[data-motion="off"] .ov-total,
+html[data-motion="off"] .ov-total-arrow {
+  transition: none;
 }

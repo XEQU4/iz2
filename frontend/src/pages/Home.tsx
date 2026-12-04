@@ -1,6 +1,6 @@
 import { translate as t, useI18n } from "../i18n";
 import { Link } from "react-router-dom";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   ArrowRightIcon,
@@ -41,6 +41,81 @@ interface Overview {
   legacy_observation_count: number;
   nonlegacy_success_count: number;
   companies_with_kgd_records: number;
+}
+const STEPS = [
+  {
+    word: "Sources",
+    text: "Public procurement registries and company sources are read on a paced schedule.",
+  },
+  {
+    word: "Saved evidence",
+    text: "Each fact is saved with its source, retrieval date and parser version.",
+  },
+  {
+    word: "Relationship groups",
+    text: "Shared directors, addresses, phones and emails link companies into versioned groups.",
+  },
+  {
+    word: "Review",
+    text: "Rule-based priority and source-linked explanations guide a human check. A connection is not proof of wrongdoing.",
+  },
+];
+/** 03: the path from a source to a review, as four large steps. */
+function HowItWorks({ enabled }: { enabled: boolean }) {
+  useI18n();
+  const [active, setActive] = useState(0);
+  const items = useRef<(HTMLLIElement | null)[]>([]);
+  const [before, after = ""] = t("Four steps from source to {accent}.").split(
+    "{accent}",
+  );
+  useEffect(() => {
+    // The step crossing the middle of the viewport is the active one.
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting)
+            setActive(Number((entry.target as HTMLElement).dataset.step));
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    items.current.forEach((item) => item && observer.observe(item));
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <section className="ov-section ov-how" aria-labelledby="how-title">
+      <div className="ov-label">
+        <span className="ov-index">03</span>
+        <span>{t("How it works")}</span>
+      </div>
+      <div>
+        <Reveal enabled={enabled}>
+          <h2 id="how-title" className="ov-heading">
+            {before}
+            <em className="ov-accent-word">{t("review")}</em>
+            {after}
+          </h2>
+        </Reveal>
+        <ol className="ov-steps">
+          {STEPS.map((step, i) => (
+            <li
+              key={step.word}
+              ref={(node) => {
+                items.current[i] = node;
+              }}
+              data-step={i}
+              className={"ov-step" + (i === active ? " is-active" : "")}
+              onMouseEnter={() => setActive(i)}
+            >
+              <span className="ov-step-index">0{i + 1}</span>
+              <span className="ov-step-word">{t(step.word)}</span>
+              <span className="ov-step-text">{t(step.text)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
 }
 /** Fade-and-rise on entry; static when motion is off or reduced. */
 function Reveal({
@@ -223,6 +298,7 @@ export default function Home() {
           </div>
         )}
       </section>
+      <HowItWorks enabled={enabled} />
       <div className="ov-legacy">
         <div className="overview-body">
           <section className="groups-section">
