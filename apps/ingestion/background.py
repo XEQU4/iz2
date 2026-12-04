@@ -3,7 +3,7 @@ import json
 from datetime import timedelta
 
 from django.conf import settings
-from django.db.models import F, OuterRef, Q, Subquery, Value
+from django.db.models import Count, F, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Concat
 from django.utils import timezone
 
@@ -31,6 +31,61 @@ def save_state(stage, value):
     SystemSetting.objects.update_or_create(key=PREFIX + stage, defaults={'value': json.dumps(value)})
 
 
+# A source whose recent results turn invalid or unavailable at these shares is
+# flagged: invalid results usually mean a changed page layout, unavailable ones a
+# failing host. Small samples are reported but never flagged.
+HEALTH_MIN_SAMPLE = 20
+HEALTH_INVALID_SHARE = 0.2
+HEALTH_UNAVAILABLE_SHARE = 0.5
+HEALTH_WINDOWS = {'last_24h': timedelta(hours=24), 'last_7d': timedelta(days=7)}
+RESULT_STATUSES = ('success', 'not_found', 'invalid', 'unavailable', 'not_checked')
+# Our own per-cycle cap or an already open host circuit: no request was sent, so
+# these are deferred attempts, not source results.
+DEFERRED_CODES = ('source_request_budget_exhausted', 'source_batch_circuit_open')
+
+
+def _share(part, total):
+    return round(part / total, 3) if total else None
+
+
+def source_health(now=None):
+    """Per-source result shares from fresh (uncached) observations, per window.
+
+    Shares use the window's fresh observations minus deferred ones (no request
+    sent) as denominator; an empty denominator gives null shares, not zero.
+    Error codes are machine codes only.
+    """
+    now = now or timezone.now()
+    report = {}
+    for window, span in HEALTH_WINDOWS.items():
+        recent = SourceObservation.objects.filter(observed_at__gte=now - span, from_cache=False)
+        rows = recent.values('source').annotate(
+            total=Count('id'), deferred=Count('id', filter=Q(error_code__in=DEFERRED_CODES)), **{
+                status: Count('id', filter=Q(status=status) & ~Q(error_code__in=DEFERRED_CODES))
+                for status in RESULT_STATUSES}).order_by('source')
+        codes = {}
+        for row in (recent.exclude(error_code='').values('source', 'error_code')
+                    .annotate(n=Count('id')).order_by('source', '-n', 'error_code')):
+            codes.setdefault(row['source'], [])
+            if len(codes[row['source']]) < 3:
+                codes[row['source']].append({'code': row['error_code'], 'count': row['n']})
+        for row in rows:
+            total = row['total'] - row['deferred']
+            entry = {'observations': row['total'], 'deferred': row['deferred'], 'attempted': total,
+                     **{status: row[status] for status in RESULT_STATUSES},
+                     'success_share': _share(row['success'], total),
+                     'invalid_share': _share(row['invalid'], total),
+                     'unavailable_share': _share(row['unavailable'], total),
+                     'top_errors': codes.get(row['source'], []), 'warnings': []}
+            if total >= HEALTH_MIN_SAMPLE:
+                if entry['invalid_share'] >= HEALTH_INVALID_SHARE:
+                    entry['warnings'].append('invalid_share_high')
+                if entry['unavailable_share'] >= HEALTH_UNAVAILABLE_SHARE:
+                    entry['warnings'].append('unavailable_share_high')
+            report.setdefault(row['source'], {})[window] = entry
+    return report
+
+
 def collection_status():
     from apps.contracts.models import Contract
     from .collection import enrichment_backlog
@@ -50,6 +105,7 @@ def collection_status():
             'sources': {stage: read_state(stage) for stage in ('goszakup_contracts', 'contract_history', 'contract_repair', *SourceProviders.COMPANY_SOURCES, 'kgd', 'kgd_debt', 'ai')},
             'contract_repair': {'unresolved': ContractRetry.objects.filter(resolved_at=None).count()},
             'enrichment_backlog': enrichment_backlog(), 'kgd_coverage': kgd_counts,
+            'source_health': source_health(),
             'totals': {'companies': Supplier.objects.count(), 'contracts': Contract.objects.count()}}
 
 

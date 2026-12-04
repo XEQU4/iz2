@@ -150,6 +150,18 @@ The leading failure codes were `supplier_search_identity_invalid` (87) and
 These are dated observations: recount with read-only aggregate queries and
 `collect_background --status` instead of reusing them as current figures.
 
+### Source health in the status report
+
+`collect_background --status` includes `source_health`: for each source and for
+the last 24 hours and 7 days, fresh (uncached) observations by result status, the
+success/invalid/unavailable shares and the three most frequent error codes.
+Attempts stopped by the cycle's own request budget or an already open host
+circuit are counted as `deferred` and left out of the share denominator, because
+no request reached the source. With at least 20 attempted results, an invalid
+share of 20% or more is flagged `invalid_share_high` (usually a changed page
+layout) and an unavailable share of 50% or more `unavailable_share_high` (a
+failing host). An empty window has null shares, not zero.
+
 ## KGD states
 
 | State | Meaning |

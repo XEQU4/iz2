@@ -174,6 +174,35 @@ class BackgroundTests(TestCase):
         self.assertEqual(sum(company in refreshed for company in normal), 2)
         self.assertEqual(sum(company in refreshed for company in drain), 1)
 
+    def test_source_health_reports_shares_codes_and_warnings_per_window(self):
+        from apps.ingestion.background import source_health
+        companies = [Supplier.objects.create(bin=f'{n:012}', name='Synthetic') for n in range(3, 28)]
+        for index, company in enumerate(companies):
+            if index < 15:
+                self.observe(company, source='goszakup_supplier', hours=2)
+            else:
+                self.observe(company, source='goszakup_supplier', status='invalid', hours=2,
+                             error='supplier_card_identity_mismatch' if index < 23 else 'supplier_registry_ambiguous')
+        self.observe(self.first, source='adata', status='unavailable', hours=2, error='source_request_failed')
+        self.observe(self.second, source='adata', hours=100)
+        # Our own budget cap sends no request: deferred, outside the shares.
+        self.observe(companies[0], source='adata', status='unavailable', hours=3,
+                     error='source_request_budget_exhausted')
+        health = source_health()
+        supplier = health['goszakup_supplier']['last_24h']
+        self.assertEqual((supplier['observations'], supplier['success'], supplier['invalid']), (25, 15, 10))
+        self.assertEqual((supplier['success_share'], supplier['invalid_share']), (0.6, 0.4))
+        self.assertEqual(supplier['top_errors'][0], {'code': 'supplier_card_identity_mismatch', 'count': 8})
+        self.assertEqual(supplier['warnings'], ['invalid_share_high'])
+        # One unavailable result is below the minimum sample: reported, not flagged.
+        adata = health['adata']
+        self.assertEqual((adata['last_24h']['unavailable_share'], adata['last_24h']['warnings']), (1.0, []))
+        self.assertEqual((adata['last_24h']['observations'], adata['last_24h']['deferred'],
+                          adata['last_24h']['attempted'], adata['last_24h']['unavailable']), (2, 1, 1, 1))
+        self.assertEqual(adata['last_7d']['observations'], 3)
+        self.assertNotIn('Synthetic', str(health))
+        self.assertIn('source_health', collection_status())
+
     def test_fresh_success_does_not_need_repeat_collection(self):
         self.observe(self.first)
         self.observe(self.second, hours=200)
