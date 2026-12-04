@@ -71,8 +71,8 @@ searches for the register of unscrupulous participants (`goszakup_rnu`) in the
 same session succeeded for all 140 companies, with 7 listed.
 
 A second live check later that day re-read every supplier whose latest result was
-still an identity or redirect failure (two passes of 104 and 131 requests at twice
-the normal interval). All 32 `source_http_302` failures date from 8–9 October; 22
+still an identity or redirect failure (two passes of 104 and 131 requests at the
+background collector's 3-second interval). All 32 `source_http_302` failures date from 8–9 October; 22
 had since succeeded, and of the other 11, 9 now read normally and 2 are ambiguous.
 No redirect recurred. 25 duplicate pairs were confirmed (21 with two
 role-holding records, 4 with none). Their name, address, contacts and registration
@@ -100,9 +100,15 @@ respect their retry delay.
 Contracts use separate head, archive-history and repair streams. Unfinished page
 slices and retry rows preserve progress across restarts. Registry HTML pagination
 can change between requests, so repeated reconciliation is necessary and does not
-prove national completeness. Discovery pauses when the profile-attempt backlog
-reaches its configured high-water limit. An attempted profile is not necessarily
-a successfully checked one.
+prove national completeness. Discovery slows as the profile-attempt backlog
+grows (`BACKGROUND_ENRICHMENT_HIGH_WATER`, called H here): below H/2 contract slices
+are full (25); between H/2 and H they shrink linearly to 5; at 2H discovery stops.
+While the backlog is above H/2, the supplier-registry and Adata stages take the
+request budget contracts no longer use (45 and 30 instead of 30 and 20 requests,
+twice the company batch, capped at 50) and give three quarters of each batch to
+companies never attempted, one quarter to refreshes and retries. The cycle's total
+request cap and the 3-second per-host interval are unchanged. An attempted profile
+is not necessarily a successfully checked one.
 
 Accepted changes feed saved graph/analysis/template versions through the collection
 service. Repeated unchanged evidence does not create new graph versions. Optional

@@ -56,7 +56,7 @@ def collection_status():
 STABLE_ERROR_CODES = (AMBIGUOUS_REGISTRY,)
 
 
-def due_companies(source, *, version, now, limit=None):
+def due_companies(source, *, version, now, limit=None, refresh_share=0.5):
     """Oldest attempted first; failures wait before retry and never starve new IDs."""
     latest = SourceObservation.objects.filter(supplier_id=OuterRef('pk'), source=source,
         subject_key=Concat(Value('company:'), OuterRef('bin'))).order_by('-observed_at', '-pk')
@@ -76,13 +76,15 @@ def due_companies(source, *, version, now, limit=None):
                 | Q(attempt_status='success') & ~Q(attempt_version=version)
                 | Q(attempt_time__lt=retry_cutoff) & (
                     ~settled | Q(attempt_time__lt=fresh_cutoff) | ~Q(attempt_version=version)))
-    # Reserve half the batch for previously attempted records. A growing stream
-    # of new companies must not indefinitely starve expired results and retries.
+    # Reserve a share of the batch (half by default) for previously attempted
+    # records. A growing stream of new companies must not indefinitely starve
+    # expired results and retries; while a profile backlog drains, new companies
+    # get three quarters.
     eligible_companies = companies.filter(eligible)
     if limit is None:
         return eligible_companies.order_by(F('attempt_time').asc(nulls_first=True), 'pk')
     old_ids = list(eligible_companies.filter(attempt_time__isnull=False)
-        .order_by('attempt_time', 'pk').values_list('pk', flat=True)[:limit // 2])
+        .order_by('attempt_time', 'pk').values_list('pk', flat=True)[:int(limit * refresh_share)])
     other_ids = list(eligible_companies.exclude(pk__in=old_ids)
         .order_by(F('attempt_time').asc(nulls_first=True), 'pk').values_list('pk', flat=True)[:limit - len(old_ids)])
     return companies.filter(pk__in=old_ids + other_ids).order_by(F('attempt_time').asc(nulls_first=True), 'pk')

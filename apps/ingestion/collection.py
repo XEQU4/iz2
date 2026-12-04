@@ -32,6 +32,34 @@ def run_records(run):
     return int(run.counters.get(RUN_RECORD_COUNTERS.get(run.mode, 'checked'), 0) or 0)
 
 
+# Soft backlog control. Below half the high-water mark contracts use the full
+# slice; up to the mark the slice shrinks to DRAIN_CONTRACTS; discovery stops only
+# at twice the mark. While draining, profile stages get the budget contracts no
+# longer use and serve new companies before parser-version refreshes. The cycle's
+# total request cap and per-request pacing never change.
+DRAIN_CONTRACTS = 5
+STAGE_BUDGET = {'goszakup_supplier': 30, 'adata': 20}
+DRAIN_STAGE_BUDGET = {'goszakup_supplier': 45, 'adata': 30}
+
+
+def draining(backlog):
+    return backlog > settings.BACKGROUND_ENRICHMENT_HIGH_WATER // 2
+
+
+def contract_slice_limit(backlog, batch):
+    """Contracts admitted this cycle for a given profile backlog (0 stops discovery)."""
+    high = settings.BACKGROUND_ENRICHMENT_HIGH_WATER
+    if backlog >= 2 * high:
+        return 0
+    if not draining(backlog):
+        return batch
+    floor = min(batch, DRAIN_CONTRACTS)
+    if backlog >= high:
+        return floor
+    share = (high - backlog) / (high - high // 2)
+    return max(floor, min(batch, round(floor + (batch - floor) * share)))
+
+
 def enrichment_backlog():
     companies = Supplier.objects.all()
     for source in SourceProviders.PROFILE_SOURCES:
@@ -74,7 +102,8 @@ def run_cycle(*, providers=None):
     provider = providers or SourceProviders(transport=HttpTransport(
         min_interval=max(3, settings.INGESTION_REQUEST_INTERVAL), retries=0, cache_ttl=0,
         heartbeat=cycle.heartbeat, max_requests=settings.BACKGROUND_MAX_REQUESTS))
-    summary = {'status': 'completed', 'stages': {}}
+    backlog = enrichment_backlog()
+    summary = {'status': 'completed', 'stages': {}, 'enrichment_backlog': backlog}
     touched = set(read_state('pending').get('company_ids', []))
     total_budget = settings.BACKGROUND_MAX_REQUESTS
 
@@ -116,9 +145,10 @@ def run_cycle(*, providers=None):
                 summary['stages'][stage] = {'status': 'waiting'}
                 continue
             kgd = stage in ('kgd', 'kgd_debt')
+            contract_limit = min(settings.BACKGROUND_CONTRACT_BATCH, 3 if stage == 'contract_repair' else 25)
             if stage in ('goszakup_contracts', 'contract_history'):
-                backlog = enrichment_backlog()
-                if backlog >= settings.BACKGROUND_ENRICHMENT_HIGH_WATER:
+                contract_limit = contract_slice_limit(backlog, contract_limit)
+                if not contract_limit:
                     summary['stages'][stage] = {'status': 'enrichment_backlog', 'companies': backlog}
                     save_state(stage, {**state, 'status': 'enrichment_backlog', 'companies': backlog})
                     continue
@@ -127,8 +157,12 @@ def run_cycle(*, providers=None):
                 continue
             host = 'portal.kgd.gov.kz' if kgd else 'pk.adata.kz' if stage == 'adata' else 'old.goszakup.gov.kz'
             # One stage cannot spend the entire cycle's HTTP budget.
-            provider.transport.max_requests = min(total_budget, provider.transport.requests_made +
-                (30 if stage == 'goszakup_supplier' else 20 if kgd or stage == 'adata' else 28))
+            budgets = DRAIN_STAGE_BUDGET if draining(backlog) else STAGE_BUDGET
+            stage_budget = budgets.get(stage, 20 if kgd else 28)
+            if stage in ('goszakup_contracts', 'contract_history'):
+                # A page plus one party page per admitted contract, with slack for a retry.
+                stage_budget = min(stage_budget, contract_limit + 3)
+            provider.transport.max_requests = min(total_budget, provider.transport.requests_made + stage_budget)
             if not available(host):
                 summary['stages'][stage] = {'status': 'source_paused'}
                 continue
@@ -143,8 +177,8 @@ def run_cycle(*, providers=None):
             try:
                 if stage in ('goszakup_contracts', 'contract_history', 'contract_repair'):
                     stream = {'goszakup_contracts': 'head', 'contract_history': 'history', 'contract_repair': 'repair'}[stage]
-                    runs.append(remember(collect_contract_slice(stream, provider,
-                        limit=min(settings.BACKGROUND_CONTRACT_BATCH, 3 if stream == 'repair' else 25))))
+                    runs.append(remember(collect_contract_slice(stream, provider, limit=contract_limit)))
+                    next_state['limit'] = contract_limit
                     next_state['cursor'] = {k: v for k, v in crawl_state(stream).items()
                         if k in ('page', 'offset', 'passes', 'pass_finished')}
                     if stream == 'history' and next_state['cursor'].get('pass_finished'):
@@ -158,8 +192,10 @@ def run_cycle(*, providers=None):
                         runs.append(execute(mode='kgd', total=1, company_bin=company.bin,
                             kgd_service='tax_debt' if stage == 'kgd_debt' else 'taxpayer'))
                 else:
+                    pressure = stage in DRAIN_STAGE_BUDGET and draining(backlog)
                     for company in due_companies(stage, version=provider.VERSION, now=now,
-                                                  limit=settings.BACKGROUND_COMPANY_BATCH):
+                                                  limit=min(50, settings.BACKGROUND_COMPANY_BATCH * (2 if pressure else 1)),
+                                                  refresh_share=0.25 if pressure else 0.5):
                         if not available(host):
                             break
                         runs.append(execute(mode='enrich', total=1, company_bin=company.bin, company_sources=[stage],

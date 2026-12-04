@@ -127,9 +127,33 @@ class BackgroundTests(TestCase):
         client = SimpleNamespace(account_tokens={self.second.bin: 'offline-token'}, _valid_token=bool)
         self.assertEqual(eligible_kgd(SimpleNamespace(kgd_client=lambda: client), 'kgd_tax_debt', timezone.now()), [])
 
+    @override_settings(BACKGROUND_ENRICHMENT_HIGH_WATER=10, BACKGROUND_CONTRACT_BATCH=25)
+    def test_contract_slice_shrinks_with_the_backlog_and_stops_at_twice_the_mark(self):
+        from apps.ingestion.collection import contract_slice_limit, draining
+        self.assertEqual([contract_slice_limit(n, 25) for n in (0, 5, 6, 8, 9, 10, 19, 20, 500)],
+                         [25, 25, 21, 13, 9, 5, 5, 0, 0])
+        self.assertEqual(contract_slice_limit(12, 3), 3)
+        self.assertEqual((draining(5), draining(6)), (False, True))
+
+    @override_settings(BACKGROUND_ENRICHMENT_HIGH_WATER=10)
+    def test_draining_cycle_admits_a_small_contract_slice_and_favours_new_profiles(self):
+        for number in range(3, 15):
+            Supplier.objects.create(bin=f'{number:012}', name='Waiting company')
+        provider = BackgroundProvider()
+        with patch('apps.ingestion.collection.refresh_graph_analysis', return_value={}),                 patch('apps.ingestion.collection.collect_contract_slice',
+                      side_effect=lambda stream, provider, limit: IngestionRun.objects.create(
+                          mode='update', status='succeeded')) as collect,                 patch('apps.ingestion.collection.due_companies', wraps=due_companies) as due:
+            result = run_background_cycle(providers=provider)
+        self.assertEqual(result['enrichment_backlog'], 14)
+        limits = {call.args[0]: call.kwargs['limit'] for call in collect.call_args_list}
+        self.assertEqual((limits['head'], limits['history']), (5, 5))
+        self.assertEqual(result['stages']['goszakup_contracts']['limit'], 5)
+        profile_calls = [call for call in due.call_args_list if call.args[0] == 'goszakup_supplier']
+        self.assertEqual((profile_calls[0].kwargs['limit'], profile_calls[0].kwargs['refresh_share']), (2, 0.25))
+
     @override_settings(BACKGROUND_ENRICHMENT_HIGH_WATER=10)
     def test_discovery_waits_for_existing_profile_backlog(self):
-        for number in range(3, 15):
+        for number in range(3, 21):
             Supplier.objects.create(bin=f'{number:012}', name='Waiting company')
         provider = BackgroundProvider()
         with patch('apps.ingestion.collection.refresh_graph_analysis', return_value={}):
@@ -138,6 +162,17 @@ class BackgroundTests(TestCase):
         self.assertEqual(result['stages']['contract_history']['status'], 'enrichment_backlog')
         self.assertEqual(provider.page_calls, [])
         self.assertTrue(provider.company_calls)
+
+    def test_draining_share_reserves_a_quarter_for_refreshes(self):
+        companies = [Supplier.objects.create(bin=f'{n:012}', name='Synthetic') for n in range(3, 11)]
+        for company in companies[:4]:
+            self.observe(company, hours=10, version='1.0')
+        now = timezone.now()
+        normal = list(due_companies('adata', version='2.0', now=now, limit=4))
+        drain = list(due_companies('adata', version='2.0', now=now, limit=4, refresh_share=0.25))
+        refreshed = set(companies[:4])
+        self.assertEqual(sum(company in refreshed for company in normal), 2)
+        self.assertEqual(sum(company in refreshed for company in drain), 1)
 
     def test_fresh_success_does_not_need_repeat_collection(self):
         self.observe(self.first)
