@@ -94,7 +94,8 @@ def record_observation(run, result, supplier=None, contract=None):
     if source_url:
         parsed = urlsplit(source_url)
         kgd = result.source in KGD_SOURCE_URLS
-        allowed_hosts = ('portal.kgd.gov.kz',) if kgd else ('goszakup.gov.kz', 'old.goszakup.gov.kz', 'pk.adata.kz')
+        allowed_hosts = ('portal.kgd.gov.kz',) if kgd else ('goszakup.gov.kz', 'old.goszakup.gov.kz', 'pk.adata.kz',
+                                                           'ows.goszakup.gov.kz')
         if (parsed.scheme != 'https' or parsed.hostname not in allowed_hosts
                 or parsed.username or parsed.password or parsed.port not in (None, 443) or parsed.fragment
                 or (kgd and source_url != KGD_SOURCE_URLS[result.source])

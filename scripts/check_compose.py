@@ -46,7 +46,8 @@ def check_common(configuration, *, provider="template", timeout=90, output_token
     assert provider_options[0]["AI_ALLOW_PAID"] == "false"
     assert "ollama-init" not in services["worker"]["depends_on"], "Ingestion waits for a model download"
     for name in ("web", "worker", "ai-worker", "beat"):
-        for flag in ("ENABLE_SCHEDULED_IMPORT", "ENABLE_SCHEDULED_KGD", "ENABLE_KGD_CHECKS", "ENABLE_BACKGROUND_AI"):
+        for flag in ("ENABLE_SCHEDULED_IMPORT", "ENABLE_SCHEDULED_KGD", "ENABLE_KGD_CHECKS", "ENABLE_BACKGROUND_AI",
+                     "GOSZAKUP_USE_OWS"):
             assert services[name]["environment"][flag] == "false", f"Collection/generation enabled: {name}:{flag}"
     assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1", "Web bypasses the public edge"
     for name in ("db", "redis", "ollama", "ollama-gpu"):

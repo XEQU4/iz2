@@ -209,6 +209,13 @@ INGESTION_REQUEST_INTERVAL = float(os.getenv('INGESTION_REQUEST_INTERVAL', '1.5'
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "qwen/qwen3-8b:free")
 GOSZAKUP_TOKEN = os.getenv("GOSZAKUP_TOKEN", "")
+# goszakup OWS API: off unless both the switch and the issued token are set.
+# Without them the HTML registry parsers are used exactly as before.
+GOSZAKUP_USE_OWS = env_bool("GOSZAKUP_USE_OWS")
+GOSZAKUP_API_TOKEN = os.getenv("GOSZAKUP_API_TOKEN", "").strip()
+GOSZAKUP_OWS_BASE_URL = os.getenv("GOSZAKUP_OWS_BASE_URL", "https://ows.goszakup.gov.kz/v3").strip()
+if GOSZAKUP_USE_OWS and not re.fullmatch(r"https://ows\.goszakup\.gov\.kz(/v[0-9]+)?/?", GOSZAKUP_OWS_BASE_URL):
+    raise ImproperlyConfigured("GOSZAKUP_OWS_BASE_URL must be https://ows.goszakup.gov.kz with an optional /vN path.")
 
 # Explicit background generation only. Existing credentials never enable paid AI.
 AI_PROVIDER = os.getenv('AI_PROVIDER', 'template').strip().lower()

@@ -1,5 +1,6 @@
 from django.conf import settings
 import json
+import logging
 
 from .dto import ResultStatus, SourceResult
 from .errors import SourceError
@@ -9,8 +10,11 @@ from .parsers.companies import SupplierRegistryParser
 from .parsers.contracts import ContractRegistryParser
 from .parsers.kgd import KgdParser, TAXPAYER_SOURCE, DEBT_SOURCE, LEGAL_TYPES, REGISTRATION_TYPES
 from .parsers.kgd_status import KGD_STATUS_SOURCE, KgdStatusParser
+from .parsers.ows import OwsClient
 from .parsers.rnu import RNU_SOURCE, RnuParser
 from .transport import HttpTransport
+
+logger = logging.getLogger(__name__)
 
 
 class SourceProviders:
@@ -36,12 +40,27 @@ class SourceProviders:
         self._kgd = None
         self.kgd_status = KgdStatusParser(self.transport, enabled=settings.ENABLE_KGD_CHECKS,
                                           portal_token=settings.KGD_PORTAL_TOKEN)
+        # goszakup OWS replaces the register search and the contract party page
+        # only when switched on with a token; otherwise the HTML parsers are used.
+        # The participant card stays on HTML: OWS carries no head of organisation.
+        self.ows = OwsClient(self.transport, token=settings.GOSZAKUP_API_TOKEN,
+                             base_url=settings.GOSZAKUP_OWS_BASE_URL, enabled=settings.GOSZAKUP_USE_OWS)
 
     def contract_page(self, number):
         return self.contracts.fetch_page(number, include_parties=False)
 
     def complete_contract(self, record):
-        return self.contracts.complete_record(record)
+        if not self.ows.ready:
+            return self.contracts.complete_record(record)
+        try:
+            return self.ows.complete_record(record)
+        except SourceError as error:
+            if not error.code.startswith('ows_'):
+                raise
+            # A record OWS cannot bind exactly is rejected into the retry queue
+            # like an ambiguous party page; transport failures still stop the page.
+            logger.warning('OWS contract completion rejected: code=%s', error.code)
+            raise SourceError('contract_party_identifier_invalid') from None
 
     def company(self, source, bin_number):
         bin_number = normalize_bin(bin_number)
@@ -50,11 +69,14 @@ class SourceProviders:
         if source == KGD_STATUS_SOURCE:
             # Official KGD JSON service: its own statuses, provenance URL and token rules.
             return self.kgd_status.fetch(bin_number)
+        ows_register = source == RNU_SOURCE and self.ows.ready
         url = (f'{self.companies.BASE_URL}/ru/registry/supplierreg?filter[name]={bin_number}'
-               if source == 'goszakup_supplier' else self.rnu.search_url(bin_number) if source == RNU_SOURCE
+               if source == 'goszakup_supplier' else self.ows.url(f'/rnu/{bin_number}') if ows_register
+               else self.rnu.search_url(bin_number) if source == RNU_SOURCE
                else f'https://pk.adata.kz/counterparty/main/company/{bin_number}/basic-info')
         try:
             data = (self.companies.get_supplier_data(bin_number) if source == 'goszakup_supplier'
+                    else self.ows.rnu(bin_number) if ows_register
                     else self.rnu.lookup(bin_number) if source == RNU_SOURCE
                     else fetch_company_data(bin_number, self.transport))
             if data is None:

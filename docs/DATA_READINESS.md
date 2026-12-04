@@ -204,6 +204,61 @@ entrepreneur debt scope remains unverified. A registration token does not author
 every company's debt check. Fresh retrieval alone also does not establish that the
 source's underlying record is complete or current.
 
+## goszakup OWS API (prepared, off)
+
+[ows.py](../apps/ingestion/parsers/ows.py) is a client for the goszakup OWS API.
+It is off by default. Without `GOSZAKUP_USE_OWS=true` and a valid
+`GOSZAKUP_API_TOKEN`, nothing changes: the HTML parsers read every source and no
+request goes to `ows.goszakup.gov.kz`. The older `GOSZAKUP_TOKEN` variable is
+unused.
+
+When enabled, OWS replaces two HTML reads:
+
+- the register of unscrupulous participants (`goszakup_rnu`): `GET /rnu/{biin}`.
+  Only the documented 404 body "Поставщик не найден в реестре" is a clean result;
+  any other 404 is a source failure. Entries whose `end_date` has passed are not
+  current listings. The saved fields are the same as from the HTML register, and the
+  source URL is the OWS path;
+- the contract party page: `GET /contract/{id}`. The contract number must match
+  the registry row, or the record goes to the retry queue.
+
+The participant card stays on HTML even when OWS is on: `/subject/biin/{biin}`
+has no head of organisation, and the director's name and identifier build person
+links. The contract stream still pages the HTML registry; `contracts_page`
+(cursor `search_after`) is ready for a later cursor-based crawl. The token is sent
+only in the `Authorization` header and only to `ows.goszakup.gov.kz`.
+
+Shapes follow the public help page (<https://ows.goszakup.gov.kz/help>): list
+endpoints return `total`, `limit`, `next_page` and `items`. On 4 December 2026
+the v3 documentation pages answered 403, so the `/v3` base path
+(`GOSZAKUP_OWS_BASE_URL`) is an assumption. Tests use fixtures shaped like the
+help page examples, with synthetic identifiers, and send no requests.
+
+To enable once the token arrives, put it in the private `.env` only:
+
+```dotenv
+GOSZAKUP_USE_OWS=true
+GOSZAKUP_API_TOKEN=<token from the Ministry of Finance>
+GOSZAKUP_OWS_BASE_URL=https://ows.goszakup.gov.kz/v3
+```
+
+What to check on the first live run, with one company whose register status is
+known:
+
+1. `GET {base}/rnu/{known listed BIN}` returns entries, and an unlisted BIN returns
+   the documented 404 body. If every call fails with `ows_not_found_unrecognised`
+   or `source_http_404`, the base path is wrong: try `https://ows.goszakup.gov.kz`
+   without `/v3`.
+2. The register result for a listed company matches the HTML register (same
+   decisions and inclusion dates). Compare before relying on OWS alone.
+3. `GET {base}/contract/{id}` for a contract already saved from HTML returns the
+   same contract number and parties. A run of `contract_party_identifier_invalid`
+   rejections means the identifiers differ: switch OWS off.
+4. `collect_background --status`: watch `goszakup_rnu` shares and the
+   `source_http_401`/`403` codes. A 401 or 403 pauses the host as usual.
+5. Keep the background pacing: OWS shares the transport, its 3-second interval
+   and request budgets. No stated rate limit was found.
+
 ## How to assess readiness
 
 `audit_data_quality` reads saved coverage, identity/role consistency, provenance and

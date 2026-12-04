@@ -117,8 +117,12 @@ class TransportTests(SimpleTestCase):
     def test_authenticated_requests_never_follow_host_moves(self):
         client = self.transport([response(302, headers={
             'Location': 'https://old.goszakup.gov.kz/ru/registry/supplierreg'})], retries=0, min_interval=0)
-        with self.assertRaisesMessage(SourceError, 'source_http_302'):
+        # A bearer token is bound to the OWS host and never reaches the HTML registry.
+        with self.assertRaisesMessage(SourceError, 'source_url_not_allowed'):
             client.get('https://goszakup.gov.kz/ru/registry/supplierreg', headers={'Authorization': 'Bearer x'})
+        self.assertEqual(self.session.get.call_count, 0)
+        with self.assertRaisesMessage(SourceError, 'source_http_302'):
+            client.get('https://ows.goszakup.gov.kz/v3/rnu/000000000001', headers={'Authorization': 'Bearer x'})
         self.assertEqual(self.session.get.call_count, 1)
 
     def test_legacy_registry_does_not_receive_kgd_credentials(self):

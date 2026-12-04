@@ -49,7 +49,10 @@ def mirror_url(url, response):
 
 
 class HttpTransport:
-    ALLOWED_HOSTS = {'goszakup.gov.kz', 'old.goszakup.gov.kz', 'pk.adata.kz', 'portal.kgd.gov.kz'}
+    ALLOWED_HOSTS = {'goszakup.gov.kz', 'old.goszakup.gov.kz', 'pk.adata.kz', 'portal.kgd.gov.kz',
+                     'ows.goszakup.gov.kz'}
+    # Each credential header may reach only the service that issued it.
+    CREDENTIAL_HOSTS = {'x-portal-token': 'portal.kgd.gov.kz', 'authorization': 'ows.goszakup.gov.kz'}
 
     def __init__(self, session=None, min_interval=1.5, retries=2, cache_ttl=60,
                  sleeper=sleep, clock=monotonic, heartbeat=None, failure_limit=3, max_requests=None):
@@ -92,6 +95,12 @@ class HttpTransport:
         headers = {'Content-Type': 'application/json', 'Accept': 'application/json', **(headers or {})}
         response = self._get(url, timeout=timeout, headers=headers, json_response=True, body=body)
         return self._decode_json(response)
+
+    def fetch_json(self, url, *, timeout=30, headers=None, allow_not_found=False):
+        """(status, decoded JSON); a 404 is returned only when allowed, for the caller to verify."""
+        response = self._get(url, timeout=timeout, headers=headers, json_response=True,
+                             allow_not_found=allow_not_found)
+        return response.status_code, self._decode_json(response)
 
     def _decode_json(self, response):
         content_type = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
@@ -141,7 +150,7 @@ class HttpTransport:
                 or parsed.username or parsed.password or parsed.port not in (None, 443) or parsed.fragment):
             raise SourceError('source_url_not_allowed')
         authenticated = any(key.lower() in ('authorization', 'x-portal-token') for key in (headers or {}))
-        if any(key.lower() == 'x-portal-token' for key in (headers or {})) and parsed.hostname != 'portal.kgd.gov.kz':
+        if any(self.CREDENTIAL_HOSTS.get(key.lower(), parsed.hostname) != parsed.hostname for key in (headers or {})):
             raise SourceError('source_url_not_allowed')
         cache_enabled = not (json_response or authenticated or params or body is not None)
         key = (url, allow_not_found)
@@ -186,7 +195,8 @@ class HttpTransport:
                     moved = None if (json_response or authenticated) else mirror_url(url, response)
                     if moved:
                         raise _Moved(moved, response.status_code)
-                    if json_response and response.status_code != 200:
+                    if json_response and response.status_code != 200 and not (
+                            allow_not_found and response.status_code == 404):
                         raise SourceError(f'source_http_{response.status_code}')
                     if not json_response and not (allow_not_found and response.status_code == 404):
                         require_html_response(response)

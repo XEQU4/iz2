@@ -55,7 +55,7 @@ other sources have not been reviewed. Status per source, as recorded for the the
 | Source | Access | Terms for automated collection |
 | --- | --- | --- |
 | goszakup contract registry, participant registry, register of unscrupulous participants (HTML) | Public pages | unknown (not reviewed) |
-| goszakup OWS v3 API | Token issued on request; requested on 4 December 2026, not yet received | restricted to the token's terms |
+| goszakup OWS v3 API | Token issued on request; requested on 4 December 2026, not yet received. A client is prepared and off ([details](DATA_READINESS.md#goszakup-ows-api-prepared-off)) | restricted to the token's terms |
 | Adata (pk.adata.kz) | Public company page of a commercial aggregator | **unknown**: not reviewed; treat as restricted for any redistribution |
 | KGD taxpayer and tax-debt services | Official API with a portal token; debt needs each company's own token | governed by the KGD service terms; company-specific tokens must not be reused for another company |
 | KGD lists of unreliable taxpayers | Official API with the portal token | published for programmatic use; robots.txt disallows nothing and the portal agreement has no clause against automated access (checked 4 December 2026) |

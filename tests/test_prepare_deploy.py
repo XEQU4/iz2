@@ -37,10 +37,11 @@ class DeploymentEnvironmentTests(TestCase):
                     self.assertNotIn("replace-with", values[path][name])
                 for name in (
                     "ENABLE_SCHEDULED_IMPORT", "ENABLE_SCHEDULED_KGD",
-                    "ENABLE_KGD_CHECKS", "ENABLE_BACKGROUND_AI", "AI_ALLOW_PAID",
+                    "ENABLE_KGD_CHECKS", "ENABLE_BACKGROUND_AI", "AI_ALLOW_PAID", "GOSZAKUP_USE_OWS",
                 ):
                     self.assertEqual(values[path][name], "false")
-                for name in ("AI_API_KEY", "OPENROUTER_API_KEY", "GOSZAKUP_TOKEN", "KGD_PORTAL_TOKEN"):
+                for name in ("AI_API_KEY", "OPENROUTER_API_KEY", "GOSZAKUP_TOKEN", "GOSZAKUP_API_TOKEN",
+                             "KGD_PORTAL_TOKEN"):
                     self.assertEqual(values[path][name], "")
                 self.assertEqual(values[path]["AI_TIMEOUT_SECONDS"], "180")
                 self.assertEqual(values[path]["AI_MAX_OUTPUT_TOKENS"], "2048")
