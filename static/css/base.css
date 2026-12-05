@@ -357,4 +357,4 @@ body::after {
     pointer-events: none;
 }
 
-.legacy-brand-artwork { display: block; width: 64px; height: 64px; object-fit: contain; }
+.legacy-brand-artwork { display: block; width: 72px; height: 46px; object-fit: contain; }

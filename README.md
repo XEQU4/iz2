@@ -1,6 +1,11 @@
 <p align="center"><a href="README.md">English</a> | <a href="README.ru.md">Русский</a></p>
 
-<p align="center"><img src="docs/assets/iz2-logo.png" width="112" height="112" alt="IZ2 moon and orbit logo"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/iz2-wordmark-dark.svg">
+    <img src="docs/assets/iz2-wordmark-light.svg" width="150" height="96" alt="IZ² logo">
+  </picture>
+</p>
 <h1 align="center">IZ2</h1>
 <p align="center">Explore the evidence behind Kazakhstan's public procurement relationships.</p>
 <p align="center">

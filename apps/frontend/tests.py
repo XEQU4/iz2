@@ -66,7 +66,7 @@ class FrontendServingTests(SimpleTestCase):
             },
             '_heading.js': {'file': 'assets/heading-DEF456.js', 'css': ['assets/heading-DEF456.css']},
         })
-        mappings = {'frontend/assets/index-ABC123.js':'frontend/assets/index-ABC123.abcdef123456.js', 'frontend/assets/index-ABC123.css':'frontend/assets/index-ABC123.abcdef123456.css', 'frontend/assets/heading-DEF456.css':'frontend/assets/heading-DEF456.abcdef123456.css', 'frontend/favicon.svg':'frontend/favicon.abcdef123456.svg'}
+        mappings = {'frontend/assets/index-ABC123.js':'frontend/assets/index-ABC123.abcdef123456.js', 'frontend/assets/index-ABC123.css':'frontend/assets/index-ABC123.abcdef123456.css', 'frontend/assets/heading-DEF456.css':'frontend/assets/heading-DEF456.abcdef123456.css', 'frontend/favicon.svg':'frontend/favicon.abcdef123456.svg', 'frontend/favicon-32.png':'frontend/favicon-32.abcdef123456.png', 'frontend/favicon.ico':'frontend/favicon.abcdef123456.ico', 'frontend/apple-touch-icon-180.png':'frontend/apple-touch-icon-180.abcdef123456.png'}
         (self.base / 'collected/staticfiles.json').write_text(json.dumps({'version':'1.1','paths':mappings,'hash':'test'}),encoding='utf-8')
         with override_settings(STORAGES={'default':{'BACKEND':'django.core.files.storage.InMemoryStorage'},'staticfiles':{'BACKEND':'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'}}):
             response=self.client.get('/app/')

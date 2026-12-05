@@ -1516,16 +1516,17 @@ html[data-motion="off"]
   align-items: center;
   gap: 8px;
 }
+/* IZ² wordmark (100:64) in the sidebar; the square mark in compact places. */
 .brand-artwork {
   display: block;
   object-fit: contain;
   flex-shrink: 0;
-  width: 72px;
-  height: 72px;
+  width: 78px;
+  height: 50px;
 }
 .brand-artwork--compact {
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
 }
 .brand-caption {
   font-family: "IBM Plex Mono", monospace;

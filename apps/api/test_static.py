@@ -33,7 +33,7 @@ class SwaggerAssetParser(HTMLParser):
             self._inline_script = [] if not attributes.get("src") else None
         if tag == "script" and attributes.get("src"):
             self.urls.append(attributes["src"])
-        elif tag == "link" and attributes.get("rel") in {"stylesheet", "icon"}:
+        elif tag == "link" and attributes.get("rel") in {"stylesheet", "icon", "apple-touch-icon"}:
             self.urls.append(attributes["href"])
 
     def handle_data(self, data):
@@ -95,6 +95,9 @@ class SwaggerManifestTests(SimpleTestCase):
             "js/api-docs.js",
             "js/api-atmosphere.js",
             "images/iz2-favicon.svg",
+            "images/favicon-32.png",
+            "images/favicon.ico",
+            "images/apple-touch-icon-180.png",
         }
         expected_urls = {"/static/" + manifest["paths"][path] for path in expected_paths}
         self.assertEqual(set(assets.urls), expected_urls)
@@ -103,7 +106,8 @@ class SwaggerManifestTests(SimpleTestCase):
         self.assertContains(response, f'data-cosmic-module="{cosmic_url}"')
         assets.urls.append(cosmic_url)
         self.assertTemplateUsed(response, "api/docs.html")
-        self.assertContains(response, "/static/" + manifest["paths"]["images/iz2-logo.png"])
+        self.assertContains(response, "/static/" + manifest["paths"]["images/iz2-wordmark-dark.svg"])
+        self.assertNotContains(response, "iz2-logo.png")
         self.assertNotContains(response, "images/iz2.svg")
         self.assertTemplateUsed(response, "drf_spectacular/swagger_ui.js")
         bootstrap = "\n".join(assets.inline_scripts)
@@ -145,16 +149,46 @@ class SwaggerManifestTests(SimpleTestCase):
 
 
 class BrandingAssetTests(SimpleTestCase):
-    def test_original_png_and_runtime_copies_are_identical(self):
-        import struct
+    """The IZ² artwork has one canonical copy per name; runtime copies match it."""
 
+    def test_runtime_copies_match_the_canonical_artwork(self):
         root = Path(settings.BASE_DIR)
-        content = (root / "frontend/src/assets/branding/iz2-logo.png").read_bytes()
-        self.assertEqual(content[:8], b"\x89PNG\r\n\x1a\n")
-        self.assertEqual(struct.unpack(">IIBB", content[16:26]), (1254, 1254, 8, 6))
-        for name in ("static/images/iz2-logo.png", "docs/assets/iz2-logo.png"):
+        branding = root / "frontend/src/assets/branding"
+        copies = {
+            "iz2-wordmark-dark.svg": ("static/images", "docs/assets"),
+            "iz2-wordmark-light.svg": ("static/images", "docs/assets"),
+            "iz2-mark-dark.svg": ("static/images", "docs/assets"),
+            "iz2-mark-light.svg": ("docs/assets",),
+            "iz2-favicon.svg": ("static/images",),
+        }
+        for name, folders in copies.items():
+            content = (branding / name).read_bytes()
+            self.assertTrue(content.startswith(b"<svg"), name)
+            for folder in folders:
+                with self.subTest(asset=f"{folder}/{name}"):
+                    self.assertEqual(content, (root / folder / name).read_bytes())
+        # The archived README links the old name; it now holds the dark mark.
+        self.assertEqual(
+            (branding / "iz2-mark-dark.svg").read_bytes(),
+            (root / "docs/assets/iz2-mark.svg").read_bytes(),
+        )
+        self.assertEqual(
+            (branding / "iz2-favicon.svg").read_bytes(),
+            (root / "frontend/public/favicon.svg").read_bytes(),
+        )
+        for name in ("favicon.ico", "favicon-32.png", "apple-touch-icon-180.png"):
             with self.subTest(asset=name):
-                self.assertEqual(content, (root / name).read_bytes())
-        favicon = (root / "frontend/src/assets/branding/iz2-favicon.svg").read_bytes()
-        self.assertEqual(favicon, (root / "frontend/public/favicon.svg").read_bytes())
-        self.assertEqual(favicon, (root / "static/images/iz2-favicon.svg").read_bytes())
+                self.assertEqual(
+                    (root / "frontend/public" / name).read_bytes(),
+                    (root / "static/images" / name).read_bytes(),
+                )
+
+    def test_old_raster_logo_is_gone(self):
+        root = Path(settings.BASE_DIR)
+        for name in (
+            "frontend/src/assets/branding/iz2-logo.png",
+            "static/images/iz2-logo.png",
+            "docs/assets/iz2-logo.png",
+        ):
+            with self.subTest(asset=name):
+                self.assertFalse((root / name).exists())
