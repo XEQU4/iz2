@@ -3,6 +3,7 @@ import {
   cleanName,
   companyNameParts,
   monogram,
+  organisationKind,
   procurementMethod,
   shortRegion,
   titleCase,
@@ -67,5 +68,33 @@ describe("company name presentation", () => {
     ).toBe("single_source");
     expect(procurementMethod("Открытый конкурс")).toBe("tender");
     expect(procurementMethod("Поставка бумаги")).toBeNull();
+  });
+});
+
+describe("organisation avatar kind", () => {
+  it("reads the stated legal form", () => {
+    expect(organisationKind('ТОО "Капитал"')).toBe("business");
+    expect(organisationKind("ИП Абдиров")).toBe("business");
+    expect(organisationKind('КГУ "Туристский центр"')).toBe("state");
+    expect(organisationKind("Государственное учреждение Аппарат акима")).toBe(
+      "state",
+    );
+    expect(
+      organisationKind(
+        "Государственное коммунальное предприятие на праве хозяйственного ведения Водоканал",
+      ),
+    ).toBe("state");
+  });
+
+  it("prefers the purpose stated in the name", () => {
+    expect(organisationKind("«Средняя школа № 189»")).toBe("education");
+    expect(organisationKind('КГП "Городская поликлиника № 3"')).toBe("health");
+  });
+
+  it("returns null when neither form nor purpose is stated", () => {
+    expect(organisationKind("Capital Win")).toBeNull();
+    expect(organisationKind(",, Ұлар ,,")).toBeNull();
+    expect(organisationKind("ТООРАН")).toBeNull();
+    expect(organisationKind("")).toBeNull();
   });
 });

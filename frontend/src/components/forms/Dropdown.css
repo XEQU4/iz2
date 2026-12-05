@@ -1,14 +1,19 @@
 /*
  * Shared dropdown: graphite control, dark menu that opens with a short fade
  * and rise, the muted blue accent for the highlighted and selected option.
- * Selectors use two classes so the later global stylesheet cannot win.
+ * Selectors use two classes (or element + class for the menu, which renders
+ * in a portal on <body>) so the later global stylesheet cannot win.
  */
-.iz2-dropdown {
+.iz2-dropdown,
+ul.iz2-dropdown__list {
   --dropdown-height: 42px;
   --dropdown-radius: 10px;
   --dropdown-border: #383c42;
   --dropdown-fill: #17191c;
   --dropdown-accent: var(--accent-blue, #8aabd6);
+}
+
+.iz2-dropdown {
   position: relative;
   display: grid;
   gap: 6px;
@@ -85,15 +90,16 @@
   color: var(--dropdown-accent);
 }
 
-.iz2-dropdown .iz2-dropdown__list {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 6px);
-  left: 0;
+/* Rendered in a portal on <body>; Dropdown.tsx sets top/bottom, left, width
+   and max-height from the button. Above dialogs (z-index 50). */
+ul.iz2-dropdown__list {
+  position: fixed;
+  z-index: 70;
   display: grid;
   gap: 2px;
-  min-width: 100%;
+  max-width: calc(100vw - 16px);
   max-height: 280px;
+  box-sizing: border-box;
   margin: 0;
   padding: 6px;
   overflow-y: auto;
@@ -109,11 +115,11 @@
   animation: iz2-dropdown-in 170ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.iz2-dropdown .iz2-dropdown__list[hidden] {
+ul.iz2-dropdown__list[hidden] {
   display: none;
 }
 
-.iz2-dropdown .iz2-dropdown__option {
+li.iz2-dropdown__option {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -130,23 +136,23 @@
     color 120ms;
 }
 
-.iz2-dropdown .iz2-dropdown__option[data-active="true"] {
+li.iz2-dropdown__option[data-active="true"] {
   background: color-mix(in srgb, var(--dropdown-accent) 14%, #1b1d21);
   color: #ffffff;
 }
 
-.iz2-dropdown .iz2-dropdown__option[aria-selected="true"] {
+li.iz2-dropdown__option[aria-selected="true"] {
   color: var(--dropdown-accent);
 }
 
-.iz2-dropdown .iz2-dropdown__check {
+svg.iz2-dropdown__check {
   flex: 0 0 15px;
   width: 15px;
   height: 15px;
   opacity: 0;
 }
 
-.iz2-dropdown .iz2-dropdown__option[aria-selected="true"] .iz2-dropdown__check {
+li.iz2-dropdown__option[aria-selected="true"] svg.iz2-dropdown__check {
   opacity: 1;
 }
 
@@ -164,7 +170,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .iz2-dropdown .iz2-dropdown__list,
+  ul.iz2-dropdown__list,
   .iz2-dropdown .iz2-dropdown__chevron,
   .iz2-dropdown .iz2-dropdown__button {
     animation: none;
@@ -172,6 +178,6 @@
   }
 }
 
-html[data-motion="off"] .iz2-dropdown .iz2-dropdown__list {
+html[data-motion="off"] ul.iz2-dropdown__list {
   animation: none;
 }

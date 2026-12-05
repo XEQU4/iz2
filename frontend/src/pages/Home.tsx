@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
 import { Link } from "react-router-dom";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useSpring } from "motion/react";
 import "./Home.css";
 import { useApi } from "../lib/api";
@@ -20,10 +20,7 @@ import { PageState, Skeleton } from "../components/ui";
 import { useMotionPreferences } from "../components/MotionPreferences";
 import { EvidenceMeter } from "../components/design/EvidenceMeter";
 import { HeroNetwork } from "../components/design/HeroNetwork";
-import {
-  SpotlightSurface,
-  useSpotlight,
-} from "../components/design/SpotlightSurface";
+import { BorderGlow } from "../components/design/BorderGlow";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { AuroraAtmosphere } from "../components/effects/AuroraAtmosphere";
 import { BorderBeam } from "../components/effects/BorderBeam";
@@ -119,7 +116,7 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
             enabled={enabled}
           />
         </Reveal>
-        <SpotlightSurface className="ov-card ov-steps-card">
+        <BorderGlow className="ov-card ov-steps-card">
           <span className="ov-steps-track" aria-hidden="true">
             <motion.span
               className="ov-steps-fill"
@@ -143,7 +140,7 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
               </li>
             ))}
           </ol>
-        </SpotlightSurface>
+        </BorderGlow>
       </div>
     </section>
   );
@@ -217,27 +214,6 @@ function MiniGraph({ count, seed }: { count: number; seed: number }) {
       </g>
       <circle className="ov-mini-hub" cx="40" cy="22" r="3.4" />
     </svg>
-  );
-}
-/** A whole card is one native link; the spotlight follows the pointer near it. */
-function CardLink({
-  to,
-  className,
-  children,
-}: {
-  to: string;
-  className: string;
-  children: ReactNode;
-}) {
-  const { surfaceProps } = useSpotlight<HTMLAnchorElement>();
-  return (
-    <Link
-      {...surfaceProps}
-      to={to}
-      className={className + " " + surfaceProps.className}
-    >
-      {children}
-    </Link>
   );
 }
 /** Fade-and-rise on entry; static when motion is off or reduced. */
@@ -367,7 +343,7 @@ export default function Home() {
           <div className="ov-total-row">
             {stats.map(({ label, value, detail, path, icon: Icon }, i) => (
               <Reveal enabled={enabled} delay={0.06 * i} key={label}>
-                <CardLink className="ov-total ov-card" to={path}>
+                <BorderGlowLink className="ov-total ov-card" to={path}>
                   <span className="ov-total-top">
                     {path === "/clusters" ? (
                       <GroupGlyph size={24} />
@@ -388,7 +364,7 @@ export default function Home() {
                   </strong>
                   <span className="ov-total-label">{t(label)}</span>
                   <span className="ov-total-detail">{t(detail)}</span>
-                </CardLink>
+                </BorderGlowLink>
               </Reveal>
             ))}
           </div>
@@ -503,7 +479,7 @@ export default function Home() {
           </Reveal>
           <div className="ov-columns">
             <Reveal enabled={enabled}>
-              <SpotlightSurface className="ov-column ov-card">
+              <BorderGlow className="ov-column ov-card">
                 <h3 className="ov-subheading">{t("Evidence coverage")}</h3>
                 <p className="ov-column-lede">
                   {t(
@@ -565,10 +541,10 @@ export default function Home() {
                       })
                     : t("No saved observation date")}
                 </p>
-              </SpotlightSurface>
+              </BorderGlow>
             </Reveal>
             <Reveal enabled={enabled} delay={0.1}>
-              <SpotlightSurface className="ov-column ov-card">
+              <BorderGlow className="ov-column ov-card">
                 <div className="ov-column-head">
                   <h3 className="ov-subheading">
                     {t("Latest contract dates")}
@@ -629,7 +605,7 @@ export default function Home() {
                     ))}
                   </ul>
                 )}
-              </SpotlightSurface>
+              </BorderGlow>
             </Reveal>
           </div>
         </div>

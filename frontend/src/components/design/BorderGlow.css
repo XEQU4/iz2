@@ -10,6 +10,7 @@
 }
 
 .iz2-border-glow__decoration,
+.iz2-border-glow__spot,
 .iz2-border-glow__border,
 .iz2-border-glow__mesh,
 .iz2-border-glow__fill,
@@ -25,11 +26,34 @@
   overflow: visible;
 }
 
+.iz2-border-glow__spot,
 .iz2-border-glow__border,
 .iz2-border-glow__fill,
 .iz2-border-glow__edge {
   opacity: 0;
   transition: opacity 240ms ease-out;
+}
+
+/* Spotlight behind the cursor: the same radius and strength on every surface
+   (cards, panels and directory rows, see .dir-row in directory-system.css). */
+:root {
+  --glow-spot-radius: 320px;
+  --glow-spot-color: 196 214 240;
+}
+
+.iz2-border-glow__spot {
+  background: radial-gradient(
+    circle var(--glow-spot-radius) at var(--border-glow-x, 50%)
+      var(--border-glow-y, 50%),
+    rgb(var(--glow-spot-color) / 0.07),
+    rgb(var(--glow-spot-color) / 0.02) 45%,
+    transparent 75%
+  );
+}
+
+.iz2-border-glow[data-border-glow-active="true"][data-border-glow-hover="true"]
+  .iz2-border-glow__spot {
+  opacity: var(--border-glow-strength, 0);
 }
 
 .iz2-border-glow__border {
@@ -161,6 +185,7 @@
 
 .iz2-border-glow[data-border-glow-active="false"]
   :is(
+    .iz2-border-glow__spot,
     .iz2-border-glow__border,
     .iz2-border-glow__fill,
     .iz2-border-glow__edge
@@ -177,6 +202,7 @@
 @media (prefers-reduced-motion: reduce) {
   .iz2-border-glow
     :is(
+      .iz2-border-glow__spot,
       .iz2-border-glow__border,
       .iz2-border-glow__fill,
       .iz2-border-glow__edge

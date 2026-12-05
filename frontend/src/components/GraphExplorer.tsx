@@ -1,6 +1,7 @@
 import {
   BookOpenTextIcon,
   BookmarkIcon,
+  CircleHelpIcon,
   DownloadIcon,
   ImageDownIcon,
   InfoIcon,
@@ -19,7 +20,7 @@ import {
 } from "lucide-react";
 import { SpotlightSurface } from "./design/SpotlightSurface";
 import { useI18n, translate, type MessageValues } from "../i18n";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import * as d3 from "d3";
 import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
 import {
@@ -2273,6 +2274,7 @@ export function GraphExplorer({
   overview?: GraphOverview | null;
 }) {
   const { language } = useI18n();
+  const helpId = useId();
   const [idle, setIdle] = useState(true);
   const { user, csrfToken, loading: sessionLoading } = useSession();
   const { ref: workspace, active: decorationActive } =
@@ -2752,13 +2754,12 @@ export function GraphExplorer({
     >
       <div className="graph-heading">
         <div>
-          <span className="eyebrow">{translate("Relationship explorer")}</span>
           <TechHeading as="h2" text={translate("Network evidence")} />
         </div>
       </div>
       <div className="graph-toolbar">
         <label className="field graph-search">
-          <span>{translate("Find a node")}</span>
+          <span className="sr-only">{translate("Find a node")}</span>
           <div className="graph-search-input">
             <SearchIcon />
             <input
@@ -2883,7 +2884,7 @@ export function GraphExplorer({
         </div>
       )}
       <fieldset className="graph-filters">
-        <legend>{translate("Relationships")}</legend>
+        <legend className="sr-only">{translate("Relationships")}</legend>
         {RELATIONSHIPS.map((type) => (
           <label
             className={`filter-${type}${relationshipCounts.get(type) ? "" : " graph-filter-empty"}`}
@@ -2915,11 +2916,6 @@ export function GraphExplorer({
           </label>
         ))}
       </fieldset>
-      <p className="graph-legend">
-        {translate(
-          "Click to focus · drag to arrange · scroll to zoom · F fits · Esc clears",
-        )}
-      </p>
       {graph.graph.nodes.length ? (
         <div className="graph-panels">
           <div className="graph-stage">
@@ -3016,6 +3012,22 @@ export function GraphExplorer({
               role="toolbar"
               aria-label={translate("Graph view controls")}
             >
+              <span className="graph-help">
+                <button
+                  type="button"
+                  className="graph-canvas-control"
+                  aria-label={translate("How to use the graph")}
+                  aria-describedby={helpId}
+                >
+                  <CircleHelpIcon />
+                </button>
+                <span className="graph-help-tip" role="tooltip" id={helpId}>
+                  {translate(
+                    "Click to focus · drag to arrange · scroll to zoom · F fits · Esc clears",
+                  )}
+                </span>
+              </span>
+              <span className="graph-canvas-separator" aria-hidden="true" />
               <button
                 type="button"
                 className="graph-canvas-control"

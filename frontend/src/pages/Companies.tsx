@@ -38,7 +38,9 @@ import {
   ViewToggle,
   useHeldData,
   useViewMode,
+  useRowSpotlight,
 } from "../components/design/DirectoryKit";
+import { BorderGlow } from "../components/design/BorderGlow";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
 import {
@@ -292,7 +294,7 @@ export function CompanyIdentity({
   const { form, display } = companyNameParts(source);
   return (
     <Link className="dir-identity" to={`/companies/${company.id}`}>
-      <Monogram name={display} />
+      <Monogram name={display} organisation={source} />
       <span>
         <strong className={card ? "dir-clamp" : "dir-ellipsis"} title={source}>
           {display}
@@ -505,6 +507,7 @@ export function Companies() {
   const [draft, setDraft] = useState(search);
   useEffect(() => setDraft(search), [search]);
   const [view, setView] = useViewMode("companies");
+  const rowSpot = useRowSpotlight<HTMLTableSectionElement>();
   const page = validPage(params.get("page"));
   const profiles = ["all", "pending"].includes(params.get("profiles") || "")
     ? params.get("profiles")!
@@ -656,7 +659,9 @@ export function Companies() {
         )}
         actions={<ViewToggle value={view} onChange={setView} />}
       />
-      <section
+      <BorderGlow
+        as="section"
+        enabled={view === "list"}
         className={
           view === "list" ? "panel entity-directory" : "dir-cards-panel"
         }
@@ -724,7 +729,7 @@ export function Companies() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody role="rowgroup">
+                    <tbody role="rowgroup" {...rowSpot}>
                       {results.map((company, index) => {
                         const isOpen = preview.isOpen(company.id);
                         const previewId = `company-preview-${company.id}`;
@@ -809,7 +814,8 @@ export function Companies() {
                     const isOpen = preview.isOpen(company.id);
                     const previewId = `company-preview-${company.id}`;
                     return (
-                      <li
+                      <BorderGlow
+                        as="li"
                         className="dir-card"
                         key={company.id}
                         style={rowStyle(index)}
@@ -850,7 +856,7 @@ export function Companies() {
                         >
                           <CompanyPreview company={company} />
                         </Reveal>
-                      </li>
+                      </BorderGlow>
                     );
                   })}
                 </ul>
@@ -868,7 +874,7 @@ export function Companies() {
             />
           </>
         )}
-      </section>
+      </BorderGlow>
     </DirectoryPage>
   );
 }

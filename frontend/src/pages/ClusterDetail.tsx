@@ -5,7 +5,6 @@ import {
   ChevronDownIcon,
   CircleCheckIcon,
   ClockIcon,
-  FileTextIcon,
   RefreshCwIcon,
   XIcon,
 } from "lucide-react";
@@ -35,10 +34,19 @@ import type {
 import { formatCount, formatDate, formatDateTime } from "../lib/utils";
 import { Badge, PageState, Pagination } from "../components/ui";
 import { clusterDisplayTitle } from "../lib/clusterDirectory";
+import {
+  EDGE_LABELS,
+  ROUTINE_STATUSES,
+  STATUS_LABELS,
+  evidenceIcon,
+  sourceLabel,
+  strengthLabel,
+} from "../lib/evidenceLabels";
 import "./ClusterDetailHeader.css";
 import { useSession } from "../components/Session";
 import { GraphExplorer, safeGraphLink } from "../components/GraphExplorer";
 import { TechHeading } from "../components/motion/TechHeading";
+import { BorderGlow } from "../components/design/BorderGlow";
 import {
   SavedExplanation,
   ReviewPriority,
@@ -223,6 +231,72 @@ function StaffActions({
   );
 }
 
+function EvidenceIcon({ record }: { record: SnapshotEvidence }) {
+  const Icon = evidenceIcon(record);
+  return <Icon aria-hidden="true" />;
+}
+
+/** "Shared address: …", "Adata · company profile", "Contract record #12". */
+function EvidenceTitle({ record }: { record: SnapshotEvidence }) {
+  const edge = record.graph_edge;
+  if (edge)
+    return (
+      <>
+        {translate(EDGE_LABELS[edge.type] ?? edge.type)}
+        {edge.value ? `: ${edge.value}` : ""}
+      </>
+    );
+  if (record.kind === "contract_record")
+    return (
+      <>
+        {translate("Contract record")}
+        {record.contract_id ? ` #${record.contract_id}` : ""}
+      </>
+    );
+  if (record.source)
+    return (
+      <span title={record.source}>{translate(sourceLabel(record.source))}</span>
+    );
+  return <>{translate(record.kind.replaceAll("_", " "))}</>;
+}
+
+/** Strength label (exact saved value in its tooltip), or quality, date, status. */
+function EvidenceDetail({ record }: { record: SnapshotEvidence }) {
+  const confidence = record.graph_edge?.confidence;
+  const strength = confidence ? strengthLabel(confidence) : null;
+  const parts: string[] = [];
+  if (!strength && record.quality) parts.push(translate(record.quality));
+  else if (!strength && record.kind === "observation")
+    parts.push(translate("Source observation"));
+  if (record.observed_at)
+    parts.push(
+      translate("observed {date}", { date: formatDate(record.observed_at) }),
+    );
+  if (record.status && !ROUTINE_STATUSES.has(record.status))
+    parts.push(translate(STATUS_LABELS[record.status] ?? record.status));
+  return (
+    <>
+      {strength && confidence && (
+        <span
+          className="evidence-strength"
+          tabIndex={0}
+          data-strength={strength.split(" ")[0].toLowerCase()}
+          data-tip={translate("Evidence confidence: {value}", {
+            value: confidence,
+          })}
+          aria-label={`${translate(strength)}, ${translate(
+            "Evidence confidence: {value}",
+            { value: confidence },
+          )}`}
+        >
+          {translate(strength)}
+        </span>
+      )}
+      {parts.length > 0 && (strength ? " · " : "") + parts.join(" · ")}
+    </>
+  );
+}
+
 function EvidenceRecords({ snapshot }: { snapshot: number }) {
   useI18n();
   const [page, setPage] = useState(1);
@@ -237,7 +311,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
       : null,
   );
   return (
-    <section className="panel cluster-evidence">
+    <BorderGlow as="section" className="panel cluster-evidence">
       <div className="cluster-section-heading">
         <div>
           <span className="eyebrow">{translate("Traceable sources")}</span>
@@ -265,28 +339,15 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
           <div className="cluster-evidence-list">
             {records.data.results.map((record) => (
               <div className="cluster-evidence-row" key={record.id}>
-                <span className="cluster-evidence-icon">
-                  <FileTextIcon />
+                <span className="cluster-evidence-icon" data-kind={record.kind}>
+                  <EvidenceIcon record={record} />
                 </span>
                 <div>
                   <strong>
-                    {record.graph_edge
-                      ? `${translate(record.graph_edge.type)}: ${record.graph_edge.value}`
-                      : record.source ||
-                        translate(record.kind.replaceAll("_", " "))}
+                    <EvidenceTitle record={record} />
                   </strong>
                   <small>
-                    {translate(
-                      record.quality ||
-                        record.graph_edge?.confidence ||
-                        record.kind.replaceAll("_", " "),
-                    )}
-                    {record.observed_at
-                      ? translate(" · observed {date}", {
-                          date: formatDate(record.observed_at),
-                        })
-                      : ""}
-                    {record.status ? ` · ${translate(record.status)}` : ""}
+                    <EvidenceDetail record={record} />
                   </small>
                 </div>
                 <span className="cluster-evidence-actions">
@@ -496,7 +557,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </section>
+    </BorderGlow>
   );
 }
 
@@ -629,9 +690,6 @@ export function ClusterDetail() {
       </Link>
       <header className="page-head">
         <div>
-          <span className="eyebrow">
-            {translate("Saved relationship group")}
-          </span>
           <TechHeading
             key={`${uuid}:${displayTitle}`}
             as="h1"

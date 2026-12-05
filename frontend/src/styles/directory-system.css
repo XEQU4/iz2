@@ -814,34 +814,91 @@
   outline-offset: 1px;
 }
 
-/* Monograms */
+/* Avatars: monochrome, thin border; initials or a legal-form icon. Manrope
+   carries the Kazakh Cyrillic letters (Ұ, Қ, Ө…) that Space Grotesk lacks. */
 .app-shell .dir-page .dir-avatar {
   display: grid;
   flex-shrink: 0;
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid hsl(var(--hue) 18% 34% / 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 9px;
-  background: linear-gradient(
-    145deg,
-    hsl(var(--hue) 22% 25%),
-    hsl(var(--hue) 16% 17%)
-  );
-  color: hsl(var(--hue) 30% 86%);
+  background: rgba(255, 255, 255, 0.025);
+  color: #c3c8cf;
   font:
-    600 12px/1 "Space Grotesk Variable",
+    600 12px/1 var(--font-body),
     sans-serif;
   letter-spacing: 0.02em;
-  transition: transform 260ms var(--dir-ease);
+  transition:
+    border-color 260ms ease,
+    box-shadow 320ms ease,
+    color 260ms ease;
+}
+
+.app-shell .dir-page .dir-avatar[data-kind] {
+  color: var(--icon-muted);
+}
+
+.app-shell .dir-page .dir-avatar svg {
+  width: 18px;
+  height: 18px;
 }
 
 .app-shell .dir-page .dir-avatar--round {
   border-radius: 50%;
 }
 
-.app-shell .dir-page :is(.dir-row, .dir-card):hover .dir-avatar {
-  transform: scale(1.06) rotate(-3deg);
+.app-shell
+  .dir-page
+  :is(.dir-row, .dir-card):is(:hover, :focus-within)
+  .dir-avatar {
+  border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent);
+  box-shadow: 0 0 14px -5px var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+/* Row spotlight (useRowSpotlight): the first cell carries a layer as wide as
+   the row, lit at the pointer with the card glow's radius and strength. */
+.app-shell .dir-page tr.dir-row > td:first-child {
+  position: relative;
+}
+
+.app-shell .dir-page tr.dir-row > td:first-child::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--row-w, 100%);
+  background: radial-gradient(
+    circle var(--glow-spot-radius, 320px) at var(--spot-x, 50%)
+      var(--spot-y, 50%),
+    rgb(var(--glow-spot-color, 196 214 240) / 0.07),
+    rgb(var(--glow-spot-color, 196 214 240) / 0.02) 45%,
+    transparent 75%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease-out;
+}
+
+.app-shell .dir-page tr.dir-row[data-spot="true"] > td:first-child::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .dir-page tr.dir-row > td:first-child::before {
+    display: none;
+  }
+}
+
+html[data-motion="off"]
+  .app-shell
+  .dir-page
+  tr.dir-row
+  > td:first-child::before {
+  display: none;
 }
 
 /* Identity line: name, then a tag line (form, BIN, findings). */
@@ -1419,8 +1476,7 @@
   }
 
   .app-shell .dir-page .dir-card:hover,
-  .app-shell .dir-page .dir-card:focus-within,
-  .app-shell .dir-page :is(.dir-row, .dir-card):hover .dir-avatar {
+  .app-shell .dir-page .dir-card:focus-within {
     transform: none;
   }
 }

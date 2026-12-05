@@ -13,7 +13,9 @@ import {
   ViewToggle,
   useHeldData,
   useViewMode,
+  useRowSpotlight,
 } from "../components/design/DirectoryKit";
+import { BorderGlow } from "../components/design/BorderGlow";
 import type { Company, Contract, Paginated } from "../lib/types";
 import {
   EntityPagination,
@@ -82,6 +84,7 @@ export function Contracts() {
   const { data, loading, error, reload } = useApi<Paginated<Contract>>(path);
   const held = useHeldData(data, path);
   const [view, setView] = useViewMode("contracts");
+  const rowSpot = useRowSpotlight<HTMLTableSectionElement>();
   const supplier = useApi<Company>(
     supplierId ? `companies/${supplierId}/` : null,
   ).data;
@@ -263,7 +266,9 @@ export function Contracts() {
         )}
         actions={<ViewToggle value={view} onChange={setView} />}
       />
-      <section
+      <BorderGlow
+        as="section"
+        enabled={view === "list"}
         className={
           view === "list" ? "panel entity-directory" : "dir-cards-panel"
         }
@@ -320,7 +325,7 @@ export function Contracts() {
                         />
                       </tr>
                     </thead>
-                    <tbody role="rowgroup">
+                    <tbody role="rowgroup" {...rowSpot}>
                       {results.map((contract, index) => (
                         <tr
                           role="row"
@@ -367,13 +372,14 @@ export function Contracts() {
               ) : (
                 <ul className="dir-cards" aria-label={t("Contracts results")}>
                   {results.map((contract, index) => (
-                    <li
+                    <BorderGlow
+                      as="li"
                       className="dir-card"
                       key={contract.id}
                       style={rowStyle(index)}
                     >
                       <ContractCard contract={contract} max={maxAmount} />
-                    </li>
+                    </BorderGlow>
                   ))}
                 </ul>
               )}
@@ -390,7 +396,7 @@ export function Contracts() {
             />
           </>
         )}
-      </section>
+      </BorderGlow>
     </DirectoryPage>
   );
 }
@@ -476,7 +482,10 @@ function ContractIdentity({
   const supplier = cleanName(contract.supplier.name || "");
   return (
     <div className="dir-identity dir-contract">
-      <Monogram name={companyNameParts(supplier).display || "·"} />
+      <Monogram
+        name={companyNameParts(supplier).display || "·"}
+        organisation={supplier}
+      />
       <span>
         {subject && (
           <strong className="dir-ellipsis" title={contract.title}>

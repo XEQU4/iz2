@@ -170,9 +170,66 @@ export function procurementMethod(title: string): ProcurementMethod | null {
   return null;
 }
 
-/** A stable hue for a name, so the same entity keeps its colour. */
-export function nameHue(name: string): number {
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
-  return hash % 360;
+export type OrganisationKind = "business" | "state" | "education" | "health";
+
+/** State bodies and state enterprises (by stated legal form). */
+const STATE_FORMS = new Set([
+  "ГУ",
+  "КГУ",
+  "РГУ",
+  "КГП",
+  "ГКП",
+  "КГКП",
+  "ГККП",
+  "РГП",
+  "РГКП",
+]);
+
+/** Commercial and private legal forms. */
+const BUSINESS_FORMS = new Set([
+  "ТОО",
+  "ИП",
+  "АО",
+  "НАО",
+  "ОО",
+  "ОФ",
+  "ЧУ",
+  "ПК",
+  "ПТ",
+  "КХ",
+  "ФХ",
+]);
+
+const EDUCATION =
+  /школ|гимнази|лице[йя]|колледж|детск\S* сад|ясл|университет|институт|академи|образовани|мектеп|балабақша/i;
+const HEALTH =
+  /больниц|поликлиник|медицин|здоров|госпитал|диспансер|амбулатор|фельдшер|санатори|скорой|перинатал|роддом|аурухана/i;
+const STATE_NAMES =
+  /^(аппарат |отдел |управлени|департамент|министерств|комитет |аким|маслихат)/i;
+
+/**
+ * A coarse kind of organisation for the directory avatar icon, from the stated
+ * legal form and plain words in the name. Display only; null when neither the
+ * form nor the name says enough, so the avatar falls back to initials.
+ */
+export function organisationKind(name: string): OrganisationKind | null {
+  const text = name.trim().replace(QUOTES, "");
+  if (!text) return null;
+  if (EDUCATION.test(text)) return "education";
+  if (HEALTH.test(text)) return "health";
+  let form: string | null = null;
+  for (const [pattern, short] of LONG_FORMS)
+    if (pattern.test(text)) {
+      form = short.split(" ")[0];
+      break;
+    }
+  if (!form) {
+    const word = text.match(/^([A-Za-zА-Яа-яЁё]{2,5})(?=\s|$)/)?.[1];
+    if (word && word === word.toUpperCase() && SHORT_FORMS[word])
+      form = SHORT_FORMS[word];
+  }
+  if (form && STATE_FORMS.has(form)) return "state";
+  if (STATE_NAMES.test(text)) return "state";
+  if (form && BUSINESS_FORMS.has(form)) return "business";
+  return null;
 }

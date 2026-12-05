@@ -18,7 +18,9 @@ import {
   ViewToggle,
   useHeldData,
   useViewMode,
+  useRowSpotlight,
 } from "../components/design/DirectoryKit";
+import { BorderGlow } from "../components/design/BorderGlow";
 import {
   EntityPagination,
   EntityState,
@@ -68,6 +70,7 @@ export function People() {
   const { data, loading, error, reload } = useApi<Paginated<Person>>(path);
   const held = useHeldData(data, path);
   const [view, setView] = useViewMode("people");
+  const rowSpot = useRowSpotlight<HTMLTableSectionElement>();
   const preview = usePreview<number>(path);
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -213,7 +216,9 @@ export function People() {
         )}
         actions={<ViewToggle value={view} onChange={setView} />}
       />
-      <section
+      <BorderGlow
+        as="section"
+        enabled={view === "list"}
         className={
           view === "list" ? "panel entity-directory" : "dir-cards-panel"
         }
@@ -271,7 +276,7 @@ export function People() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody role="rowgroup">
+                    <tbody role="rowgroup" {...rowSpot}>
                       {results.map((person, index) => (
                         <Fragment key={person.id}>
                           <tr
@@ -344,7 +349,8 @@ export function People() {
               ) : (
                 <ul className="dir-cards" aria-label={t("People results")}>
                   {results.map((person, index) => (
-                    <li
+                    <BorderGlow
+                      as="li"
                       className="dir-card"
                       key={person.id}
                       style={rowStyle(index)}
@@ -369,7 +375,7 @@ export function People() {
                       >
                         <PersonPreview person={person} />
                       </Reveal>
-                    </li>
+                    </BorderGlow>
                   ))}
                 </ul>
               )}
@@ -386,7 +392,7 @@ export function People() {
             />
           </>
         )}
-      </section>
+      </BorderGlow>
     </DirectoryPage>
   );
 }

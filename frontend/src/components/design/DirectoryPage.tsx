@@ -1,7 +1,7 @@
 import { useId, type ReactNode, type Ref } from "react";
 import { TechHeading } from "../motion/TechHeading";
 import CountUp from "../motion/CountUp";
-import { SpotlightSurface } from "./SpotlightSurface";
+import { BorderGlow } from "./BorderGlow";
 import { useMotionPreferences } from "../MotionPreferences";
 import { cx } from "../../lib/utils";
 import { useI18n } from "../../i18n";
@@ -81,13 +81,13 @@ export function DirectoryPage({
           <span className="dir-index">01</span>
           {toolsTitle}
         </div>
-        <SpotlightSurface
+        <BorderGlow
           className={cx("panel dir-tools", toolsClassName)}
           role="region"
           aria-label={toolsLabel}
         >
           {tools}
-        </SpotlightSurface>
+        </BorderGlow>
       </section>
       <section className="dir-section" aria-labelledby={`${id}-results`}>
         <div className="dir-label" id={`${id}-results`}>

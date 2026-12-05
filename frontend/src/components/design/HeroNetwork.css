@@ -86,20 +86,17 @@
   will-change: transform;
 }
 
+/* Bare icon, like every other interface icon. */
 .hero-network__icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: clamp(22px, 6cqi, 34px);
-  height: clamp(22px, 6cqi, 34px);
-  border: 1px solid rgba(185, 185, 185, 0.25);
-  border-radius: 9px;
-  background: rgba(108, 108, 108, 0.17);
+  color: var(--icon-muted, #8f959e);
 }
 
 .hero-network__icon svg {
-  width: clamp(12px, 3cqi, 17px);
-  height: clamp(12px, 3cqi, 17px);
+  width: clamp(14px, 3.6cqi, 20px);
+  height: clamp(14px, 3.6cqi, 20px);
 }
 
 .hero-network__text {

@@ -155,6 +155,13 @@ export function useBorderGlow<T extends HTMLElement = HTMLDivElement>(
           "--border-glow-angle",
           `${degrees.toFixed(3)}deg`,
         );
+        // The soft spotlight that follows the pointer inside the surface.
+        next.element.style.setProperty("--border-glow-x", `${next.x}px`);
+        next.element.style.setProperty("--border-glow-y", `${next.y}px`);
+        next.element.style.setProperty(
+          "--border-glow-strength",
+          next.strength.toFixed(3),
+        );
       });
     },
     [active, reset],
@@ -178,6 +185,7 @@ export function useBorderGlow<T extends HTMLElement = HTMLDivElement>(
 
   const decoration = (
     <span className="iz2-border-glow__decoration" aria-hidden="true">
+      <span className="iz2-border-glow__spot" />
       <span className="iz2-border-glow__border">
         <span className="iz2-border-glow__mesh" />
       </span>
@@ -212,7 +220,7 @@ export function useBorderGlow<T extends HTMLElement = HTMLDivElement>(
 
 export interface BorderGlowProps
   extends HTMLAttributes<HTMLElement>, BorderGlowOptions {
-  as?: "div" | "section" | "article";
+  as?: "div" | "section" | "article" | "aside" | "li";
 }
 
 /** Non-interactive container; children keep their original roles and tab order. */
@@ -238,7 +246,7 @@ export function BorderGlow({
   onBlurCapture,
   ...props
 }: BorderGlowProps) {
-  const { surfaceProps, decoration } = useBorderGlow<HTMLDivElement>({
+  const { surfaceProps, decoration } = useBorderGlow<HTMLElement>({
     enabled,
     edgeSensitivity,
     glowRadius,
@@ -253,7 +261,7 @@ export function BorderGlow({
     <Tag
       {...props}
       {...surfaceProps}
-      ref={surfaceProps.ref as RefObject<HTMLDivElement>}
+      ref={surfaceProps.ref as RefObject<HTMLDivElement & HTMLLIElement>}
       className={`${surfaceProps.className} ${className}`}
       style={{ ...surfaceProps.style, ...style }}
       onPointerEnter={(event) => {

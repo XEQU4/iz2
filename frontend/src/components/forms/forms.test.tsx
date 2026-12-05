@@ -53,6 +53,8 @@ describe("Dropdown", () => {
     expect(button).toHaveAttribute("aria-expanded", "true");
     const list = screen.getByRole("listbox", { name: "Connection" });
     expect(list).toBeVisible();
+    // The menu renders on <body>, so no clipping container can cut it off.
+    expect(list.parentElement).toBe(document.body);
     const first = screen.getByRole("option", { name: "Any connection" });
     expect(button).toHaveAttribute("aria-activedescendant", first.id);
     expect(first).toHaveAttribute("aria-selected", "true");

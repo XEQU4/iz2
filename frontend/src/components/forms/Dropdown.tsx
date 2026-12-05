@@ -3,10 +3,13 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "../../lib/utils";
 import "./Dropdown.css";
 
@@ -27,6 +30,8 @@ export interface DropdownProps<V extends string = string> {
 }
 
 const TYPEAHEAD_RESET_MS = 500;
+const LIST_GAP = 6;
+const LIST_MAX_HEIGHT = 280;
 
 /**
  * A select-only combobox (WAI-ARIA APG pattern): focus stays on the button and
@@ -54,6 +59,7 @@ export function Dropdown<V extends string = string>({
   );
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(selectedIndex);
+  const [place, setPlace] = useState<CSSProperties>({});
   const typed = useRef({ text: "", at: 0 });
 
   const show = useCallback(
@@ -73,10 +79,46 @@ export function Dropdown<V extends string = string>({
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!root.current?.contains(target) && !list.current?.contains(target))
+        setOpen(false);
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+
+  // The list renders in a portal above every container (no clipping by an
+  // overflow: hidden panel); it follows the button and opens upwards when the
+  // space below is too small.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const button = root.current?.querySelector("button");
+    if (!button) return;
+    const position = () => {
+      const box = button.getBoundingClientRect();
+      const below = window.innerHeight - box.bottom - LIST_GAP * 2;
+      const above = box.top - LIST_GAP * 2;
+      const wanted = Math.min(
+        LIST_MAX_HEIGHT,
+        list.current?.scrollHeight ?? LIST_MAX_HEIGHT,
+      );
+      const up = below < wanted && above > below;
+      setPlace({
+        left: box.left,
+        minWidth: box.width,
+        maxHeight: Math.max(120, Math.min(LIST_MAX_HEIGHT, up ? above : below)),
+        ...(up
+          ? { bottom: window.innerHeight - box.top + LIST_GAP }
+          : { top: box.bottom + LIST_GAP }),
+      });
+    };
+    position();
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    return () => {
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -202,33 +244,37 @@ export function Dropdown<V extends string = string>({
         </span>
         <ChevronDownIcon aria-hidden="true" className="iz2-dropdown__chevron" />
       </button>
-      <ul
-        ref={list}
-        id={listId}
-        role="listbox"
-        aria-labelledby={labelId}
-        className="iz2-dropdown__list"
-        hidden={!open}
-        tabIndex={-1}
-      >
-        {options.map((option, index) => (
-          <li
-            key={option.value}
-            id={optionId(index)}
-            role="option"
-            aria-selected={option.value === value}
-            data-active={open && index === active}
-            className="iz2-dropdown__option"
-            onPointerMove={() => setActive(index)}
-            // Keep focus on the button so the blur does not close first.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => commit(index)}
-          >
-            <span>{option.label}</span>
-            <CheckIcon aria-hidden="true" className="iz2-dropdown__check" />
-          </li>
-        ))}
-      </ul>
+      {createPortal(
+        <ul
+          ref={list}
+          id={listId}
+          role="listbox"
+          aria-labelledby={labelId}
+          className="iz2-dropdown__list"
+          hidden={!open}
+          tabIndex={-1}
+          style={place}
+        >
+          {options.map((option, index) => (
+            <li
+              key={option.value}
+              id={optionId(index)}
+              role="option"
+              aria-selected={option.value === value}
+              data-active={open && index === active}
+              className="iz2-dropdown__option"
+              onPointerMove={() => setActive(index)}
+              // Keep focus on the button so the blur does not close first.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => commit(index)}
+            >
+              <span>{option.label}</span>
+              <CheckIcon aria-hidden="true" className="iz2-dropdown__check" />
+            </li>
+          ))}
+        </ul>,
+        document.body,
+      )}
     </div>
   );
 }

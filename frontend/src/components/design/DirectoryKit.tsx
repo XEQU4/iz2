@@ -1,10 +1,15 @@
 import {
   ArrowRightIcon,
+  Building2Icon,
   ChevronDownIcon,
   ChevronUpIcon,
+  HospitalIcon,
   InfoIcon,
+  LandmarkIcon,
   LayoutGridIcon,
   ListIcon,
+  SchoolIcon,
+  type LucideIcon,
 } from "lucide-react";
 import {
   useEffect,
@@ -12,32 +17,81 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n";
-import { monogram, nameHue } from "../../lib/names";
+import {
+  monogram,
+  organisationKind,
+  type OrganisationKind,
+} from "../../lib/names";
 import { cx } from "../../lib/utils";
 import { useMotionPreferences } from "../MotionPreferences";
 
-/** Initials on a quiet tint derived from the name. */
+const KIND_ICONS: Record<OrganisationKind, LucideIcon> = {
+  business: Building2Icon,
+  state: LandmarkIcon,
+  education: SchoolIcon,
+  health: HospitalIcon,
+};
+
+/**
+ * A quiet monochrome avatar. Organisations show an icon for their legal form
+ * or purpose when the name states one; otherwise, and for people, initials.
+ */
 export function Monogram({
   name,
   round = false,
+  organisation,
 }: {
   name: string;
   round?: boolean;
+  /** The full saved organisation name: its legal form or purpose picks an icon. */
+  organisation?: string;
 }) {
+  const kind = organisation ? organisationKind(organisation) : null;
+  const Icon = kind ? KIND_ICONS[kind] : null;
   return (
     <span
       className={cx("dir-avatar", round && "dir-avatar--round")}
-      style={{ "--hue": nameHue(name) } as CSSProperties}
+      data-kind={kind ?? undefined}
       aria-hidden="true"
     >
-      {monogram(name)}
+      {Icon ? <Icon /> : monogram(name)}
     </span>
   );
+}
+
+/**
+ * The cursor spotlight for table rows: one listener on the table body marks the
+ * row under the pointer and passes the pointer position to CSS (.dir-row). It
+ * uses the same radius and strength as the card glow; off without motion.
+ */
+export function useRowSpotlight<T extends HTMLElement>() {
+  const { enabled } = useMotionPreferences();
+  const lit = useRef<HTMLElement | null>(null);
+  const clear = () => {
+    if (lit.current) delete lit.current.dataset.spot;
+    lit.current = null;
+  };
+  return {
+    onPointerMove: (event: PointerEvent<T>) => {
+      if (!enabled || event.pointerType === "touch") return;
+      const row = (event.target as Element).closest<HTMLElement>(".dir-row");
+      if (row !== lit.current) clear();
+      if (!row) return;
+      const box = row.getBoundingClientRect();
+      row.dataset.spot = "true";
+      row.style.setProperty("--spot-x", `${event.clientX - box.left}px`);
+      row.style.setProperty("--spot-y", `${event.clientY - box.top}px`);
+      row.style.setProperty("--row-w", `${box.width}px`);
+      lit.current = row;
+    },
+    onPointerLeave: clear,
+  };
 }
 
 /** A thin bar showing a value relative to the largest one on the page. */
