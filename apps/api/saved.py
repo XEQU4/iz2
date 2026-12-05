@@ -196,7 +196,7 @@ class ClusterListView(ApiListView):
     query_serializer_class = ClusterQuerySerializer
     serializer_class = ClusterSerializer
 
-    @extend_schema(parameters=[ClusterQuerySerializer], responses=ClusterSerializer(many=True))
+    @extend_schema(summary='List relationship groups', parameters=[ClusterQuerySerializer], responses=ClusterSerializer(many=True))
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
@@ -238,7 +238,7 @@ class ClusterListView(ApiListView):
 class ClusterDetailView(ApiView):
     query_serializer_class = EmptyQuerySerializer
 
-    @extend_schema(responses=ClusterSerializer)
+    @extend_schema(summary='Read one relationship group', responses=ClusterSerializer)
     def get(self, request, uuid):
         return Response(ClusterSerializer(cluster_for(uuid)).data)
 
@@ -247,7 +247,7 @@ class SnapshotListView(ApiListView):
     query_serializer_class = HistoryQuerySerializer
     serializer_class = SnapshotSerializer
 
-    @extend_schema(parameters=[HistoryQuerySerializer], responses=SnapshotSerializer(many=True))
+    @extend_schema(summary='List graph snapshots of a group', parameters=[HistoryQuerySerializer], responses=SnapshotSerializer(many=True))
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
@@ -281,7 +281,7 @@ class SnapshotDetailSerializer(SnapshotSerializer):
 class SnapshotDetailView(ApiView):
     query_serializer_class = EmptyQuerySerializer
 
-    @extend_schema(responses=SnapshotDetailSerializer)
+    @extend_schema(summary='Read one snapshot', responses=SnapshotDetailSerializer)
     def get(self, request, pk):
         from django.db.models import Prefetch
         from apps.graph.models import ClusterLineage
@@ -305,7 +305,7 @@ class GraphReadSerializer(serializers.Serializer):
 class GraphReadView(ApiView):
     query_serializer_class = VersionQuerySerializer
 
-    @extend_schema(parameters=[VersionQuerySerializer], responses=GraphReadSerializer)
+    @extend_schema(summary='Read the group graph', parameters=[VersionQuerySerializer], responses=GraphReadSerializer)
     def get(self, request, uuid):
         cluster = cluster_for(uuid)
         graph = selected_graph(cluster, self.query)
@@ -488,7 +488,7 @@ class AnalysisReadSerializer(serializers.Serializer):
 class AnalysisReadView(ApiView):
     query_serializer_class = AnalysisQuerySerializer
 
-    @extend_schema(parameters=[AnalysisQuerySerializer], responses=AnalysisReadSerializer)
+    @extend_schema(summary='Read the current saved analysis', parameters=[AnalysisQuerySerializer], responses=AnalysisReadSerializer)
     def get(self, request, uuid):
         cluster = cluster_for(uuid)
         graph = selected_graph(cluster, self.query)
@@ -512,7 +512,7 @@ class AnalysisHistoryView(ApiListView):
     query_serializer_class = HistoryQuerySerializer
     serializer_class = AnalysisSerializer
 
-    @extend_schema(parameters=[HistoryQuerySerializer], responses=AnalysisSerializer(many=True))
+    @extend_schema(summary='List saved analysis versions', parameters=[HistoryQuerySerializer], responses=AnalysisSerializer(many=True))
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
@@ -526,7 +526,7 @@ class AnalysisHistoryView(ApiListView):
 class AnalysisDetailView(ApiView):
     query_serializer_class = EmptyQuerySerializer
 
-    @extend_schema(responses=AnalysisSerializer)
+    @extend_schema(summary='Read one analysis version', responses=AnalysisSerializer)
     def get(self, request, uuid, version):
         analysis = get_object_or_404(AnalysisSnapshot.objects.select_related('graph_snapshot'),
                                    cluster__uuid=uuid, version=version)
@@ -545,7 +545,7 @@ class ExplanationHistoryView(ApiListView):
     query_serializer_class = HistoryQuerySerializer
     serializer_class = ExplanationSerializer
 
-    @extend_schema(parameters=[HistoryQuerySerializer], responses=ExplanationSerializer(many=True))
+    @extend_schema(summary='List explanations of a version', parameters=[HistoryQuerySerializer], responses=ExplanationSerializer(many=True))
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
@@ -558,7 +558,7 @@ class ExplanationHistoryView(ApiListView):
 class ExplanationDetailView(ApiView):
     query_serializer_class = EmptyQuerySerializer
 
-    @extend_schema(responses=ExplanationSerializer)
+    @extend_schema(summary='Read one saved explanation', responses=ExplanationSerializer)
     def get(self, request, uuid, version, pk):
         explanation = get_object_or_404(published_explanations(uuid, version), pk=pk)
         return Response(ExplanationSerializer(explanation).data)
@@ -620,7 +620,7 @@ class SnapshotEvidenceView(ApiListView):
     query_serializer_class = HistoryQuerySerializer
     serializer_class = SnapshotEvidenceSerializer
 
-    @extend_schema(parameters=[HistoryQuerySerializer], responses=SnapshotEvidenceSerializer(many=True))
+    @extend_schema(summary='List snapshot evidence', parameters=[HistoryQuerySerializer], responses=SnapshotEvidenceSerializer(many=True))
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
@@ -633,7 +633,7 @@ class SnapshotEvidenceView(ApiListView):
 class SnapshotEvidenceDetailView(ApiView):
     query_serializer_class = EmptyQuerySerializer
 
-    @extend_schema(responses=SnapshotEvidenceSerializer)
+    @extend_schema(summary='Read one evidence record', responses=SnapshotEvidenceSerializer)
     def get(self, request, pk, identifier):
         snapshot = get_object_or_404(GraphSnapshot, pk=pk)
         record = next((item for item in snapshot_evidence(snapshot) if item['id'] == identifier), None)
@@ -710,7 +710,7 @@ class PersonalGraphView(ApiView):
     query_serializer_class = VersionQuerySerializer
     query_serializer_classes = {'GET': VersionQuerySerializer, 'PUT': EmptyQuerySerializer, 'DELETE': EmptyQuerySerializer}
 
-    @extend_schema(request=ViewRemoveSerializer, responses={200: ViewReadSerializer, 409: ErrorEnvelopeSerializer},
+    @extend_schema(summary='Delete your saved graph view', request=ViewRemoveSerializer, responses={200: ViewReadSerializer, 409: ErrorEnvelopeSerializer},
         description='Remove only your saved layout, including an archived graph view. '
         'The revision is retained to reject stale saves. Does not delete the graph.')
     def delete(self, request, uuid):
@@ -723,12 +723,12 @@ class PersonalGraphView(ApiView):
             raise ViewConflictError(str(error)) from error
         return Response(ViewReadSerializer(result).data)
 
-    @extend_schema(parameters=[VersionQuerySerializer], responses=ViewReadSerializer)
+    @extend_schema(summary='Read your saved graph view', parameters=[VersionQuerySerializer], responses=ViewReadSerializer)
     def get(self, request, uuid):
         cluster = cluster_for(uuid)
         return Response(ViewReadSerializer(saved_view(request.user, cluster, selected_graph(cluster, self.query))).data)
 
-    @extend_schema(request=ViewWriteSerializer, responses={200: ViewReadSerializer, 409: ErrorEnvelopeSerializer})
+    @extend_schema(summary='Save your graph view', request=ViewWriteSerializer, responses={200: ViewReadSerializer, 409: ErrorEnvelopeSerializer})
     def put(self, request, uuid):
         if self.query:
             raise ValidationError('Select the exact graph in the request body, without query parameters.')

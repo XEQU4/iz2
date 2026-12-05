@@ -33,7 +33,7 @@ class OverviewSerializer(serializers.Serializer):
 
 class OverviewView(ApiView):
     query_serializer_class = EmptyQuerySerializer
-    @extend_schema(responses=OverviewSerializer)
+    @extend_schema(summary='Read workspace totals', responses=OverviewSerializer)
     def get(self, request):
         contracts = Contract.objects.aggregate(amount=Sum('amount'), first=Min('contract_date'), last=Max('contract_date'))
         observations = SourceObservation.objects

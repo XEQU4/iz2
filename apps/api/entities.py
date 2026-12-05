@@ -551,7 +551,7 @@ def contract_aggregate(field, value):
     return rows.annotate(result=value).values('result')
 
 
-@extend_schema_view(get=extend_schema(parameters=[CompanyQuerySerializer], tags=['Companies']))
+@extend_schema_view(get=extend_schema(summary='List companies', parameters=[CompanyQuerySerializer], tags=['Companies']))
 class CompanyListView(ApiListView):
     serializer_class = CompanyDirectorySerializer
     query_serializer_class = CompanyQuerySerializer
@@ -585,7 +585,7 @@ class CompanyListView(ApiListView):
         return queryset.order_by(query.get('ordering', 'name'), 'pk')
 
 
-@extend_schema_view(get=extend_schema(tags=['Companies']))
+@extend_schema_view(get=extend_schema(summary='Read one company', tags=['Companies']))
 class CompanyDetailView(ApiDetailView):
     serializer_class = CompanyDetailSerializer
     query_serializer_class = EmptyQuerySerializer
@@ -594,7 +594,7 @@ class CompanyDetailView(ApiDetailView):
         Prefetch('selected_facts', queryset=SelectedFact.objects.select_related('observation'), to_attr='_api_selected_facts'))
 
 
-@extend_schema_view(get=extend_schema(parameters=[PersonQuerySerializer], tags=['People']))
+@extend_schema_view(get=extend_schema(summary='List people', parameters=[PersonQuerySerializer], tags=['People']))
 class PersonListView(ApiListView):
     serializer_class = PersonDirectorySerializer
     query_serializer_class = PersonQuerySerializer
@@ -623,7 +623,7 @@ class PersonListView(ApiListView):
                      to_attr='_directory_ownerships'))
 
 
-@extend_schema_view(get=extend_schema(tags=['People']))
+@extend_schema_view(get=extend_schema(summary='Read one person', tags=['People']))
 class PersonDetailView(ApiDetailView):
     serializer_class = PersonDetailSerializer
     query_serializer_class = EmptyQuerySerializer
@@ -638,7 +638,7 @@ def contract_queryset():
         _api_observed_at=Subquery(latest.exclude(source='legacy').values('observed_at')[:1]))
 
 
-@extend_schema_view(get=extend_schema(parameters=[ContractQuerySerializer], tags=['Contracts']))
+@extend_schema_view(get=extend_schema(summary='List contracts', parameters=[ContractQuerySerializer], tags=['Contracts']))
 class ContractListView(ApiListView):
     serializer_class = ContractSerializer
     query_serializer_class = ContractQuerySerializer
@@ -659,7 +659,7 @@ class ContractListView(ApiListView):
         return queryset.order_by(query.get('ordering', '-contract_date'), 'pk')
 
 
-@extend_schema_view(get=extend_schema(tags=['Contracts']))
+@extend_schema_view(get=extend_schema(summary='Read one contract', tags=['Contracts']))
 class ContractDetailView(ApiDetailView):
     serializer_class = ContractSerializer
     query_serializer_class = EmptyQuerySerializer
@@ -683,14 +683,14 @@ class RoleListView(ApiListView):
         return queryset.order_by(query.get('ordering', 'id'), 'pk')
 
 
-@extend_schema_view(get=extend_schema(parameters=[RoleQuerySerializer], tags=['People']))
+@extend_schema_view(get=extend_schema(summary='List director roles', parameters=[RoleQuerySerializer], tags=['People']))
 class DirectorshipListView(RoleListView):
     serializer_class = DirectorshipSerializer
     role_model = Directorship
     role_related_name = 'director'
 
 
-@extend_schema_view(get=extend_schema(parameters=[RoleQuerySerializer], tags=['People']))
+@extend_schema_view(get=extend_schema(summary='List owner roles', parameters=[RoleQuerySerializer], tags=['People']))
 class OwnershipListView(RoleListView):
     serializer_class = OwnershipSerializer
     role_model = Ownership

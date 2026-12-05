@@ -178,3 +178,17 @@ class ApiBoundaryTests(TestCase):
         login_op = schema['paths']['/api/v1/session/login/']['post']
         self.assertTrue(any(p['name']=='X-CSRFToken' and p['required'] for p in login_op['parameters']))
         self.assertIn('ErrorEnvelope', schema['components']['schemas'])
+
+    def test_every_operation_has_a_short_summary(self):
+        # The API reference shows the summary next to each path.
+        schema = SchemaGenerator().get_schema(request=None, public=True)
+        methods = {'get', 'post', 'put', 'patch', 'delete'}
+        operations = [(path, method, op) for path, ops in schema['paths'].items()
+                      for method, op in ops.items() if method in methods]
+        self.assertTrue(operations)
+        for path, method, op in operations:
+            with self.subTest(operation=f'{method.upper()} {path}'):
+                summary = op.get('summary', '')
+                self.assertTrue(summary.strip())
+                self.assertLessEqual(len(summary), 60)
+                self.assertFalse(summary.endswith('.'))

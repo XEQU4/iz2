@@ -9,9 +9,17 @@ function mountAtmosphere() {
   host.setAttribute("aria-hidden", "true");
   document.body.prepend(host);
   const scene = mountCosmicScene(host, { stars: true });
-  // Glow is kept for the search field only (DESIGN_BRIEF surface glow rule).
-  const surfaces = [...document.querySelectorAll(".api-docs-search")];
-  surfaces.forEach((element) => element.classList.add("iz2-spotlight"));
+  // Glow follows the DESIGN_BRIEF rule: the search field and the clickable
+  // endpoint and schema rows. Rows are rendered by Swagger, so they are found
+  // again on every frame and styled by selector, not by an added class.
+  const search = document.querySelector(".api-docs-search");
+  search?.classList.add("iz2-spotlight");
+  const ROWS =
+    ".swagger-ui .opblock, .swagger-ui section.models .model-container";
+  const surfaces = () => [
+    ...(search ? [search] : []),
+    ...document.querySelectorAll(ROWS),
+  ];
   const controller = new AbortController();
   const options = { passive: true, signal: controller.signal };
   let active = false;
@@ -21,17 +29,16 @@ function mountAtmosphere() {
     pointer = null;
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
-    surfaces.forEach((element) => {
-      element.dataset.spotlightNear = "false";
+    surfaces().forEach((element) => {
+      if (element.dataset.spotlightNear === "true")
+        element.dataset.spotlightNear = "false";
     });
   };
   const update = () => {
     active =
       document.documentElement.dataset.apiMotion === "on" && !document.hidden;
     scene.setActive(active);
-    surfaces.forEach((element) => {
-      element.dataset.spotlightMotion = active ? "on" : "off";
-    });
+    if (search) search.dataset.spotlightMotion = active ? "on" : "off";
     if (!active) reset();
   };
   const observer = new MutationObserver(update);
@@ -49,15 +56,22 @@ function mountAtmosphere() {
       frame = requestAnimationFrame(() => {
         frame = null;
         if (!pointer) return;
-        for (const element of surfaces) {
+        for (const element of surfaces()) {
           const box = element.getBoundingClientRect();
+          if (box.bottom < -60 || box.top > window.innerHeight + 60) {
+            if (element.dataset.spotlightNear === "true")
+              element.dataset.spotlightNear = "false";
+            continue;
+          }
           const x = Math.min(Math.max(pointer.x - box.left, 0), box.width);
           const y = Math.min(Math.max(pointer.y - box.top, 0), box.height);
           const distance = Math.hypot(
             pointer.x - box.left - x,
             pointer.y - box.top - y,
           );
-          const strength = Math.max(0, 1 - distance / 48);
+          // Rows sit 6px apart: only the hovered row lights up.
+          const reach = element === search ? 48 : 6;
+          const strength = Math.max(0, 1 - distance / reach);
           element.dataset.spotlightNear = String(strength > 0);
           // Retain the last position during fade-out, just like the workspace.
           if (strength > 0) {

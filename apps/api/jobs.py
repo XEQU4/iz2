@@ -152,7 +152,7 @@ class StaffJobView(ApiView):
 
 
 class GraphRecalculateView(StaffJobView):
-    @extend_schema(request=EmptyJobRequestSerializer, responses={202: GraphJobStartSerializer, 409: ErrorEnvelopeSerializer, 503: ErrorEnvelopeSerializer},
+    @extend_schema(summary='Recalculate from saved evidence (staff)', request=EmptyJobRequestSerializer, responses={202: GraphJobStartSerializer, 409: ErrorEnvelopeSerializer, 503: ErrorEnvelopeSerializer},
                    tags=['Jobs'], description='Recalculate from saved evidence. Does not collect external data.')
     def post(self, request, uuid):
         payload = EmptyJobRequestSerializer(data=request.data)
@@ -171,7 +171,7 @@ class GraphRecalculateView(StaffJobView):
 
 
 class ExplanationStartView(StaffJobView):
-    @extend_schema(request=ExplanationRequestSerializer, responses={202: AnalysisJobStartSerializer, 409: ErrorEnvelopeSerializer, 503: ErrorEnvelopeSerializer},
+    @extend_schema(summary='Request a saved explanation (staff)', request=ExplanationRequestSerializer, responses={202: AnalysisJobStartSerializer, 409: ErrorEnvelopeSerializer, 503: ErrorEnvelopeSerializer},
                    tags=['Jobs'], description='Prepare saved analysis through the existing deduplicated background service. '
                    'Model inference requires use_model=true and enabled server configuration.')
     def post(self, request, uuid):
@@ -193,14 +193,14 @@ class ExplanationStartView(StaffJobView):
 
 
 class GraphJobDetailView(StaffJobView):
-    @extend_schema(responses=GraphJobSerializer, tags=['Jobs'])
+    @extend_schema(summary='Read a graph job', responses=GraphJobSerializer, tags=['Jobs'])
     def get(self, request, uuid):
         job = get_object_or_404(GraphRebuildJob, uuid=uuid)
         return Response(GraphJobSerializer(job).data)
 
 
 class AnalysisJobDetailView(StaffJobView):
-    @extend_schema(responses=AnalysisJobSerializer, tags=['Jobs'])
+    @extend_schema(summary='Read an analysis job', responses=AnalysisJobSerializer, tags=['Jobs'])
     def get(self, request, uuid):
         job = get_object_or_404(AnalysisJob.objects.select_related('graph_snapshot__cluster', 'analysis'), uuid=uuid)
         return Response(AnalysisJobSerializer(job).data)
@@ -234,14 +234,14 @@ class IngestionRunListView(ApiListView):
     serializer_class = IngestionRunSerializer
     queryset = IngestionRun.objects.order_by('-started_at', '-pk')
 
-    @extend_schema(parameters=[PaginationQuerySerializer], tags=['Jobs'],
+    @extend_schema(summary='List ingestion runs', parameters=[PaginationQuerySerializer], tags=['Jobs'],
                    description='Paginated saved operational status; no source collection is started.')
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
 
 class IngestionRunDetailView(StaffJobView):
-    @extend_schema(responses=IngestionRunSerializer, tags=['Jobs'],
+    @extend_schema(summary='Read one ingestion run', responses=IngestionRunSerializer, tags=['Jobs'],
                    description='Read saved operational status. No HTTP collection start is provided.')
     def get(self, request, uuid):
         run = get_object_or_404(IngestionRun, uuid=uuid)
@@ -259,7 +259,7 @@ class ExperimentalEstimateSerializer(serializers.Serializer):
 
 
 class ExperimentalEstimateView(StaffJobView):
-    @extend_schema(responses=ExperimentalEstimateSerializer, tags=['Jobs'],
+    @extend_schema(summary='Read an experimental estimate (staff)', responses=ExperimentalEstimateSerializer, tags=['Jobs'],
                    description='Staff-only saved experimental estimate. Never replaces public review priority.')
     def get(self, request, pk):
         explanation = get_object_or_404(Explanation.objects.select_related('analysis__graph_snapshot'), pk=pk)

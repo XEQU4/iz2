@@ -130,7 +130,7 @@ class AccountGraphViewList(ApiListView):
     query_serializer_class = PaginationQuerySerializer
     serializer_class = AccountGraphViewSerializer
 
-    @extend_schema(parameters=[PaginationQuerySerializer], responses=AccountGraphViewSerializer(many=True),
+    @extend_schema(summary='List your saved graph views', parameters=[PaginationQuerySerializer], responses=AccountGraphViewSerializer(many=True),
         description='List only the current account\'s saved graph layouts, newest save first. '
         'Returns navigation metadata without coordinates, identifiers of users or graph regeneration.')
     def get(self, request, *args, **kwargs):
@@ -150,7 +150,7 @@ class RegisterView(ApiView):
     throttle_classes = [AuthenticationThrottle]
     throttle_scope = 'api_register'
 
-    @extend_schema(request=RegisterSerializer, responses={201: SessionSerializer},
+    @extend_schema(summary='Create an account', request=RegisterSerializer, responses={201: SessionSerializer},
         description='Register an ordinary account and sign in. Requires anonymous CSRF bootstrap. '
         'Email is a contact address, not an email-verification result. Email and username are unique ignoring case.')
     def post(self, request):
@@ -175,11 +175,11 @@ class ProfileView(ApiView):
     throttle_classes = [AuthenticationThrottle]
     throttle_scope = 'api_account'
 
-    @extend_schema(responses=ProfileSerializer, description='Read only the current account profile.')
+    @extend_schema(summary='Read your profile', responses=ProfileSerializer, description='Read only the current account profile.')
     def get(self, request):
         return Response(profile_result(request.user), headers={'Cache-Control': 'no-store'})
 
-    @extend_schema(request=UsernameSerializer, responses=ProfileSerializer,
+    @extend_schema(summary='Change your username', request=UsernameSerializer, responses=ProfileSerializer,
         description='Change the current username. Email, permissions and other accounts cannot be edited.')
     def patch(self, request):
         serializer = UsernameSerializer(data=request.data, context={'user': request.user})
@@ -201,7 +201,7 @@ class PasswordView(ApiView):
     throttle_classes = [AuthenticationThrottle]
     throttle_scope = 'api_password'
 
-    @extend_schema(request=PasswordSerializer, responses=SessionSerializer,
+    @extend_schema(summary='Change your password', request=PasswordSerializer, responses=SessionSerializer,
         description='Check the current password and save a validated new password. Keep this session, '
         'invalidate other sessions and rotate CSRF. No email is sent.')
     def post(self, request):

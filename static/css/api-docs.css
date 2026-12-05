@@ -378,11 +378,44 @@ body.api-docs-page .api-docs-label {
   text-transform: uppercase;
 }
 body.api-docs-page .api-docs-toc {
+  position: relative;
   display: grid;
   gap: 2px;
 }
+/* The active highlight is one element that slides between items. */
+body.api-docs-page .api-docs-toc-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  border-radius: 8px;
+  background: var(--api-raised);
+  opacity: 0;
+  pointer-events: none;
+}
+body.api-docs-page .api-docs-toc-indicator::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -1px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--api-action);
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-toc[data-indicator="ready"]
+  .api-docs-toc-indicator {
+  transition:
+    transform 0.42s var(--api-ease),
+    height 0.42s var(--api-ease),
+    opacity 0.2s ease;
+}
 body.api-docs-page .api-docs-toc-link {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -399,20 +432,15 @@ body.api-docs-page .api-docs-toc-link:hover {
   color: #ececec;
 }
 body.api-docs-page .api-docs-toc-link[aria-current="location"] {
-  background: var(--api-raised);
   color: #fff;
 }
-body.api-docs-page .api-docs-toc-link[aria-current="location"]::before {
-  content: "";
-  position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: -1px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--api-action);
+body.api-docs-page .api-docs-toc-link[aria-current="location"]:hover {
+  background: transparent;
 }
 body.api-docs-page .api-docs-toc-count {
+  display: inline-block;
+  visibility: visible;
+  opacity: 1;
   min-width: 22px;
   color: var(--api-dim);
   font: 11px/1 var(--api-mono);
@@ -657,14 +685,17 @@ body.api-docs-page .api-docs-tag-name {
 }
 body.api-docs-page .api-docs-tag-text {
   color: var(--api-dim);
+  font-weight: 400;
   font-size: 13px;
   line-height: 1.5;
 }
 body.api-docs-page .api-docs-tag-text:empty {
   display: none;
 }
+body.api-docs-page .api-docs-tag-count,
 body.api-docs-page .swagger-ui .opblock-tag > .api-docs-tag-count {
   flex: none;
+  font-weight: 400;
   padding: 4px 10px;
   border: 1px solid var(--api-border);
   border-radius: 999px;
@@ -1379,56 +1410,159 @@ body.api-docs-page .swagger-ui .request-url pre {
 }
 
 /* --------------------------------------------- Swagger: schemas list --- */
+/* The Schemas block reads like a resource section: a heading with a count,
+   then compact rows shaped like the endpoint rows. */
 body.api-docs-page .swagger-ui section.models {
-  margin: 40px 0 0;
-  border: 1px solid var(--api-border);
-  border-radius: 12px;
-  background: rgba(27, 29, 32, 0.88);
+  margin: 28px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 body.api-docs-page .swagger-ui section.models h4 {
   margin: 0;
   padding: 0;
   border: 0;
+  border-bottom: 1px solid var(--api-line);
+}
+body.api-docs-page .swagger-ui section.models h4:hover {
+  background: transparent;
 }
 body.api-docs-page .swagger-ui section.models .models-control {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 16px;
   width: 100%;
-  min-height: 60px;
-  padding: 14px 18px;
-  border-radius: 12px;
-  color: var(--api-text);
-  font: 500 20px/1.3 var(--api-display);
-  letter-spacing: -0.02em;
-}
-body.api-docs-page .swagger-ui section.models .models-control svg {
-  color: var(--api-dim);
-}
-body.api-docs-page .swagger-ui section.models .models-control:hover svg {
-  color: var(--api-blue);
-}
-body.api-docs-page .swagger-ui section.models.is-open {
-  padding-bottom: 8px;
-}
-body.api-docs-page .swagger-ui section.models.is-open h4 {
-  border-bottom: 1px solid var(--api-line);
-}
-body.api-docs-page .swagger-ui section.models .model-container {
-  margin: 0 8px;
+  min-height: 0;
+  padding: 18px 4px 18px 0;
   border: 0;
-  border-bottom: 1px solid var(--api-line);
   border-radius: 0;
   background: transparent;
+  color: var(--api-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-body.api-docs-page .swagger-ui section.models .model-container:last-child {
-  border-bottom: 0;
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .models-control[data-decorated]
+  > span:not([class]) {
+  display: none;
+}
+body.api-docs-page .swagger-ui section.models .models-control > svg {
+  display: none;
+}
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .models-control
+  .api-docs-tag-head {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .models-control
+  .api-docs-tag-count {
+  flex: none;
+}
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .models-control:hover
+  .api-docs-tag-name {
+  color: #fff;
+}
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .models-control:hover
+  .api-docs-tag-count {
+  border-color: var(--api-border-hover);
+}
+body.api-docs-page .swagger-ui section.models > :not(h4):not(noscript) {
+  padding: 12px 0 8px;
+}
+body.api-docs-page .swagger-ui section.models .model-container {
+  position: relative;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 1px solid var(--api-border);
+  border-radius: 10px;
+  background: rgba(27, 29, 32, 0.88);
 }
 body.api-docs-page .swagger-ui section.models .model-container:hover {
+  border-color: #4a4f57;
+  background: rgba(27, 29, 32, 0.88);
+}
+body.api-docs-page .swagger-ui section.models .model-container > .model-box {
+  display: block;
+  width: 100%;
+  padding: 0;
+}
+body.api-docs-page .swagger-ui section.models .models-jump-to-path {
+  display: none;
+}
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .model-container
+  > .model-box
+  > .model-box-control {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .model-container
+  > .model-box
+  > .model-box-control:hover {
   background: var(--api-row-hover);
 }
+body.api-docs-page .swagger-ui section.models .model-container .model-title {
+  color: var(--api-text);
+  font: 500 13px/1.5 var(--api-mono);
+}
+/* An open schema: a padded body with the table look of the parameters.
+   No scroll box on the row (it drew a stray scrollbar on the right). */
 body.api-docs-page .swagger-ui section.models .model-box {
-  padding: 10px 12px;
+  overflow: visible;
+}
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .model-container
+  > .model-box
+  > .model-box {
+  display: block;
+  padding: 0 16px 12px;
+}
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .model-container
+  > .model-box
+  > .model-box
+  > .model
+  > span
+  > .model-box-control {
+  min-height: 52px;
+  padding: 6px 0;
+}
+body.api-docs-page .swagger-ui section.models .model-container .inner-object {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 body.api-docs-page .swagger-ui .model-box .model-box {
   padding: 0;
@@ -1437,7 +1571,42 @@ body.api-docs-page .swagger-ui .model-box-control {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  border: 0;
+  background: transparent;
   color: inherit;
+}
+body.api-docs-page .swagger-ui table.model {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+}
+body.api-docs-page .swagger-ui table.model tr.property-row td {
+  padding: 9px 16px 9px 0;
+  border-bottom: 1px solid var(--api-line);
+  vertical-align: top;
+}
+body.api-docs-page .swagger-ui table.model tr.property-row:last-child td {
+  border-bottom: 0;
+}
+body.api-docs-page .swagger-ui table.model tr.property-row td:first-child {
+  width: 34%;
+  min-width: 140px;
+  color: var(--api-text);
+  font: 500 12.5px/1.6 var(--api-mono);
+}
+body.api-docs-page
+  .swagger-ui
+  table.model
+  tr.property-row
+  td:first-child
+  .star {
+  color: var(--api-danger);
+}
+body.api-docs-page .swagger-ui table.model :is(.brace-open, .brace-close) {
+  color: var(--api-dim);
+}
+body.api-docs-page .swagger-ui .model .inner-object {
+  display: block;
 }
 body.api-docs-page
   .swagger-ui
@@ -1499,14 +1668,7 @@ body.api-docs-page .swagger-ui .model-toggle::after {
   margin: 0 8px 2px 4px;
   vertical-align: middle;
 }
-body.api-docs-page .swagger-ui table.model tr.property-row td {
-  padding: 8px 16px 8px 0;
-  vertical-align: top;
-}
-body.api-docs-page .swagger-ui table.model tr.property-row td:first-child {
-  color: var(--api-text);
-  font: 500 12.5px/1.6 var(--api-mono);
-}
+
 body.api-docs-page .swagger-ui :is(h4, h5, .opblock-title_normal) {
   color: var(--api-secondary);
 }
@@ -1676,21 +1838,13 @@ html[data-api-motion="on"]
     border-color 0.24s ease,
     background-color 0.24s ease;
 }
-html[data-api-motion="on"] body.api-docs-page :is(.opblock-body, .dialog-ux) {
+html[data-api-motion="on"] body.api-docs-page .dialog-ux {
   animation: api-reveal 0.32s var(--api-ease);
 }
 html[data-api-motion="on"]
   body.api-docs-page
-  :is(
-    .api-docs-kicker,
-    .api-docs-title,
-    .api-docs-description,
-    .api-docs-meta
-  ) {
+  :is(.api-docs-kicker, .api-docs-description, .api-docs-meta) {
   animation: api-reveal 0.7s var(--api-ease) backwards;
-}
-html[data-api-motion="on"] body.api-docs-page .api-docs-title {
-  animation-delay: 60ms;
 }
 html[data-api-motion="on"] body.api-docs-page .api-docs-description {
   animation-delay: 120ms;
@@ -1698,9 +1852,7 @@ html[data-api-motion="on"] body.api-docs-page .api-docs-description {
 html[data-api-motion="on"] body.api-docs-page .api-docs-meta {
   animation-delay: 180ms;
 }
-html[data-api-motion="on"]
-  body.api-docs-page
-  :is(.api-docs-sidebar, .swagger-ui) {
+html[data-api-motion="on"] body.api-docs-page .api-docs-sidebar {
   animation: api-reveal var(--iz2-motion-reveal, 650ms) var(--api-ease) 200ms
     backwards;
 }
@@ -1789,11 +1941,13 @@ html[data-api-motion="on"]
     background: var(--api-fill);
     white-space: nowrap;
   }
-  body.api-docs-page .api-docs-toc-link[aria-current="location"] {
-    border-color: var(--api-border-hover);
-  }
-  body.api-docs-page .api-docs-toc-link[aria-current="location"]::before {
+  body.api-docs-page .api-docs-toc-indicator {
     display: none;
+  }
+  body.api-docs-page .api-docs-toc-link[aria-current="location"],
+  body.api-docs-page .api-docs-toc-link[aria-current="location"]:hover {
+    border-color: var(--api-border-hover);
+    background: var(--api-raised);
   }
   body.api-docs-page .api-docs-toc-count {
     min-width: 0;
@@ -1933,6 +2087,7 @@ html[data-api-motion="on"]
     right: 0;
     bottom: calc(100% + 4px);
     transform: none;
+    --copied-base: translateY(0);
   }
   body.api-docs-page .swagger-ui .responses-table thead {
     position: absolute;
@@ -1991,4 +2146,389 @@ html[data-api-motion="on"]
   body.api-docs-page .api-docs-actions {
     margin-left: auto;
   }
+}
+
+/* ------------------------------------------------- focus and outlines --- */
+/* Focus rings appear for keyboard focus only; Swagger's own :focus outlines
+   and box shadows after a mouse click are removed. */
+body.api-docs-page
+  .swagger-ui
+  :is(button, a, h3, h4, [tabindex], .opblock-tag, .opblock-summary):focus:not(
+    :focus-visible
+  ) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+body.api-docs-page
+  .swagger-ui
+  :is(
+    .opblock-summary-control,
+    .opblock-control-arrow,
+    .expand-operation,
+    .models-control,
+    .model-box-control,
+    .opblock-tag
+  ):focus-visible {
+  outline: 2px solid var(--api-blue) !important;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+body.api-docs-page .swagger-ui .opblock-tag:focus-within:not(:focus-visible) {
+  outline: none;
+}
+body.api-docs-page .swagger-ui :is(.opblock, .opblock-tag-section, .models) {
+  box-shadow: none;
+}
+body.api-docs-page .swagger-ui .opblock .opblock-summary,
+body.api-docs-page .swagger-ui .opblock-body .opblock-section-header,
+body.api-docs-page .swagger-ui .model-box-control:focus .model-box {
+  box-shadow: none;
+}
+body.api-docs-page .swagger-ui .model-box-control:focus {
+  outline: none;
+}
+/* One border on the search field: no inner outline from the input. */
+body.api-docs-page .api-docs-search input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+body.api-docs-page .api-docs-search input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+body.api-docs-page .api-docs-search:focus-within {
+  border-color: var(--api-blue-line);
+  box-shadow: 0 0 0 3px var(--api-blue-soft);
+}
+
+/* ---------------------------------------------------------- chevrons --- */
+body.api-docs-page
+  .swagger-ui
+  :is(.opblock-control-arrow, .opblock-tag .expand-operation)
+  svg {
+  display: none;
+}
+body.api-docs-page
+  .swagger-ui
+  :is(.opblock-control-arrow, .opblock-tag .expand-operation)::before,
+body.api-docs-page .swagger-ui section.models .models-control::after {
+  content: "";
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--api-chevron) center / contain no-repeat;
+  mask: var(--api-chevron) center / contain no-repeat;
+  transition: transform 0.32s var(--api-ease);
+}
+body.api-docs-page .swagger-ui {
+  --api-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+body.api-docs-page .swagger-ui section.models .models-control::after {
+  margin: 0 10px;
+  color: var(--api-dim);
+}
+body.api-docs-page .swagger-ui section.models .models-control:hover::after {
+  color: var(--api-blue);
+}
+body.api-docs-page
+  .swagger-ui
+  :is(
+    .opblock-control-arrow,
+    .opblock-tag .expand-operation
+  )[aria-expanded="true"]::before,
+body.api-docs-page
+  .swagger-ui
+  section.models
+  .models-control[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+body.api-docs-page .swagger-ui .model-toggle {
+  transition: transform 0.28s var(--api-ease);
+}
+
+/* -------------------------------------------------- hero letter reveal --- */
+body.api-docs-page .api-docs-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+body.api-docs-page .api-docs-glyph {
+  position: relative;
+  display: inline-block;
+  color: var(--api-text);
+}
+body.api-docs-page .api-docs-glyph--accent {
+  color: var(--api-blue);
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-title[data-reveal="run"]
+  .api-docs-glyph {
+  animation: api-glyph-reveal 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--glyph-delay, 0ms);
+}
+@keyframes api-glyph-reveal {
+  0% {
+    color: transparent;
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  45% {
+    color: #b4b4b4;
+    opacity: 0.72;
+    text-shadow: 0 0 10px #ffffff12;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    text-shadow: none;
+  }
+}
+/* Hover a letter: a dashed frame with corner marks and its measured size. */
+body.api-docs-page .api-docs-glyph::after {
+  content: "";
+  position: absolute;
+  inset: 6px -3px 2px;
+  border: 1px dashed #d8d8d878;
+  background:
+    linear-gradient(#dedede, #dedede) top left / 3px 3px no-repeat,
+    linear-gradient(#dedede, #dedede) top right / 3px 3px no-repeat,
+    linear-gradient(#dedede, #dedede) bottom left / 3px 3px no-repeat,
+    linear-gradient(#dedede, #dedede) bottom right / 3px 3px no-repeat;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+body.api-docs-page .api-docs-glyph::before {
+  content: attr(data-measure);
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: -3px;
+  z-index: 2;
+  width: max-content;
+  padding: 3px 5px;
+  border: 1px solid #ffffff25;
+  border-radius: 3px;
+  background: #1a1a1a;
+  color: #d2d2d2;
+  font: 500 9px/1.3 var(--api-mono);
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 110ms ease,
+    transform 110ms ease;
+  pointer-events: none;
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-title[data-reveal="done"]
+  .api-docs-glyph[data-selected] {
+  color: transparent;
+  -webkit-text-stroke: 0.6px #eeeeeecc;
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-title[data-reveal="done"]
+  .api-docs-glyph[data-selected]::after,
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-title[data-reveal="done"]
+  .api-docs-glyph[data-selected]::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------- reveal on scrolling --- */
+html[data-api-motion="on"]
+  body.api-docs-page
+  .swagger-ui
+  :is(.opblock-tag-section, section.models)[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .swagger-ui
+  :is(.opblock-tag-section, section.models)[data-reveal="shown"] {
+  transition:
+    opacity 0.6s var(--api-ease) var(--api-reveal-delay, 0ms),
+    transform 0.6s var(--api-ease) var(--api-reveal-delay, 0ms);
+}
+/* Rows of a section that has just opened arrive one after another. */
+html[data-api-motion="on"]
+  body.api-docs-page
+  .swagger-ui
+  :is(.opblock-tag-section .opblock, section.models .model-container) {
+  animation: api-row-in 0.42s var(--api-ease) both;
+  animation-delay: calc(var(--api-i, 0) * 28ms);
+}
+@keyframes api-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------ copy feedback --- */
+body.api-docs-page .swagger-ui .opblock-summary .copy-to-clipboard {
+  --copied-base: translateY(-50%);
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .swagger-ui
+  .opblock-summary
+  .copy-to-clipboard[data-copied]::after {
+  animation: api-copied-in 0.28s var(--api-ease) both;
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .swagger-ui
+  .opblock-summary
+  .copy-to-clipboard[data-copied="leaving"]::after {
+  animation: api-copied-out 0.2s ease both;
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .swagger-ui
+  .opblock-summary
+  .copy-to-clipboard[data-copied="true"]
+  button::before {
+  animation: api-copied-pop 0.36s var(--api-ease) both;
+}
+@keyframes api-copied-in {
+  from {
+    opacity: 0;
+    transform: var(--copied-base) translateX(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: var(--copied-base);
+  }
+}
+@keyframes api-copied-out {
+  from {
+    opacity: 1;
+    transform: var(--copied-base);
+  }
+  to {
+    opacity: 0;
+    transform: var(--copied-base) translateX(4px);
+  }
+}
+@keyframes api-copied-pop {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ------------------------------------------- glow on clickable rows --- */
+/* Endpoint and schema rows glow like the workspace cards: a soft spotlight
+   under the cursor and a lit border near it (data set by api-atmosphere.js). */
+body.api-docs-page .swagger-ui :is(.opblock, section.models .model-container) {
+  --spotlight-x: 50%;
+  --spotlight-y: 50%;
+  position: relative;
+  isolation: isolate;
+}
+body.api-docs-page
+  .swagger-ui
+  :is(.opblock, section.models .model-container)::before,
+body.api-docs-page
+  .swagger-ui
+  :is(.opblock, section.models .model-container)::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+body.api-docs-page
+  .swagger-ui
+  :is(.opblock, section.models .model-container)::before {
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    circle 320px at var(--spotlight-x) var(--spotlight-y),
+    rgb(196 214 240 / 0.07),
+    rgb(196 214 240 / 0.02) 45%,
+    transparent 75%
+  );
+}
+body.api-docs-page
+  .swagger-ui
+  :is(.opblock, section.models .model-container)::after {
+  inset: -1px;
+  z-index: 2;
+  padding: 1px;
+  background: radial-gradient(
+    circle 180px at calc(var(--spotlight-x) + 1px)
+      calc(var(--spotlight-y) + 1px),
+    rgb(196 214 240 / 1),
+    rgb(196 214 240 / 0.32) 45%,
+    transparent 80%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-api-motion="on"]
+    body.api-docs-page
+    .swagger-ui
+    :is(
+      .opblock,
+      section.models .model-container
+    )[data-spotlight-near="true"]::before,
+  html[data-api-motion="on"]
+    body.api-docs-page
+    .swagger-ui
+    :is(
+      .opblock,
+      section.models .model-container
+    )[data-spotlight-near="true"]::after {
+    opacity: var(--spotlight-strength, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.api-docs-page .api-docs-glyph::before,
+  body.api-docs-page .api-docs-glyph::after {
+    display: none;
+  }
+}
+
+/* Collapsed property types inside an open schema: a quiet "[...]" control. */
+body.api-docs-page .swagger-ui table.model td .model-box-control {
+  gap: 2px;
+  padding: 0;
+  color: var(--api-dim);
+  font: 12px/1.6 var(--api-mono);
+}
+body.api-docs-page .swagger-ui table.model td .model-box-control:hover {
+  color: var(--api-blue);
+}
+
+/* Swagger's summary button inherits the row background: keep one layer. */
+body.api-docs-page .swagger-ui .opblock .opblock-summary-control {
+  background: transparent;
 }

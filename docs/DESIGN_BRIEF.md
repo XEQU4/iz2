@@ -140,9 +140,11 @@ parameters everywhere), and it is never applied to content you only read.
   lower cards, "Evidence coverage" and "Latest contract dates", keep the glow although they
   are not single links: they are short, fixed-size showcase cards of the landing page, not
   long working lists. Do not extend these exceptions to other pages without a decision.
-- **API reference (`/api/v1/docs/`):** only the resource search field glows. Section
-  headings, endpoint rows, expanded operations, the Schemas list and the Account access
-  note do not; endpoint rows get the soft row-hover background instead.
+- **API reference (`/api/v1/docs/`, revised 5 December 2026):** the resource search field
+  and the clickable rows glow: endpoint rows and schema rows are cards that open on click,
+  so they take the workspace card glow (cursor spotlight and lit border on hover). Section
+  headings, the Account access note and the content of an opened operation or schema do
+  not glow. All glow is off under reduced motion and when animations are paused.
 - **Rows** (table rows, evidence rows) only light their background on hover or keyboard
   focus: `rgba(225, 229, 235, 0.035)`, 0.2s, no transition under reduced motion. No
   spotlight, no border glow, no lift.

@@ -54,7 +54,7 @@ class LoginSessionAuthentication(SessionAuthentication):
 
 
 class SessionView(ApiView):
-    @extend_schema(responses=SessionSerializer, description='Get current role and a CSRF token. '
+    @extend_schema(summary='Read session and CSRF token', responses=SessionSerializer, description='Get current role and a CSRF token. '
         'The response sets a csrftoken cookie. Send X-CSRFToken and session cookies on writes.')
     def get(self, request):
         return Response(session_result(request), headers={'Cache-Control': 'no-store'})
@@ -65,7 +65,7 @@ class LoginView(ApiView):
     throttle_classes = [AuthenticationThrottle]
     throttle_scope = 'api_login'
 
-    @extend_schema(request=LoginSerializer, responses=SessionSerializer, description='CSRF-protected '
+    @extend_schema(summary='Sign in', request=LoginSerializer, responses=SessionSerializer, description='CSRF-protected '
         'Django session login. Bootstrap CSRF with GET /api/v1/session/ first.')
     def post(self, request):
         data = LoginSerializer(data=request.data)
@@ -82,7 +82,7 @@ class LoginView(ApiView):
 class LogoutView(ApiView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(request=None, responses={204: None}, description='End this authenticated session. '
+    @extend_schema(summary='Sign out', request=None, responses={204: None}, description='End this authenticated session. '
         'Requires CSRF. Bootstrap again before a subsequent login.')
     def post(self, request):
         if request.data:

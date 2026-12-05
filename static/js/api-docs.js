@@ -1,8 +1,9 @@
 /*
  * IZ2 presentation around the bundled Swagger UI. It never sends API requests
  * and never changes the OpenAPI schema: it reads the loaded spec through
- * Swagger's selectors, adds labels, counts and short summaries next to
- * Swagger's own elements, and drives Swagger's own resource filter.
+ * Swagger's selectors, adds labels, counts and the schema's summaries next to
+ * Swagger's own elements, drives Swagger's own resource filter and animates
+ * opening and closing when decorative motion is on.
  */
 (() => {
   "use strict";
@@ -30,68 +31,42 @@
     snapshots: ["Snapshots", "Immutable graph snapshots and their evidence."],
   };
 
-  /*
-   * Short summaries shown next to each path, keyed by operationId. The schema
-   * declares none; these are presentation text only. An unknown operation
-   * falls back to the first sentence of its schema description.
-   */
-  const summaries = {
-    account_password_create: "Change your password",
-    account_profile_retrieve: "Read your profile",
-    account_profile_partial_update: "Change your username",
-    account_views_list: "List your saved graph views",
-    clusters_list: "List relationship groups",
-    clusters_retrieve: "Read one relationship group",
-    clusters_analyses_list: "List saved analysis versions",
-    clusters_analyses_retrieve: "Read one analysis version",
-    clusters_analyses_explanations_list: "List explanations of a version",
-    clusters_analyses_explanations_retrieve: "Read one saved explanation",
-    clusters_analysis_retrieve: "Read the current saved analysis",
-    clusters_graph_retrieve: "Read the group graph",
-    clusters_snapshots_list: "List graph snapshots of a group",
-    clusters_view_retrieve: "Read your saved graph view",
-    clusters_view_update: "Save your graph view",
-    clusters_view_destroy: "Delete your saved graph view",
-    clusters_explanations_create: "Request a saved explanation · staff",
-    clusters_recalculate_create: "Recalculate from saved evidence · staff",
-    explanations_experimental_estimate_retrieve:
-      "Read an experimental estimate · staff",
-    jobs_analysis_retrieve: "Read an analysis job",
-    jobs_graph_retrieve: "Read a graph job",
-    jobs_ingestion_list: "List ingestion runs",
-    jobs_ingestion_retrieve: "Read one ingestion run",
-    companies_list: "List companies",
-    companies_retrieve: "Read one company",
-    contracts_list: "List contracts",
-    contracts_retrieve: "Read one contract",
-    people_list: "List people",
-    people_retrieve: "Read one person",
-    directorships_list: "List director roles",
-    ownerships_list: "List owner roles",
-    overview_retrieve: "Read workspace totals",
-    session_retrieve: "Read session and CSRF token",
-    session_login_create: "Sign in",
-    session_logout_create: "Sign out",
-    session_register_create: "Create an account",
-    snapshots_retrieve: "Read one snapshot",
-    snapshots_evidence_list: "List snapshot evidence",
-    snapshots_evidence_retrieve: "Read one evidence record",
-  };
-
   const labelFor = (tag) => sections[tag]?.[0] ?? tag;
   const swagger = () => (typeof ui === "undefined" ? null : ui);
 
-  /* Endpoint counts per tag, from the loaded spec (not the rendered DOM). */
+  /*
+   * Endpoint counts per tag, read once from the loaded schema JSON (not from
+   * the rendered or filtered DOM), so every sidebar item always has its count.
+   */
+  const METHODS = ["get", "put", "post", "delete", "options", "head", "patch"];
+  let countCache = null;
   const counts = () => {
+    if (countCache) return countCache;
     const result = new Map();
     try {
-      swagger()
-        ?.specSelectors.taggedOperations()
-        .forEach((value, tag) => {
-          result.set(String(tag), value.get("operations").size);
+      const paths = swagger()?.specSelectors.specJson().get("paths");
+      paths?.forEach((operations) => {
+        operations?.forEach((operation, method) => {
+          if (!METHODS.includes(method)) return;
+          const tags = operation?.get?.("tags");
+          (tags?.size ? tags.toArray() : ["default"]).forEach((tag) => {
+            result.set(String(tag), (result.get(String(tag)) ?? 0) + 1);
+          });
         });
+      });
     } catch {}
+    if (result.size) countCache = result;
     return result;
+  };
+  const schemaCount = () => {
+    try {
+      return (
+        swagger()?.specSelectors.specJson().getIn(["components", "schemas"])
+          ?.size ?? 0
+      );
+    } catch {
+      return 0;
+    }
   };
 
   const plural = (count) => (count === 1 ? "endpoint" : "endpoints");
@@ -105,14 +80,14 @@
     return (match ? match[0] : clean).replace(/\.$/, "");
   };
 
-  const describe = (operationId, path, method) => {
-    if (summaries[operationId]) return summaries[operationId];
+  /* The schema's summary; without one, the first sentence of its description. */
+  const describe = (path, method) => {
     try {
-      return firstSentence(
-        swagger()
-          ?.specSelectors.specJson()
-          .getIn(["paths", path, method, "description"]),
-      );
+      const operation = swagger()
+        ?.specSelectors.specJson()
+        .getIn(["paths", path, method]);
+      const summary = String(operation?.get("summary") ?? "").trim();
+      return summary || firstSentence(operation?.get("description"));
     } catch {
       return "";
     }
@@ -218,24 +193,6 @@
   };
 
   /* ------------------------------------------------------- decoration ---- */
-  const svg = (paths) => {
-    const element = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "svg",
-    );
-    element.setAttribute("viewBox", "0 0 24 24");
-    element.setAttribute("aria-hidden", "true");
-    for (const d of paths) {
-      const path = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "path",
-      );
-      path.setAttribute("d", d);
-      element.append(path);
-    }
-    return element;
-  };
-
   const span = (className, text) => {
     const element = document.createElement("span");
     element.className = className;
@@ -300,11 +257,10 @@
       pathHost.dataset.decorated = "true";
     }
     if (!wrapper.querySelector(":scope > .api-docs-op-summary")) {
-      const [, operationId] = block.id.match(/^operations-[^-]+-(.+)$/) || [];
       const method = [...block.classList]
         .find((name) => name.startsWith("opblock-") && name !== "opblock")
         ?.slice("opblock-".length);
-      const text = describe(operationId, pathHost.dataset.path, method);
+      const text = describe(pathHost.dataset.path, method);
       if (text) wrapper.append(span("api-docs-op-summary", text));
     }
   };
@@ -320,11 +276,293 @@
     clearTimeout(Number(host.dataset.copyTimer || 0));
     host.dataset.copyTimer = String(
       setTimeout(() => {
-        delete host.dataset.copied;
-      }, 1600),
+        host.dataset.copied = "leaving";
+        host.dataset.copyTimer = String(
+          setTimeout(() => {
+            delete host.dataset.copied;
+          }, 200),
+        );
+      }, 1400),
     );
     say("Path copied");
   });
+
+  /* --------------------------------------------------------------- schemas */
+  const decorateModels = () => {
+    const control = root.querySelector("section.models .models-control");
+    if (!control || control.querySelector(".api-docs-tag-head")) return;
+    const total = schemaCount();
+    if (!total) return;
+    const head = span("api-docs-tag-head");
+    head.append(
+      span("api-docs-tag-name", "Schemas"),
+      span("api-docs-tag-text", "Request and response shapes used above."),
+    );
+    const count = span(
+      "api-docs-tag-count",
+      `${total} ${total === 1 ? "schema" : "schemas"}`,
+    );
+    const icon = control.querySelector(":scope > svg");
+    control.insertBefore(head, icon);
+    control.insertBefore(count, icon);
+    control.dataset.decorated = "true";
+  };
+
+  /* ---------------------------------------------------------------- motion */
+  const motionOn = () => document.documentElement.dataset.apiMotion === "on";
+  /* Page position from layout (offsets), unaffected by reveal transforms. */
+  const pageTop = (element) => {
+    let top = 0;
+    for (let node = element; node; node = node.offsetParent)
+      top += node.offsetTop;
+    return top;
+  };
+  // A sidebar jump waits for its section to finish opening, then settles.
+  let pendingJump = null;
+  const jumpTo = (target, behavior) => {
+    jumpUntil = performance.now() + 1200;
+    window.scrollTo({ top: pageTop(target) - headerOffset(), behavior });
+  };
+  const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const EASE_IN_OUT = "cubic-bezier(0.4, 0, 0.2, 1)";
+
+  /* Hero heading: the workspace's letter reveal and glyph frame on hover. */
+  const title = document.querySelector(".api-docs-title");
+  if (title && !title.dataset.glyphs) {
+    const text = title.textContent.replace(/\s+/g, " ").trim();
+    const segments = [...title.childNodes].map((node) => ({
+      text: node.textContent.replace(/\s+/g, " "),
+      accent: node.nodeType === 1 && node.classList.contains("api-docs-accent"),
+    }));
+    const glyphs = document.createElement("span");
+    glyphs.className = "api-docs-glyphs";
+    glyphs.setAttribute("aria-hidden", "true");
+    let index = 0;
+    let word = null;
+    segments.forEach(({ text: chunk, accent }, segment) => {
+      const characters = Array.from(segment === 0 ? chunk.trimStart() : chunk);
+      characters.forEach((character) => {
+        if (/\s/.test(character)) {
+          word = null;
+          glyphs.append(" ");
+          return;
+        }
+        if (!word) {
+          word = span("api-docs-word");
+          glyphs.append(word);
+        }
+        const glyph = span(
+          "api-docs-glyph" + (accent ? " api-docs-glyph--accent" : ""),
+          character,
+        );
+        glyph.style.setProperty(
+          "--glyph-delay",
+          `${Math.min(index++ * 23, 1150)}ms`,
+        );
+        word.append(glyph);
+      });
+    });
+    title.setAttribute("aria-label", text);
+    title.replaceChildren(glyphs);
+    title.dataset.glyphs = "true";
+    title.dataset.reveal = motionOn() ? "run" : "done";
+    setTimeout(
+      () => {
+        title.dataset.reveal = "done";
+      },
+      Math.min(Math.max(index - 1, 0) * 23, 1150) + 700,
+    );
+    title.addEventListener("pointerover", (event) => {
+      const glyph = event.target.closest?.(".api-docs-glyph");
+      if (!glyph || event.pointerType === "touch" || !motionOn()) return;
+      title
+        .querySelectorAll(".api-docs-glyph[data-selected]")
+        .forEach((other) => other !== glyph && delete other.dataset.selected);
+      const box = glyph.getBoundingClientRect();
+      glyph.dataset.measure = `${glyph.textContent} / ${Math.round(box.width)} × ${Math.round(box.height)}`;
+      glyph.dataset.selected = "true";
+    });
+    title.addEventListener("pointerleave", () => {
+      title
+        .querySelectorAll(".api-docs-glyph[data-selected]")
+        .forEach((glyph) => delete glyph.dataset.selected);
+    });
+  }
+
+  /* Sections and the Schemas block rise into view once, with a short stagger. */
+  const revealObserver =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(
+          (entries) => {
+            let batch = 0;
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.style.setProperty(
+                "--api-reveal-delay",
+                `${Math.min(batch++, 6) * 70}ms`,
+              );
+              entry.target.dataset.reveal = "shown";
+              revealObserver.unobserve(entry.target);
+            }
+          },
+          { rootMargin: "0px 0px -4% 0px" },
+        )
+      : null;
+  const watchReveal = (element) => {
+    if (element.dataset.reveal) return;
+    if (!revealObserver || !motionOn()) {
+      element.dataset.reveal = "shown";
+      return;
+    }
+    element.dataset.reveal = "pending";
+    revealObserver.observe(element);
+  };
+
+  /*
+   * Opening and closing. Swagger mounts a panel when a section, operation or
+   * the Schemas block opens and unmounts it when it closes. A new panel grows
+   * from zero height; a closing click is held until the panel has shrunk,
+   * then passed on unchanged so Swagger closes it as usual.
+   */
+  const PANEL_PARENTS = ".opblock, .opblock-tag-section, section.models";
+  const isPanel = (node) =>
+    node instanceof HTMLElement &&
+    node.parentElement?.matches(PANEL_PARENTS) &&
+    !node.matches("h3, h4, noscript, .opblock-summary");
+  const growPanel = (panel) => {
+    if (!motionOn() || panel.dataset.grown) return;
+    panel.dataset.grown = "true";
+    const height = panel.scrollHeight;
+    if (!height) return;
+    panel.style.overflow = "hidden";
+    const animation = panel.animate(
+      [
+        { height: "0px", opacity: 0 },
+        { height: `${height}px`, opacity: 1 },
+      ],
+      { duration: Math.min(520, 240 + height * 0.12), easing: EASE_OUT },
+    );
+    const done = () => {
+      panel.style.overflow = "";
+      const jump = pendingJump && document.getElementById(pendingJump);
+      if (jump && panel.parentElement?.contains(jump)) {
+        pendingJump = null;
+        jumpTo(jump);
+      }
+    };
+    animation.onfinish = done;
+    animation.oncancel = done;
+  };
+  new MutationObserver((records) => {
+    for (const record of records)
+      for (const node of record.addedNodes) if (isPanel(node)) growPanel(node);
+  }).observe(root, { childList: true, subtree: true });
+
+  let passThrough = false;
+  const openPanel = (target) => {
+    const control = target.closest(
+      ".opblock-summary-control, .opblock-control-arrow",
+    );
+    if (control) {
+      const block = control.closest(".opblock");
+      return block?.classList.contains("is-open")
+        ? [...block.children].find(isPanel)
+        : null;
+    }
+    const heading = target.closest(".opblock-tag");
+    if (heading)
+      return heading.dataset.isOpen === "true"
+        ? [...heading.parentElement.children].find(isPanel)
+        : null;
+    const models = target.closest(".models-control");
+    if (models)
+      return models.getAttribute("aria-expanded") === "true"
+        ? [...models.closest("section.models").children].find(isPanel)
+        : null;
+    return null;
+  };
+  document.addEventListener(
+    "click",
+    (event) => {
+      const target = event.target;
+      if (passThrough || !motionOn() || !(target instanceof Element)) return;
+      if (!root.contains(target) || target.closest(".copy-to-clipboard"))
+        return;
+      const panel = openPanel(target);
+      if (!panel || panel.dataset.closing) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      panel.dataset.closing = "true";
+      const height = panel.offsetHeight;
+      panel.style.overflow = "hidden";
+      const animation = panel.animate(
+        [
+          { height: `${height}px`, opacity: 1 },
+          { height: "0px", opacity: 0 },
+        ],
+        {
+          duration: Math.min(380, 180 + height * 0.08),
+          easing: EASE_IN_OUT,
+          fill: "forwards",
+        },
+      );
+      animation.onfinish = () => {
+        passThrough = true;
+        try {
+          target.dispatchEvent(
+            new MouseEvent("click", {
+              bubbles: true,
+              cancelable: true,
+              view: window,
+            }),
+          );
+        } finally {
+          passThrough = false;
+        }
+        // If Swagger kept the panel, show it again rather than hide it.
+        setTimeout(() => {
+          if (!panel.isConnected) return;
+          animation.cancel();
+          panel.style.overflow = "";
+          delete panel.dataset.closing;
+        }, 120);
+      };
+    },
+    true,
+  );
+
+  /* A schema row changes height in place: ease between the two heights. */
+  document.addEventListener(
+    "click",
+    (event) => {
+      const target = event.target;
+      if (passThrough || !motionOn() || !(target instanceof Element)) return;
+      if (!target.closest(".model-box-control, .model-toggle")) return;
+      const row = target.closest("section.models .model-container");
+      if (!row) return;
+      const before = row.offsetHeight;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const after = row.offsetHeight;
+          if (Math.abs(after - before) < 2) return;
+          row.style.overflow = "hidden";
+          const animation = row.animate(
+            [{ height: `${before}px` }, { height: `${after}px` }],
+            {
+              duration: Math.min(460, 220 + Math.abs(after - before) * 0.12),
+              easing: EASE_OUT,
+            },
+          );
+          const done = () => {
+            row.style.overflow = "";
+          };
+          animation.onfinish = done;
+          animation.oncancel = done;
+        }),
+      );
+    },
+    true,
+  );
 
   /* ---------------------------------------------------------------- toc --- */
   let headings = [];
@@ -354,13 +592,27 @@
       return;
     pendingLink = null;
     setTimeout(() => {
-      const top =
-        target.getBoundingClientRect().top + window.scrollY - headerOffset();
-      jumpUntil = performance.now() + 1200;
-      window.scrollTo({ top, behavior: "auto" });
+      jumpTo(target, "auto");
     }, 120);
   };
   const links = new Map();
+  /* One highlight that slides between sidebar items as the page scrolls. */
+  const indicator = span("api-docs-toc-indicator");
+  indicator.setAttribute("aria-hidden", "true");
+  const moveIndicator = () => {
+    const link = links.get(active);
+    if (!link || !link.isConnected) {
+      indicator.style.opacity = "0";
+      return;
+    }
+    indicator.style.opacity = "1";
+    indicator.style.height = `${link.offsetHeight}px`;
+    indicator.style.transform = `translateY(${link.offsetTop}px)`;
+    if (!toc.dataset.indicator)
+      requestAnimationFrame(() => {
+        toc.dataset.indicator = "ready";
+      });
+  };
 
   const setActive = (id) => {
     if (id === active) return;
@@ -377,6 +629,7 @@
         link.removeAttribute("aria-current");
       }
     }
+    moveIndicator();
   };
 
   const headerOffset = () =>
@@ -417,10 +670,8 @@
     requestAnimationFrame(() => {
       const target =
         root.querySelector('[id="' + CSS.escape(heading.id) + '"]') || heading;
-      const top =
-        target.getBoundingClientRect().top + window.scrollY - headerOffset();
-      jumpUntil = performance.now() + 1200;
-      window.scrollTo({ top });
+      pendingJump = motionOn() ? target.id : null;
+      jumpTo(target);
       const button = target.querySelector("button");
       if (button) button.focus({ preventScroll: true });
       setActive(target.id);
@@ -453,15 +704,9 @@
       try {
         const instance = swagger();
         const version = instance?.specSelectors.version();
-        const description = instance?.specSelectors.info()?.get("description");
         if (version) {
           const target = document.querySelector("[data-api-version]");
           if (target) target.textContent = String(version);
-          const note = document.querySelector(".api-docs-hero-note");
-          if (note && description) {
-            note.textContent = String(description).trim();
-            note.hidden = false;
-          }
           versionShown = true;
         }
       } catch {}
@@ -471,6 +716,21 @@
       decorateHeading(heading, totals.get(heading.dataset.tag));
     for (const block of root.querySelectorAll(".opblock[id]"))
       decorateOperation(block);
+    decorateModels();
+    // Row order inside each list, for the staggered arrival of new rows.
+    for (const list of root.querySelectorAll(
+      ".opblock-tag-section, section.models",
+    ))
+      list
+        .querySelectorAll(".opblock, .model-container")
+        .forEach((row, index) => {
+          if (!row.style.getPropertyValue("--api-i"))
+            row.style.setProperty("--api-i", String(Math.min(index, 14)));
+        });
+    for (const section of root.querySelectorAll(
+      ".opblock-tag-section, section.models",
+    ))
+      watchReveal(section);
 
     const nextFilterValue = searchInput?.value ?? filter?.value ?? "";
     if (nextFilterValue !== filterValue) {
@@ -479,10 +739,12 @@
     }
     const nextSignature =
       headings.map((heading) => heading.id).join("|") + `#${totals.size}`;
+    // Counts come from the schema; a rebuilt list must keep them.
     if (nextSignature !== signature) {
       signature = nextSignature;
       links.clear();
-      toc.replaceChildren();
+      toc.replaceChildren(indicator);
+      delete toc.dataset.indicator;
       for (const heading of headings) {
         const tag = heading.dataset.tag || heading.textContent.trim();
         const link = document.createElement("a");
@@ -536,7 +798,14 @@
     },
     { passive: true },
   );
-  window.addEventListener("resize", scheduleRefresh, { passive: true });
+  window.addEventListener(
+    "resize",
+    () => {
+      moveIndicator();
+      scheduleRefresh();
+    },
+    { passive: true },
+  );
   window.addEventListener(
     "pagehide",
     () => {
