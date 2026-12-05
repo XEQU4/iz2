@@ -1,52 +1,58 @@
 import { translate as t, useI18n } from "../i18n";
 import { Link } from "react-router-dom";
+import { motion } from "motion/react";
 import {
   ArrowRightIcon,
   ArrowTopRightIcon,
   CheckCircledIcon,
   CubeIcon,
+  EnvelopeClosedIcon,
   FileTextIcon,
+  GitHubLogoIcon,
   LayersIcon,
   MagnifyingGlassIcon,
+  PaperPlaneIcon,
   PersonIcon,
   ReaderIcon,
   TargetIcon,
 } from "@radix-ui/react-icons";
-import { BorderGlow } from "../components/design/BorderGlow";
+import type { ComponentType, ReactNode } from "react";
 import { TechHeading } from "../components/motion/TechHeading";
+import { SectionReveal as Reveal } from "../components/motion/SectionReveal";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
+import { SpotlightSurface } from "../components/design/SpotlightSurface";
+import { AuroraAtmosphere } from "../components/effects/AuroraAtmosphere";
+import { BorderBeam } from "../components/effects/BorderBeam";
+import { useMotionPreferences } from "../components/MotionPreferences";
 import { projectInfo } from "../lib/projectInfo";
+import "./Home.css";
 import "./About.css";
 
 const reviewSteps = [
   {
-    number: "01",
     title: "Find a participant",
-    text: "Search a company name or BIN. Open its saved profile and check which source records are available.",
+    text: "Search by name or BIN and open the saved profile.",
     label: "Search companies",
     to: "/companies",
     icon: MagnifyingGlassIcon,
   },
   {
-    number: "02",
     title: "Check the context",
-    text: "Review suppliers, customers and contracts. Read source dates and coverage before comparing records.",
+    text: "Review contracts, counterparties, source dates and coverage.",
     label: "Browse contracts",
     to: "/contracts",
     icon: FileTextIcon,
   },
   {
-    number: "03",
     title: "Follow the evidence",
-    text: "Open a relationship group. Filter connections, highlight neighbours and inspect the evidence behind each link.",
+    text: "Open a group, filter its links and inspect what supports each one.",
     label: "Explore groups",
     to: "/clusters",
     icon: LayersIcon,
   },
   {
-    number: "04",
     title: "Read, then review",
-    text: "Read the saved explanation and follow-up checks. Compare saved versions and keep a graph layout for your next visit.",
+    text: "Read the saved explanation, compare versions and keep your graph layout.",
     label: "Open saved analyses",
     to: "/clusters",
     icon: ReaderIcon,
@@ -70,6 +76,56 @@ const audiences = [
     text: "A working thesis prototype that makes procurement data, graph analysis and explanations easier to explore.",
   },
 ] as const;
+
+const implemented = [
+  "Company, person and procurement contract records with available source context.",
+  "Interactive relationship graphs, evidence inspection, saved versions and personal layouts.",
+  "Rule-based review priority and saved explanations with remaining checks.",
+  "Stored State Revenue Committee (KGD) checks where available; missing and unavailable results remain explicit.",
+];
+
+const planned = [
+  "Verified court, bankruptcy and restricted-participant integrations.",
+  "Richer ownership history and procurement behaviour analysis when supporting records are available.",
+  "Independent evaluation and the operational work needed for a future pilot.",
+];
+
+const principles = [
+  [
+    "Inspect the source",
+    "Use evidence, dates and coverage to understand what a connection means.",
+  ],
+  [
+    "Keep uncertainty visible",
+    "An unavailable check is not a confirmed absence. Similar names alone do not establish identity.",
+  ],
+  [
+    "Return to saved versions",
+    "Graphs and explanations share saved evidence. Opening a page does not regenerate them.",
+  ],
+] as const;
+
+/** Accent words per language: the accent must be part of the shown title. */
+const ACCENTS = {
+  en: {
+    hero: "evidence",
+    purpose: "context",
+    audience: "careful",
+    how: "facts",
+    scope: "today",
+    read: "in view",
+    project: "examined",
+  },
+  ru: {
+    hero: "основания",
+    purpose: "Контекст",
+    audience: "внимательной",
+    how: "фактам",
+    scope: "уже сейчас",
+    read: "с фактами",
+    project: "изучения",
+  },
+} as const;
 
 function EvidenceFlow() {
   useI18n();
@@ -98,14 +154,7 @@ function EvidenceFlow() {
   ];
   return (
     <div ref={ref} className="about-evidence-flow" data-active={active}>
-      <div className="about-flow-heading">
-        <span className="eyebrow">{t("FROM RECORD TO REVIEW")}</span>
-        <span className="about-flow-signal" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      </div>
+      <p className="about-flow-heading">{t("FROM RECORD TO REVIEW")}</p>
       <ol className="about-flow-stages">
         {stages.map(({ label, detail, icon: Icon }, index) => (
           <li key={label}>
@@ -122,326 +171,341 @@ function EvidenceFlow() {
           </li>
         ))}
       </ol>
-      <p className="about-flow-caption">
-        {t("A connection becomes useful when you can see what supports it.")}
-      </p>
     </div>
   );
 }
 
-export function About() {
-  useI18n();
+/** A numbered section in the Overview format: "02  PURPOSE", then the heading. */
+function Section({
+  index,
+  label,
+  id,
+  heading,
+  accent,
+  enabled,
+  className,
+  children,
+}: {
+  index: string;
+  label: string;
+  id: string;
+  heading: string;
+  accent: string;
+  enabled: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="about-page">
-      <header className="about-page-header">
-        <span className="eyebrow">{t("ABOUT IZ2")}</span>
-        <span className="about-project-tag">
-          <i aria-hidden="true" /> {t("THESIS PROTOTYPE")}
-        </span>
-      </header>
-
-      <BorderGlow
-        as="section"
-        className="about-hero"
-        aria-labelledby="about-title"
-        fillOpacity={0.1}
-      >
-        <div className="about-hero-copy">
-          <span className="about-section-index">
-            {t("EVIDENCE / CONTEXT / REVIEW")}
-          </span>
-          <TechHeading
-            as="h1"
-            id="about-title"
-            text={[t("Understand the links."), t("Inspect the evidence.")]}
-          />
-          <p>
-            {t(
-              "IZ2 brings saved company, contract and relationship records into one workspace for reviewing Kazakhstan public procurement.",
-            )}
-          </p>
-          <p className="about-hero-detail">
-            {t(
-              "Explore who is connected, see why a connection appears and read what still needs checking.",
-            )}
-          </p>
-          <div className="about-actions">
-            <Link className="button button-primary" to="/companies">
-              {t("Find a company")} <ArrowRightIcon aria-hidden="true" />
-            </Link>
-            <Link className="button button-secondary" to="/clusters">
-              {t("Explore groups")} <LayersIcon aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-        <EvidenceFlow />
-      </BorderGlow>
-
-      <section className="about-section" aria-labelledby="about-purpose-title">
-        <div className="about-section-heading">
-          <span className="about-section-index">{t("01 / PURPOSE")}</span>
+    <section
+      className={`ov-section about-section${className ? ` ${className}` : ""}`}
+      aria-labelledby={id}
+    >
+      <div className="ov-label">
+        <span className="ov-index">{index}</span>
+        <span>{label}</span>
+      </div>
+      <div>
+        <Reveal enabled={enabled}>
           <TechHeading
             as="h2"
-            id="about-purpose-title"
-            text={t("Give each connection its context.")}
+            id={id}
+            className="ov-heading"
+            text={heading}
+            accent={accent}
+            enabled={enabled}
           />
-        </div>
-        <div className="about-purpose-grid">
+        </Reveal>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function ContactRow({
+  icon: Icon,
+  label,
+  value,
+  href,
+  external = false,
+}: {
+  icon: ComponentType<{ "aria-hidden"?: boolean }>;
+  label: string;
+  value: string;
+  href: string;
+  external?: boolean;
+}) {
+  return (
+    <a
+      className="about-contact-row"
+      href={href}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+    >
+      <Icon aria-hidden />
+      <span className="about-contact-label">{label}</span>
+      <span className="about-contact-value">{value}</span>
+      <ArrowTopRightIcon aria-hidden="true" className="about-contact-arrow" />
+    </a>
+  );
+}
+
+export function About() {
+  const { language } = useI18n();
+  const { enabled } = useMotionPreferences();
+  const accent = ACCENTS[language === "ru" ? "ru" : "en"];
+  return (
+    <div className="ov about-page">
+      <section className="ov-section ov-hero" aria-labelledby="about-title">
+        <Reveal enabled={enabled} className="ov-label ov-hero-label">
+          <span className="ov-index">01</span>
+          <span>{t("About IZ2")}</span>
+          <span className="ov-date">{t("Thesis prototype")}</span>
+        </Reveal>
+        <motion.div
+          className="ov-hero-panel about-hero-panel"
+          initial={enabled ? { opacity: 0, y: 18, scale: 0.985 } : false}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <AuroraAtmosphere enabled={enabled} />
+          <div className="ov-hero-grid" aria-hidden="true" />
+          <BorderBeam enabled={enabled} />
+          <div className="ov-hero-copy">
+            <Reveal enabled={enabled} delay={0.1}>
+              <p className="ov-kicker">
+                <span className="ov-kicker-line" aria-hidden="true" />
+                {t("EVIDENCE · CONTEXT · REVIEW")}
+              </p>
+            </Reveal>
+            <TechHeading
+              as="h1"
+              id="about-title"
+              className="ov-display"
+              text={[t("Understand the links."), t("Inspect the evidence.")]}
+              accent={accent.hero}
+              enabled={enabled}
+            />
+            <Reveal enabled={enabled} delay={0.35}>
+              <p className="ov-lede">
+                {t(
+                  "IZ2 brings saved company, contract and relationship records into one workspace for reviewing Kazakhstan public procurement.",
+                )}
+              </p>
+            </Reveal>
+            <Reveal enabled={enabled} delay={0.45} className="ov-actions">
+              <Link className="ov-cta" to="/companies">
+                {t("Find a company")} <ArrowRightIcon aria-hidden="true" />
+              </Link>
+              <Link className="ov-link" to="/clusters">
+                {t("Explore groups")} <ArrowTopRightIcon aria-hidden="true" />
+              </Link>
+            </Reveal>
+          </div>
+          <div className="ov-hero-visual about-hero-visual">
+            <EvidenceFlow />
+          </div>
+        </motion.div>
+      </section>
+
+      <Section
+        index="02"
+        label={t("Purpose")}
+        id="about-purpose-title"
+        heading={t("Give each connection its context.")}
+        accent={accent.purpose}
+        enabled={enabled}
+      >
+        <Reveal enabled={enabled} delay={0.1} className="about-purpose">
           <p className="about-lead">
             {t(
-              "A company record tells one part of a story. Procurement records, shared contacts and dated source evidence help you examine the wider picture.",
+              "A company record tells part of the story. IZ2 links it with contracts, shared contacts and dated sources, and keeps that evidence next to the result.",
             )}
           </p>
-          <div className="about-purpose-detail">
-            <p>
-              {t(
-                "IZ2 connects those records in a graph and keeps the supporting evidence close to the result. Saved versions let you return to the same analysis instead of receiving a newly generated account on every visit.",
-              )}
-            </p>
-            <p>
-              {t(
-                "Review priority helps organise follow-up work. It is not a probability of wrongdoing, and a shared contact or relationship does not establish a violation.",
-              )}
-            </p>
-          </div>
-        </div>
-      </section>
+          <p className="about-caution">
+            {t(
+              "Review priority orders follow-up work. It is not a probability of wrongdoing, and a relationship alone does not establish a violation.",
+            )}
+          </p>
+        </Reveal>
+      </Section>
 
-      <section className="about-section" aria-labelledby="about-audience-title">
-        <div className="about-section-heading">
-          <span className="about-section-index">{t("02 / WHO IT IS FOR")}</span>
-          <TechHeading
-            as="h2"
-            id="about-audience-title"
-            text={t("Built for careful review.")}
-          />
-          <p>{t("Designed to support examination, research and learning.")}</p>
-        </div>
-        <div className="about-audience-grid">
-          {audiences.map(({ title, text, icon: Icon }) => (
-            <BorderGlow
-              as="article"
-              className="about-audience-card"
-              key={title}
-              fillOpacity={0.08}
-            >
-              <span className="about-card-icon" aria-hidden="true">
-                <Icon />
-              </span>
-              <h3>{t(title)}</h3>
-              <p>{t(text)}</p>
-            </BorderGlow>
-          ))}
-        </div>
-      </section>
-
-      <section className="about-section" aria-labelledby="about-how-title">
-        <div className="about-section-heading">
-          <span className="about-section-index">
-            {t("03 / HOW TO USE IZ2")}
-          </span>
-          <TechHeading
-            as="h2"
-            id="about-how-title"
-            text={t("Start with a company. Follow the facts.")}
-          />
-        </div>
-        <ol className="about-steps">
-          {reviewSteps.map(({ number, title, text, label, to, icon: Icon }) => (
-            <li key={number}>
-              <BorderGlow
-                as="article"
-                className="about-step"
-                fillOpacity={0.08}
-              >
-                <div className="about-step-top">
-                  <span>{number}</span>
-                  <Icon aria-hidden="true" />
-                </div>
+      <Section
+        index="03"
+        label={t("Who it is for")}
+        id="about-audience-title"
+        heading={t("Built for careful review.")}
+        accent={accent.audience}
+        enabled={enabled}
+      >
+        <div className="about-grid about-grid--3">
+          {audiences.map(({ title, text, icon: Icon }, index) => (
+            <Reveal enabled={enabled} delay={0.06 * index} key={title}>
+              <SpotlightSurface className="ov-card about-card">
+                <span className="about-card-icon" aria-hidden="true">
+                  <Icon />
+                </span>
                 <h3>{t(title)}</h3>
                 <p>{t(text)}</p>
-                <Link to={to}>
-                  {t(label)}
-                  <ArrowRightIcon aria-hidden="true" />
-                </Link>
-              </BorderGlow>
+              </SpotlightSurface>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        index="04"
+        label={t("How to use IZ2")}
+        id="about-how-title"
+        heading={t("Start with a company. Follow the facts.")}
+        accent={accent.how}
+        enabled={enabled}
+      >
+        <ol className="about-grid about-grid--4">
+          {reviewSteps.map(({ title, text, label, to, icon: Icon }, index) => (
+            <li key={title}>
+              <Reveal enabled={enabled} delay={0.06 * index}>
+                <SpotlightSurface className="ov-card about-card about-step">
+                  <span className="about-step-top">
+                    <span className="about-step-index">0{index + 1}</span>
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <h3>{t(title)}</h3>
+                  <p>{t(text)}</p>
+                  <Link to={to} className="about-step-link">
+                    {t(label)}
+                    <ArrowRightIcon aria-hidden="true" />
+                  </Link>
+                </SpotlightSurface>
+              </Reveal>
             </li>
           ))}
         </ol>
-        <p className="about-small-note">
+        <p className="about-note">
           {t(
-            "Browsing reads saved results. Anonymous graph layouts stay in this browser; signed-in users can save their own views.",
+            "Browsing only reads saved results; signed-in users can also save their own graph views.",
           )}
         </p>
-      </section>
+      </Section>
 
-      <section className="about-section" aria-labelledby="about-scope-title">
-        <div className="about-section-heading">
-          <span className="about-section-index">{t("04 / CURRENT SCOPE")}</span>
-          <TechHeading
-            as="h2"
-            id="about-scope-title"
-            text={t("What you can explore today.")}
-          />
-        </div>
-        <div className="about-scope-grid">
-          <BorderGlow
-            as="article"
-            className="about-scope-card"
-            aria-labelledby="about-available-title"
-            fillOpacity={0.08}
-          >
-            <span className="about-scope-label">
-              <CheckCircledIcon aria-hidden="true" /> {t("IMPLEMENTED")}
-            </span>
-            <h3 id="about-available-title">{t("Saved evidence, connected")}</h3>
-            <ul>
-              <li>
-                {t(
-                  "Company, person and procurement contract records with available source context.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Interactive relationship graphs, evidence inspection, saved versions and personal layouts.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Rule-based review priority and saved explanations with remaining checks.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Stored State Revenue Committee (KGD) checks where available; missing and unavailable results remain explicit.",
-                )}
-              </li>
-            </ul>
-          </BorderGlow>
-          <BorderGlow
-            as="article"
-            className="about-scope-card about-scope-planned"
-            aria-labelledby="about-planned-title"
-            fillOpacity={0.06}
-          >
-            <span className="about-scope-label">
-              {t("PLANNED / NOT CURRENT FINDINGS")}
-            </span>
-            <h3 id="about-planned-title">{t("A broader verified history")}</h3>
-            <ul>
-              <li>
-                {t(
-                  "Verified court, bankruptcy and restricted-participant integrations.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Richer ownership history and procurement behaviour analysis when supporting records are available.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Independent evaluation and the operational work needed for a future pilot.",
-                )}
-              </li>
-            </ul>
-            <p>
-              {t(
-                "These plans do not establish findings about any company in the current workspace.",
-              )}
-            </p>
-          </BorderGlow>
-        </div>
-      </section>
-
-      <BorderGlow
-        as="section"
-        className="about-principles"
-        aria-labelledby="about-principles-title"
-        fillOpacity={0.06}
+      <Section
+        index="05"
+        label={t("Current scope")}
+        id="about-scope-title"
+        heading={t("What you can explore today.")}
+        accent={accent.scope}
+        enabled={enabled}
       >
-        <div className="about-section-heading">
-          <span className="about-section-index">
-            {t("05 / HOW TO READ THE RESULT")}
-          </span>
-          <TechHeading
-            as="h2"
-            id="about-principles-title"
-            text={t("Keep the evidence in view.")}
-          />
+        <div className="about-grid about-grid--2">
+          <Reveal enabled={enabled}>
+            <SpotlightSurface className="ov-card about-card about-scope">
+              <span className="about-scope-label">
+                <CheckCircledIcon aria-hidden="true" /> {t("IMPLEMENTED")}
+              </span>
+              <h3>{t("Saved evidence, connected")}</h3>
+              <ul>
+                {implemented.map((item) => (
+                  <li key={item}>{t(item)}</li>
+                ))}
+              </ul>
+            </SpotlightSurface>
+          </Reveal>
+          <Reveal enabled={enabled} delay={0.06}>
+            <SpotlightSurface className="ov-card about-card about-scope about-scope--planned">
+              <span className="about-scope-label">{t("PLANNED")}</span>
+              <h3>{t("A broader verified history")}</h3>
+              <ul>
+                {planned.map((item) => (
+                  <li key={item}>{t(item)}</li>
+                ))}
+              </ul>
+            </SpotlightSurface>
+          </Reveal>
         </div>
-        <dl className="about-principle-grid">
-          <div>
-            <dt>{t("Inspect the source")}</dt>
-            <dd>
-              {t(
-                "Use evidence, dates and coverage to understand what a connection means.",
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("Keep uncertainty visible")}</dt>
-            <dd>
-              {t(
-                "An unavailable check is not a confirmed absence. Similar names alone do not establish identity.",
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("Return to saved versions")}</dt>
-            <dd>
-              {t(
-                "Graphs and explanations share saved evidence. Opening a page does not regenerate them.",
-              )}
-            </dd>
-          </div>
-        </dl>
-      </BorderGlow>
+      </Section>
 
-      <section className="about-project" aria-labelledby="about-project-title">
-        <div>
-          <span className="about-section-index">
-            {t("A THESIS PROJECT WITH A FUTURE PILOT IN MIND")}
-          </span>
-          <TechHeading
-            as="h2"
-            id="about-project-title"
-            text={t("Made to be examined.")}
-          />
-          <p>
-            {t("Independently developed by")} {projectInfo.developer}{" "}
-            {t("for a thesis at")} {projectInfo.university}.{" "}
-            {projectInfo.articleAuthor}{" "}
-            {t(
-              "is preparing a related article. The repository is available for exploring the implementation and its documented limits.",
-            )}
-          </p>
+      <Section
+        index="06"
+        label={t("How to read the result")}
+        id="about-read-title"
+        heading={t("Keep the evidence in view.")}
+        accent={accent.read}
+        enabled={enabled}
+      >
+        <dl className="about-grid about-grid--3 about-principles">
+          {principles.map(([title, text], index) => (
+            <Reveal enabled={enabled} delay={0.06 * index} key={title}>
+              <div className="about-principle">
+                <dt>{t(title)}</dt>
+                <dd>{t(text)}</dd>
+              </div>
+            </Reveal>
+          ))}
+        </dl>
+      </Section>
+
+      <Section
+        index="07"
+        label={t("Project")}
+        id="about-project-title"
+        heading={t("Made to be examined.")}
+        accent={accent.project}
+        enabled={enabled}
+        className="about-project"
+      >
+        <div className="about-project-grid">
+          <Reveal enabled={enabled} delay={0.1}>
+            <p className="about-lead">
+              {t(
+                "Developed by {developer} as a thesis project at {university}.",
+                {
+                  developer: projectInfo.developer,
+                  university: projectInfo.university,
+                },
+              )}{" "}
+              {t("{author} is preparing a related article.", {
+                author: projectInfo.articleAuthor,
+              })}
+            </p>
+            <p className="about-note">
+              {t("The code and its documented limits are open on GitHub.")}
+            </p>
+          </Reveal>
+          <Reveal enabled={enabled} delay={0.18}>
+            <SpotlightSurface
+              className="ov-card about-contacts"
+              id="contacts"
+              role="group"
+              aria-label={t("Project links")}
+            >
+              <ContactRow
+                icon={GitHubLogoIcon}
+                label={t("Repository")}
+                value={projectInfo.repositoryUrl.replace("https://", "")}
+                href={projectInfo.repositoryUrl}
+                external
+              />
+              <ContactRow
+                icon={EnvelopeClosedIcon}
+                label={t("Developer")}
+                value={projectInfo.email}
+                href={`mailto:${projectInfo.email}`}
+              />
+              <ContactRow
+                icon={EnvelopeClosedIcon}
+                label={t("Article author")}
+                value={projectInfo.articleEmail}
+                href={`mailto:${projectInfo.articleEmail}`}
+              />
+              <ContactRow
+                icon={PaperPlaneIcon}
+                label="Telegram"
+                value={`@${projectInfo.telegramUrl.split("/").pop()}`}
+                href={projectInfo.telegramUrl}
+                external
+              />
+            </SpotlightSurface>
+          </Reveal>
         </div>
-        <div className="about-project-links">
-          <a
-            className="button button-secondary"
-            href={projectInfo.repositoryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("View on GitHub")} <ArrowTopRightIcon aria-hidden="true" />
-          </a>
-          <a
-            className="about-contact-link"
-            href={`mailto:${projectInfo.email}`}
-          >
-            {t("Contact the developer")}{" "}
-            <ArrowTopRightIcon aria-hidden="true" />
-          </a>
-          <a
-            className="about-contact-link"
-            href={`mailto:${projectInfo.articleEmail}`}
-          >
-            {t("Contact the article author")}{" "}
-            <ArrowTopRightIcon aria-hidden="true" />
-          </a>
-        </div>
-      </section>
+      </Section>
     </div>
   );
 }

@@ -1,382 +1,181 @@
-.app-shell .workspace-footer-full {
+/*
+ * The shared footer: four compact columns and one bottom line, in the
+ * workspace's graphite palette with mono labels like the page sections.
+ */
+.app-shell .iz2-footer {
+  --footer-line: rgba(255, 255, 255, 0.08);
+  --footer-text: #e6e8eb;
+  --footer-muted: #a9aeb6;
+  --footer-dim: #7c828c;
+  --footer-blue: var(--accent-blue, #8aabd6);
   position: relative;
   flex-shrink: 0;
   width: 100%;
-  border-top: 1px solid #3b3b3b;
-  color: #aeaeae;
-  background: var(--surface-inset);
+  border-top: 1px solid var(--footer-line);
+  background: linear-gradient(180deg, #121315f2, #0e0f10f8);
+  color: var(--footer-muted);
 }
-.workspace-footer-inner {
+
+.iz2-footer__inner {
   max-width: 1560px;
   margin: 0 auto;
-  padding: 28px 28px 20px;
+  padding: 40px 28px 22px;
 }
-.workspace-footer-top {
+
+.iz2-footer__columns {
   display: grid;
-  grid-template-columns:
-    minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 1fr)
-    minmax(0, 1.15fr);
-  gap: 28px;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 0.8fr)) minmax(
+      0,
+      1.2fr
+    );
+  gap: 32px;
 }
-.workspace-footer-top > * {
+
+.iz2-footer__columns > * {
   min-width: 0;
 }
-.footer-project-brand {
+
+.iz2-footer__logo {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
-  color: #fff;
 }
-.footer-project-brand small {
-  display: block;
-  color: #aaaaaa;
-  font:
-    7px/1.7 "IBM Plex Mono",
-    monospace;
-  letter-spacing: 0.12em;
-  margin-top: 5px;
+
+.app-shell .iz2-footer__logo .brand-artwork {
+  width: 52px;
+  height: auto;
 }
-.footer-project-intro > p {
-  color: #b1b1b1;
-  font-size: 12px;
-  line-height: 1.9;
-  margin-top: 20px;
-  max-width: 260px;
-}
-.footer-project-status {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 14px;
-  color: #9a9a9a;
-  font-size: 11px;
-  line-height: 1.7;
-}
-.footer-project-status > i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #b1b1b1;
-  flex-shrink: 0;
-}
-.footer-about-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 16px;
-  min-height: 36px;
-  color: #d5d5d5;
-  font-size: 11px;
-}
-.workspace-footer-full h2 {
-  margin: 5px 0 18px;
-  color: #e7e7e7;
+
+.iz2-footer__brand p {
+  max-width: 280px;
+  margin: 14px 0 0;
+  color: var(--footer-muted);
   font-size: 13px;
-  font-weight: 500;
   line-height: 1.6;
-  letter-spacing: 0;
 }
-.footer-explore ul,
-.footer-source-section ul,
-.footer-stack-section ul {
+
+.app-shell .iz2-footer h2 {
+  margin: 4px 0 16px;
+  color: var(--footer-dim);
+  font:
+    500 11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.iz2-footer ul {
+  display: grid;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.footer-explore li > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  color: var(--blue);
-  font-size: 12px;
-  line-height: 1.7;
-}
-.footer-api-link,
-.footer-university-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  color: var(--blue);
-  line-height: 1.8;
-  min-height: 34px;
-}
-.footer-api-link {
-  margin-top: 10px;
-}
-.footer-project-credits dl {
-  margin: 0;
-}
-.footer-project-credits dl > div + div {
-  margin-top: 14px;
-}
-.footer-project-credits dt {
-  font:
-    9px/1.7 "IBM Plex Mono",
-    monospace;
-  letter-spacing: 0.04em;
-  color: #929292;
-}
-.footer-project-credits dd {
-  margin: 4px 0 0;
-  color: #bdbdbd;
-  font-size: 11px;
-  line-height: 1.8;
-}
-.footer-university-link {
-  margin-top: 12px;
-}
-.footer-article-contact {
-  border-top: 1px solid #454545;
-  padding-top: 12px;
-}
-.footer-contact-person {
-  display: block;
-  color: #a5a5a5;
-  font-size: 10px;
-  line-height: 1.8;
-  overflow-wrap: anywhere;
-}
-.footer-article-contact .footer-email-link {
-  padding-block: 10px;
-}
-.footer-contact-panel {
-  align-self: start;
-  border: 1px solid #4b4b4b;
-  border-radius: 14px;
-  background: linear-gradient(145deg, #25252580, #111111c7);
-  padding: 20px;
-}
-.footer-contact-panel h2 {
-  margin: 0 0 10px;
-}
-.footer-contact-panel > p {
-  color: #a5a5a5;
-  font-size: 11px;
-  line-height: 1.9;
-}
-.footer-email-link {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: #dddddd;
-  font-size: 11px;
-  line-height: 1.8;
-  padding: 17px 0;
-  min-height: 44px;
-}
-.footer-email-link > svg {
-  margin-top: 3px;
-}
-.footer-email-link > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.footer-contact-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 20px;
-  border-top: 1px solid #454545;
-  padding-top: 10px;
-}
-.footer-contact-links > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  color: #cacaca;
-  font-size: 11px;
-}
-.workspace-footer-full a svg:not(.footer-project-brand > svg) {
-  width: 13px;
-  height: 13px;
-}
-.workspace-footer-full a:hover {
-  color: #fff;
-}
-.workspace-footer-resources {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  align-items: start;
-  gap: 40px;
-  margin-top: 34px;
-  border-top: 1px solid #333333;
-  padding-top: 24px;
-}
-.workspace-footer-resources h2 {
-  margin: 0 0 13px;
-  font-size: 11px;
-}
-.footer-source-section ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-}
-.footer-source-section li > a {
+
+.app-shell .iz2-footer a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 30px;
+  max-width: 100%;
+  color: var(--footer-text);
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.app-shell .iz2-footer a:hover {
+  color: var(--footer-blue);
+}
+
+.app-shell .iz2-footer a:focus-visible {
+  outline: 2px solid var(--footer-blue);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.iz2-footer a svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--footer-dim);
+}
+
+.iz2-footer__contact li {
+  display: grid;
+  gap: 2px;
+}
+
+.iz2-footer__contact a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iz2-footer__label {
+  color: var(--footer-dim);
   font:
-    10px/1.8 "IBM Plex Mono",
+    10.5px/1.4 var(--font-mono),
     monospace;
-  color: var(--blue);
+  letter-spacing: 0.06em;
 }
-.footer-source-section p {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.8;
-}
-.footer-stack-section ul {
+
+.iz2-footer__bottom {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-}
-.footer-stack-section li {
-  border: 1px solid #3f3f3f;
-  border-radius: 5px;
-  padding: 5px 8px;
-  color: #ababab;
-  font:
-    9px/1.6 "IBM Plex Mono",
-    monospace;
-  background: #151515;
-}
-.workspace-footer-bottom {
-  display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 14px 28px;
-  flex-wrap: wrap;
-  border-top: 1px solid #2e2e2e;
-  padding-top: 18px;
-  margin-top: 24px;
-  color: #8e8e8e;
-  font-size: 10px;
-  line-height: 1.9;
+  gap: 8px 24px;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--footer-line);
 }
-.workspace-footer-bottom > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #adadad;
+
+.iz2-footer__bottom p {
+  margin: 0;
+  color: var(--footer-muted);
+  font-size: 12px;
+  line-height: 1.6;
 }
-@media (max-width: 1280px) {
-  .workspace-footer-top {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr);
-    gap: 32px 36px;
-  }
-  .footer-project-intro > p {
-    max-width: 320px;
-  }
-  .footer-contact-panel {
-    max-width: 380px;
+
+.app-shell .iz2-footer__sources,
+.app-shell .iz2-footer__sources a {
+  color: var(--footer-dim);
+  font:
+    11px/1.6 var(--font-mono),
+    monospace;
+}
+
+.app-shell .iz2-footer__sources a:hover {
+  color: var(--footer-blue);
+}
+
+@media (max-width: 1100px) {
+  .iz2-footer__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
   }
 }
-@media (max-width: 680px) {
-  .workspace-footer-inner {
+
+@media (max-width: 820px) {
+  .iz2-footer__inner {
+    padding: 32px 16px 20px;
   }
-  .workspace-footer-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 28px 22px;
-  }
-  .footer-project-intro,
-  .footer-contact-panel {
-    grid-column: 1 / -1;
-  }
-  .footer-contact-panel {
-    max-width: none;
-  }
-  .footer-project-intro > p {
-    max-width: 420px;
-  }
-  .workspace-footer-resources {
+}
+
+@media (max-width: 480px) {
+  .iz2-footer__columns {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
-  .footer-contact-links {
-    gap: 10px 22px;
-  }
-  .workspace-footer-full h2 {
-    font-size: 12px;
-  }
-  .footer-project-credits dd,
-  .footer-explore li > a {
-    font-size: 12px;
-  }
-  .footer-explore li > a,
-  .footer-contact-links > a,
-  .footer-university-link,
-  .footer-api-link,
-  .footer-about-link,
-  .footer-source-section li > a {
-    min-height: 40px;
-  }
-  .footer-university-link {
+
+  .iz2-footer__bottom {
+    flex-direction: column;
     align-items: flex-start;
   }
-  .footer-university-link svg {
-    margin-top: 4px;
-  }
-}
-@media (max-width: 450px) {
-  .workspace-footer-inner {
-  }
-  .workspace-footer-top {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 28px 16px;
-  }
-  .footer-contact-panel {
-    padding: 20px;
-  }
-  .footer-source-section li > a {
-    font-size: 9px;
-  }
-  .workspace-footer-bottom {
-    gap: 10px;
-  }
 }
 
-.footer-project-brand {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-}
-.footer-project-brand .brand-artwork {
-  width: 104px;
-  height: 104px;
-  object-fit: contain;
-  display: block;
-}
-.footer-project-brand small {
-  padding-left: 8px;
-}
-
-.workspace-footer-compact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 20px 28px;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 11px;
-}
-.workspace-footer-compact nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-}
-.workspace-footer-compact a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: #71798680;
-}
-.workspace-footer-compact a:hover {
-  color: var(--text);
-}
-#contacts {
-  scroll-margin-top: 90px;
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .iz2-footer a {
+    transition: none;
+  }
 }

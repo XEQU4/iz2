@@ -41,4 +41,44 @@ export const shellMessages: Record<string, string> = {
     "Наблюдения, их значение и дальнейшие проверки",
   "Understand the links.": "Разберитесь в связях.",
   "Inspect the evidence.": "Изучите основания.",
+  "About IZ2": "О проекте IZ2",
+  "Thesis prototype": "Дипломный прототип",
+  "EVIDENCE · CONTEXT · REVIEW": "ФАКТЫ · КОНТЕКСТ · ПРОВЕРКА",
+  Purpose: "Назначение",
+  "Who it is for": "Для кого",
+  "How to use IZ2": "Как пользоваться IZ2",
+  "Current scope": "Текущие возможности",
+  "How to read the result": "Как читать результат",
+  Project: "Проект",
+  "A company record tells part of the story. IZ2 links it with contracts, shared contacts and dated sources, and keeps that evidence next to the result.":
+    "Карточка компании показывает лишь часть картины. IZ2 связывает её с договорами, общими контактами и источниками с датами и держит эти факты рядом с результатом.",
+  "Review priority orders follow-up work. It is not a probability of wrongdoing, and a relationship alone does not establish a violation.":
+    "Приоритет проверки задаёт порядок дальнейшей работы. Это не вероятность нарушения, и связь сама по себе нарушения не доказывает.",
+  "Search by name or BIN and open the saved profile.":
+    "Найдите компанию по названию или БИН и откройте сохранённый профиль.",
+  "Review contracts, counterparties, source dates and coverage.":
+    "Изучите договоры, контрагентов, даты источников и полноту данных.",
+  "Open a group, filter its links and inspect what supports each one.":
+    "Откройте группу, отфильтруйте связи и посмотрите, на чём основана каждая.",
+  "Read the saved explanation, compare versions and keep your graph layout.":
+    "Прочитайте сохранённое объяснение, сравните версии и сохраните раскладку графа.",
+  "Browsing only reads saved results; signed-in users can also save their own graph views.":
+    "Просмотр только читает сохранённые результаты; после входа можно сохранять свои раскладки графа.",
+  PLANNED: "В ПЛАНАХ",
+  "Developed by {developer} as a thesis project at {university}.":
+    "Разработчик — {developer}, дипломный проект в {university}.",
+  "{author} is preparing a related article.":
+    "{author} готовит связанную статью.",
+  "The code and its documented limits are open on GitHub.":
+    "Код и описание ограничений открыты на GitHub.",
+  "Project links": "Ссылки проекта",
+  Repository: "Репозиторий",
+  "Article author": "Автор статьи",
+  "Relationship review for Kazakhstan public procurement.":
+    "Проверка связей в государственных закупках Казахстана.",
+  Contact: "Контакты",
+  Article: "Статья",
+  "Saved evidence supports review, not conclusions.":
+    "Сохранённые факты помогают проверке, но не заменяют вывод.",
+  "Data:": "Данные:",
 };

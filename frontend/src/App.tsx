@@ -1,5 +1,5 @@
 import { translate as t, useI18n, LanguageSwitch } from "./i18n";
-import { BrandMark } from "./components/BrandMark";
+import { BrandLink } from "./components/BrandMark";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import {
   Link,
@@ -71,12 +71,7 @@ const navigation = [
 ];
 function Brand({ compact = false }: { compact?: boolean }) {
   useI18n();
-  return (
-    <Link to="/" className="brand" aria-label={t("IZ2 overview")}>
-      <BrandMark compact={compact} />
-      <span className="brand-caption">{t("INTELLIGENCE")}</span>
-    </Link>
-  );
+  return <BrandLink compact={compact} caption={t("INTELLIGENCE")} />;
 }
 function SideNav({ close }: { close?: () => void }) {
   useI18n();

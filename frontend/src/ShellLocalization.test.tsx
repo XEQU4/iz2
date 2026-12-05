@@ -92,21 +92,26 @@ it("translates About arrays and footer navigation while preserving authors and c
   expect(
     screen.getByText("Идентификаторы, контакты и происхождение сведений"),
   ).toBeInTheDocument();
+  // The section numbering follows the Overview format, without slashes.
+  expect(screen.getByText("Назначение")).toBeInTheDocument();
+  expect(screen.queryByText(/\d{2} \/ /)).toBeNull();
   const footer = screen.getByRole("contentinfo");
-  expect(
-    within(footer).getByRole("heading", { name: "Разделы" }),
-  ).toBeInTheDocument();
-  expect(within(footer).getByText("Yestay Arnuruly")).toBeInTheDocument();
+  for (const heading of ["Рабочая область", "Проект", "Контакты"])
+    expect(
+      within(footer).getByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+  expect(within(footer).getByText(/Yestay Arnuruly/)).toBeInTheDocument();
   expect(
     within(footer).getByRole("link", { name: "Estay-2020@bk.ru" }),
   ).toHaveAttribute("href", "mailto:Estay-2020@bk.ru");
   expect(
     within(footer).getByRole("link", { name: "Компании" }),
   ).toHaveAttribute("href", "/companies");
-  expect(within(footer).getByText("React + TypeScript")).toBeInTheDocument();
+  // The removed heavy contact card and "Meet the project" do not return.
+  expect(within(footer).queryByText("Связаться")).toBeNull();
 });
 
-it("keeps project contacts and notices reachable from the compact workspace footer", () => {
+it("keeps project contacts and notices reachable from the shared footer", () => {
   render(
     <MemoryRouter initialEntries={["/companies"]}>
       <WorkspaceFooter />
@@ -114,14 +119,27 @@ it("keeps project contacts and notices reachable from the compact workspace foot
   );
   const footer = screen.getByRole("contentinfo");
   expect(
-    within(footer).getByRole("link", { name: "Get in touch" }),
-  ).toHaveAttribute("href", "/about#contacts");
-  expect(
     within(footer).getByRole("link", { name: "API documentation" }),
   ).toHaveAttribute("href", "/api/v1/docs/");
   expect(
     within(footer).getByRole("link", { name: "Component credits" }),
   ).toHaveAttribute("href", "/static/frontend/third-party-notices.txt");
+  expect(within(footer).getByRole("link", { name: "GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/XEQU4/iz2",
+  );
+  expect(within(footer).getByRole("link", { name: "@xequ4w" })).toHaveAttribute(
+    "href",
+    "https://t.me/xequ4w",
+  );
+  // Each destination appears once (the logo is the brand, not a nav link).
+  const hrefs = within(footer)
+    .getAllByRole("link")
+    .filter((link) => !link.classList.contains("iz2-footer__logo"))
+    .map((link) => link.getAttribute("href"));
+  expect(new Set(hrefs).size).toBe(hrefs.length);
+  // The logo comes from the shared brand component.
+  expect(footer.querySelector("img.brand-artwork")).not.toBeNull();
 });
 
 it("localizes shared pagination as a full phrase and keeps actions intact", () => {

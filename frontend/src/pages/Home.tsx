@@ -27,6 +27,7 @@ import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { AuroraAtmosphere } from "../components/effects/AuroraAtmosphere";
 import { BorderBeam } from "../components/effects/BorderBeam";
 import { TechHeading } from "../components/motion/TechHeading";
+import { SectionReveal as Reveal } from "../components/motion/SectionReveal";
 import CountUp from "../components/motion/CountUp";
 import GroupGlyph from "../components/motion/GroupGlyph";
 interface Overview {
@@ -239,29 +240,6 @@ function CardLink({
   );
 }
 /** Fade-and-rise on entry; static when motion is off or reduced. */
-function Reveal({
-  enabled,
-  delay = 0,
-  className,
-  children,
-}: {
-  enabled: boolean;
-  delay?: number;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <motion.div
-      className={className}
-      initial={enabled ? { opacity: 0, y: 24, filter: "blur(6px)" } : false}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-}
 export default function Home() {
   const { language } = useI18n();
   const overview = useApi<Overview>("overview/");

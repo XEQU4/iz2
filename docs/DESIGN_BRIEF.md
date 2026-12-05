@@ -266,3 +266,21 @@ motion switch.
   the body; compact date, number and record details in the foot.
 - The People projection adds read-only `role_context.related_group_count`
   (same rule as `clusters/?person_id`) and `companies[].region`.
+
+## About page and shared footer
+
+- About uses the Overview system: a hero panel with aurora light, border beam
+  and the letter-reveal display heading (one accent word), then numbered
+  sections labelled "02  PURPOSE" with Overview-sized headings, spotlight
+  cards and reveal-on-scroll; reduced motion turns these off.
+- The hero label sits on the left, so the background moon never covers it.
+- Copy is short and says once, in Purpose, that review priority is not a
+  probability of wrongdoing and a relationship alone does not establish a
+  violation. Project links are one aligned list (repository, two emails,
+  Telegram).
+- One compact footer on every page: brand with a one-line description,
+  Workspace, Project (GitHub, API docs, component credits, AITU) and Contact
+  columns, then one line with the year, status, a short note and the data
+  sources in small mono.
+- The logo artwork is chosen only in `components/BrandMark.tsx`; the sidebar
+  and footer both use `BrandLink`.
