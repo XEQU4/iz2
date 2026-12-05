@@ -309,14 +309,9 @@ html[lang="ru"] .ov {
 
 .ov-total-top > svg:first-child,
 .ov-total-top > .iz2-group-glyph {
-  box-sizing: content-box;
-  width: 20px;
-  height: 20px;
-  padding: 8px;
-  border: 1px solid var(--ov-line-strong);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ov-text);
+  width: 24px;
+  height: 24px;
+  color: var(--icon-muted);
 }
 
 .ov-total-arrow {
@@ -895,8 +890,8 @@ html[lang="ru"] .ov {
 .ov-contract-icon {
   width: 16px;
   height: 16px;
-  margin-top: 2px;
-  color: var(--ov-dim);
+  margin-top: 3px;
+  color: var(--icon-muted);
 }
 
 .ov-contract-main {

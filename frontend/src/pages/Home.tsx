@@ -370,7 +370,7 @@ export default function Home() {
                 <CardLink className="ov-total ov-card" to={path}>
                   <span className="ov-total-top">
                     {path === "/clusters" ? (
-                      <GroupGlyph size={18} />
+                      <GroupGlyph size={24} />
                     ) : (
                       <Icon aria-hidden="true" />
                     )}

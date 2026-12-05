@@ -193,14 +193,9 @@
 }
 
 .about-page .about-card-icon {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--ov-line-strong);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ov-text);
+  color: var(--icon-muted);
 }
 
 .about-page .about-step-top {
@@ -499,30 +494,15 @@ html[data-motion="off"]
   }
 }
 
-/* ---- Cards: square icon tiles, edge glow, steps lift like Overview ---- */
+/* ---- Cards: bare icons, edge glow, steps lift like Overview ---- */
 .about-page .about-card-icon {
   flex: none;
   align-self: flex-start;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  border-color: var(--ov-line-strong);
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.07),
-    rgba(255, 255, 255, 0.015)
-  );
-  color: #e6e9ee;
-  transition:
-    color 0.3s ease,
-    border-color 0.3s ease,
-    box-shadow 0.4s var(--ov-ease);
 }
 
-.about-page .about-card:hover .about-card-icon {
-  border-color: color-mix(in srgb, var(--ov-blue) 55%, #3c3f44);
-  color: var(--ov-blue);
-  box-shadow: 0 0 20px -6px var(--ov-blue);
+.about-page .about-card-icon svg {
+  width: 24px;
+  height: 24px;
 }
 
 .about-page a.about-card {

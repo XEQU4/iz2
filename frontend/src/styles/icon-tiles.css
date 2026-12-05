@@ -1,117 +1,55 @@
 /*
- * Icon tiles: the small squares that hold a Lucide icon in the sidebar, cards,
- * dialogs and evidence rows. One soft surface and thin border; the accent
- * appears only on hover of the parent (border glow and icon colour).
+ * Interface icons stand bare: no tile, border or glow. They take the muted
+ * secondary-text colour at rest and turn blue, smoothly, when their card, row or
+ * link is hovered or focused. The active sidebar item keeps a white icon. The
+ * hero cards on the overview (HeroNetwork) keep their own tiles and are not
+ * covered here.
  */
-:root {
-  --iz2-tile-accent: #8fb3ea;
-}
-
 .app-shell
   :is(
-    .iz2-icon-tile,
+    .nav-link > svg,
     .about-card-icon,
     .cluster-review-card-icon,
     .profile-panel-icon,
     .state-icon,
     .entity-state-icon,
     .ov-contract-icon,
+    .ov-total-top > svg:first-child,
+    .ov-total-top > .iz2-group-glyph,
     .dialog-mark,
     .cluster-evidence-icon
   ) {
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.07),
-    rgba(255, 255, 255, 0.015)
-  );
-  color: #e3e7ec;
-  transition:
-    border-color 0.3s ease,
-    box-shadow 0.35s ease,
-    color 0.25s ease;
+  transition: color 0.25s ease;
 }
 
+.app-shell .nav-link:is(:hover, :focus-visible):not(.active) > svg,
 .app-shell
+  :is(.ov-card, .about-card, .panel, .cluster-evidence-row, .ov-contract):is(
+    :hover,
+    :focus-visible
+  )
   :is(
-    a,
-    button,
-    li,
-    article,
-    section,
-    aside,
-    .ov-card,
-    .about-card,
-    .panel,
-    .cluster-evidence-row,
-    .nav-link
-  ):hover
-  > :is(
-    .iz2-icon-tile,
-    .about-card-icon,
-    .cluster-review-card-icon,
-    .profile-panel-icon,
-    .state-icon,
-    .entity-state-icon,
-    .ov-contract-icon,
-    .dialog-mark,
-    .cluster-evidence-icon
-  ),
-.app-shell
-  :is(.ov-card, .about-card, .panel, .cluster-evidence-row):hover
-  :is(
-    .iz2-icon-tile,
     .about-card-icon,
     .cluster-review-card-icon,
     .profile-panel-icon,
     .ov-contract-icon,
+    .ov-total-top > svg:first-child,
+    .ov-total-top > .iz2-group-glyph,
     .cluster-evidence-icon
   ) {
-  border-color: color-mix(in srgb, var(--iz2-tile-accent) 55%, #3c3f44);
-  box-shadow: 0 0 18px -7px var(--iz2-tile-accent);
-  color: var(--iz2-tile-accent);
-}
-
-/* Sidebar tiles are smaller and quiet until the link is hovered or active. */
-.app-shell .primary-nav .nav-link:has(> .iz2-icon-tile) {
-  grid-template-columns: 28px minmax(0, 1fr);
-}
-
-.app-shell .nav-link > .iz2-icon-tile {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.025);
-  color: #b9bec6;
-}
-
-.app-shell .nav-link > .iz2-icon-tile > svg {
-  width: 16px;
-  height: 16px;
-  color: inherit;
-}
-
-.app-shell .nav-link.active > .iz2-icon-tile {
-  border-color: color-mix(in srgb, var(--iz2-tile-accent) 45%, #3c3f44);
-  background: rgba(143, 179, 234, 0.08);
-  color: #f2f5f9;
+  color: var(--icon-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-shell
     :is(
-      .iz2-icon-tile,
+      .nav-link > svg,
       .about-card-icon,
       .cluster-review-card-icon,
       .profile-panel-icon,
-      .state-icon,
-      .entity-state-icon,
       .ov-contract-icon,
-      .dialog-mark,
+      .ov-total-top > svg:first-child,
+      .ov-total-top > .iz2-group-glyph,
       .cluster-evidence-icon
     ) {
     transition: none;
@@ -121,14 +59,13 @@
 html[data-motion="off"]
   .app-shell
   :is(
-    .iz2-icon-tile,
+    .nav-link > svg,
     .about-card-icon,
     .cluster-review-card-icon,
     .profile-panel-icon,
-    .state-icon,
-    .entity-state-icon,
     .ov-contract-icon,
-    .dialog-mark,
+    .ov-total-top > svg:first-child,
+    .ov-total-top > .iz2-group-glyph,
     .cluster-evidence-icon
   ) {
   transition: none;

@@ -427,7 +427,7 @@
   font-size: 11px;
 }
 .cluster-evidence-icon {
-  color: var(--blue);
+  color: var(--icon-muted);
 }
 .cluster-evidence-dialog {
   overflow-wrap: anywhere;

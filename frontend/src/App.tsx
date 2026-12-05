@@ -127,9 +127,7 @@ function SideNav({ close }: { close?: () => void }) {
                 {/* Hover or keyboard focus only; the active page has its own
                     surface, so a mouse click leaves no frame behind. */}
                 {focusPath === path && <FocusFrame scope={scope} />}
-                <span className="iz2-icon-tile" aria-hidden="true">
-                  <Icon />
-                </span>
+                <Icon aria-hidden="true" />
                 <span className="nav-name">{t(name)}</span>
               </>
             )}

@@ -115,17 +115,12 @@
 .profile-panel-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
-  background: linear-gradient(135deg, #3f3f3f, #1d1d1d);
-  border: 1px solid #535353;
-  border-radius: 12px;
-  color: #d0d0d0;
+  flex: none;
+  color: var(--icon-muted);
 }
 .profile-panel-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 .profile-form {
   display: flex;

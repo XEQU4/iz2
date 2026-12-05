@@ -16,6 +16,9 @@
   /* The one muted cool accent: active states, links, focus, accent words. */
   --accent-blue: #8aabd6;
   --accent-blue-soft: rgba(138, 171, 214, 0.16);
+  /* Bare interface icons: muted at rest, blue on hover of their card or link. */
+  --icon-muted: #8f959e;
+  --icon-hover: var(--accent-blue);
   --amber: #eab66d;
   --danger: #f28597;
   --radius: 12px;
@@ -176,9 +179,9 @@ kbd {
   color: var(--muted);
 }
 .nav-link svg {
-  width: 16px;
-  height: 16px;
-  color: #8e8e8e;
+  width: 20px;
+  height: 20px;
+  color: var(--icon-muted);
 }
 .nav-link small {
   margin-left: auto;
@@ -549,14 +552,13 @@ kbd {
   text-align: center;
 }
 .state-icon {
-  width: 43px;
-  height: 43px;
-  border-radius: 12px;
-  border: 1px solid #494949;
-  color: #b0b0b0;
   display: grid;
   place-items: center;
-  background: #31313157;
+  color: var(--icon-muted);
+}
+.state-icon svg {
+  width: 24px;
+  height: 24px;
 }
 .state-title {
   font-size: 17px;
@@ -613,12 +615,11 @@ kbd {
 .dialog-mark {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid #565656;
-  background: #43434377;
-  border-radius: 11px;
-  color: #c6c6c6;
+  color: var(--icon-muted);
+}
+.dialog-mark svg {
+  width: 22px;
+  height: 22px;
 }
 .login-dialog h2 {
   font-size: 24px;
@@ -1021,8 +1022,9 @@ input[type="radio"] {
 }
 .primary-nav .nav-link {
   display: grid;
-  gap: 11px;
-  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 12px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
   min-height: 44px;
   padding: 10px 12px;
   border-radius: 8px;
@@ -1099,9 +1101,6 @@ input[type="radio"] {
 .nav-link:hover {
   color: #ececec;
   background: var(--surface-row-hover);
-}
-.nav-link.active svg {
-  color: #c9c9c9;
 }
 .sidebar-note {
   border-color: #3e3e3e;
@@ -1365,13 +1364,6 @@ body {
   border-color: #4c525b;
   box-shadow: var(--surface-shadow);
 }
-.app-shell .profile-panel-icon,
-.app-shell .about-card-icon,
-.app-shell .group-card-emblem {
-  background: #292e35;
-  border-color: #4a515c;
-  color: var(--accent);
-}
 .app-shell .group-card-metrics {
   background: transparent;
   border-color: var(--border);
@@ -1432,7 +1424,7 @@ body {
 }
 .app-shell .nav-link.active svg,
 .mobile-drawer .nav-link.active svg {
-  color: var(--accent-blue);
+  color: #ffffff;
 }
 .app-shell .brand-caption {
   letter-spacing: 0.2em;
