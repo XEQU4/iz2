@@ -139,13 +139,24 @@ it("keeps Russian profile registration, debt and provenance distinct", async () 
     </MemoryRouter>,
   );
   await screen.findByRole("heading", { name: "Not recorded" });
+  fireEvent.click(
+    screen.getByRole("button", { name: /КГД: регистрация\s*Запись найдена/ }),
+  );
   expect(
-    screen.getByRole("heading", { name: "Регистрация налогоплательщика" }),
+    await screen.findByRole("heading", {
+      name: "Регистрация налогоплательщика",
+    }),
   ).toBeInTheDocument();
+  const debt = screen.getByRole("button", {
+    name: /Налоговый долг\s*Не проверено/,
+  });
+  expect(debt).toHaveAccessibleDescription(/это не «чисто»/);
+  fireEvent.click(debt);
   expect(
-    screen.getByRole("heading", { name: "Налоговая задолженность компании" }),
+    await screen.findByRole("heading", {
+      name: "Налоговая задолженность компании",
+    }),
   ).toBeInTheDocument();
-  expect(screen.getByText("Не проверено")).toBeInTheDocument();
   expect(
     screen.getByText(/Текущая задолженность неизвестна/),
   ).toBeInTheDocument();

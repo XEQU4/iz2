@@ -109,6 +109,18 @@ export interface CompanyDetail extends Company {
   register_check?: RegisterCheck;
   /** Absent in responses from servers older than the KGD list integration. */
   status_list_check?: StatusListCheck;
+  /** Saved-record totals for the profile head; absent from older servers. */
+  summary?: CompanyProfileSummary;
+}
+
+export interface CompanyProfileSummary {
+  supplier_count: number;
+  supplier_total: string;
+  customer_count: number;
+  customer_total: string;
+  related_group_count: number;
+  current_director_count: number;
+  director_count: number;
 }
 
 export interface FieldEvidence {
@@ -122,6 +134,20 @@ export interface FieldEvidence {
 export interface PersonDetail extends Person {
   same_name_count: number;
   pending_match_count: number;
+  /** Companies behind the saved roles (capped); absent from older servers. */
+  companies?: PersonCompanyCard[];
+  company_count?: number;
+  related_group_count?: number;
+}
+
+export interface PersonCompanyCard {
+  id: number;
+  name: string;
+  bin: string;
+  region: string;
+  roles: ("director" | "owner")[];
+  is_current: boolean;
+  supplier_contract_count: number;
 }
 
 export interface Person {

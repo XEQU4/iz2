@@ -1,7 +1,6 @@
-import { ArrowRightIcon, ClockIcon, LinkIcon } from "lucide-react";
+import { ArrowRightIcon, ClockIcon } from "lucide-react";
 import { useI18n, translate } from "../i18n";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useApi, formatDate } from "../lib/api";
 import {
   clusterCompanyTitle,
@@ -11,6 +10,8 @@ import { Clamp } from "../components/design/DirectoryPage";
 import type { Cluster, FieldEvidence, Paginated } from "../lib/types";
 import { EntityPagination, EntityState } from "./Companies";
 import { ExternalSource } from "./CompanyDetail";
+import { EmptyLine, ProfileSection } from "./ProfileKit";
+import { BorderGlowLink } from "../components/design/BorderGlowLink";
 
 export function sourceName(source: string | null) {
   return (
@@ -81,60 +82,45 @@ export function RelatedGroups({
     `clusters/?${query}`,
   );
   return (
-    <section
-      className="panel entity-related"
+    <ProfileSection
       id="related-groups"
-      aria-label={t("Related groups")}
+      label={t("Related groups")}
+      title={t("Relationship groups")}
+      count={data?.count ?? "—"}
+      tip={
+        personId
+          ? t(
+              "Groups with this exact verified person in their saved graph. A director appears in a group only when the collected evidence connects companies; a name alone is not enough.",
+            )
+          : t(
+              "Active groups containing this company in their saved graph. No group does not establish that it has no relationships.",
+            )
+      }
     >
-      <div className="entity-section-head">
-        <div>
-          <span className="eyebrow">{t("SAVED NETWORK")}</span>
-          <h2>
-            {t("Related groups")}{" "}
-            <span className="entity-count">{data?.count ?? "—"}</span>
-          </h2>
-          <p className="muted">
-            {personId
-              ? t(
-                  "Groups with this exact verified person in their saved graph.",
-                )
-              : t(
-                  "Active groups containing this company in their saved graph.",
-                )}
-          </p>
-        </div>
-        <LinkIcon className="entity-section-symbol" aria-hidden="true" />
-      </div>
-      <EntityState
-        loading={loading}
-        error={error}
-        empty={false}
-        onRetry={reload}
-        emptyTitle={t("No related saved groups")}
-        emptyText={
-          personId
-            ? t(
-                "Unverified names are not used to connect companies. A role can be listed below without creating a graph connection.",
-              )
-            : t(
-                "No active saved group currently includes this company. This does not establish that it has no relationships.",
-              )
-        }
-      />
+      {(loading || error) && (
+        <EntityState
+          loading={loading}
+          error={error}
+          empty={false}
+          onRetry={reload}
+          emptyTitle=""
+          emptyText=""
+        />
+      )}
       {!loading && !error && data?.count === 0 && (
-        <p className="muted entity-related-empty">
+        <EmptyLine>
           {personId
             ? t(
-                "No saved group includes this identity. A director appears in a group only when the collected evidence connects companies; a name alone is not enough.",
+                "No saved group includes this identity. A name alone does not connect companies.",
               )
             : t("No active saved group currently includes this company.")}
-        </p>
+        </EmptyLine>
       )}
       {!loading && !error && !!data?.results.length && (
         <>
           <div className="entity-group-grid">
             {data.results.map((group) => (
-              <Link
+              <BorderGlowLink
                 className="entity-group-card"
                 key={group.uuid}
                 to={`/clusters/${group.uuid}`}
@@ -155,17 +141,19 @@ export function RelatedGroups({
                   {group.directory?.review_priority != null ? "/100" : ""}
                   <ArrowRightIcon aria-hidden="true" />
                 </span>
-              </Link>
+              </BorderGlowLink>
             ))}
           </div>
-          <EntityPagination
-            page={page}
-            count={data.count}
-            pageSize={4}
-            onPage={setPage}
-          />
+          {data.count > 4 && (
+            <EntityPagination
+              page={page}
+              count={data.count}
+              pageSize={4}
+              onPage={setPage}
+            />
+          )}
         </>
       )}
-    </section>
+    </ProfileSection>
   );
 }

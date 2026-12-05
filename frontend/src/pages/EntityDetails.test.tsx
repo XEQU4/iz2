@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,6 +11,7 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { CompanyDetail, RoleSection } from "./CompanyDetail";
 import { PersonDetail } from "./PersonDetail";
 import type { RegisterCheck, StatusListCheck } from "../lib/types";
+import { setLanguage } from "../i18n";
 
 let reads: URL[];
 const company = {
@@ -61,6 +63,8 @@ const company = {
   ],
 };
 beforeEach(() => {
+  // Another test file may leave Russian selected in this worker.
+  act(() => setLanguage("en"));
   reads = [];
   vi.stubGlobal(
     "fetch",
@@ -165,11 +169,24 @@ it("separates registration from unchecked debt and shows field provenance", asyn
     "href",
     "https://example.test/record",
   );
+  // Checks are one row of chips; grey says unknown, never clean.
+  const registration = screen.getByRole("button", {
+    name: /KGD registration\s*Record found/,
+  });
+  expect(registration).toHaveAttribute("data-tone", "success");
+  expect(registration).toHaveAccessibleDescription(
+    /This check does not establish the absence of debt/,
+  );
+  const debt = screen.getByRole("button", {
+    name: /Tax arrears\s*Not checked/,
+  });
+  expect(debt).toHaveAttribute("data-tone", "neutral");
+  expect(debt).toHaveAccessibleDescription(/unknown, not clean/);
+  expect(screen.queryByText(/Current arrears remain unknown/)).toBeNull();
+  fireEvent.click(debt);
+  expect(debt).toHaveAttribute("aria-expanded", "true");
   expect(
-    screen.getByText(/Current arrears remain unknown/),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/This check does not establish the absence of debt/),
+    await screen.findByText(/Current arrears remain unknown/),
   ).toBeInTheDocument();
   expect(screen.queryByText("KZT")).toBeNull();
   expect(screen.queryByText("Company size")).toBeNull();
@@ -199,7 +216,7 @@ it("separates registration from unchecked debt and shows field provenance", asyn
     ).toBeNull(),
   );
   expect(
-    screen.getByText("What the current sources cover"),
+    screen.getByRole("button", { name: "What the current sources cover" }),
   ).toBeInTheDocument();
 });
 it("switches contract role and role history without starting jobs", async () => {
@@ -232,10 +249,16 @@ it("switches contract role and role history without starting jobs", async () => 
 it("explains separate identities and links search without merging names", async () => {
   open("/people/23");
   await screen.findByRole("heading", { name: "Synthetic Namesake" });
-  expect(screen.getByText("Identity remains unverified")).toBeInTheDocument();
+  expect(screen.getByText("Identity not verified")).toBeInTheDocument();
+  expect(
+    screen.getByText(/^Identity remains unverified\./),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/Saved identity #/)).not.toBeVisible();
   expect(screen.queryByRole("link", { name: "Ownership" })).toBeNull();
   expect(screen.queryByText("Verified history not integrated")).toBeNull();
-  expect(screen.getByText("What is not covered")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "What is not covered" }),
+  ).toBeInTheDocument();
   expect(
     screen.getByText(/Counts are records, not a count of distinct people/),
   ).toBeInTheDocument();
@@ -289,6 +312,11 @@ it("shows dated register entries and keeps a failed search unknown", async () =>
     }),
   );
   open("/companies/17");
+  const register = await screen.findByRole("button", {
+    name: /RNU register\s*Listed/,
+  });
+  expect(register).toHaveAttribute("data-tone", "danger");
+  fireEvent.click(register);
   expect(await screen.findByText("Listed in the register")).toBeInTheDocument();
   expect(screen.getByText(/Synthetic customer/)).toBeInTheDocument();
   expect(screen.getByText(/D-1/)).toBeInTheDocument();
@@ -304,6 +332,11 @@ it("shows dated register entries and keeps a failed search unknown", async () =>
     entries: [],
   };
   open("/companies/17");
+  const unknown = await screen.findByRole("button", {
+    name: /RNU register\s*Source unavailable/,
+  });
+  expect(unknown).toHaveAttribute("data-tone", "neutral");
+  fireEvent.click(unknown);
   expect(
     await screen.findByText(/not confirmed absent from the register/),
   ).toBeInTheDocument();
@@ -341,6 +374,11 @@ it("shows KGD list categories and keeps a failed list search unknown", async () 
     }),
   );
   open("/companies/17");
+  const lists = await screen.findByRole("button", {
+    name: /KGD lists\s*Listed/,
+  });
+  expect(lists).toHaveAttribute("data-tone", "danger");
+  fireEvent.click(lists);
   expect(await screen.findByText("On a KGD list")).toBeInTheDocument();
   expect(screen.getByText("False enterprise")).toBeInTheDocument();
   expect(screen.getByText(/A-7/)).toBeInTheDocument();
@@ -353,6 +391,11 @@ it("shows KGD list categories and keeps a failed list search unknown", async () 
     entries: [],
   };
   open("/companies/17");
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: /KGD lists\s*Source unavailable/,
+    }),
+  );
   expect(
     await screen.findByText(/not confirmed absent from these lists/),
   ).toBeInTheDocument();

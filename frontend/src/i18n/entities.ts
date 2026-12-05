@@ -417,4 +417,89 @@ export const entityMessages: Record<string, string> = {
   "Housing purchase": "Закупка жилья",
   "+{count} more companies": "Ещё компаний: {count}",
   "Region and groups": "Регион и группы",
+  "Listed · older check": "В реестре · старая проверка",
+  Listed: "В реестре",
+  "Not listed · older check": "Не найдено · старая проверка",
+  "Not listed": "Не найдено",
+  "Arrears in an older check": "Долг в старой проверке",
+  "Arrears {amount} ₸": "Долг {amount} ₸",
+  "No arrears · older check": "Нет долга · старая проверка",
+  "No arrears": "Нет долга",
+  "Record found · older check": "Запись найдена · старая проверка",
+  "Record found": "Запись найдена",
+  "Without a successful check the result is unknown, not clean.":
+    "Без успешной проверки результат неизвестен — это не «чисто».",
+  "RNU register": "РНУ",
+  "Goszakup register of unscrupulous participants. A listing concerns the company, not its owners.":
+    "Реестр недобросовестных участников Госзакупа. Запись касается компании, а не её владельцев.",
+  "KGD registration": "КГД: регистрация",
+  "KGD lists": "КГД: списки",
+  "Lists of inactive taxpayers, false enterprises, invalid registrations and bankrupts. Bankruptcy is insolvency, not misconduct.":
+    "Списки бездействующих налогоплательщиков, лжепредприятий, недействительных регистраций и банкротов. Банкротство — это неплатёжеспособность, а не нарушение.",
+  "The separate KGD tax-debt service. Company debt belongs to the company, not to its directors or owners.":
+    "Отдельный сервис КГД по налоговой задолженности. Долг компании принадлежит компании, а не её руководителям или владельцам.",
+  "Saved checks": "Сохранённые проверки",
+  Checks: "Проверки",
+  "How to read the check colours": "Что означают цвета проверок",
+  "Grey: not checked or unavailable. This is not a clean result.":
+    "Серый: не проверено или источник недоступен. Это не «чисто».",
+  "Green: checked, nothing found.": "Зелёный: проверено, ничего не найдено.",
+  "Amber: an older result is retained.":
+    "Жёлтый: показан устаревший результат.",
+  "Red: a saved finding.": "Красный: сохранённая находка.",
+  "Source not confirmed for these values":
+    "Источник этих значений не подтверждён",
+  "Not stated": "Не указана",
+  "Directors and people": "Руководители и люди",
+  "Recorded roles and their evidence. Identity verification and legal role applicability are separate; an observed current role may still have unknown legal dates.":
+    "Записанные роли и их подтверждения. Подтверждение личности и юридический срок роли — разные вещи; у роли, отмеченной текущей, юридические даты могут быть неизвестны.",
+  "No directorship records in this view":
+    "В этом представлении нет записей о руководителях",
+  "Missing role data does not establish the absence of a role.":
+    "Отсутствие данных о роли не доказывает, что роли нет.",
+  "Latest saved contracts by signing date. The catalogue may be incomplete; missing contracts do not establish that the company has never participated.":
+    "Последние сохранённые договоры по дате подписания. Каталог может быть неполным; отсутствие договоров не доказывает, что компания не участвовала в закупках.",
+  "None saved": "Не сохранено",
+  "Active saved groups": "Активные сохранённые группы",
+  "{count} records in role history": "Записей в истории ролей: {count}",
+  "Observed in saved sources": "По сохранённым источникам",
+  Facts: "Факты",
+  Website: "Сайт",
+  "Saved values grouped by source and retrieval date. Fields without a saved value are omitted; missing information has not been verified.":
+    "Сохранённые значения, сгруппированные по источнику и дате получения. Поля без значения не показаны; отсутствующие сведения не проверялись.",
+  "Goszakup and Adata provide company profiles and recorded directors. The current collectors do not establish ownership or ownership shares.":
+    "Госзакуп и Adata дают профили компаний и записанных руководителей. Текущие сборщики не устанавливают владельцев и доли владения.",
+  "KGD registration and company arrears are separate checks; registration alone does not establish that the company has no debt.":
+    "Регистрация в КГД и задолженность компании — отдельные проверки; регистрация сама по себе не означает, что долга нет.",
+  "Saved records only. Unchecked is not clean, and company arrears are not its directors’ or owners’ debt.":
+    "Только сохранённые записи. «Не проверено» не значит «чисто», а долг компании — не долг её руководителей или владельцев.",
+  "About this section": "Об этом разделе",
+  "Groups with this exact verified person in their saved graph. A director appears in a group only when the collected evidence connects companies; a name alone is not enough.":
+    "Группы, в сохранённом графе которых есть именно этот подтверждённый человек. Руководитель попадает в группу, только если собранные данные связывают компании; одного имени недостаточно.",
+  "Active groups containing this company in their saved graph. No group does not establish that it has no relationships.":
+    "Активные группы, в сохранённом графе которых есть эта компания. Отсутствие групп не доказывает, что связей нет.",
+  "No saved group includes this identity. A name alone does not connect companies.":
+    "Ни одна сохранённая группа не включает эту личность. Одно имя не связывает компании.",
+  earlier: "ранее",
+  "{count} supplier contracts": "Договоров поставщика: {count}",
+  "Identity confirmed": "Личность подтверждена",
+  "Identity not verified": "Личность не подтверждена",
+  "About identity evidence": "О подтверждении личности",
+  "Identity remains unverified. The recorded name alone does not confirm an identity or a relationship between companies.":
+    "Личность не подтверждена. Одно записанное имя не подтверждает ни личность, ни связь между компаниями.",
+  Roles: "Роли",
+  "Companies behind the saved roles, current roles first. A role record describes a company connection; it does not establish wrongdoing.":
+    "Компании из сохранённых ролей, сначала текущие. Запись о роли описывает связь с компанией и не означает нарушения.",
+  "No company roles saved": "Ролей в компаниях не сохранено",
+  "Showing {shown} of {count}; see role records below.":
+    "Показано {shown} из {count}; остальные — в записях о ролях ниже.",
+  "The current collectors do not establish ownership or provide verified personal tax-debt, court, bankruptcy or restricted-participant history. Missing history does not establish a clean record.":
+    "Текущие сборщики не устанавливают владение и не дают подтверждённой истории личных налоговых долгов, судов, банкротств или ограничений участия. Отсутствие истории не означает «чисто».",
+  "Company KGD checks are on the company pages. They do not describe this person’s personal debt.":
+    "Проверки КГД — на страницах компаний. Они не описывают личные долги этого человека.",
+  "Roles describe company connections, not wrongdoing. Company tax arrears are not this person’s personal debt.":
+    "Роли описывают связи с компаниями, а не нарушения. Налоговый долг компании — не личный долг этого человека.",
+  "Different source records, companies or historical roles can carry the same name. IZ2 keeps these identities separate until identifier evidence supports a match. Name search may also include partial matches. Counts are records, not a count of distinct people.":
+    "Одно имя может встречаться в разных записях источников, компаниях и прошлых ролях. IZ2 хранит такие личности раздельно, пока совпадение не подтверждено идентификатором. Поиск по имени может включать частичные совпадения. Считаются записи, а не разные люди.",
+  "Registered name": "Полное наименование",
 };

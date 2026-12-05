@@ -170,7 +170,7 @@ kbd {
   background: var(--action);
   color: #17191c;
 }
-.skip-link:focus {
+.skip-link:focus-visible {
   transform: translateY(0);
 }
 .app-shell {

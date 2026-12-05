@@ -92,6 +92,39 @@ class EntityApiTests(TestCase):
             self.assertIsNone(row['last_successful'])
             self.assertIsNone(row['latest_observed_at'])
 
+    def test_company_detail_summary_counts_saved_records_only(self):
+        from datetime import date
+        Contract.objects.create(supplier=self.customer, customer=self.company, contract_number='synthetic-bought',
+            title='Bought', amount=Decimal('10.05'), contract_date=timezone.localdate())
+        director = Director.objects.create(full_name='SYNTHETIC DIRECTOR')
+        verified_role(self.company, director)
+        Directorship.objects.create(supplier=self.company, director=Director.objects.create(
+            full_name='SYNTHETIC EARLIER'), is_current=False)
+        self.company.registration_date = date(1970, 1, 1)
+        self.company.save(update_fields=['registration_date'])
+        body = self.client.get(f'/api/v1/companies/{self.company.pk}/').json()
+        self.assertEqual(body['summary'], {
+            'supplier_count': 1, 'supplier_total': '123456.91', 'customer_count': 1, 'customer_total': '10.05',
+            'related_group_count': 0, 'current_director_count': 1, 'director_count': 2})
+        # Unix time zero is a source placeholder, never a registration date.
+        self.assertIsNone(body['registration_date'])
+        evidence = next(row for row in body['field_evidence'] if row['field'] == 'registration_date')
+        self.assertNotEqual(evidence['status'], 'source_backed')
+        self.company.refresh_from_db()
+        self.assertEqual(self.company.registration_date, date(1970, 1, 1))
+
+    def test_person_detail_lists_role_companies_without_identifiers(self):
+        director = Director.objects.create(full_name='SYNTHETIC PERSON')
+        role = verified_role(self.company, director)
+        person = role.person_identity
+        body = self.client.get(f'/api/v1/people/{person.pk}/').json()
+        self.assertEqual(body['company_count'], 1)
+        self.assertEqual(body['related_group_count'], 0)
+        self.assertEqual(body['companies'], [{
+            'id': self.company.pk, 'name': self.company.name, 'bin': self.company.bin, 'region': '',
+            'roles': ['director'], 'is_current': True, 'supplier_contract_count': 1}])
+        self.assertNotIn(person.iin, str(body))
+
     def test_current_people_filter_keeps_history_and_does_not_duplicate_roles(self):
         current = PersonIdentity.objects.create(scope_key='synthetic-current', full_name='Synthetic Current')
         historical = PersonIdentity.objects.create(scope_key='synthetic-history', full_name='Synthetic History')
@@ -179,8 +212,9 @@ class EntityApiTests(TestCase):
             response = self.client.get(f'/api/v1/companies/{self.company.pk}/')
             self.assertNotIn('synthetic-private-sentinel', response.content.decode())
             return next(row for row in response.json()['field_evidence'] if row['field'] == 'name')
-        # Company, KGD states, selected facts, one register (РНУ) and one KGD list lookup.
-        with self.assertNumQueries(5):
+        # Company, KGD states, selected facts, one register (РНУ) and one KGD list lookup,
+        # then the group count, contract totals and director counts.
+        with self.assertNumQueries(8):
             result = evidence()
         self.assertEqual(result['status'], 'source_backed')
         self.assertIsNotNone(result['observed_at'])
@@ -208,7 +242,8 @@ class EntityApiTests(TestCase):
         first = PersonIdentity.objects.create(scope_key='source:a', full_name='Synthetic Namesake', iin='000000000001')
         PersonIdentity.objects.create(scope_key='source:b', full_name='Synthetic Namesake')
         PersonIdentity.objects.create(scope_key='source:c', full_name='Synthetic Namesake Jr')
-        with self.assertNumQueries(3):
+        # Identity, two name counts, two role reads and one read of the active groups.
+        with self.assertNumQueries(6):
             response = self.client.get(f'/api/v1/people/{first.pk}/')
         self.assertEqual(response.json()['same_name_count'], 1)
         self.assertEqual(response.json()['pending_match_count'], 0)
@@ -221,7 +256,8 @@ class EntityApiTests(TestCase):
         failed = self.observation(self.company, status='unavailable')
         CompanyKgdState.objects.create(supplier=self.company, source='kgd_tax_debt',
             latest_observation=failed, last_successful_observation=successful)
-        with self.assertNumQueries(5):
+        # Five profile reads, then one each for the group count, contract totals and director counts.
+        with self.assertNumQueries(8):
             response = self.client.get(f'/api/v1/companies/{self.company.pk}/')
         check = response.json()['kgd_checks'][1]
         self.assertEqual(check['status'], 'unavailable')

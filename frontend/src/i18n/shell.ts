@@ -72,10 +72,8 @@ export const shellMessages: Record<string, string> = {
   "Public procurement portal": "Портал государственных закупок",
   "Procurement open data API": "Открытый API государственных закупок",
   "Register of unscrupulous participants": "Реестр недобросовестных участников",
-  "State Revenue Committee: taxpayers and tax debt":
-    "КГД: налогоплательщики и налоговая задолженность",
-  "State Revenue Committee: unreliable taxpayers":
-    "КГД: неблагонадёжные налогоплательщики",
+  "State Revenue Committee: taxpayers, tax debt and status lists":
+    "КГД: налогоплательщики, налоговая задолженность и списки",
   "The code and its documented limits are open on GitHub.":
     "Код и описание ограничений открыты на GitHub.",
   "Project links": "Ссылки проекта",

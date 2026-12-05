@@ -24,7 +24,7 @@ export const projectSources = [
   },
   {
     name: "Register of unscrupulous participants",
-    domain: "old.goszakup.gov.kz · RNU",
+    domain: "old.goszakup.gov.kz",
     url: "https://old.goszakup.gov.kz/ru/registry/rnu",
   },
   {
@@ -33,14 +33,10 @@ export const projectSources = [
     url: "https://pk.adata.kz",
   },
   {
-    name: "State Revenue Committee: taxpayers and tax debt",
+    // One portal serves the taxpayer, tax-debt and status-list checks.
+    name: "State Revenue Committee: taxpayers, tax debt and status lists",
     domain: "portal.kgd.gov.kz",
     url: "https://portal.kgd.gov.kz",
-  },
-  {
-    name: "State Revenue Committee: unreliable taxpayers",
-    domain: "portal.kgd.gov.kz · unreliable",
-    url: "https://portal.kgd.gov.kz/en/pages/api-services/unreliable-taxpayers",
   },
 ] as const;
 

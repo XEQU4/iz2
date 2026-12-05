@@ -103,6 +103,16 @@ class SourceParserTests(SimpleTestCase):
                 with self.assertRaises(SourceError):
                     parser.get_supplier_data("000000000009")
 
+    def test_supplier_card_placeholder_date_is_not_a_registration(self):
+        # The registry prints 1970-01-01 when it has no certificate date.
+        parser = SupplierRegistryParser()
+        card = fixture("supplier_card.html").replace("24.01.2020", "1970-01-01")
+        with patch.object(parser, "_get", side_effect=[response(fixture("supplier_search.html")),
+                                                      response(card)]):
+            data = parser.get_supplier_data("000000000001")
+        self.assertIsNone(data["registration_date"])
+        self.assertEqual(data["_raw"]["registration_date"], "1970-01-01")
+
     def test_supplier_missing_structure_is_not_not_found(self):
         parser = SupplierRegistryParser()
         with patch.object(parser, "_get", return_value=response("<html>Server error</html>")):

@@ -20,6 +20,7 @@ from datetime import datetime
 from urllib.parse import parse_qs, urlsplit
 
 from ..errors import SourceError
+from ..placeholders import real_date
 from django.utils import timezone
 
 from ..normalizers import normalize_amount, normalize_bin
@@ -170,7 +171,7 @@ def parse_subject(payload, bin_number):
                  addresses[0] if addresses and isinstance(addresses[0], dict) else {})
     roles = [label for key, label in (('supplier', 'Поставщик'), ('customer', 'Заказчик'),
                                       ('organizer', 'Организатор')) if str(payload.get(key)) == '1']
-    registered = _datetime_date(payload.get('regdate'), 'supplier_fields_invalid')
+    registered = real_date(_datetime_date(payload.get('regdate'), 'supplier_fields_invalid'))
     return {'bin': identifier, 'name': _text(payload.get('name_ru'), 500) or None,
             'address': _text(legal.get('address'), 1000) or None, 'kato': _text(legal.get('kato_code'), 20) or None,
             'email': _text(payload.get('email'), 300) or None, 'phone': _text(payload.get('phone'), 100) or None,

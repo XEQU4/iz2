@@ -113,6 +113,8 @@ class OwsParsingTests(SimpleTestCase):
         self.assertEqual((data['participant_roles'], data['supplier_id']), ('Поставщик', 8097))
         self.assertEqual(data['registration_date'], date(2018, 1, 3))
         self.assertNotIn('director', data)
+        # Unix time zero is the registry's empty value, not a registration date.
+        self.assertIsNone(parse_subject({**SUBJECT, 'regdate': '1970-01-01 00:00:00'}, SUPPLIER)['registration_date'])
         with self.assertRaisesMessage(SourceError, 'supplier_card_identity_mismatch'):
             parse_subject({**SUBJECT, 'bin': '000000000003'}, SUPPLIER)
 

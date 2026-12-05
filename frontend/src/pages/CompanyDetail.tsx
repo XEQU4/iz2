@@ -1,17 +1,15 @@
-import {
-  ArrowLeftIcon,
-  ArrowUpRightIcon,
-  FileTextIcon,
-  InfoIcon,
-} from "lucide-react";
+import { ArrowLeftIcon, ArrowUpRightIcon, GlobeIcon } from "lucide-react";
 import { useI18n } from "../i18n";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useApi, formatDate, formatMoney, safeHttpUrl } from "../lib/api";
+import { formatCompactMoney } from "../lib/utils";
+import { companyNameParts, shortRegion, titleCase } from "../lib/names";
 import type {
   CompanyDetail as CompanyRecord,
   Contract,
   Directorship,
+  FieldEvidence,
   Ownership,
   KgdSummary,
   Paginated,
@@ -25,9 +23,22 @@ import {
   validPage,
 } from "./Companies";
 import "./entities.css";
-import { Clamp } from "../components/design/DirectoryPage";
 import { Dropdown } from "../components/forms/Dropdown";
-import { FactEvidence, RelatedGroups, sourceName } from "./EntityEvidence";
+import {
+  InfoTip,
+  Monogram,
+  Reveal,
+  usePreview,
+} from "../components/design/DirectoryKit";
+import CountUp from "../components/motion/CountUp";
+import { RelatedGroups, sourceName } from "./EntityEvidence";
+import {
+  EmptyLine,
+  KeyFigure,
+  ProfileNote,
+  ProfileSection,
+  SectionNav,
+} from "./ProfileKit";
 
 const missing = "Not recorded";
 
@@ -49,12 +60,19 @@ export function checkTone(
   return "dir-badge dir-badge--neutral";
 }
 
+/** The source printed 1970-01-01 for an empty date; it is not a real date. */
+export function realDate(value: string | null | undefined): string | null {
+  return value && !value.startsWith("1970-01-01") ? value : null;
+}
+
 export function ExternalSource({
   url,
   children,
+  title,
 }: {
   url: string | null | undefined;
   children?: ReactNode;
+  title?: string;
 }) {
   const { t } = useI18n();
   const safe = safeHttpUrl(url);
@@ -64,6 +82,7 @@ export function ExternalSource({
       href={safe}
       target="_blank"
       rel="noopener noreferrer"
+      title={title}
     >
       {children ?? t("Open source")}
       <ArrowUpRightIcon aria-hidden="true" />
@@ -71,10 +90,12 @@ export function ExternalSource({
   ) : null;
 }
 
+const isArrears = (check: KgdSummary) =>
+  check.source.includes("arrears") || check.source.includes("debt");
+
 function KgdCheck({ check }: { check: KgdSummary }) {
   const { t } = useI18n();
-  const arrears =
-    check.source.includes("arrears") || check.source.includes("debt");
+  const arrears = isArrears(check);
   const result = check.last_successful;
   const labels = {
     success: result?.stale ? t("Past result retained") : t("Successful check"),
@@ -103,17 +124,14 @@ function KgdCheck({ check }: { check: KgdSummary }) {
       {result ? (
         <>
           {arrears && result.total_arrears !== undefined ? (
-            <>
-              <p
-                className={`entity-kgd-amount${Number(result.total_arrears) > 0 ? " is-finding" : ""}`}
-              >
-                {formatMoney(result.total_arrears, "").trim()}{" "}
-                <small>KZT</small>
-              </p>
-              <span className="muted" style={{ fontSize: 11 }}>
+            <p
+              className={`entity-kgd-amount${Number(result.total_arrears) > 0 ? " is-finding" : ""}`}
+            >
+              {formatMoney(result.total_arrears, "").trim()} <small>KZT</small>{" "}
+              <span className="muted">
                 {t("Total in the last successful check")}
               </span>
-            </>
+            </p>
           ) : (
             <p>
               {result.taxpayer_name || t("Saved registration result")}
@@ -141,10 +159,10 @@ function KgdCheck({ check }: { check: KgdSummary }) {
             {!arrears && (
               <span>
                 {t("Registration:")}{" "}
-                {result.registration_begin
+                {realDate(result.registration_begin)
                   ? formatDate(result.registration_begin)
                   : t("start unknown")}
-                {result.registration_end
+                {realDate(result.registration_end)
                   ? t(" to {date}", {
                       date: formatDate(result.registration_end),
                     })
@@ -177,12 +195,16 @@ function KgdCheck({ check }: { check: KgdSummary }) {
           {arrears && t("Current arrears remain unknown.")}
         </p>
       )}
-      {check.latest_observed_at && (
-        <div className="entity-kgd-meta">
-          {t("Latest attempt:")} {formatDate(check.latest_observed_at)}
-        </div>
-      )}
-      <ExternalSource url={check.source_url}>{t("KGD source")}</ExternalSource>
+      <div className="entity-kgd-meta">
+        {check.latest_observed_at && (
+          <span>
+            {t("Latest attempt:")} {formatDate(check.latest_observed_at)}
+          </span>
+        )}
+        <ExternalSource url={check.source_url}>
+          {t("KGD source")}
+        </ExternalSource>
+      </div>
     </div>
   );
 }
@@ -244,11 +266,6 @@ function RegisterCheck({ check }: { check: RegisterRecord }) {
           )}
         </p>
       )}
-      {check.checked_on && (
-        <div className="entity-kgd-meta">
-          {t("Searched")} {formatDate(check.checked_on)}
-        </div>
-      )}
       {retained && (
         <p className="muted">
           {t(
@@ -256,9 +273,16 @@ function RegisterCheck({ check }: { check: RegisterRecord }) {
           )}
         </p>
       )}
-      <ExternalSource url={check.source_url}>
-        {t("Goszakup register")}
-      </ExternalSource>
+      <div className="entity-kgd-meta">
+        {check.checked_on && (
+          <span>
+            {t("Searched")} {formatDate(check.checked_on)}
+          </span>
+        )}
+        <ExternalSource url={check.source_url}>
+          {t("Goszakup register")}
+        </ExternalSource>
+      </div>
     </div>
   );
 }
@@ -324,11 +348,6 @@ function StatusListCheck({ check }: { check: StatusListRecord }) {
           )}
         </p>
       )}
-      {check.checked_on && (
-        <div className="entity-kgd-meta">
-          {t("Searched")} {formatDate(check.checked_on)}
-        </div>
-      )}
       {retained && (
         <p className="muted">
           {t(
@@ -336,8 +355,331 @@ function StatusListCheck({ check }: { check: StatusListRecord }) {
           )}
         </p>
       )}
-      <ExternalSource url={check.source_url}>{t("KGD source")}</ExternalSource>
+      <div className="entity-kgd-meta">
+        {check.checked_on && (
+          <span>
+            {t("Searched")} {formatDate(check.checked_on)}
+          </span>
+        )}
+        <ExternalSource url={check.source_url}>
+          {t("KGD source")}
+        </ExternalSource>
+      </div>
     </div>
+  );
+}
+
+type Tone = "neutral" | "success" | "caution" | "danger";
+
+interface CheckChip {
+  key: string;
+  name: string;
+  state: string;
+  tone: Tone;
+  tip: string;
+  detail: ReactNode;
+}
+
+const UNKNOWN_STATES = {
+  not_checked: "Not checked",
+  unavailable: "Source unavailable",
+  invalid: "Unusable result",
+  not_found: "No record returned",
+} as const;
+
+/** Register and KGD list searches share one colour rule. */
+function listChip(
+  check: RegisterRecord | StatusListRecord,
+  t: (message: string) => string,
+): Pick<CheckChip, "state" | "tone"> {
+  const retained =
+    check.checked_on !== null && check.latest_attempt_status !== "success";
+  if (check.status === "listed")
+    return {
+      state: retained ? t("Listed · older check") : t("Listed"),
+      tone: "danger",
+    };
+  if (check.status === "not_listed")
+    return retained
+      ? { state: t("Not listed · older check"), tone: "caution" }
+      : { state: t("Not listed"), tone: "success" };
+  return { state: t(UNKNOWN_STATES[check.status]), tone: "neutral" };
+}
+
+function kgdChip(
+  check: KgdSummary,
+  t: (message: string, values?: Record<string, string>) => string,
+): Pick<CheckChip, "state" | "tone"> {
+  const result = check.last_successful;
+  const older = !!result && (result.stale || check.status !== "success");
+  if (isArrears(check) && result?.total_arrears !== undefined) {
+    if (Number(result.total_arrears) > 0)
+      return older
+        ? { state: t("Arrears in an older check"), tone: "caution" }
+        : {
+            state: t("Arrears {amount} ₸", {
+              amount: formatCompactMoney(result.total_arrears),
+            }),
+            tone: "danger",
+          };
+    return older
+      ? { state: t("No arrears · older check"), tone: "caution" }
+      : { state: t("No arrears"), tone: "success" };
+  }
+  if (result)
+    return older
+      ? { state: t("Record found · older check"), tone: "caution" }
+      : { state: t("Record found"), tone: "success" };
+  return {
+    state: t(UNKNOWN_STATES[check.status as keyof typeof UNKNOWN_STATES]),
+    tone: "neutral",
+  };
+}
+
+/** All saved checks as one row of status chips; each opens its details. */
+function CompanyChecks({ company }: { company: CompanyRecord }) {
+  const { t } = useI18n();
+  const base = useId();
+  const preview = usePreview<string>(company.id);
+  const unknown = t(
+    "Without a successful check the result is unknown, not clean.",
+  );
+  const chips: CheckChip[] = [];
+  if (company.register_check)
+    chips.push({
+      key: "register",
+      name: t("RNU register"),
+      ...listChip(company.register_check, t),
+      tip: t(
+        "Goszakup register of unscrupulous participants. A listing concerns the company, not its owners.",
+      ),
+      detail: <RegisterCheck check={company.register_check} />,
+    });
+  const taxpayer = company.kgd_checks.find((check) => !isArrears(check));
+  if (taxpayer)
+    chips.push({
+      key: "kgd-registration",
+      name: t("KGD registration"),
+      ...kgdChip(taxpayer, t),
+      tip: t(
+        "Taxpayer identity and registration details. This check does not establish the absence of debt.",
+      ),
+      detail: <KgdCheck check={taxpayer} />,
+    });
+  if (company.status_list_check)
+    chips.push({
+      key: "kgd-lists",
+      name: t("KGD lists"),
+      ...listChip(company.status_list_check, t),
+      tip: t(
+        "Lists of inactive taxpayers, false enterprises, invalid registrations and bankrupts. Bankruptcy is insolvency, not misconduct.",
+      ),
+      detail: <StatusListCheck check={company.status_list_check} />,
+    });
+  const arrears = company.kgd_checks.find(isArrears);
+  if (arrears)
+    chips.push({
+      key: "arrears",
+      name: t("Tax arrears"),
+      ...kgdChip(arrears, t),
+      tip: t(
+        "The separate KGD tax-debt service. Company debt belongs to the company, not to its directors or owners.",
+      ),
+      detail: <KgdCheck check={arrears} />,
+    });
+  return (
+    <section
+      className="profile-checks"
+      id="checks"
+      aria-label={t("Saved checks")}
+    >
+      <div className="profile-checks-head">
+        <h2>{t("Checks")}</h2>
+        <InfoTip
+          label={t("How to read the check colours")}
+          text={
+            <span className="profile-legend">
+              <span data-tone="neutral">
+                {t(
+                  "Grey: not checked or unavailable. This is not a clean result.",
+                )}
+              </span>
+              <span data-tone="success">
+                {t("Green: checked, nothing found.")}
+              </span>
+              <span data-tone="caution">
+                {t("Amber: an older result is retained.")}
+              </span>
+              <span data-tone="danger">{t("Red: a saved finding.")}</span>
+            </span>
+          }
+        />
+      </div>
+      {chips.length ? (
+        <div className="profile-check-row">
+          {chips.map((chip) => {
+            const open = preview.isOpen(chip.key);
+            return (
+              <span className="profile-check-wrap" key={chip.key}>
+                <button
+                  type="button"
+                  className="profile-check"
+                  data-tone={chip.tone}
+                  aria-expanded={open}
+                  aria-controls={`${base}-${chip.key}`}
+                  aria-describedby={`${base}-${chip.key}-tip`}
+                  onClick={() => preview.toggle(chip.key)}
+                >
+                  <span className="profile-check-dot" aria-hidden="true" />
+                  <span className="profile-check-name">{chip.name}</span>
+                  <span className="profile-check-state">{chip.state}</span>
+                </button>
+                <span
+                  role="tooltip"
+                  id={`${base}-${chip.key}-tip`}
+                  className="profile-check-tip"
+                >
+                  {chip.tip}
+                  {chip.tone === "neutral" ? ` ${unknown}` : ""}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyLine>
+          {t(
+            "No KGD check is saved. Current tax arrears and registration status remain unknown.",
+          )}
+        </EmptyLine>
+      )}
+      {chips.map(
+        (chip) =>
+          preview.isMounted(chip.key) && (
+            <Reveal
+              key={chip.key}
+              id={`${base}-${chip.key}`}
+              open={preview.isOpen(chip.key)}
+              onClosed={() => preview.closed(chip.key)}
+            >
+              <div className="profile-check-detail">{chip.detail}</div>
+            </Reveal>
+          ),
+      )}
+    </section>
+  );
+}
+
+const sourceDay = (value: string | null) => (value ? value.slice(0, 10) : "");
+
+/**
+ * Company facts as a two-column list. Fields that share a source and a
+ * retrieval day form one group, so the source is stated once.
+ */
+function CompanyFacts({ company }: { company: CompanyRecord }) {
+  const { t } = useI18n();
+  const evidence = (field: string) =>
+    company.field_evidence?.find((item) => item.field === field);
+  const registration = realDate(company.registration_date);
+  const rows: [string, string, string | null][] = [
+    ["name", t("Registered name"), company.name || null],
+    [
+      "registration_date",
+      t("Registration date"),
+      registration ? formatDate(registration) : null,
+    ],
+    ["company_status", t("Company status"), company.company_status || null],
+    ["region", t("Region"), company.region || null],
+    ["city", t("City"), company.city || null],
+    ["address", t("Address"), company.address || null],
+    ["oked", t("OKED"), company.oked || null],
+    ["phone", t("Phone"), company.phone || null],
+    ["email", t("Email"), company.email || null],
+    ["company_size", t("Company size"), company.company_size || null],
+    ["economic_sector", t("Economic sector"), company.economic_sector || null],
+  ];
+  const groups = new Map<
+    string,
+    { evidence?: FieldEvidence; rows: [string, string, string | null][] }
+  >();
+  for (const row of rows) {
+    // An empty registration date is stated, not hidden: it is a key fact.
+    if (row[2] === null && row[0] !== "registration_date") continue;
+    const item = evidence(row[0]);
+    const key =
+      row[2] === null
+        ? "empty"
+        : item?.status === "source_backed"
+          ? `${item.source}|${sourceDay(item.observed_at)}|${item.url ?? ""}`
+          : item?.status === "legacy"
+            ? "legacy"
+            : "unconfirmed";
+    const group = groups.get(key) ?? { evidence: item, rows: [] };
+    group.rows.push(row);
+    groups.set(key, group);
+  }
+  const ordered = [...groups.entries()].sort(
+    ([a], [b]) =>
+      Number(a === "empty") - Number(b === "empty") ||
+      Number(a === "unconfirmed" || a === "legacy") -
+        Number(b === "unconfirmed" || b === "legacy"),
+  );
+  return (
+    <>
+      {ordered.map(([key, group]) => (
+        <div className="profile-fact-group" key={key}>
+          <p className="profile-fact-source">
+            {key === "empty" ? (
+              t("No value saved")
+            ) : key === "legacy" ? (
+              t("Legacy record · not rechecked")
+            ) : key === "unconfirmed" ? (
+              t("Source not confirmed for these values")
+            ) : (
+              <>
+                {safeHttpUrl(group.evidence?.url) ? (
+                  <ExternalSource url={group.evidence?.url}>
+                    {sourceName(group.evidence?.source ?? null)}
+                  </ExternalSource>
+                ) : (
+                  sourceName(group.evidence?.source ?? null)
+                )}
+                <span>
+                  {t("Retrieved")} {formatDate(group.evidence?.observed_at)}
+                </span>
+              </>
+            )}
+          </p>
+          <dl className="profile-facts">
+            {group.rows.map(([field, label, value]) => (
+              <div key={field}>
+                <dt>{label}</dt>
+                <dd className={value === null ? "dir-missing" : undefined}>
+                  {value ?? t("Not stated")}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+      {company.description && (
+        <p className="profile-description">{company.description}</p>
+      )}
+      <details className="profile-meta">
+        <summary>{t("Record metadata")}</summary>
+        <p>
+          {t("Saved")} {formatDate(company.created_at)} {t("· Updated")}{" "}
+          {formatDate(company.updated_at)}
+          {company.adata_updated_at && (
+            <>
+              {" · "}
+              {t("Adata update:")} {formatDate(company.adata_updated_at)}
+            </>
+          )}
+          . {t("Database timestamps are not source verification dates.")}
+        </p>
+      </details>
+    </>
   );
 }
 
@@ -381,26 +723,21 @@ export function RoleSection({
     (loading || (data?.count === 0 && roleState === "all"))
   )
     return null;
+  const title = owner
+    ? t("Ownership records")
+    : personId
+      ? t("Role records")
+      : t("Directors and people");
   return (
-    <section
-      className="panel entity-directory entity-role-section"
-      aria-label={owner ? t("Ownership records") : t("Directorship records")}
+    <ProfileSection
       id={kind}
-    >
-      <div className="entity-section-head">
-        <div>
-          <h2>
-            {owner ? t("Ownership records") : t("Directorship records")}{" "}
-            <span className="entity-count">
-              {data?.count.toLocaleString(locale) ?? "—"}
-            </span>
-          </h2>
-          <p className="muted">
-            {t(
-              "Recorded roles and their evidence. An observed current role may still have unknown legal dates.",
-            )}
-          </p>
-        </div>
+      label={owner ? t("Ownership records") : t("Directorship records")}
+      title={title}
+      count={data?.count.toLocaleString(locale) ?? "—"}
+      tip={t(
+        "Recorded roles and their evidence. Identity verification and legal role applicability are separate; an observed current role may still have unknown legal dates.",
+      )}
+      actions={
         <Dropdown
           className="entity-role-filter"
           label={t("Show roles")}
@@ -417,24 +754,30 @@ export function RoleSection({
             { value: "all", label: t("Source history (all records)") },
           ]}
         />
-      </div>
-      <EntityState
-        loading={loading}
-        error={error}
-        empty={!!data && !data.results.length}
-        onRetry={reload}
-        emptyTitle={
-          owner
+      }
+    >
+      {(loading || error) && (
+        <EntityState
+          loading={loading}
+          error={error}
+          empty={false}
+          onRetry={reload}
+          emptyTitle=""
+          emptyText=""
+        />
+      )}
+      {!loading && !error && data && !data.results.length && (
+        <EmptyLine>
+          {owner
             ? t("No ownership records saved")
-            : t("No directorship records saved")
-        }
-        emptyText={t(
-          "No records match this view. Missing ownership or directorship data does not establish the absence of a role.",
-        )}
-      />
+            : t("No directorship records in this view")}
+          {" · "}
+          {t("Missing role data does not establish the absence of a role.")}
+        </EmptyLine>
+      )}
       {!loading && !error && !!data?.results.length && (
         <>
-          <div className="table-scroll">
+          <div className="table-scroll profile-table">
             <table className="data-table entity-table entity-role-table">
               <thead>
                 <tr>
@@ -449,25 +792,7 @@ export function RoleSection({
                 {data.results.map((role) => (
                   <tr key={role.id}>
                     <td data-label={personId ? t("Company") : t("Person")}>
-                      {personId ? (
-                        <Link
-                          className="entity-inline-link entity-role-title"
-                          to={`/companies/${role.company.id}`}
-                        >
-                          {role.company.name}
-                        </Link>
-                      ) : role.person ? (
-                        <Link
-                          className="entity-inline-link entity-role-title"
-                          to={`/people/${role.person.id}`}
-                        >
-                          {role.person.full_name || role.observed_name}
-                        </Link>
-                      ) : (
-                        <span className="entity-role-title">
-                          {role.observed_name || t(missing)}
-                        </span>
-                      )}
+                      <RoleSubject role={role} company={!!personId} />
                       <span className="entity-subline">
                         {personId
                           ? `${t("BIN")} ${role.company.bin}`
@@ -479,15 +804,15 @@ export function RoleSection({
                     <td data-label={t("Identity evidence")}>
                       <span
                         className={`dir-badge ${role.identity_verified ? "dir-badge--success" : "dir-badge--neutral"}`}
+                        title={
+                          role.identity_verified
+                            ? t("Supported by identifier evidence")
+                            : t("Name alone does not verify identity")
+                        }
                       >
                         {role.identity_verified
                           ? t("Verified identity")
                           : t("Unverified identity")}
-                      </span>
-                      <span className="entity-subline">
-                        {role.identity_verified
-                          ? t("Supported by identifier evidence")
-                          : t("Name alone does not verify identity")}
                       </span>
                     </td>
                     {owner && (
@@ -500,142 +825,188 @@ export function RoleSection({
                     <td
                       className="entity-period"
                       data-label={t("Legal period")}
-                    >
-                      {role.start_date || role.end_date ? (
-                        <>
-                          {role.start_date
-                            ? formatDate(role.start_date)
-                            : t("Start unknown")}
-                          <br />→{" "}
-                          {role.end_date
-                            ? formatDate(role.end_date)
-                            : t("End unknown")}
-                        </>
-                      ) : (
-                        t("Dates not recorded")
-                      )}
-                      <span className="entity-subline">
-                        {role.temporal_status === "in_period"
+                      title={
+                        role.temporal_status === "in_period"
                           ? t("In recorded period")
                           : role.temporal_status === "not_in_period"
                             ? t("Outside recorded period")
                             : role.temporal_status === "observed_inactive"
                               ? t("Observed inactive")
-                              : t("Current applicability unknown")}
-                      </span>
-                    </td>
-                    <td data-label={t("Source")}>
-                      {role.source_reference ? (
+                              : t("Current applicability unknown")
+                      }
+                    >
+                      {role.start_date || role.end_date ? (
                         <>
-                          <ExternalSource url={role.source_reference.url}>
-                            {sourceName(role.source_reference.source)}
-                          </ExternalSource>
-                          {!safeHttpUrl(role.source_reference.url) && (
-                            <span>
-                              {sourceName(role.source_reference.source)}
-                            </span>
-                          )}
-                          <span className="entity-subline">
-                            {role.source_reference.source === "legacy"
-                              ? t("Not rechecked · source date unknown")
-                              : `${role.source_reference.status === "success" ? t("Retrieved") : t("Attempted")} ${formatDate(role.source_reference.observed_at)}`}
-                          </span>
+                          {role.start_date
+                            ? formatDate(role.start_date)
+                            : t("Start unknown")}{" "}
+                          →{" "}
+                          {role.end_date
+                            ? formatDate(role.end_date)
+                            : t("End unknown")}
                         </>
                       ) : (
-                        <>
-                          <span>{role.source || t("Legacy record")}</span>
-                          <span className="entity-subline">
-                            {t("No linked source observation")}
-                          </span>
-                        </>
+                        <span className="dir-missing">
+                          {t("Dates not recorded")}
+                        </span>
                       )}
+                    </td>
+                    <td data-label={t("Source")}>
+                      <RoleSource role={role} />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <EntityPagination
-            page={page}
-            count={data.count}
-            pageSize={10}
-            onPage={(p) => {
-              const next = new URLSearchParams(params);
-              next.set(pageKey, String(p));
-              setParams(next);
-            }}
-          />
-          <div className="entity-inset-notice">
-            {t(
-              "Identity verification and legal role applicability are separate. Missing dates remain unknown.",
-            )}
-          </div>
+          {data.count > 10 && (
+            <EntityPagination
+              page={page}
+              count={data.count}
+              pageSize={10}
+              onPage={(p) => {
+                const next = new URLSearchParams(params);
+                next.set(pageKey, String(p));
+                setParams(next);
+              }}
+            />
+          )}
         </>
       )}
-    </section>
+    </ProfileSection>
   );
 }
 
-export function ContractPreview({ companyId }: { companyId: string }) {
+function RoleSubject({
+  role,
+  company,
+}: {
+  role: Directorship | Ownership;
+  company: boolean;
+}) {
+  const { t } = useI18n();
+  if (company) {
+    const { display } = companyNameParts(role.company.name || "");
+    return (
+      <Link
+        className="entity-inline-link entity-role-title"
+        to={`/companies/${role.company.id}`}
+        title={role.company.name}
+      >
+        {display || t("Unnamed company")}
+      </Link>
+    );
+  }
+  const name = role.person?.full_name || role.observed_name;
+  if (role.person)
+    return (
+      <Link
+        className="entity-inline-link entity-role-title"
+        to={`/people/${role.person.id}`}
+        title={name}
+      >
+        {titleCase(name)}
+      </Link>
+    );
+  return (
+    <span className="entity-role-title" title={role.observed_name}>
+      {role.observed_name ? titleCase(role.observed_name) : t(missing)}
+    </span>
+  );
+}
+
+function RoleSource({ role }: { role: Directorship | Ownership }) {
+  const { t } = useI18n();
+  const reference = role.source_reference;
+  if (!reference)
+    return (
+      <span title={t("No linked source observation")}>
+        {role.source || t("Legacy record")}
+      </span>
+    );
+  const date =
+    reference.source === "legacy"
+      ? t("Not rechecked · source date unknown")
+      : `${reference.status === "success" ? t("Retrieved") : t("Attempted")} ${formatDate(reference.observed_at)}`;
+  return (
+    <>
+      {safeHttpUrl(reference.url) ? (
+        <ExternalSource url={reference.url} title={date}>
+          {sourceName(reference.source)}
+        </ExternalSource>
+      ) : (
+        <span title={date}>{sourceName(reference.source)}</span>
+      )}
+      <span className="entity-subline">{date}</span>
+    </>
+  );
+}
+
+export function ContractPreview({
+  companyId,
+  roles = true,
+}: {
+  companyId: string;
+  /** Offer the customer view; hidden when the company never buys. */
+  roles?: boolean;
+}) {
   const { t, locale } = useI18n();
   const [role, setRole] = useState("supplier");
   const { data, loading, error, reload } = useApi<Paginated<Contract>>(
     `contracts/?${role}_id=${encodeURIComponent(companyId)}&page_size=5`,
   );
   return (
-    <section
-      className="panel entity-directory entity-contract-preview"
+    <ProfileSection
       id="contracts"
+      title={t("Contracts")}
+      count={data?.count.toLocaleString(locale) ?? "—"}
+      tip={t(
+        "Latest saved contracts by signing date. The catalogue may be incomplete; missing contracts do not establish that the company has never participated.",
+      )}
+      actions={
+        <>
+          {roles && (
+            <Dropdown
+              className="entity-role-filter"
+              label={t("Company acts as")}
+              value={role}
+              onChange={setRole}
+              options={[
+                { value: "supplier", label: t("Supplier") },
+                { value: "customer", label: t("Customer") },
+              ]}
+            />
+          )}
+          {!!data?.count && (
+            <Link
+              className="entity-inline-link profile-view-all"
+              to={`/contracts?${role}_id=${companyId}`}
+            >
+              {t("View all")} <ArrowUpRightIcon aria-hidden="true" />
+            </Link>
+          )}
+        </>
+      }
     >
-      <div className="entity-section-head">
-        <div>
-          <h2>
-            {role === "supplier"
-              ? t("Supplier contracts")
-              : t("Customer contracts")}{" "}
-            <span className="entity-count">
-              {data?.count.toLocaleString(locale) ?? "—"}
-            </span>
-          </h2>
-          <p className="muted">
-            {t(
-              "Latest saved contracts by signing date. The catalogue may be incomplete.",
-            )}
-          </p>
-        </div>
-        <Dropdown
-          className="entity-role-filter"
-          label={t("Company acts as")}
-          value={role}
-          onChange={setRole}
-          options={[
-            { value: "supplier", label: t("Supplier") },
-            { value: "customer", label: t("Customer") },
-          ]}
+      {(loading || error) && (
+        <EntityState
+          loading={loading}
+          error={error}
+          empty={false}
+          onRetry={reload}
+          emptyTitle=""
+          emptyText=""
         />
-        <Link
-          className="entity-inline-link"
-          to={`/contracts?${role}_id=${companyId}`}
-        >
-          {t("View all")} <ArrowUpRightIcon />
-        </Link>
-      </div>
-      <EntityState
-        loading={loading}
-        error={error}
-        empty={!!data && !data.results.length}
-        onRetry={reload}
-        emptyTitle={
-          role === "supplier"
+      )}
+      {!loading && !error && data && !data.results.length && (
+        <EmptyLine>
+          {role === "supplier"
             ? t("No supplier contracts saved")
-            : t("No customer contracts saved")
-        }
-        emptyText={t(
-          "Try the other company role. Missing contracts do not establish that the company has never participated.",
-        )}
-      />
+            : t("No customer contracts saved")}
+        </EmptyLine>
+      )}
       {!loading && !error && !!data?.results.length && (
-        <div className="table-scroll">
+        <div className="table-scroll profile-table entity-contract-preview">
           <table className="data-table entity-table entity-contract-table">
             <thead>
               <tr>
@@ -648,63 +1019,123 @@ export function ContractPreview({ companyId }: { companyId: string }) {
               </tr>
             </thead>
             <tbody>
-              {data.results.map((contract) => (
-                <tr key={contract.id}>
-                  <td
-                    className="entity-contract-title"
-                    data-label={t("Contract")}
-                  >
-                    <strong>{contract.title || t("Untitled contract")}</strong>
-                    <span className="entity-subline entity-mono">
-                      {contract.contract_number || t("Number not recorded")}
-                    </span>
-                    <ExternalSource url={contract.source_url}>
-                      {t("Procurement source")}
-                    </ExternalSource>
-                    <span className="entity-subline">
-                      {contract.source_observed_at
-                        ? t("Retrieved {date}", {
-                            date: formatDate(contract.source_observed_at),
-                          })
-                        : t("Source retrieval date not verified")}
-                    </span>
-                  </td>
-                  <td
-                    data-label={
-                      role === "supplier" ? t("Customer") : t("Supplier")
-                    }
-                  >
-                    {role === "customer" ? (
-                      <Link
-                        className="entity-inline-link"
-                        to={`/companies/${contract.supplier.id}`}
-                      >
-                        {contract.supplier.name}
-                      </Link>
-                    ) : contract.customer ? (
-                      <Link
-                        className="entity-inline-link"
-                        to={`/companies/${contract.customer.id}`}
-                      >
-                        {contract.customer.name}
-                      </Link>
-                    ) : (
-                      contract.customer_name || t("Not recorded")
-                    )}
-                  </td>
-                  <td data-label={t("Signing date")}>
-                    {formatDate(contract.contract_date)}
-                  </td>
-                  <td className="entity-money" data-label={t("Amount, KZT")}>
-                    {formatMoney(contract.amount)}
-                  </td>
-                </tr>
-              ))}
+              {data.results.map((contract) => {
+                const party =
+                  role === "customer" ? contract.supplier : contract.customer;
+                const retrieved = contract.source_observed_at
+                  ? t("Retrieved {date}", {
+                      date: formatDate(contract.source_observed_at),
+                    })
+                  : t("Source retrieval date not verified");
+                return (
+                  <tr key={contract.id}>
+                    <td
+                      className="entity-contract-title"
+                      data-label={t("Contract")}
+                    >
+                      <strong>
+                        {contract.title || t("Untitled contract")}
+                      </strong>
+                      <span className="entity-subline entity-mono">
+                        {contract.contract_number || t("Number not recorded")}{" "}
+                        <ExternalSource
+                          url={contract.source_url}
+                          title={retrieved}
+                        >
+                          {t("Source")}
+                        </ExternalSource>
+                      </span>
+                    </td>
+                    <td
+                      data-label={
+                        role === "supplier" ? t("Customer") : t("Supplier")
+                      }
+                    >
+                      {party ? (
+                        <Link
+                          className="entity-inline-link"
+                          to={`/companies/${party.id}`}
+                          title={party.name}
+                        >
+                          {companyNameParts(party.name).display}
+                        </Link>
+                      ) : (
+                        contract.customer_name || t("Not recorded")
+                      )}
+                    </td>
+                    <td data-label={t("Signing date")}>
+                      {formatDate(contract.contract_date)}
+                    </td>
+                    <td className="entity-money" data-label={t("Amount, KZT")}>
+                      {formatMoney(contract.amount)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
-    </section>
+    </ProfileSection>
+  );
+}
+
+function CompanyFigures({ company }: { company: CompanyRecord }) {
+  const { t } = useI18n();
+  const summary = company.summary;
+  if (!summary) return null;
+  const buyer = company.is_customer || summary.customer_count > 0;
+  return (
+    <dl className="profile-figures">
+      <KeyFigure
+        label={t("Supplier contracts")}
+        value={<CountUp value={summary.supplier_count} />}
+        detail={
+          summary.supplier_count ? (
+            <span title={formatMoney(summary.supplier_total)}>
+              {formatCompactMoney(summary.supplier_total)} ₸
+            </span>
+          ) : (
+            t("None saved")
+          )
+        }
+      />
+      {buyer && (
+        <KeyFigure
+          label={t("Customer contracts")}
+          value={<CountUp value={summary.customer_count} />}
+          detail={
+            summary.customer_count ? (
+              <span title={formatMoney(summary.customer_total)}>
+                {formatCompactMoney(summary.customer_total)} ₸
+              </span>
+            ) : (
+              t("None saved")
+            )
+          }
+        />
+      )}
+      <KeyFigure
+        label={t("Relationship groups")}
+        value={<CountUp value={summary.related_group_count} />}
+        detail={
+          summary.related_group_count
+            ? t("Active saved groups")
+            : t("Not in a saved group")
+        }
+      />
+      <KeyFigure
+        label={t("Current directors")}
+        value={<CountUp value={summary.current_director_count} />}
+        detail={
+          summary.director_count > summary.current_director_count
+            ? t("{count} records in role history", {
+                count: summary.director_count,
+              })
+            : t("Observed in saved sources")
+        }
+      />
+    </dl>
   );
 }
 
@@ -720,7 +1151,7 @@ export function CompanyDetail() {
   } = useApi<CompanyRecord>(validId ? `companies/${id}/` : null);
   if (!validId || loading || error || !company)
     return (
-      <div className="entity-page dir-page dir-detail">
+      <div className="entity-page dir-page dir-detail profile-page">
         <Link className="breadcrumb" to="/companies">
           <ArrowLeftIcon /> {t("Companies")}
         </Link>
@@ -738,215 +1169,82 @@ export function CompanyDetail() {
         </section>
       </div>
     );
+  const source = company.name || t("Unnamed company");
+  const { form, display } = companyNameParts(source);
+  const buyer =
+    company.is_customer || (company.summary?.customer_count ?? 1) > 0;
+  const sections = [
+    { id: "contracts", title: t("Contracts") },
+    { id: "directorships", title: t("People") },
+    { id: "related-groups", title: t("Groups") },
+    { id: "company-facts", title: t("Facts") },
+  ];
   return (
-    <div className="entity-page dir-page dir-detail">
+    <div className="entity-page dir-page dir-detail profile-page">
       <Link className="breadcrumb" to="/companies">
         <ArrowLeftIcon /> {t("Companies")}
       </Link>
-      <header className="page-head entity-detail-head">
-        <div>
-          <span className="eyebrow">{t("COMPANY PROFILE")}</span>
-          <Clamp as="h1" text={company.name || t("Unnamed company")} />
-          <div className="entity-identity-row">
+      <header className="profile-head">
+        <Monogram name={display} organisation={source} />
+        <div className="profile-head-text">
+          <h1 title={source}>{display}</h1>
+          <div className="profile-tags">
+            {form && <span className="dir-form">{form}</span>}
             <span className={`dir-mono${company.bin ? "" : " dir-missing"}`}>
               {t("BIN")} {company.bin || t(missing)}
             </span>
             <CompanyRoles company={company} />
-          </div>
-          <FactEvidence
-            evidence={company.field_evidence?.find(
-              (item) => item.field === "name",
-            )}
-          />
-          <div className="entity-actions">
-            <Link
-              className="button button-primary"
-              to={`/contracts?supplier_id=${id}`}
-            >
-              <FileTextIcon /> {t("Supplier contracts")}
-            </Link>
-            {company.is_customer && (
-              <Link className="button" to={`/contracts?customer_id=${id}`}>
-                {t("Customer contracts")}
-              </Link>
+            {company.region && (
+              <span
+                className="profile-region"
+                title={[company.city, company.region]
+                  .filter(Boolean)
+                  .join(" · ")}
+              >
+                {shortRegion(company.region)}
+              </span>
             )}
             {company.website && (
               <ExternalSource url={company.website}>
-                {t("Company website")}
+                <GlobeIcon aria-hidden="true" /> {t("Website")}
               </ExternalSource>
             )}
           </div>
         </div>
       </header>
-      <nav className="entity-section-nav" aria-label={t("Company sections")}>
-        <a href="#company-facts">{t("Company facts")}</a>
-        <a href="#tax-checks">{t("KGD checks")}</a>
-        <a href="#related-groups">{t("Related groups")}</a>
-        <a href="#directorships">{t("People & roles")}</a>
-        <a href="#contracts">{t("Contracts")}</a>
-      </nav>
-      <div className="entity-detail-grid">
-        <section className="panel entity-detail-panel" id="company-facts">
-          <span className="eyebrow">{t("PROFILE EVIDENCE")}</span>
-          <h2>{t("Company facts")}</h2>
-          <p className="entity-section-intro">
-            {t(
-              "Saved values with their sources and retrieval dates. Fields without a saved value are omitted; missing information has not been verified.",
-            )}
-          </p>
-          <dl className="entity-fact-grid">
-            {[
-              [
-                "registration_date",
-                t("Registration date"),
-                company.registration_date
-                  ? formatDate(company.registration_date)
-                  : missing,
-              ],
-              [
-                "company_status",
-                t("Company status"),
-                company.company_status || missing,
-              ],
-              ["region", t("Region"), company.region || missing],
-              ["city", t("City"), company.city || missing],
-              ["address", t("Address"), company.address || missing],
-              ["oked", t("OKED"), company.oked || missing],
-              ["phone", t("Phone"), company.phone || missing],
-              ["email", t("Email"), company.email || missing],
-              [
-                "company_size",
-                t("Company size"),
-                company.company_size || missing,
-              ],
-              [
-                "economic_sector",
-                t("Economic sector"),
-                company.economic_sector || missing,
-              ],
-            ]
-              .filter(([, , value]) => value !== missing)
-              .map(([field, label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>
-                    {value}
-                    <FactEvidence
-                      evidence={company.field_evidence?.find(
-                        (item) => item.field === field,
-                      )}
-                      hasValue={value !== missing}
-                    />
-                  </dd>
-                </div>
-              ))}
-          </dl>
-          {![
-            company.registration_date,
-            company.company_status,
-            company.region,
-            company.city,
-            company.address,
-            company.oked,
-            company.phone,
-            company.email,
-            company.company_size,
-            company.economic_sector,
-          ].some(Boolean) && (
-            <p className="muted">
-              {t(
-                "Only basic identification is saved. No profile details are available yet.",
-              )}
-            </p>
-          )}
-          {company.description && (
-            <div className="entity-description">
-              <p>{company.description}</p>
-              <FactEvidence
-                evidence={company.field_evidence?.find(
-                  (item) => item.field === "description",
-                )}
-              />
-            </div>
-          )}
-          <details style={{ marginTop: 24 }}>
-            <summary
-              className="muted"
-              style={{ fontSize: 12, cursor: "pointer" }}
-            >
-              {t("Record metadata")}
-            </summary>
-            <div className="entity-kgd-meta">
-              <span>
-                {t("Saved")} {formatDate(company.created_at)} {t("· Updated")}{" "}
-                {formatDate(company.updated_at)}
-              </span>
-              <span>
-                {t("Database timestamps are not source verification dates.")}
-              </span>
-              {company.adata_updated_at && (
-                <span>
-                  {t("Adata update:")} {formatDate(company.adata_updated_at)}
-                </span>
-              )}
-            </div>
-          </details>
-        </section>
-        <section className="panel entity-detail-panel" id="tax-checks">
-          <span className="eyebrow">{t("TWO SEPARATE CHECKS")}</span>
-          <h2>{t("Saved KGD checks")}</h2>
-          {company.kgd_checks.length ? (
-            company.kgd_checks.map((check) => (
-              <KgdCheck key={check.source} check={check} />
-            ))
-          ) : (
-            <p className="muted">
-              {t(
-                "No KGD check is saved. Current tax arrears and registration status remain unknown.",
-              )}
-            </p>
-          )}
-        </section>
-        {company.register_check && (
-          <section className="panel entity-detail-panel" id="register-check">
-            <span className="eyebrow">{t("PROCUREMENT REGISTER")}</span>
-            <h2>{t("Saved register check")}</h2>
-            <RegisterCheck check={company.register_check} />
-          </section>
-        )}
-        {company.status_list_check && (
-          <section className="panel entity-detail-panel" id="status-list-check">
-            <span className="eyebrow">{t("TAX AUTHORITY LISTS")}</span>
-            <h2>{t("Saved KGD list check")}</h2>
-            <StatusListCheck check={company.status_list_check} />
-          </section>
-        )}
-      </div>
-      <RelatedGroups key={`company-${id}`} companyId={id} />
-      <div className="entity-history-note">
-        <InfoIcon />
-        <span>
-          {t(
-            "This profile reads saved records. A company’s arrears belong to the company and are not assigned to its directors or owners.",
-          )}
-        </span>
-      </div>
+      <CompanyFigures company={company} />
+      <CompanyChecks company={company} />
+      <SectionNav label={t("Company sections")} sections={sections} />
+      <ContractPreview key={id} companyId={id} roles={buyer} />
       <RoleSection kind="directorships" companyId={id} />
       <RoleSection kind="ownerships" companyId={id} />
-      <details className="entity-coverage-note">
-        <summary>{t("What the current sources cover")}</summary>
-        <p>
-          {t(
-            "Goszakup and Adata provide company profiles and recorded directors. The current collectors do not establish ownership or ownership shares. An ownership section appears only when saved ownership records exist.",
-          )}
-        </p>
-        <p>
-          {t(
-            "KGD registration and company arrears are separate checks. Debt coverage depends on access for the company being checked; registration alone does not establish that it has no debt.",
-          )}
-        </p>
-      </details>
-      <ContractPreview key={id} companyId={id} />
+      <RelatedGroups key={`company-${id}`} companyId={id} />
+      <ProfileSection
+        id="company-facts"
+        title={t("Company facts")}
+        tip={t(
+          "Saved values grouped by source and retrieval date. Fields without a saved value are omitted; missing information has not been verified.",
+        )}
+      >
+        <CompanyFacts company={company} />
+      </ProfileSection>
+      <ProfileNote
+        moreLabel={t("What the current sources cover")}
+        more={
+          <>
+            {t(
+              "Goszakup and Adata provide company profiles and recorded directors. The current collectors do not establish ownership or ownership shares.",
+            )}{" "}
+            {t(
+              "KGD registration and company arrears are separate checks; registration alone does not establish that the company has no debt.",
+            )}
+          </>
+        }
+      >
+        {t(
+          "Saved records only. Unchecked is not clean, and company arrears are not its directors’ or owners’ debt.",
+        )}
+      </ProfileNote>
     </div>
   );
 }

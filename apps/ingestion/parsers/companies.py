@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup
 
 from ..normalizers import normalize_bin, normalize_date, normalize_email, normalize_phone, normalize_website
 from ..errors import SourceError
+from ..placeholders import real_date
 from ..transport import HttpTransport
 
 
@@ -345,7 +346,7 @@ class SupplierRegistryParser:
         result['_raw'] = dict(result)
         try:
             result["bin"] = normalize_bin(result["bin"])
-            result["registration_date"] = normalize_date(result["registration_date"])
+            result["registration_date"] = real_date(normalize_date(result["registration_date"]))
         except ValueError as error:
             raise SourceError("supplier_fields_invalid") from error
         result["email"] = normalize_email(result["email"])

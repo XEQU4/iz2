@@ -14,6 +14,7 @@ from apps.contracts.models import Contract
 from apps.graph.evidence import confirmed_owner
 from apps.ingestion.models import CompanyKgdState, SourceObservation, SelectedFact, IdentityCandidate
 from apps.ingestion.parsers.kgd import DEBT_SOURCE, KgdParser, TAXPAYER_SOURCE, validate_facts
+from apps.ingestion.placeholders import real_date
 from apps.owners.models import Directorship, Ownership, PersonIdentity
 from apps.owners.querysets import is_confirmed_role
 
@@ -325,7 +326,21 @@ class FieldEvidenceSerializer(serializers.Serializer):
     url = serializers.URLField(allow_null=True)
 
 
+class CompanyProfileSummarySerializer(serializers.Serializer):
+    supplier_count = serializers.IntegerField()
+    supplier_total = serializers.DecimalField(max_digits=24, decimal_places=2, coerce_to_string=True)
+    customer_count = serializers.IntegerField()
+    customer_total = serializers.DecimalField(max_digits=24, decimal_places=2, coerce_to_string=True)
+    related_group_count = serializers.IntegerField(
+        help_text='Active saved groups whose current graph contains this company.')
+    current_director_count = serializers.IntegerField(
+        help_text='Directorship records observed as current; observation is not a legal appointment date.')
+    director_count = serializers.IntegerField(help_text='All saved directorship records, current and earlier.')
+
+
 class CompanyDetailSerializer(CompanySerializer):
+    registration_date = serializers.SerializerMethodField()
+    summary = serializers.SerializerMethodField()
     kgd_checks = serializers.SerializerMethodField()
     register_check = serializers.SerializerMethodField()
     status_list_check = serializers.SerializerMethodField()
@@ -336,8 +351,26 @@ class CompanyDetailSerializer(CompanySerializer):
         fields = CompanySerializer.Meta.fields + ['oked', 'company_status', 'registration_date', 'address', 'phone', 'email',
                  'description', 'resident_status', 'company_size', 'kopf', 'economic_sector', 'website',
                  'created_at', 'updated_at', 'adata_updated_at', 'kgd_checks', 'register_check', 'status_list_check',
-                 'field_evidence']
+                 'field_evidence', 'summary']
         read_only_fields = fields
+
+    @extend_schema_field(serializers.DateField(
+        allow_null=True, help_text='Null when unknown or when the source printed a placeholder such as 1970-01-01.'))
+    def get_registration_date(self, company):
+        return real_date(company.registration_date)
+
+    @extend_schema_field(CompanyProfileSummarySerializer)
+    def get_summary(self, company):
+        # Saved records only; GET never refreshes anything.
+        money = Value(Decimal('0.00'), output_field=DecimalField(max_digits=24, decimal_places=2))
+        supplier, customer = Q(supplier=company), Q(customer=company)
+        contracts = Contract.objects.filter(supplier | customer).aggregate(
+            supplier_count=Count('pk', filter=supplier), supplier_total=Coalesce(Sum('amount', filter=supplier), money),
+            customer_count=Count('pk', filter=customer), customer_total=Coalesce(Sum('amount', filter=customer), money))
+        roles = Directorship.objects.filter(supplier=company).aggregate(
+            current_director_count=Count('pk', filter=Q(is_current=True)), director_count=Count('pk'))
+        return CompanyProfileSummarySerializer({
+            **contracts, **roles, 'related_group_count': self.context.get('related_group_count', 0)}).data
 
     @extend_schema_field(KgdSummarySerializer(many=True))
     def get_kgd_checks(self, company):
@@ -367,6 +400,8 @@ class CompanyDetailSerializer(CompanySerializer):
             values = obs.normalized_values if bound and isinstance(obs.normalized_values, dict) else {}
             confirmed = bool(bound and not legacy and obs.status == 'success' and field in values
                              and str(values[field]) == str(getattr(company, field)))
+            if field == 'registration_date' and real_date(company.registration_date) is None:
+                confirmed = False
             result.append({'field': field, 'source': obs.source if bound else None,
                 'status': 'source_backed' if confirmed else 'legacy' if legacy else 'unconfirmed',
                 'observed_at': obs.observed_at if confirmed else None,
@@ -392,12 +427,62 @@ class PersonSerializer(serializers.ModelSerializer):
         return 'verified_history_not_integrated'
 
 
+class PersonCompanyCardSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    bin = serializers.CharField()
+    region = serializers.CharField(help_text='Saved company region (may be empty).')
+    roles = serializers.ListField(child=serializers.ChoiceField(choices=['director', 'owner']),
+        help_text='Saved role kinds at this company; a director is not an owner.')
+    is_current = serializers.BooleanField(help_text='At least one role is observed as current.')
+    supplier_contract_count = serializers.IntegerField()
+
+
 class PersonDetailSerializer(PersonSerializer):
     same_name_count = serializers.SerializerMethodField()
     pending_match_count = serializers.SerializerMethodField()
+    companies = serializers.SerializerMethodField()
+    company_count = serializers.SerializerMethodField()
+    related_group_count = serializers.SerializerMethodField()
 
     class Meta(PersonSerializer.Meta):
-        fields = PersonSerializer.Meta.fields + ['same_name_count', 'pending_match_count']
+        fields = PersonSerializer.Meta.fields + ['same_name_count', 'pending_match_count', 'companies',
+                                                 'company_count', 'related_group_count']
+
+    COMPANY_LIMIT = 24
+
+    def _companies(self, person):
+        cached = getattr(person, '_api_company_cards', None)
+        if cached is not None:
+            return cached
+        cards = {}
+        for model, kind in ((Directorship, 'director'), (Ownership, 'owner')):
+            for role in model.objects.filter(person_identity=person).select_related('supplier'):
+                company = role.supplier
+                card = cards.setdefault(company.pk, {
+                    'id': company.pk, 'name': company.name, 'bin': company.bin, 'region': company.region or '',
+                    'roles': set(), 'is_current': False})
+                card['roles'].add(kind)
+                card['is_current'] = card['is_current'] or role.is_current
+        counts = dict(Contract.objects.filter(supplier_id__in=cards).values('supplier_id').annotate(
+            total=Count('pk')).values_list('supplier_id', 'total'))
+        ordered = sorted(cards.values(), key=lambda card: (not card['is_current'], card['name'], card['id']))
+        person._api_company_cards = [{**card, 'roles': sorted(card['roles']),
+                                      'supplier_contract_count': counts.get(card['id'], 0)} for card in ordered]
+        return person._api_company_cards
+
+    @extend_schema_field(PersonCompanyCardSerializer(many=True))
+    def get_companies(self, person):
+        return PersonCompanyCardSerializer(self._companies(person)[:self.COMPANY_LIMIT], many=True).data
+
+    @extend_schema_field(serializers.IntegerField(help_text='All companies behind saved roles; the list is capped.'))
+    def get_company_count(self, person):
+        return len(self._companies(person))
+
+    @extend_schema_field(serializers.IntegerField(
+        help_text='Active saved groups linking this verified person to a member company by director/owner evidence.'))
+    def get_related_group_count(self, person):
+        return person_group_counts([person]).get(person.pk, 0)
 
     @extend_schema_field(serializers.IntegerField())
     def get_same_name_count(self, person):
@@ -592,6 +677,21 @@ class CompanyDetailView(ApiDetailView):
     queryset = Supplier.objects.prefetch_related(Prefetch('kgd_states', queryset=CompanyKgdState.objects.select_related(
         'latest_observation', 'last_successful_observation'), to_attr='_api_kgd_states'),
         Prefetch('selected_facts', queryset=SelectedFact.objects.select_related('observation'), to_attr='_api_selected_facts'))
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        company_id = self.kwargs.get(self.lookup_url_kwarg or self.lookup_field)
+        if company_id is not None and str(company_id).isdigit():
+            context['related_group_count'] = related_group_count(int(company_id))
+        return context
+
+
+def related_group_count(company_id):
+    """Active saved groups whose current graph lists this company (GET only)."""
+    from apps.graph.models import RiskCluster
+    member_lists = RiskCluster.objects.filter(is_active=True, current_snapshot__isnull=False).values_list(
+        'current_snapshot__member_ids', flat=True)
+    return sum(1 for members in member_lists if str(company_id) in {str(value) for value in members or ()})
 
 
 @extend_schema_view(get=extend_schema(summary='List people', parameters=[PersonQuerySerializer], tags=['People']))
