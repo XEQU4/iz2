@@ -24,7 +24,6 @@ import {
   SAVED_EXPLANATION_ID,
 } from "../lib/explanations";
 import { Badge } from "./ui";
-import { BorderGlow } from "./design/BorderGlow";
 import "./ClusterAnalysis.css";
 
 const findingLabels: Record<string, string> = {
@@ -138,8 +137,7 @@ export function SavedExplanation({
   const factsRef = useRef<HTMLDetailsElement>(null);
   if (!explanation)
     return (
-      <BorderGlow
-        as="article"
+      <article
         id={SAVED_EXPLANATION_ID}
         tabIndex={-1}
         className="panel cluster-explanation cluster-explanation-empty"
@@ -156,7 +154,7 @@ export function SavedExplanation({
         <p>
           {translate("No explanation is published for this analysis version.")}
         </p>
-      </BorderGlow>
+      </article>
     );
   const shown = displayedDocument(explanation, language);
   const document = shown.document;
@@ -197,8 +195,7 @@ export function SavedExplanation({
     );
   }
   return (
-    <BorderGlow
-      as="article"
+    <article
       id={SAVED_EXPLANATION_ID}
       tabIndex={-1}
       className="panel cluster-explanation"
@@ -379,7 +376,7 @@ export function SavedExplanation({
           </div>
         </dl>
       </details>
-    </BorderGlow>
+    </article>
   );
 }
 
@@ -414,7 +411,7 @@ export function ReviewPriority({
   const breakdown = analysis?.metrics.score_breakdown ?? [];
   const score = analysis?.metrics.review_priority;
   return (
-    <BorderGlow as="aside" className="panel cluster-analysis-summary">
+    <aside className="panel cluster-analysis-summary">
       <header className="cluster-review-card-heading">
         <span className="cluster-review-card-icon">
           <TargetIcon aria-hidden="true" />
@@ -592,6 +589,6 @@ export function ReviewPriority({
         </ul>
       </details>
       {children}
-    </BorderGlow>
+    </aside>
   );
 }

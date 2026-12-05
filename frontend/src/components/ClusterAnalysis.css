@@ -192,7 +192,7 @@
 .cluster-detail-page .priority-contributions li small {
   color: #9a9a9a;
   font:
-    9px "Manrope Variable",
+    9px "Onest Variable",
     sans-serif;
 }
 .cluster-detail-page .priority-contributions > p {
@@ -673,7 +673,7 @@
   margin: 6px 0 0;
   font:
     600 22px/1.15 "Space Grotesk Variable",
-    "Manrope Variable",
+    "Onest Variable",
     sans-serif;
   letter-spacing: -0.025em;
   color: #f0f0ee;
@@ -681,7 +681,7 @@
 
 html[lang="ru"] .app-shell .cluster-detail-page .cluster-review-card-heading h2,
 html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: "Onest Variable", sans-serif;
 }
 
 /* Provider: a quiet pill, not a second heading. */
@@ -814,8 +814,24 @@ html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
 /* Saved evidence: compact rows with small text actions. */
 .app-shell .cluster-detail-page .cluster-evidence-row {
   gap: 14px;
-  padding: 12px 0;
+  margin: 0 -12px;
+  padding: 12px;
   border-top-color: rgba(255, 255, 255, 0.08);
+  transition: background-color 0.2s ease;
+}
+
+/* Rows only light their background on hover; no spotlight or border glow
+   (see the surface glow rule in docs/DESIGN_BRIEF.md). */
+.app-shell
+  .cluster-detail-page
+  .cluster-evidence-row:is(:hover, :focus-within) {
+  background: rgba(225, 229, 235, 0.035);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .cluster-detail-page .cluster-evidence-row {
+    transition: none;
+  }
 }
 
 .app-shell .cluster-detail-page .cluster-evidence-row strong {
@@ -1093,7 +1109,7 @@ html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
   color: var(--rv-text);
   font:
     600 18px/1 "Space Grotesk Variable",
-    "Manrope Variable",
+    "Onest Variable",
     sans-serif;
   text-align: right;
   white-space: nowrap;
@@ -1474,7 +1490,7 @@ html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
   max-width: 48%;
   color: var(--rv-muted);
   font:
-    500 13px/1.35 "Manrope Variable",
+    500 13px/1.35 "Onest Variable",
     sans-serif;
   white-space: normal;
 }

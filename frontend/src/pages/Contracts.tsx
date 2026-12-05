@@ -13,7 +13,6 @@ import {
   ViewToggle,
   useHeldData,
   useViewMode,
-  useRowSpotlight,
 } from "../components/design/DirectoryKit";
 import { BorderGlow } from "../components/design/BorderGlow";
 import type { Company, Contract, Paginated } from "../lib/types";
@@ -84,7 +83,6 @@ export function Contracts() {
   const { data, loading, error, reload } = useApi<Paginated<Contract>>(path);
   const held = useHeldData(data, path);
   const [view, setView] = useViewMode("contracts");
-  const rowSpot = useRowSpotlight<HTMLTableSectionElement>();
   const supplier = useApi<Company>(
     supplierId ? `companies/${supplierId}/` : null,
   ).data;
@@ -266,9 +264,7 @@ export function Contracts() {
         )}
         actions={<ViewToggle value={view} onChange={setView} />}
       />
-      <BorderGlow
-        as="section"
-        enabled={view === "list"}
+      <section
         className={
           view === "list" ? "panel entity-directory" : "dir-cards-panel"
         }
@@ -325,7 +321,7 @@ export function Contracts() {
                         />
                       </tr>
                     </thead>
-                    <tbody role="rowgroup" {...rowSpot}>
+                    <tbody role="rowgroup">
                       {results.map((contract, index) => (
                         <tr
                           role="row"
@@ -396,7 +392,7 @@ export function Contracts() {
             />
           </>
         )}
-      </BorderGlow>
+      </section>
     </DirectoryPage>
   );
 }

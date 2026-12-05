@@ -9,7 +9,7 @@
   --gd-muted: #b0b4bc;
   --gd-dim: #7c828c;
   --gd-blue: var(--accent-blue, #8aabd6);
-  --gd-display-font: "Space Grotesk Variable", "Manrope Variable", sans-serif;
+  --gd-display-font: "Space Grotesk Variable", "Onest Variable", sans-serif;
   --gd-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tone-director: #60a5fa;
   --tone-owner: #a78bfa;

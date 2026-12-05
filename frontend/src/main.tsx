@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { MotionConfig } from "motion/react";
 import { LucideProvider } from "lucide-react";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/onest";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource/ibm-plex-mono/400.css";
 import App from "./App";

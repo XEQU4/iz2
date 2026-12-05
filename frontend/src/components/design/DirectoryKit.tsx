@@ -17,7 +17,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent,
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
@@ -63,35 +62,6 @@ export function Monogram({
       {Icon ? <Icon /> : monogram(name)}
     </span>
   );
-}
-
-/**
- * The cursor spotlight for table rows: one listener on the table body marks the
- * row under the pointer and passes the pointer position to CSS (.dir-row). It
- * uses the same radius and strength as the card glow; off without motion.
- */
-export function useRowSpotlight<T extends HTMLElement>() {
-  const { enabled } = useMotionPreferences();
-  const lit = useRef<HTMLElement | null>(null);
-  const clear = () => {
-    if (lit.current) delete lit.current.dataset.spot;
-    lit.current = null;
-  };
-  return {
-    onPointerMove: (event: PointerEvent<T>) => {
-      if (!enabled || event.pointerType === "touch") return;
-      const row = (event.target as Element).closest<HTMLElement>(".dir-row");
-      if (row !== lit.current) clear();
-      if (!row) return;
-      const box = row.getBoundingClientRect();
-      row.dataset.spot = "true";
-      row.style.setProperty("--spot-x", `${event.clientX - box.left}px`);
-      row.style.setProperty("--spot-y", `${event.clientY - box.top}px`);
-      row.style.setProperty("--row-w", `${box.width}px`);
-      lit.current = row;
-    },
-    onPointerLeave: clear,
-  };
 }
 
 /** A thin bar showing a value relative to the largest one on the page. */

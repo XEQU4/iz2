@@ -12,7 +12,7 @@
   --dir-muted: #b0b4bc;
   --dir-dim: #7c828c;
   --dir-blue: var(--accent-blue, #8aabd6);
-  --dir-display-font: "Space Grotesk Variable", "Manrope Variable", sans-serif;
+  --dir-display-font: "Space Grotesk Variable", "Onest Variable", sans-serif;
   --dir-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dir-card-border: #383c42;
   --dir-card-fill: linear-gradient(140deg, #222428eb, #161719f5);
@@ -814,8 +814,8 @@
   outline-offset: 1px;
 }
 
-/* Avatars: monochrome, thin border; initials or a legal-form icon. Manrope
-   carries the Kazakh Cyrillic letters (Ұ, Қ, Ө…) that Space Grotesk lacks. */
+/* Avatars: monochrome, thin border; initials or a legal-form icon. The body
+   font (Onest) carries the Kazakh Cyrillic letters that Space Grotesk lacks. */
 .app-shell .dir-page .dir-avatar {
   display: grid;
   flex-shrink: 0;
@@ -856,49 +856,6 @@
   border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent);
   box-shadow: 0 0 14px -5px var(--accent-blue);
   color: var(--accent-blue);
-}
-
-/* Row spotlight (useRowSpotlight): the first cell carries a layer as wide as
-   the row, lit at the pointer with the card glow's radius and strength. */
-.app-shell .dir-page tr.dir-row > td:first-child {
-  position: relative;
-}
-
-.app-shell .dir-page tr.dir-row > td:first-child::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: var(--row-w, 100%);
-  background: radial-gradient(
-    circle var(--glow-spot-radius, 320px) at var(--spot-x, 50%)
-      var(--spot-y, 50%),
-    rgb(var(--glow-spot-color, 196 214 240) / 0.07),
-    rgb(var(--glow-spot-color, 196 214 240) / 0.02) 45%,
-    transparent 75%
-  );
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 240ms ease-out;
-}
-
-.app-shell .dir-page tr.dir-row[data-spot="true"] > td:first-child::before {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-shell .dir-page tr.dir-row > td:first-child::before {
-    display: none;
-  }
-}
-
-html[data-motion="off"]
-  .app-shell
-  .dir-page
-  tr.dir-row
-  > td:first-child::before {
-  display: none;
 }
 
 /* Identity line: name, then a tag line (form, BIN, findings). */

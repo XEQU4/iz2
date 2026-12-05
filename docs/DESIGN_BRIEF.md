@@ -73,8 +73,10 @@ clarity of the data still comes first.
 - `prefers-reduced-motion` support for every animation.
 - Global CSS import order in `main.tsx`, Vite entry/chunk hashes.
 - No dependency changes. Use the installed icons (`lucide-react`, see Icon set) and the
-  fonts already installed (Manrope, Space Grotesk, IBM Plex Mono). Check that every heading font
-  renders Cyrillic; if one does not, use Manrope for RU headings.
+  fonts already installed (Onest, Space Grotesk, IBM Plex Mono). Check that every heading font
+  renders Cyrillic; if one does not, use Onest for RU headings. Onest replaced Manrope on
+  5 December 2026 because Manrope lacks Kazakh Ә Ғ Қ Ң Ұ; any new text font must cover the
+  full Kazakh Cyrillic (Ә Ғ Қ Ң Ө Ұ Ү Һ І), since saved names use it.
 - Existing honesty wording, e.g. "Connections guide review. They do not establish wrongdoing."
   Do not rewrite evidence/disclaimer text for style.
 
@@ -119,8 +121,26 @@ moody presentation decks). Achieve it with these levers, in priority order:
 ## Effects
 
 Keep AuroraAtmosphere, the hero grid, BorderBeam and HeroNetwork in the hero; TechHeading
-on the hero and section headings; the spotlight on totals, steps and coverage cards; border glow
-on group cards. Each one already stops under reduced motion or the workspace motion switch.
+on the hero and section headings; glow on the cards the surface glow rule below allows. Each
+one already stops under reduced motion or the workspace motion switch.
+
+## Surface glow rule (5 December 2026)
+
+Glow means "this whole surface is clickable, or this is where you search". It is one
+component, `BorderGlow` / `BorderGlowLink` (cursor spotlight plus border glow, the same
+parameters everywhere), and it is never applied to content you only read.
+
+- **Glow:** the search and filter block of a directory (`DirectoryPage` tools); Overview
+  total cards (links); relationship group cards (links); directory cards in the "Cards"
+  view; any new card that is one link or one action as a whole, or a new search block.
+- **No glow:** tables (Companies, People, Contracts lists), Saved evidence, Evidence
+  coverage, Latest contract dates, analysis, explanation and summary panels on the group
+  page, and any other panel that holds text, numbers or several separate controls.
+- **Rows** (table rows, evidence rows) only light their background on hover or keyboard
+  focus: `rgba(225, 229, 235, 0.035)`, 0.2s, no transition under reduced motion. No
+  spotlight, no border glow, no lift.
+- The hero keeps its own effects (BorderBeam, HeroNetwork); they are not `BorderGlow`.
+- Glow and spotlight stop under `prefers-reduced-motion` and the workspace motion switch.
 
 ## Target Overview structure
 
@@ -312,10 +332,11 @@ motion switch.
   was removed. `LucideProvider` in `main.tsx` sets one stroke (1.75) and the
   default size (16); larger icons use 20 or 24, and CSS icon sizes follow the
   same 16/20/24 scale.
-- Icons carry no accent of their own. Icon tiles (`styles/icon-tiles.css`:
-  sidebar, cards, dialog mark, evidence rows) keep a soft surface and thin
-  border; the accent appears only when the parent is hovered (border glow and
-  icon colour). Transitions stop under reduced motion and `data-motion="off"`.
+- Icons stand bare: no tile, border or glow (since 5 December 2026, hero cards
+  included). They use `--icon-muted` at rest, white for the active sidebar
+  item and `--icon-hover` (accent blue) when their card, row or link is hovered
+  or focused (`styles/icon-tiles.css`). Transitions stop under reduced motion
+  and `data-motion="off"`.
 - Semantic choices: overview `LayoutDashboard`, groups `Network`, companies
   `Building2`, people `Users` (single person `User`), contracts `FileSignature`,
   about `Info`, search `Search`, external links `ArrowUpRight`, sign in `LogIn`,

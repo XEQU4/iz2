@@ -18,7 +18,6 @@ import {
   ViewToggle,
   useHeldData,
   useViewMode,
-  useRowSpotlight,
 } from "../components/design/DirectoryKit";
 import { BorderGlow } from "../components/design/BorderGlow";
 import {
@@ -70,7 +69,6 @@ export function People() {
   const { data, loading, error, reload } = useApi<Paginated<Person>>(path);
   const held = useHeldData(data, path);
   const [view, setView] = useViewMode("people");
-  const rowSpot = useRowSpotlight<HTMLTableSectionElement>();
   const preview = usePreview<number>(path);
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -216,9 +214,7 @@ export function People() {
         )}
         actions={<ViewToggle value={view} onChange={setView} />}
       />
-      <BorderGlow
-        as="section"
-        enabled={view === "list"}
+      <section
         className={
           view === "list" ? "panel entity-directory" : "dir-cards-panel"
         }
@@ -276,7 +272,7 @@ export function People() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody role="rowgroup" {...rowSpot}>
+                    <tbody role="rowgroup">
                       {results.map((person, index) => (
                         <Fragment key={person.id}>
                           <tr
@@ -392,7 +388,7 @@ export function People() {
             />
           </>
         )}
-      </BorderGlow>
+      </section>
     </DirectoryPage>
   );
 }

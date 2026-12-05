@@ -11,7 +11,7 @@
   border-radius: 8px;
   color: var(--muted, #adaeaf);
   background: var(--surface-inset);
-  font: 600 12px/1.2 var(--font-body, Manrope, sans-serif);
+  font: 600 12px/1.2 var(--font-body, "Onest Variable", sans-serif);
   cursor: pointer;
   flex: 0 0 auto;
   transition:

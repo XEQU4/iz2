@@ -48,7 +48,7 @@ body.api-docs-page {
   --api-docs-secondary: #c1c1bf;
   --api-docs-muted: #b0b4bc;
   --api-docs-accent: #d8dee7;
-  --api-docs-font: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --api-docs-font: "Onest Variable", "Onest", system-ui, sans-serif;
   --api-docs-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
   margin: 0;
   min-width: 0;

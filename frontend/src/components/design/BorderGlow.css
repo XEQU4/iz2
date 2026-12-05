@@ -34,8 +34,9 @@
   transition: opacity 240ms ease-out;
 }
 
-/* Spotlight behind the cursor: the same radius and strength on every surface
-   (cards, panels and directory rows, see .dir-row in directory-system.css). */
+/* Spotlight behind the cursor: the same radius and strength on every glowing
+   surface. Only clickable cards and search blocks glow (docs/DESIGN_BRIEF.md,
+   "Surface glow rule"); rows and reading panels do not. */
 :root {
   --glow-spot-radius: 320px;
   --glow-spot-color: 196 214 240;

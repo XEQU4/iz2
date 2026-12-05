@@ -337,7 +337,7 @@
 }
 .graph-workspace .graph-node .node-name {
   fill: var(--graph-text);
-  font-family: "Manrope Variable", "Manrope", sans-serif;
+  font-family: "Onest Variable", sans-serif;
   font-size: 12px;
   font-weight: 600;
 }
@@ -908,7 +908,7 @@ html[data-motion="off"] .graph-workspace .graph-particle {
   flex: none;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  font-family: "Space Grotesk Variable", "Manrope Variable", sans-serif;
+  font-family: "Space Grotesk Variable", "Onest Variable", sans-serif;
   font-size: 34px;
   line-height: 1;
   color: var(--graph-text);

@@ -38,7 +38,6 @@ import {
   ViewToggle,
   useHeldData,
   useViewMode,
-  useRowSpotlight,
 } from "../components/design/DirectoryKit";
 import { BorderGlow } from "../components/design/BorderGlow";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
@@ -507,7 +506,6 @@ export function Companies() {
   const [draft, setDraft] = useState(search);
   useEffect(() => setDraft(search), [search]);
   const [view, setView] = useViewMode("companies");
-  const rowSpot = useRowSpotlight<HTMLTableSectionElement>();
   const page = validPage(params.get("page"));
   const profiles = ["all", "pending"].includes(params.get("profiles") || "")
     ? params.get("profiles")!
@@ -659,9 +657,7 @@ export function Companies() {
         )}
         actions={<ViewToggle value={view} onChange={setView} />}
       />
-      <BorderGlow
-        as="section"
-        enabled={view === "list"}
+      <section
         className={
           view === "list" ? "panel entity-directory" : "dir-cards-panel"
         }
@@ -729,7 +725,7 @@ export function Companies() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody role="rowgroup" {...rowSpot}>
+                    <tbody role="rowgroup">
                       {results.map((company, index) => {
                         const isOpen = preview.isOpen(company.id);
                         const previewId = `company-preview-${company.id}`;
@@ -874,7 +870,7 @@ export function Companies() {
             />
           </>
         )}
-      </BorderGlow>
+      </section>
     </DirectoryPage>
   );
 }

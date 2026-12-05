@@ -46,7 +46,6 @@ import "./ClusterDetailHeader.css";
 import { useSession } from "../components/Session";
 import { GraphExplorer, safeGraphLink } from "../components/GraphExplorer";
 import { TechHeading } from "../components/motion/TechHeading";
-import { BorderGlow } from "../components/design/BorderGlow";
 import {
   SavedExplanation,
   ReviewPriority,
@@ -311,7 +310,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
       : null,
   );
   return (
-    <BorderGlow as="section" className="panel cluster-evidence">
+    <section className="panel cluster-evidence">
       <div className="cluster-section-heading">
         <div>
           <span className="eyebrow">{translate("Traceable sources")}</span>
@@ -557,7 +556,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </BorderGlow>
+    </section>
   );
 }
 
