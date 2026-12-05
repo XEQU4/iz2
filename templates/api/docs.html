@@ -4,7 +4,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101112" />
+    <meta name="theme-color" content="#101113" />
     <meta
       name="description"
       content="IZ2 API reference for saved procurement records, relationship graphs and versioned analysis."
@@ -40,6 +40,14 @@
         src: url("{% static 'fonts/docs-onest.woff2' %}") format("woff2");
       }
       @font-face {
+        font-family: "Space Grotesk";
+        font-style: normal;
+        font-weight: 300 700;
+        font-display: swap;
+        src: url("{% static 'fonts/docs-space-grotesk.woff2' %}")
+          format("woff2");
+      }
+      @font-face {
         font-family: "IBM Plex Mono";
         font-style: normal;
         font-weight: 400;
@@ -55,7 +63,7 @@
         <a
           class="api-docs-brand"
           href="{% url 'frontend-app' %}"
-          aria-label="IZ2 workspace"
+          aria-label="IZ2 overview"
         >
           <img
             class="api-docs-brand-mark"
@@ -64,58 +72,93 @@
             width="100"
             height="64"
           />
-          <span class="api-docs-brand-copy"
-            ><span>DEVELOPER REFERENCE</span></span
-          >
         </a>
-        <nav class="api-docs-nav" aria-label="API documentation navigation">
-          <button class="api-docs-motion" type="button" aria-pressed="true">
-            Motion on
-          </button>
-          <a href="{% url 'api:schema' %}" download="iz2-openapi.yaml">
+        <nav class="api-docs-crumbs" aria-label="Breadcrumb">
+          <ol>
+            <li>
+              <a href="{% url 'frontend-app' %}">Workspace</a>
+            </li>
+            <li class="api-docs-crumb-separator" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+            </li>
+            <li class="api-docs-crumb-current" aria-current="page">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16" />
+              </svg>
+              <strong>API reference</strong>
+            </li>
+          </ol>
+        </nav>
+        <div class="api-docs-actions">
+          <a
+            class="api-docs-action"
+            href="{% url 'api:schema' %}"
+            download="iz2-openapi.yaml"
+            aria-label="Download OpenAPI schema"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5" />
+              <path d="M12 3v12m-4-4 4 4 4-4M5 17v3h14v-3" />
             </svg>
             <span>OpenAPI schema</span>
           </a>
-          <a class="api-docs-workspace-link" href="{% url 'frontend-app' %}">
+          <button
+            class="api-docs-icon-button api-docs-motion is-on"
+            type="button"
+            aria-pressed="true"
+            aria-label="Pause decorative animations"
+            title="Pause animations"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+              />
+            </svg>
+          </button>
+          <a
+            class="api-docs-action api-docs-action--primary"
+            href="{% url 'frontend-app' %}"
+            aria-label="Open workspace"
+          >
             <span>Open workspace</span>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12h14m-6-6 6 6-6 6" />
             </svg>
           </a>
-        </nav>
+        </div>
       </div>
     </header>
     <main class="api-docs-main" id="main-content">
       <section class="api-docs-hero" aria-labelledby="api-docs-title">
-        <div>
-          <span class="api-docs-eyebrow">IZ2 / API V1</span>
-          <h1 class="api-docs-title" id="api-docs-title">
-            <span>API reference</span><span>.</span>
-          </h1>
-          <p class="api-docs-description">
-            Explore saved procurement records, relationship graphs and versioned
-            analysis.
-          </p>
-        </div>
-        <div class="api-docs-meta" aria-label="API details">
-          <span class="api-docs-meta-item"
-            ><span>BASE PATH</span><code>/api/v1/</code></span
-          >
-          <span class="api-docs-meta-item"
-            ><span>FORMAT</span><strong>JSON</strong></span
-          >
-          <span class="api-docs-status" data-state="loading" role="status"
-            >Loading reference…</span
-          >
-        </div>
+        <p class="api-docs-kicker">
+          <span class="api-docs-kicker-line" aria-hidden="true"></span>IZ2 / API
+          V1
+        </p>
+        <h1 class="api-docs-title" id="api-docs-title">
+          API <span class="api-docs-accent">reference</span>.
+        </h1>
+        <p class="api-docs-description">
+          Read saved procurement records, relationship groups and versioned
+          analysis over one JSON API.
+        </p>
+        <ul class="api-docs-meta" aria-label="API details">
+          <li class="api-docs-chip">
+            <span>Base path</span><code>/api/v1/</code>
+          </li>
+          <li class="api-docs-chip"><span>Format</span><code>JSON</code></li>
+          <li class="api-docs-chip">
+            <span>Version</span><code data-api-version>1.0.0</code>
+          </li>
+          <li class="api-docs-status" data-state="loading" role="status">
+            Loading reference…
+          </li>
+        </ul>
+        <p class="api-docs-hero-note" hidden></p>
       </section>
       <div class="api-docs-layout">
         <aside class="api-docs-sidebar" aria-label="API reference guide">
-          <nav aria-labelledby="api-docs-resources-title">
-            <h2 class="api-docs-eyebrow" id="api-docs-resources-title">
-              RESOURCES
+          <nav class="api-docs-toc-nav" aria-labelledby="api-docs-resources-title">
+            <h2 class="api-docs-label" id="api-docs-resources-title">
+              Resources
             </h2>
             <div class="api-docs-toc" id="api-docs-toc">
               <p class="api-docs-loading">Preparing sections…</p>
@@ -125,19 +168,22 @@
             class="api-docs-notes"
             aria-labelledby="api-docs-access-title"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="5" y="10" width="14" height="11" rx="2" />
-              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-            </svg>
-            <h2 id="api-docs-access-title">Account access</h2>
+            <h2 id="api-docs-access-title">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="10" width="14" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+              Account access
+            </h2>
             <p>
-              Public records are available without signing in. Your saved views
-              and profile use your workspace account. Background jobs require
-              staff permissions.
+              Public records need no sign-in. Account and staff requests use
+              your workspace session: sign in there, then reload this page.
             </p>
             <a href="{% url 'frontend-route' path='profile' %}"
-              ><span>Open your account</span> <span aria-hidden="true">↗</span></a
-            >
+              ><span>Open your account</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" /></svg
+            ></a>
           </section>
         </aside>
         <section
@@ -146,22 +192,26 @@
           tabindex="-1"
           aria-label="Interactive API reference"
         >
-          <div class="api-docs-account-guide" role="note">
-            <div>
-              <strong>One account for the workspace and API</strong>
-              <p>
-                To try account requests, sign in through the workspace in this
-                browser, then reload this reference. There is no separate API
-                login or token to enter here.
-              </p>
-            </div>
-            <a href="{% url 'frontend-route' path='profile' %}"
-              ><span>Open your account</span> <span aria-hidden="true">↗</span></a
-            >
+          <div class="api-docs-search" role="search" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              id="api-docs-filter"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="80"
+              placeholder="Filter resources by name…"
+              aria-label="Filter API resources"
+            />
+            <kbd aria-hidden="true">/</kbd>
           </div>
           <div id="swagger-ui"></div>
+          <p class="api-docs-sr" id="api-docs-announce" aria-live="polite"></p>
           <noscript
-            ><p class="api-docs-notes">
+            ><p class="api-docs-noscript">
               JavaScript is needed for the interactive reference.
               <a href="{% url 'api:schema' %}">Download the OpenAPI schema</a>
               to view the complete contract.
@@ -169,14 +219,85 @@
           >
         </section>
       </div>
-      <footer class="api-docs-footer">
-        <span>IZ2 <span aria-hidden="true">/</span> <span>Developer reference</span></span>
-        <span>Stored evidence. Versioned results.</span>
-        <a class="api-docs-back-top" href="#api-docs-title"
-          ><span>Back to top</span> <span aria-hidden="true">↑</span></a
-        >
-      </footer>
     </main>
+    <footer class="api-docs-footer" aria-label="Project information">
+      <div class="api-docs-footer-inner">
+        <div class="api-docs-footer-columns">
+          <div class="api-docs-footer-brand">
+            <a href="{% url 'frontend-app' %}" aria-label="IZ2 overview">
+              <img
+                src="{% static 'images/iz2-wordmark-dark.svg' %}"
+                alt=""
+                width="69"
+                height="44"
+              />
+            </a>
+            <p>Relationship review for Kazakhstan public procurement.</p>
+          </div>
+          <nav aria-labelledby="api-docs-footer-reference">
+            <h2 id="api-docs-footer-reference">Reference</h2>
+            <ul>
+              <li><a href="#api-reference">Endpoints</a></li>
+              <li>
+                <a href="{% url 'api:schema' %}" download="iz2-openapi.yaml"
+                  >OpenAPI schema</a
+                >
+              </li>
+              <li><a href="#api-docs-title">Back to top</a></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="api-docs-footer-workspace">
+            <h2 id="api-docs-footer-workspace">Workspace</h2>
+            <ul>
+              <li><a href="{% url 'frontend-app' %}">Overview</a></li>
+              <li>
+                <a href="{% url 'frontend-route' path='clusters' %}"
+                  >Relationship groups</a
+                >
+              </li>
+              <li>
+                <a href="{% url 'frontend-route' path='companies' %}"
+                  >Companies</a
+                >
+              </li>
+              <li>
+                <a href="{% url 'frontend-route' path='people' %}">People</a>
+              </li>
+              <li>
+                <a href="{% url 'frontend-route' path='contracts' %}"
+                  >Contracts</a
+                >
+              </li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="api-docs-footer-project">
+            <h2 id="api-docs-footer-project">Project</h2>
+            <ul>
+              <li>
+                <a href="{% url 'frontend-route' path='about' %}">About us</a>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/XEQU4/iz2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >GitHub
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 17 17 7M8 7h9v9" /></svg
+                ></a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+        <div class="api-docs-footer-bottom">
+          <p>
+            © {% now "Y" %} IZ2 · educational thesis prototype · Saved evidence
+            supports review, not conclusions.
+          </p>
+          <p class="api-docs-footer-mono">Stored evidence. Versioned results.</p>
+        </div>
+      </div>
+    </footer>
     <script src="{{ swagger_ui_bundle }}"></script>
     <script src="{{ swagger_ui_standalone }}"></script>
     <script src="{% static 'js/api-docs.js' %}"></script>

@@ -133,9 +133,16 @@ parameters everywhere), and it is never applied to content you only read.
 - **Glow:** the search and filter block of a directory (`DirectoryPage` tools); Overview
   total cards (links); relationship group cards (links); directory cards in the "Cards"
   view; any new card that is one link or one action as a whole, or a new search block.
-- **No glow:** tables (Companies, People, Contracts lists), Saved evidence, Evidence
-  coverage, Latest contract dates, analysis, explanation and summary panels on the group
-  page, and any other panel that holds text, numbers or several separate controls.
+- **No glow:** tables (Companies, People, Contracts lists), Saved evidence, analysis,
+  explanation and summary panels on the group page, and any other panel that holds text,
+  numbers or several separate controls.
+- **Explicit exceptions (Overview, 5 December 2026):** the "How it works" card and the two
+  lower cards, "Evidence coverage" and "Latest contract dates", keep the glow although they
+  are not single links: they are short, fixed-size showcase cards of the landing page, not
+  long working lists. Do not extend these exceptions to other pages without a decision.
+- **API reference (`/api/v1/docs/`):** only the resource search field glows. Section
+  headings, endpoint rows, expanded operations, the Schemas list and the Account access
+  note do not; endpoint rows get the soft row-hover background instead.
 - **Rows** (table rows, evidence rows) only light their background on hover or keyboard
   focus: `rgba(225, 229, 235, 0.035)`, 0.2s, no transition under reduced motion. No
   spotlight, no border glow, no lift.

@@ -9,9 +9,8 @@ function mountAtmosphere() {
   host.setAttribute("aria-hidden", "true");
   document.body.prepend(host);
   const scene = mountCosmicScene(host, { stars: true });
-  const surfaces = [
-    ...document.querySelectorAll(".api-docs-notes, .api-docs-account-guide"),
-  ];
+  // Glow is kept for the search field only (DESIGN_BRIEF surface glow rule).
+  const surfaces = [...document.querySelectorAll(".api-docs-search")];
   surfaces.forEach((element) => element.classList.add("iz2-spotlight"));
   const controller = new AbortController();
   const options = { passive: true, signal: controller.signal };
