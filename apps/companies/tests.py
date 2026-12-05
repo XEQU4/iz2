@@ -155,6 +155,17 @@ class SourceSelectionTests(TestCase):
         self.assertEqual(supplier.phone, '77000000001')
         self.assertEqual(supplier.registration_date, date(2020, 1, 24))
 
+    def test_placeholder_registration_date_is_not_selected_over_a_real_one(self):
+        # The registry prints 1970-01-01 for "no date"; Adata's real date is used instead.
+        registry = {"bin": "000000000001", "registration_date": "1970-01-01", "name": "Demo"}
+        adata = {"bin": "000000000001", "registration_date": "24.01.2020"}
+        supplier = Supplier.objects.create(bin='000000000001', name='Demo')
+        providers = FakeProviders(results={('goszakup_supplier', supplier.bin): registry, ('adata', supplier.bin): adata})
+        run_pipeline(mode='enrich', providers=providers)
+        supplier.refresh_from_db()
+        self.assertEqual(supplier.registration_date, date(2020, 1, 24))
+        self.assertEqual(supplier.selected_facts.get(field='registration_date').observation.source, 'adata')
+
     def test_unavailable_enrichment_source_is_visible_with_valid_fallback(self):
         supplier = Supplier.objects.create(bin='000000000001', name='Old')
         providers = FakeProviders(results={('goszakup_supplier', supplier.bin): SourceError('offline'),
@@ -294,3 +305,73 @@ class SupplierEnrichmentIntegrityTests(TestCase):
         supplier.refresh_from_db()
         self.assertEqual(supplier.name, "Updated")
         self.assertIsNone(supplier.adata_updated_at)
+
+
+class PlaceholderRegistrationDateCommandTests(TestCase):
+    """clear_placeholder_registration_dates: dry run, logged change, idempotence."""
+
+    def setUp(self):
+        import tempfile
+        from django.utils import timezone
+        from apps.ingestion.models import IngestionRun, SelectedFact, SourceObservation
+        self.logs = Path(tempfile.mkdtemp())
+        run = IngestionRun.objects.create(mode='enrich', status='succeeded')
+        self.placeholder = Supplier.objects.create(bin='000000000071', name='Synthetic placeholder',
+                                                   registration_date=date(1970, 1, 1))
+        self.real = Supplier.objects.create(bin='000000000072', name='Synthetic real',
+                                            registration_date=date(2020, 1, 24))
+        self.observation = SourceObservation.objects.create(
+            run=run, supplier=self.placeholder, source='goszakup_supplier', status='success',
+            subject_key=f'company:{self.placeholder.bin}', fingerprint='7' * 64,
+            normalized_values={'bin': self.placeholder.bin, 'registration_date': '1970-01-01'},
+            raw_values={'registration_date': '1970-01-01'}, observed_at=timezone.now())
+        SelectedFact.objects.create(supplier=self.placeholder, field='registration_date', observation=self.observation)
+        self.cluster = RiskCluster.objects.create(name='Synthetic group', risk_score=10)
+
+    def call(self, *args):
+        from django.core.management import call_command
+        out = StringIO()
+        call_command('clear_placeholder_registration_dates', *args, '--log-dir', str(self.logs), stdout=out)
+        return out.getvalue()
+
+    def test_dry_run_lists_and_changes_nothing(self):
+        from apps.ingestion.models import SelectedFact
+        output = self.call('--dry-run')
+        self.assertIn(f'company {self.placeholder.pk}: 1970-01-01 -> empty', output)
+        self.assertNotIn(f'company {self.real.pk}:', output)
+        self.assertIn('Dry run: 1 companies would change', output)
+        self.placeholder.refresh_from_db()
+        self.assertEqual(self.placeholder.registration_date, date(1970, 1, 1))
+        self.assertTrue(SelectedFact.objects.filter(supplier=self.placeholder, field='registration_date').exists())
+        self.assertEqual(list(self.logs.iterdir()), [])
+
+    def test_apply_clears_only_the_normalised_value_logs_and_is_idempotent(self):
+        import json
+        from apps.ingestion.models import SelectedFact, SourceObservation
+        updated_at = Supplier.objects.get(pk=self.placeholder.pk).updated_at
+        cluster_before = RiskCluster.objects.values().get(pk=self.cluster.pk)
+        output = self.call()
+        self.assertIn('Updated 1 companies, removed 1 selected facts', output)
+        self.placeholder.refresh_from_db()
+        self.real.refresh_from_db()
+        self.assertIsNone(self.placeholder.registration_date)
+        self.assertEqual(self.placeholder.updated_at, updated_at)
+        self.assertEqual(self.real.registration_date, date(2020, 1, 24))
+        self.assertFalse(SelectedFact.objects.filter(supplier=self.placeholder, field='registration_date').exists())
+        # The source observation keeps what the source returned.
+        observation = SourceObservation.objects.get(pk=self.observation.pk)
+        self.assertEqual(observation.normalized_values['registration_date'], '1970-01-01')
+        self.assertEqual(observation.raw_values, {'registration_date': '1970-01-01'})
+        # Groups are not touched or rebuilt.
+        self.assertEqual(RiskCluster.objects.values().get(pk=self.cluster.pk), cluster_before)
+        [log] = list(self.logs.iterdir())
+        record = json.loads(log.read_text(encoding='utf-8'))
+        self.assertEqual(record['companies_updated'], 1)
+        self.assertEqual(record['changes'], [{
+            'supplier_id': self.placeholder.pk, 'old_registration_date': '1970-01-01',
+            'new_registration_date': None,
+            'selected_fact': {'id': record['changes'][0]['selected_fact']['id'], 'observation_id': self.observation.pk}}])
+        self.assertNotIn(self.placeholder.bin, log.read_text(encoding='utf-8'))
+        # A second run finds nothing and writes no further log.
+        self.assertIn('Nothing to change.', self.call())
+        self.assertEqual(len(list(self.logs.iterdir())), 1)

@@ -13,10 +13,13 @@ from apps.companies.models import Supplier
 from .dto import ResultStatus, SourceResult
 from .identities import synchronize_director, synchronize_owners, normalized_name
 from .models import SourceObservation, SelectedFact
+from .placeholders import PLACEHOLDER_DATES
 from .normalizers import normalize_bin, normalize_date, normalize_email, normalize_phone
 from .parsers.kgd import FIELDS_BY_SOURCE, KgdParser
 from .parsers.kgd_status import DOCUMENTATION_URL as KGD_STATUS_URL, KGD_STATUS_FIELDS, KGD_STATUS_SOURCE
 from .parsers.rnu import RNU_FIELDS, RNU_SOURCE
+
+PLACEHOLDER_TEXT = {str(value) for value in PLACEHOLDER_DATES}
 
 # Sources with a fixed allow-list of saved fields, and fixed KGD provenance URLs.
 SOURCE_FIELDS = {**FIELDS_BY_SOURCE, RNU_SOURCE: RNU_FIELDS, KGD_STATUS_SOURCE: KGD_STATUS_FIELDS}
@@ -150,6 +153,9 @@ def apply_company_facts(supplier):
         if not isinstance(values, dict) or values.get('bin') != supplier.bin:
             continue
         for field in COMPANY_FIELDS:
+            if field == 'registration_date' and str(values.get(field) or '')[:10] in PLACEHOLDER_TEXT:
+                # A source placeholder (1970-01-01) is an empty value, not a candidate date.
+                continue
             if values.get(field) not in (None, '') or (field == 'director_name' and values.get('director_absent') is True):
                 candidates.setdefault((field, item.source), item)
         if values.get('owners_complete') is True:
