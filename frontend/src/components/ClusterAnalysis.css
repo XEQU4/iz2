@@ -649,3 +649,803 @@
   min-height: 44px;
   padding: 9px 0;
 }
+
+/* ---- Lighter review cards: Overview glass, calm type, one accent ---- */
+.app-shell .cluster-detail-page .accent-word {
+  color: var(--accent-blue, #8aabd6);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .cluster-analysis-summary,
+.app-shell .cluster-detail-page .cluster-review-layout .cluster-explanation,
+.app-shell .cluster-detail-page .cluster-evidence {
+  padding: 24px;
+  border: 1px solid #383c42;
+  border-radius: 16px;
+  background: linear-gradient(140deg, #222428eb, #161719f5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+.app-shell .cluster-detail-page .cluster-review-card-icon {
+  flex-basis: 36px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #e4e6ea;
+}
+
+.app-shell .cluster-detail-page .cluster-review-card-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.app-shell .cluster-detail-page .cluster-review-card-heading .eyebrow {
+  color: #8f959e;
+  font:
+    10px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.1em;
+}
+
+.app-shell .cluster-detail-page .cluster-review-card-heading h2,
+.app-shell .cluster-detail-page .cluster-evidence h2 {
+  margin: 6px 0 0;
+  font:
+    600 22px/1.15 "Space Grotesk Variable",
+    "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.025em;
+  color: #f0f0ee;
+}
+
+html[lang="ru"] .app-shell .cluster-detail-page .cluster-review-card-heading h2,
+html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
+  font-family: "Manrope Variable", sans-serif;
+}
+
+/* Provider: a quiet pill, not a second heading. */
+.app-shell
+  .cluster-detail-page
+  .cluster-review-card-heading
+  .explanation-provider-label {
+  margin-top: 8px;
+  padding: 3px 9px;
+  border-color: #383c42;
+  background: transparent;
+  color: #b0b4bc;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.app-shell .cluster-detail-page .explanation-language-note {
+  margin: 0 0 4px;
+  color: #8f959e;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* Statements: one size, a numbered rail and thin evidence links. */
+.app-shell .cluster-detail-page .explanation-narrative {
+  display: grid;
+  gap: 0;
+  margin-top: 16px;
+  counter-reset: statement;
+}
+
+.app-shell .cluster-detail-page .explanation-narrative > section {
+  position: relative;
+  margin: 0;
+  padding: 14px 0 14px 34px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  counter-increment: statement;
+}
+
+.app-shell .cluster-detail-page .explanation-narrative > section::before {
+  content: counter(statement, decimal-leading-zero);
+  position: absolute;
+  top: 16px;
+  left: 0;
+  color: var(--accent-blue, #8aabd6);
+  font:
+    11px var(--font-mono),
+    monospace;
+  letter-spacing: 0.06em;
+}
+
+.app-shell .cluster-detail-page .explanation-narrative > section > p,
+.app-shell
+  .cluster-detail-page
+  .explanation-narrative
+  > section:first-child
+  > p {
+  margin: 0;
+  color: #e4e6ea;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.app-shell .cluster-detail-page .explanation-references {
+  gap: 4px 14px;
+  margin-top: 8px;
+}
+
+.app-shell .cluster-detail-page .explanation-references > a {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #9fb6d6;
+  font:
+    11.5px/1.5 var(--font-mono),
+    monospace;
+  text-decoration: none;
+}
+
+.app-shell .cluster-detail-page .explanation-references > a:hover {
+  background: none;
+  color: var(--accent-blue, #8aabd6);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Next checks: a labelled list under a hairline, no second box. */
+.app-shell .cluster-detail-page .explanation-next-checks {
+  margin: 8px 0 12px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  background: none;
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks h3 {
+  margin: 0 0 12px;
+  color: #b0b4bc;
+  font:
+    500 11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks h3 > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-blue, #8aabd6);
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks li,
+.app-shell .cluster-detail-page .explanation-next-checks li > p {
+  color: #d6d9de;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks li {
+  padding-bottom: 12px;
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks li::marker {
+  color: var(--accent-blue, #8aabd6);
+}
+
+/* Saved evidence: compact rows with small text actions. */
+.app-shell .cluster-detail-page .cluster-evidence-row {
+  gap: 14px;
+  padding: 12px 0;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-row strong {
+  color: #e4e6ea;
+  font-size: 13.5px;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-row small {
+  margin-top: 3px;
+  color: #8f959e;
+  font-size: 12px;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-icon {
+  color: #8f959e;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid #383c42;
+  border-radius: 999px;
+  background: transparent;
+  color: #d6d9de;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.3s ease;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-action svg {
+  width: 13px;
+  height: 13px;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-action:hover {
+  border-color: color-mix(in srgb, var(--accent-blue, #8aabd6) 60%, #383c42);
+  color: var(--accent-blue, #8aabd6);
+  box-shadow: 0 0 16px -6px var(--accent-blue, #8aabd6);
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-action:focus-visible {
+  outline: 2px solid var(--accent-blue, #8aabd6);
+  outline-offset: 2px;
+}
+
+/* The version dropdown takes the shared control's width. */
+.app-shell .cluster-detail-page .cluster-version-select .iz2-dropdown {
+  min-width: 260px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .cluster-detail-page .cluster-evidence-action {
+    transition: none;
+  }
+}
+
+/* ---- Review priority and explanation details: one type scale, tiles and
+   accordions in the Overview glass, blue hover glow ---- */
+.app-shell .cluster-detail-page .cluster-review-layout {
+  --rv-line: rgba(255, 255, 255, 0.08);
+  --rv-tile: #383c42;
+  --rv-text: #e4e6ea;
+  --rv-muted: #9aa0a9;
+  --rv-blue: var(--accent-blue, #8aabd6);
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .priority-purpose {
+  margin: 14px 0 0;
+  color: var(--rv-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-interpretation {
+  color: var(--rv-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Section titles share the mono label. */
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  h3 {
+  margin: 0 0 8px;
+  color: var(--rv-muted);
+  font:
+    500 11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .priority-contributions {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rv-line);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  li {
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rv-line);
+  color: var(--rv-text);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  li:last-child {
+  border-bottom: 0;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  li
+  > strong {
+  color: var(--rv-blue);
+  font:
+    600 13px var(--font-mono),
+    monospace;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  li
+  small {
+  color: var(--rv-muted);
+  font:
+    400 11px var(--font-mono),
+    monospace;
+}
+
+/* Metrics: three tiles, label on the left and value on the right. */
+.app-shell .cluster-detail-page .cluster-review-layout .analysis-metrics {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .analysis-metrics > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rv-tile);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-metrics
+  > div:hover {
+  border-color: color-mix(in srgb, var(--rv-blue) 50%, var(--rv-tile));
+  box-shadow: 0 0 20px -10px var(--rv-blue);
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .analysis-metrics dt {
+  color: var(--rv-text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-metrics
+  dt
+  > small {
+  margin-top: 3px;
+  color: var(--rv-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .analysis-metrics dd {
+  margin: 0;
+  color: var(--rv-text);
+  font:
+    600 18px/1 "Space Grotesk Variable",
+    "Manrope Variable",
+    sans-serif;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-metrics
+  dd
+  > small {
+  color: var(--rv-muted);
+  font:
+    400 11px var(--font-mono),
+    monospace;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .priority-evidence-date {
+  align-items: baseline;
+  margin: 12px 2px 18px;
+  color: var(--rv-muted);
+  font:
+    11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-evidence-date
+  > strong {
+  color: var(--rv-text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Accordions: companies, saved facts, coverage, metadata. */
+.app-shell .cluster-detail-page .cluster-review-layout .priority-companies,
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-saved-facts,
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-coverage {
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--rv-tile);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts {
+  margin-top: 4px;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-companies:hover,
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts:hover,
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage:hover {
+  border-color: color-mix(in srgb, var(--rv-blue) 50%, var(--rv-tile));
+  box-shadow: 0 0 22px -10px var(--rv-blue);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-companies
+  > summary,
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts
+  > summary,
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage
+  > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--rv-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  :is(.priority-companies, .explanation-saved-facts, .explanation-coverage)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  :is(.priority-companies, .explanation-saved-facts, .explanation-coverage)
+  > summary
+  > svg:first-child {
+  width: 15px;
+  height: 15px;
+  color: var(--rv-blue);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts
+  > summary
+  > small {
+  margin-left: auto;
+  color: var(--rv-muted);
+  font:
+    400 11px var(--font-mono),
+    monospace;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts
+  > summary
+  > small
+  + .explanation-disclosure-arrow {
+  margin-left: 0;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-disclosure-arrow {
+  color: var(--rv-muted);
+  transition: transform 0.25s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-companies
+  > summary
+  > strong {
+  min-width: 26px;
+  padding: 2px 8px;
+  border: 1px solid var(--rv-tile);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rv-blue);
+  font:
+    500 11px var(--font-mono),
+    monospace;
+  text-align: center;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-companies
+  .analysis-company-list {
+  margin: 0 0 10px;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  li {
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--rv-line);
+  font-size: 13.5px;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  a {
+  min-height: 40px;
+  color: var(--rv-text);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  a:hover {
+  color: var(--rv-blue);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  a
+  > svg {
+  color: var(--rv-muted);
+  transition:
+    transform 0.3s ease,
+    color 0.2s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  a:hover
+  > svg {
+  color: var(--rv-blue);
+  transform: translate(2px, -2px);
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-facts-body {
+  padding: 0 0 6px;
+  border-top: 1px solid var(--rv-line);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-facts-body
+  .explanation-finding {
+  padding: 14px 0;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-finding
+  + .explanation-finding {
+  border-top: 1px solid var(--rv-line);
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-finding h3 {
+  margin: 0 0 6px;
+  color: var(--rv-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-finding
+  :is(p, li) {
+  color: #c9cdd3;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage
+  ul {
+  margin: 0 0 12px;
+  padding: 12px 0 0 18px;
+  border-top: 1px solid var(--rv-line);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage
+  li {
+  margin-bottom: 6px;
+  color: #c9cdd3;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage
+  li::marker {
+  color: var(--rv-blue);
+}
+
+/* Source line and metadata: quiet mono captions. */
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-source {
+  gap: 6px 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rv-line);
+  color: var(--rv-muted);
+  font:
+    11px/1.5 var(--font-mono),
+    monospace;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-model-name {
+  padding: 2px 8px;
+  border: 1px solid var(--rv-tile);
+  border-radius: 999px;
+  color: #c9cdd3;
+  font-size: 10.5px;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .cluster-technical {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .cluster-technical
+  > summary {
+  min-height: 36px;
+  padding: 6px 0;
+  color: var(--rv-muted);
+  font:
+    500 11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .cluster-technical
+  > summary:hover {
+  color: var(--rv-blue);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .cluster-technical
+  :is(dl, .field > span, select) {
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell
+    .cluster-detail-page
+    .cluster-review-layout
+    :is(
+      .analysis-metrics > div,
+      .priority-companies,
+      .explanation-saved-facts,
+      .explanation-coverage,
+      .analysis-company-list a > svg,
+      .explanation-disclosure-arrow
+    ) {
+    transition: none;
+  }
+}
+
+/* A worded value ("Not assessable") reads as text, not as a big number. */
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-metrics
+  dd.is-text {
+  max-width: 48%;
+  color: var(--rv-muted);
+  font:
+    500 13px/1.35 "Manrope Variable",
+    sans-serif;
+  white-space: normal;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .cluster-history-select {
+  margin-top: 14px;
+}

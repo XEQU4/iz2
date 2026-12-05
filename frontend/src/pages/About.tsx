@@ -4,23 +4,30 @@ import { motion } from "motion/react";
 import {
   ArrowRightIcon,
   ArrowTopRightIcon,
-  CheckCircledIcon,
-  CubeIcon,
-  EnvelopeClosedIcon,
-  FileTextIcon,
   GitHubLogoIcon,
-  LayersIcon,
-  MagnifyingGlassIcon,
-  PaperPlaneIcon,
-  PersonIcon,
-  ReaderIcon,
-  TargetIcon,
 } from "@radix-ui/react-icons";
-import type { ComponentType, ReactNode } from "react";
+import {
+  CheckIcon,
+  ContractIcon,
+  EvidenceIcon,
+  ExplainIcon,
+  GraphIcon,
+  GroupIcon,
+  LearnIcon,
+  MailIcon,
+  ReadIcon,
+  RecordIcon,
+  ReviewIcon,
+  SearchIcon,
+  SendIcon,
+  TraceIcon,
+} from "../components/icons/LineIcons";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { TechHeading } from "../components/motion/TechHeading";
 import { SectionReveal as Reveal } from "../components/motion/SectionReveal";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
-import { SpotlightSurface } from "../components/design/SpotlightSurface";
+import { BorderGlow } from "../components/design/BorderGlow";
+import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { AuroraAtmosphere } from "../components/effects/AuroraAtmosphere";
 import { BorderBeam } from "../components/effects/BorderBeam";
 import { useMotionPreferences } from "../components/MotionPreferences";
@@ -34,44 +41,44 @@ const reviewSteps = [
     text: "Search by name or BIN and open the saved profile.",
     label: "Search companies",
     to: "/companies",
-    icon: MagnifyingGlassIcon,
+    icon: SearchIcon,
   },
   {
     title: "Check the context",
     text: "Review contracts, counterparties, source dates and coverage.",
     label: "Browse contracts",
     to: "/contracts",
-    icon: FileTextIcon,
+    icon: ContractIcon,
   },
   {
     title: "Follow the evidence",
     text: "Open a group, filter its links and inspect what supports each one.",
     label: "Explore groups",
     to: "/clusters",
-    icon: LayersIcon,
+    icon: GroupIcon,
   },
   {
     title: "Read, then review",
     text: "Read the saved explanation, compare versions and keep your graph layout.",
     label: "Open saved analyses",
     to: "/clusters",
-    icon: ReaderIcon,
+    icon: ReadIcon,
   },
 ] as const;
 
 const audiences = [
   {
-    icon: TargetIcon,
+    icon: ReviewIcon,
     title: "Procurement reviewers",
     text: "A place to examine participant relationships and decide which records deserve a closer look.",
   },
   {
-    icon: MagnifyingGlassIcon,
+    icon: TraceIcon,
     title: "Researchers",
     text: "A way to trace a connection to its source, compare saved evidence and keep gaps in coverage visible.",
   },
   {
-    icon: PersonIcon,
+    icon: LearnIcon,
     title: "Students and learners",
     text: "A working thesis prototype that makes procurement data, graph analysis and explanations easier to explore.",
   },
@@ -134,22 +141,22 @@ function EvidenceFlow() {
     {
       label: "Source records",
       detail: "Companies and contracts",
-      icon: FileTextIcon,
+      icon: RecordIcon,
     },
     {
       label: "Relationship evidence",
       detail: "Identifiers, contacts and provenance",
-      icon: CubeIcon,
+      icon: EvidenceIcon,
     },
     {
       label: "Saved graph",
       detail: "Connections with an inspectable history",
-      icon: LayersIcon,
+      icon: GraphIcon,
     },
     {
       label: "Explanation",
       detail: "Findings, meaning and follow-up checks",
-      icon: ReaderIcon,
+      icon: ExplainIcon,
     },
   ];
   return (
@@ -157,7 +164,7 @@ function EvidenceFlow() {
       <p className="about-flow-heading">{t("FROM RECORD TO REVIEW")}</p>
       <ol className="about-flow-stages">
         {stages.map(({ label, detail, icon: Icon }, index) => (
-          <li key={label}>
+          <li key={label} style={{ "--flow-step": index } as CSSProperties}>
             <span className="about-flow-node" aria-hidden="true">
               <Icon />
             </span>
@@ -228,7 +235,7 @@ function ContactRow({
   href,
   external = false,
 }: {
-  icon: ComponentType<{ "aria-hidden"?: boolean }>;
+  icon: ComponentType<{ "aria-hidden"?: boolean | "true" }>;
   label: string;
   value: string;
   href: string;
@@ -240,7 +247,7 @@ function ContactRow({
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
-      <Icon aria-hidden />
+      <Icon aria-hidden="true" />
       <span className="about-contact-label">{label}</span>
       <span className="about-contact-value">{value}</span>
       <ArrowTopRightIcon aria-hidden="true" className="about-contact-arrow" />
@@ -339,13 +346,13 @@ export function About() {
         <div className="about-grid about-grid--3">
           {audiences.map(({ title, text, icon: Icon }, index) => (
             <Reveal enabled={enabled} delay={0.06 * index} key={title}>
-              <SpotlightSurface className="ov-card about-card">
+              <BorderGlow className="ov-card about-card">
                 <span className="about-card-icon" aria-hidden="true">
-                  <Icon />
+                  <Icon size={20} />
                 </span>
                 <h3>{t(title)}</h3>
                 <p>{t(text)}</p>
-              </SpotlightSurface>
+              </BorderGlow>
             </Reveal>
           ))}
         </div>
@@ -363,18 +370,23 @@ export function About() {
           {reviewSteps.map(({ title, text, label, to, icon: Icon }, index) => (
             <li key={title}>
               <Reveal enabled={enabled} delay={0.06 * index}>
-                <SpotlightSurface className="ov-card about-card about-step">
+                <BorderGlowLink
+                  to={to}
+                  className="ov-card about-card about-step"
+                >
                   <span className="about-step-top">
                     <span className="about-step-index">0{index + 1}</span>
-                    <Icon aria-hidden="true" />
+                    <span className="about-card-icon" aria-hidden="true">
+                      <Icon size={20} />
+                    </span>
                   </span>
                   <h3>{t(title)}</h3>
                   <p>{t(text)}</p>
-                  <Link to={to} className="about-step-link">
+                  <span className="about-step-link">
                     {t(label)}
                     <ArrowRightIcon aria-hidden="true" />
-                  </Link>
-                </SpotlightSurface>
+                  </span>
+                </BorderGlowLink>
               </Reveal>
             </li>
           ))}
@@ -396,9 +408,9 @@ export function About() {
       >
         <div className="about-grid about-grid--2">
           <Reveal enabled={enabled}>
-            <SpotlightSurface className="ov-card about-card about-scope">
+            <BorderGlow className="ov-card about-card about-scope">
               <span className="about-scope-label">
-                <CheckCircledIcon aria-hidden="true" /> {t("IMPLEMENTED")}
+                <CheckIcon size={15} /> {t("IMPLEMENTED")}
               </span>
               <h3>{t("Saved evidence, connected")}</h3>
               <ul>
@@ -406,10 +418,10 @@ export function About() {
                   <li key={item}>{t(item)}</li>
                 ))}
               </ul>
-            </SpotlightSurface>
+            </BorderGlow>
           </Reveal>
           <Reveal enabled={enabled} delay={0.06}>
-            <SpotlightSurface className="ov-card about-card about-scope about-scope--planned">
+            <BorderGlow className="ov-card about-card about-scope about-scope--planned">
               <span className="about-scope-label">{t("PLANNED")}</span>
               <h3>{t("A broader verified history")}</h3>
               <ul>
@@ -417,7 +429,7 @@ export function About() {
                   <li key={item}>{t(item)}</li>
                 ))}
               </ul>
-            </SpotlightSurface>
+            </BorderGlow>
           </Reveal>
         </div>
       </Section>
@@ -430,16 +442,19 @@ export function About() {
         accent={accent.read}
         enabled={enabled}
       >
-        <dl className="about-grid about-grid--3 about-principles">
+        <ol className="about-principles">
           {principles.map(([title, text], index) => (
-            <Reveal enabled={enabled} delay={0.06 * index} key={title}>
-              <div className="about-principle">
-                <dt>{t(title)}</dt>
-                <dd>{t(text)}</dd>
-              </div>
-            </Reveal>
+            <li key={title}>
+              <Reveal enabled={enabled} delay={0.06 * index}>
+                <span className="about-step-index" aria-hidden="true">
+                  0{index + 1}
+                </span>
+                <h3>{t(title)}</h3>
+                <p>{t(text)}</p>
+              </Reveal>
+            </li>
           ))}
-        </dl>
+        </ol>
       </Section>
 
       <Section
@@ -461,7 +476,7 @@ export function About() {
                   university: projectInfo.university,
                 },
               )}{" "}
-              {t("{author} is preparing a related article.", {
+              {t("The related article is by {author}.", {
                 author: projectInfo.articleAuthor,
               })}
             </p>
@@ -470,7 +485,7 @@ export function About() {
             </p>
           </Reveal>
           <Reveal enabled={enabled} delay={0.18}>
-            <SpotlightSurface
+            <BorderGlow
               className="ov-card about-contacts"
               id="contacts"
               role="group"
@@ -484,25 +499,25 @@ export function About() {
                 external
               />
               <ContactRow
-                icon={EnvelopeClosedIcon}
+                icon={MailIcon}
                 label={t("Developer")}
                 value={projectInfo.email}
                 href={`mailto:${projectInfo.email}`}
               />
               <ContactRow
-                icon={EnvelopeClosedIcon}
+                icon={MailIcon}
                 label={t("Article author")}
                 value={projectInfo.articleEmail}
                 href={`mailto:${projectInfo.articleEmail}`}
               />
               <ContactRow
-                icon={PaperPlaneIcon}
+                icon={SendIcon}
                 label="Telegram"
                 value={`@${projectInfo.telegramUrl.split("/").pop()}`}
                 href={projectInfo.telegramUrl}
                 external
               />
-            </SpotlightSurface>
+            </BorderGlow>
           </Reveal>
         </div>
       </Section>

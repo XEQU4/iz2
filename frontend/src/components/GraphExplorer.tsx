@@ -1,3 +1,4 @@
+import { SpotlightSurface } from "./design/SpotlightSurface";
 import { useI18n, translate, type MessageValues } from "../i18n";
 import { Fragment, useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
@@ -2937,71 +2938,78 @@ export function GraphExplorer({
                 })}
               </span>
             </div>
-            <div
-              className="graph-overlay graph-legend-card"
-              aria-label={translate("Legend")}
-            >
-              {(
-                [
-                  ["company", "Company", "Registry record"],
-                  ["person", "Verified person", "Matched by identifier"],
-                  ["contact", "Shared contact", "Weak evidence"],
-                  ["role", "Role", "Director or owner"],
-                  ["weak", "Weak contact", "Shared address, phone or email"],
-                  ...(companyFlags?.registerListed.length ||
-                  companyFlags?.kgdListed?.length
-                    ? ([
-                        ["flag", "Flagged company", "Register or KGD list"],
-                      ] as const)
-                    : []),
-                ] as const
-              ).map(([kind, title, detail]) => (
-                <div className="graph-legend-item" key={kind}>
-                  <span className={`legend-mark legend-${kind}`} />
-                  <span>
-                    <strong>{translate(title)}</strong>
-                    <small>{translate(detail)}</small>
-                  </span>
-                </div>
-              ))}
+            {/* Legend and insights share one column, so they never overlap. */}
+            <div className="graph-overlay graph-overlay-stack">
+              <div
+                className="graph-legend-card"
+                aria-label={translate("Legend")}
+              >
+                {(
+                  [
+                    ["company", "Company", "Registry record"],
+                    ["person", "Verified person", "Matched by identifier"],
+                    ["contact", "Shared contact", "Weak evidence"],
+                    ["role", "Role", "Director or owner"],
+                    ["weak", "Weak contact", "Shared address, phone or email"],
+                    ...(companyFlags?.registerListed.length ||
+                    companyFlags?.kgdListed?.length
+                      ? ([
+                          ["flag", "Flagged company", "Register or KGD list"],
+                        ] as const)
+                      : []),
+                  ] as const
+                ).map(([kind, title, detail]) => (
+                  <div
+                    className="graph-legend-item"
+                    key={kind}
+                    title={translate(detail)}
+                  >
+                    <span className={`legend-mark legend-${kind}`} />
+                    <span>
+                      <strong>{translate(title)}</strong>
+                      <small>{translate(detail)}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <dl className="graph-insights">
+                <dt className="graph-insights-title">
+                  {translate("Network insights")}
+                </dt>
+                <dd />
+                {(
+                  [
+                    ["Companies", "company"],
+                    ["People", "person"],
+                    ["Shared contacts", "contact"],
+                  ] as const
+                ).map(([label, kind]) => (
+                  <Fragment key={kind}>
+                    <dt>{translate(label)}</dt>
+                    <dd>
+                      {
+                        graph.graph.nodes.filter((node) => node.kind === kind)
+                          .length
+                      }
+                    </dd>
+                  </Fragment>
+                ))}
+                <dt>{translate("Relationships")}</dt>
+                <dd>{graph.graph.links.length}</dd>
+                {!!companyFlags?.registerListed.length && (
+                  <>
+                    <dt>{translate("In the register")}</dt>
+                    <dd>{companyFlags.registerListed.length}</dd>
+                  </>
+                )}
+                {!!companyFlags?.kgdListed?.length && (
+                  <>
+                    <dt>{translate("In KGD lists")}</dt>
+                    <dd>{companyFlags.kgdListed.length}</dd>
+                  </>
+                )}
+              </dl>
             </div>
-            <dl className="graph-overlay graph-insights">
-              <dt className="graph-insights-title">
-                {translate("Network insights")}
-              </dt>
-              <dd />
-              {(
-                [
-                  ["Companies", "company"],
-                  ["People", "person"],
-                  ["Shared contacts", "contact"],
-                ] as const
-              ).map(([label, kind]) => (
-                <Fragment key={kind}>
-                  <dt>{translate(label)}</dt>
-                  <dd>
-                    {
-                      graph.graph.nodes.filter((node) => node.kind === kind)
-                        .length
-                    }
-                  </dd>
-                </Fragment>
-              ))}
-              <dt>{translate("Relationships")}</dt>
-              <dd>{graph.graph.links.length}</dd>
-              {!!companyFlags?.registerListed.length && (
-                <>
-                  <dt>{translate("In the register")}</dt>
-                  <dd>{companyFlags.registerListed.length}</dd>
-                </>
-              )}
-              {!!companyFlags?.kgdListed?.length && (
-                <>
-                  <dt>{translate("In KGD lists")}</dt>
-                  <dd>{companyFlags.kgdListed.length}</dd>
-                </>
-              )}
-            </dl>
             <div
               className="graph-canvas-controls"
               role="toolbar"
@@ -3094,28 +3102,28 @@ export function GraphExplorer({
           <p>{translate("This group has no nodes in the selected version.")}</p>
         </div>
       )}
-      <p className="graph-status" role="status">
-        {graph.graph.nodes.length
-          ? translate(
-              status.key,
-              status.values && {
-                ...status.values,
-                ...(typeof status.values.type === "string"
-                  ? { type: translate(status.values.type) }
-                  : {}),
-              },
-            )
-          : translate("No nodes in this saved version.")}
-      </p>
-      <div className="graph-bottom">
-        <p>
-          {" "}
+      <SpotlightSurface className="graph-footer">
+        <p className="graph-status" role="status">
+          {graph.graph.nodes.length
+            ? translate(
+                status.key,
+                status.values && {
+                  ...status.values,
+                  ...(typeof status.values.type === "string"
+                    ? { type: translate(status.values.type) }
+                    : {}),
+                },
+              )
+            : translate("No nodes in this saved version.")}
+        </p>
+        <p className="graph-footer-note">
           {translate(
             "A path through a shared person or contact is different from a direct company relationship. Confidence describes evidence strength, not a probability of wrongdoing. Unknown legal periods remain unconfirmed.",
-          )}{" "}
+          )}
         </p>
         <button
-          className="button button-quiet"
+          type="button"
+          className="graph-footer-clear"
           disabled={!ready}
           onClick={() => {
             controller.current?.clear();
@@ -3123,9 +3131,9 @@ export function GraphExplorer({
             setMatches([]);
           }}
         >
-          <Cross2Icon /> {translate("Clear selection")}{" "}
+          <Cross2Icon aria-hidden="true" /> {translate("Clear selection")}
         </button>
-      </div>
+      </SpotlightSurface>
     </section>
   );
 }

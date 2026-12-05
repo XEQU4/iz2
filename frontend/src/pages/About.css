@@ -290,28 +290,6 @@
   background: var(--ov-dim);
 }
 
-.about-page .about-principles {
-  margin: 0;
-}
-
-.about-page .about-principle {
-  padding-top: var(--ov-s2);
-  border-top: 1px solid var(--ov-line-strong);
-}
-
-.about-page .about-principle dt {
-  color: var(--ov-text);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.about-page .about-principle dd {
-  margin: 8px 0 0;
-  color: var(--ov-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
 /* Project: text left, one aligned group of links right. */
 .about-page .about-project-grid {
   display: grid;
@@ -470,11 +448,206 @@ html[data-motion="off"]
   transform: none;
 }
 
-/* Principles read top to bottom; cards keep their content at the top. */
-.about-page .about-grid > * > .about-principle {
-  display: block;
-}
-
+/* Cards keep their content at the top. */
 .about-page .about-card {
   justify-content: flex-start;
+}
+
+/* ---- Flow: straight connectors between node centres and a glow that
+   travels down the stages one after another ---- */
+.about-page .about-flow-stages li:not(:last-child)::after {
+  top: calc(50% + 20px);
+  left: 19.5px;
+  height: calc(100% - 18px);
+  background: linear-gradient(
+    var(--ov-line-strong),
+    color-mix(in srgb, var(--ov-blue) 35%, var(--ov-line-strong))
+  );
+}
+
+.about-page .about-flow-node {
+  color: #dfe3e8;
+}
+
+.about-page .about-flow-node svg {
+  width: 19px;
+  height: 19px;
+}
+
+.about-page .about-evidence-flow[data-active="true"] .about-flow-node {
+  border-color: var(--ov-line-strong);
+  box-shadow: none;
+  animation: about-flow-pulse 4.8s var(--ov-ease) infinite;
+  animation-delay: calc(var(--flow-step, 0) * 1.2s);
+}
+
+@keyframes about-flow-pulse {
+  0%,
+  30%,
+  100% {
+    border-color: var(--ov-line-strong);
+    box-shadow: none;
+    color: #dfe3e8;
+  }
+  10%,
+  18% {
+    border-color: color-mix(in srgb, var(--ov-blue) 70%, #3c3f44);
+    box-shadow:
+      0 0 24px -4px color-mix(in srgb, var(--ov-blue) 80%, transparent),
+      inset 0 0 12px -6px var(--ov-blue);
+    color: var(--ov-blue);
+  }
+}
+
+/* ---- Cards: square icon tiles, edge glow, steps lift like Overview ---- */
+.about-page .about-card-icon {
+  flex: none;
+  align-self: flex-start;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border-color: var(--ov-line-strong);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.07),
+    rgba(255, 255, 255, 0.015)
+  );
+  color: #e6e9ee;
+  transition:
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.4s var(--ov-ease);
+}
+
+.about-page .about-card:hover .about-card-icon {
+  border-color: color-mix(in srgb, var(--ov-blue) 55%, #3c3f44);
+  color: var(--ov-blue);
+  box-shadow: 0 0 20px -6px var(--ov-blue);
+}
+
+.about-page a.about-card {
+  color: inherit;
+  text-decoration: none;
+}
+
+.about-page .about-step-top .about-card-icon {
+  align-self: center;
+}
+
+.about-page a.about-step:hover .about-step-link,
+.about-page a.about-step:focus-visible .about-step-link {
+  color: var(--ov-blue);
+}
+
+.about-page a.about-step:hover .about-step-link svg {
+  transform: translateX(3px);
+}
+
+.about-page .about-contact-row > svg:first-child {
+  width: 18px;
+  height: 18px;
+}
+
+.about-page .about-contact-row:hover > svg:first-child {
+  color: var(--ov-blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-page .about-evidence-flow[data-active="true"] .about-flow-node {
+    animation: none;
+  }
+
+  .about-page .about-card-icon {
+    transition: none;
+  }
+}
+
+html[data-motion="off"] .about-page .about-evidence-flow .about-flow-node {
+  animation: none;
+}
+
+/* Card children keep their own size; only the card fills its grid cell. */
+.about-page .about-grid .about-card > * {
+  flex: 0 0 auto;
+}
+
+.about-page .about-grid .about-card > .about-step-link {
+  margin-top: auto;
+}
+
+/* Principles: plain text in three columns, like the Purpose block. */
+.about-page .about-principles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ov-s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-page .about-principles > li {
+  padding-left: var(--ov-s3);
+  border-left: 2px solid color-mix(in srgb, var(--ov-blue) 55%, transparent);
+}
+
+.about-page .about-principles h3 {
+  margin: 8px 0 0;
+  color: var(--ov-text);
+  font-family: var(--ov-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.about-page .about-principles p {
+  margin: 8px 0 0;
+  color: var(--ov-muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+@media (max-width: 1024px) {
+  .about-page .about-principles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ov-s3);
+  }
+}
+
+/* Flow rows align to the top so a two-line detail (Russian) never shifts
+   the node off the connector; each line runs node bottom to next node top. */
+.about-page .about-flow-stages li {
+  align-items: start;
+}
+
+.about-page .about-flow-stages li:not(:last-child)::after {
+  top: 40px;
+  height: calc(100% - 18px);
+}
+
+.about-page .about-flow-stages li > div {
+  padding-top: 2px;
+}
+
+.about-page .about-flow-index {
+  padding-top: 12px;
+}
+
+/* Principles sit on the page background; only the later columns keep a
+   divider on the left. */
+.app-shell .about-page .about-principles {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.about-page .about-principles > li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+@media (max-width: 1024px) {
+  .about-page .about-principles > li {
+    padding-left: 0;
+    border-left: 0;
+  }
 }

@@ -67,8 +67,15 @@ export const shellMessages: Record<string, string> = {
   PLANNED: "В ПЛАНАХ",
   "Developed by {developer} as a thesis project at {university}.":
     "Разработчик — {developer}, дипломный проект в {university}.",
-  "{author} is preparing a related article.":
-    "{author} готовит связанную статью.",
+  "The related article is by {author}.": "Автор связанной статьи — {author}.",
+  "Data sources": "Источники данных",
+  "Public procurement portal": "Портал государственных закупок",
+  "Procurement open data API": "Открытый API государственных закупок",
+  "Register of unscrupulous participants": "Реестр недобросовестных участников",
+  "State Revenue Committee: taxpayers and tax debt":
+    "КГД: налогоплательщики и налоговая задолженность",
+  "State Revenue Committee: unreliable taxpayers":
+    "КГД: неблагонадёжные налогоплательщики",
   "The code and its documented limits are open on GitHub.":
     "Код и описание ограничений открыты на GitHub.",
   "Project links": "Ссылки проекта",

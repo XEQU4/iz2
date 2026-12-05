@@ -1354,12 +1354,7 @@ body {
 .app-shell .profile-view-card,
 .app-shell .profile-views-empty,
 .app-shell .entity-detail-head,
-.app-shell .entity-group-card,
-.app-shell .about-audience-card,
-.app-shell .about-step,
-.app-shell .about-scope-card,
-.app-shell .about-principles,
-.app-shell .footer-contact-panel {
+.app-shell .entity-group-card {
   background: var(--surface-card);
   border-color: var(--surface-border);
   box-shadow: var(--surface-shadow);

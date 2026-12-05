@@ -284,3 +284,24 @@ motion switch.
   sources in small mono.
 - The logo artwork is chosen only in `components/BrandMark.tsx`; the sidebar
   and footer both use `BrandLink`.
+
+## Cluster detail and About refinements
+
+- Cluster detail: the graph legend and Network insights share one overlay
+  column that hugs its content (legend shows names; details are tooltips), so
+  neither card overlaps or clips. The bar under the graph is one glass footer
+  with a blue hover glow and a pill Clear action. The title accents the part
+  after the relationship type.
+- Every select in the React workspace uses the shared `Dropdown`
+  (`components/forms/Dropdown.tsx`); no native `<select>` remains.
+- Review cards use the Overview glass. Statements are numbered at one size with
+  thin mono evidence links; "What to check next" sits under a hairline. Metrics
+  are tiles (worded values such as "Not assessable" render as text), and saved
+  facts, coverage and companies are bordered accordions with the blue glow.
+  Saved evidence rows use compact pill actions.
+- About: cards use `BorderGlow`; step cards are whole links that lift like
+  Overview cards. Icons come from `components/icons/LineIcons.tsx` (24px grid,
+  1.5px strokes, node motif) instead of the generic icon set. The record-to-review
+  flow lights its nodes in turn and keeps straight connectors in both languages.
+  "How to read" is plain text on the page background. Data sources are listed
+  in the footer only (six sources, matching the ingestion parsers).

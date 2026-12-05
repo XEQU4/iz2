@@ -211,11 +211,15 @@ export function SavedExplanation({
               : translate("SAVED EXPLANATION")}
           </span>
           <h2>
-            {narrative
-              ? preparedClaims
-                ? translate("AI-assisted explanation")
-                : translate("Saved AI explanation")
-              : translate("Saved summary")}
+            <AccentLast
+              text={
+                narrative
+                  ? preparedClaims
+                    ? translate("AI-assisted explanation")
+                    : translate("Saved AI explanation")
+                  : translate("Saved summary")
+              }
+            />
           </h2>
           {/* Who wrote this saved text: a model, or the template when no model result was accepted. */}
           {modelComposed ? (
@@ -376,6 +380,18 @@ export function SavedExplanation({
   );
 }
 
+/** A card heading with its last word in the accent colour. */
+export function AccentLast({ text }: { text: string }) {
+  const cut = text.lastIndexOf(" ");
+  if (cut < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, cut + 1)}
+      <span className="accent-word">{text.slice(cut + 1)}</span>
+    </>
+  );
+}
+
 export function ReviewPriority({
   analysis,
   explanation,
@@ -402,7 +418,9 @@ export function ReviewPriority({
         </span>
         <div>
           <span className="eyebrow">{translate("SAVED RULE RESULTS")}</span>
-          <h2>{translate("Review priority")}</h2>
+          <h2>
+            <AccentLast text={translate("Review priority")} />
+          </h2>
         </div>
       </header>
       <p className="priority-purpose">
@@ -498,7 +516,13 @@ export function ReviewPriority({
                   {translate("A separate assessment from relationships")}
                 </small>
               </dt>
-              <dd>
+              <dd
+                className={
+                  analysis.metrics.behavioural_risk === null
+                    ? "is-text"
+                    : undefined
+                }
+              >
                 {analysis.metrics.behavioural_risk === null
                   ? translate("Not assessable")
                   : analysis.metrics.behavioural_risk + "/100"}

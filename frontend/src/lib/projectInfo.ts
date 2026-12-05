@@ -13,9 +13,19 @@ export const projectInfo = {
 
 export const projectSources = [
   {
-    name: "Public procurement registry",
+    name: "Public procurement portal",
     domain: "goszakup.gov.kz",
     url: "https://goszakup.gov.kz",
+  },
+  {
+    name: "Procurement open data API",
+    domain: "ows.goszakup.gov.kz",
+    url: "https://ows.goszakup.gov.kz",
+  },
+  {
+    name: "Register of unscrupulous participants",
+    domain: "old.goszakup.gov.kz · RNU",
+    url: "https://old.goszakup.gov.kz/ru/registry/rnu",
   },
   {
     name: "Adata company information",
@@ -23,9 +33,14 @@ export const projectSources = [
     url: "https://pk.adata.kz",
   },
   {
-    name: "State Revenue Committee",
+    name: "State Revenue Committee: taxpayers and tax debt",
     domain: "portal.kgd.gov.kz",
     url: "https://portal.kgd.gov.kz",
+  },
+  {
+    name: "State Revenue Committee: unreliable taxpayers",
+    domain: "portal.kgd.gov.kz · unreliable",
+    url: "https://portal.kgd.gov.kz/en/pages/api-services/unreliable-taxpayers",
   },
 ] as const;
 

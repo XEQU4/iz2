@@ -1,3 +1,4 @@
+import { Dropdown } from "../components/forms/Dropdown";
 import { useI18n, translate, type MessageValues } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -9,6 +10,7 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowLeftIcon,
+  ArrowRightIcon,
   ArrowTopRightIcon,
   ClockIcon,
   ReloadIcon,
@@ -40,6 +42,7 @@ import { TechHeading } from "../components/motion/TechHeading";
 import {
   SavedExplanation,
   ReviewPriority,
+  AccentLast,
 } from "../components/ClusterAnalysis";
 
 function StaffActions({
@@ -238,7 +241,9 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
       <div className="cluster-section-heading">
         <div>
           <span className="eyebrow">{translate("Traceable sources")}</span>
-          <h2>{translate("Saved evidence")}</h2>
+          <h2>
+            <AccentLast text={translate("Saved evidence")} />
+          </h2>
         </div>
         <Badge>
           {records.data
@@ -284,27 +289,30 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
                     {record.status ? ` · ${translate(record.status)}` : ""}
                   </small>
                 </div>
-                <button
-                  className="button button-quiet"
-                  onClick={() => setSelected(record.id)}
-                  aria-label={translate("Inspect saved evidence {id}", {
-                    id: record.id,
-                  })}
-                >
-                  {" "}
-                  {translate("Inspect")} <ArrowTopRightIcon />
-                </button>
-                {record.url && safeGraphLink(record.url) && (
-                  <a
-                    className="button button-quiet"
-                    href={record.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                <span className="cluster-evidence-actions">
+                  {record.url && safeGraphLink(record.url) && (
+                    <a
+                      className="cluster-evidence-action"
+                      href={record.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {translate("Source")}
+                      <ArrowTopRightIcon aria-hidden="true" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="cluster-evidence-action"
+                    onClick={() => setSelected(record.id)}
+                    aria-label={translate("Inspect saved evidence {id}", {
+                      id: record.id,
+                    })}
                   >
-                    {" "}
-                    {translate("Source")} <ArrowTopRightIcon />
-                  </a>
-                )}
+                    {translate("Inspect")}
+                    <ArrowRightIcon aria-hidden="true" />
+                  </button>
+                </span>
               </div>
             ))}
           </div>
@@ -628,6 +636,7 @@ export function ClusterDetail() {
             key={`${uuid}:${displayTitle}`}
             as="h1"
             text={displayTitle}
+            accent={displayTitle.split(" · ").slice(1).join(" · ") || undefined}
           />
           {headingCompanies.length > 0 && (
             <div
@@ -658,30 +667,29 @@ export function ClusterDetail() {
           </p>
         </div>
         <div className="cluster-version-select">
-          <label className="field">
-            <span>{translate("Graph version")}</span>
-            <select
-              aria-label={translate("Graph version")}
-              value={version ?? ""}
-              onChange={(event) => update("version", event.target.value)}
-            >
-              <option value="">{translate("Current saved version")}</option>
-              {version &&
-                !history.data?.results.some(
-                  (item) => String(item.version) === version,
-                ) && (
-                  <option value={version}>
-                    {translate("Graph v{version}", { version })}
-                  </option>
-                )}
-              {history.data?.results.map((item) => (
-                <option key={item.id} value={item.version}>
-                  v{item.version} · {translate(item.state)} ·{" "}
-                  {formatDate(item.as_of)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Dropdown
+            label={translate("Graph version")}
+            value={version ?? ""}
+            onChange={(value) => update("version", value)}
+            options={[
+              { value: "", label: translate("Current saved version") },
+              ...(version &&
+              !history.data?.results.some(
+                (item) => String(item.version) === version,
+              )
+                ? [
+                    {
+                      value: version,
+                      label: translate("Graph v{version}", { version }),
+                    },
+                  ]
+                : []),
+              ...(history.data?.results.map((item) => ({
+                value: String(item.version),
+                label: `v${item.version} · ${translate(item.state)} · ${formatDate(item.as_of)}`,
+              })) ?? []),
+            ]}
+          />
           {history.error && (
             <small role="alert">
               {" "}
@@ -814,38 +822,37 @@ export function ClusterDetail() {
                     </div>
                   </dl>
                 )}
-                <label className="field">
-                  <span>{translate("Analysis version")}</span>
-                  <select
-                    aria-label={translate("Analysis version")}
-                    value={analysisVersion ?? ""}
-                    onChange={(event) =>
-                      update("analysis_version", event.target.value)
-                    }
-                  >
-                    <option value="">
-                      {translate("Published analysis for this graph")}
-                    </option>
-                    {analysisVersion &&
-                      !graphAnalyses.some(
-                        (item) => String(item.version) === analysisVersion,
-                      ) && (
-                        <option value={analysisVersion}>
-                          {translate("Analysis v{version}", {
-                            version: analysisVersion,
-                          })}
-                        </option>
-                      )}
-                    {graphAnalyses.map((item) => (
-                      <option key={item.id} value={item.version}>
-                        {translate("Analysis v{version}", {
-                          version: item.version,
-                        })}{" "}
-                        · {formatDate(item.as_of)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Dropdown
+                  className="cluster-history-select"
+                  label={translate("Analysis version")}
+                  value={analysisVersion ?? ""}
+                  onChange={(value) => update("analysis_version", value)}
+                  options={[
+                    {
+                      value: "",
+                      label: translate("Published analysis for this graph"),
+                    },
+                    ...(analysisVersion &&
+                    !graphAnalyses.some(
+                      (item) => String(item.version) === analysisVersion,
+                    )
+                      ? [
+                          {
+                            value: analysisVersion,
+                            label: translate("Analysis v{version}", {
+                              version: analysisVersion,
+                            }),
+                          },
+                        ]
+                      : []),
+                    ...graphAnalyses.map((item) => ({
+                      value: String(item.version),
+                      label: `${translate("Analysis v{version}", {
+                        version: item.version,
+                      })} · ${formatDate(item.as_of)}`,
+                    })),
+                  ]}
+                />
                 {analyses.error && (
                   <p role="alert">
                     {translate("Analysis history unavailable.")}
@@ -859,36 +866,32 @@ export function ClusterDetail() {
                     onPage={setAnalysisPage}
                   />
                 )}
-                <label className="field">
-                  <span>{translate("Explanation history")}</span>
-                  <select
-                    aria-label={translate("Explanation history")}
-                    value={explanationId ?? ""}
-                    onChange={(event) =>
-                      update("explanation", event.target.value)
-                    }
-                  >
-                    <option value="">
-                      {translate("Published explanation")}
-                    </option>
-                    {explanationId &&
-                      !explanations.data?.results.some(
-                        (item) => String(item.id) === explanationId,
-                      ) && (
-                        <option value={explanationId}>
-                          {translate("Explanation #{id}", {
-                            id: explanationId,
-                          })}
-                        </option>
-                      )}
-                    {explanations.data?.results.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.provider} · {translate(item.status)} ·{" "}
-                        {formatDateTime(item.created_at)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Dropdown
+                  className="cluster-history-select"
+                  label={translate("Explanation history")}
+                  value={explanationId ?? ""}
+                  onChange={(value) => update("explanation", value)}
+                  options={[
+                    { value: "", label: translate("Published explanation") },
+                    ...(explanationId &&
+                    !explanations.data?.results.some(
+                      (item) => String(item.id) === explanationId,
+                    )
+                      ? [
+                          {
+                            value: explanationId,
+                            label: translate("Explanation #{id}", {
+                              id: explanationId,
+                            }),
+                          },
+                        ]
+                      : []),
+                    ...(explanations.data?.results ?? []).map((item) => ({
+                      value: String(item.id),
+                      label: `${item.provider} · ${translate(item.status)} · ${formatDateTime(item.created_at)}`,
+                    })),
+                  ]}
+                />
                 {explanations.error && (
                   <p role="alert">
                     {translate("Explanation history unavailable.")}

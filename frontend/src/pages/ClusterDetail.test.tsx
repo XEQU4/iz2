@@ -18,6 +18,12 @@ import type {
   GraphSnapshot,
 } from "../lib/types";
 
+/** Pick an option in the shared Graph version dropdown. */
+function chooseGraphVersion(name: string | RegExp) {
+  fireEvent.click(screen.getByRole("combobox", { name: "Graph version" }));
+  fireEvent.click(screen.getByRole("option", { name }));
+}
+
 const authority = vi.hoisted(() => ({ staff: false }));
 vi.mock("../components/Session", () => ({
   useSession: () => ({
@@ -239,16 +245,18 @@ describe("immutable cluster reads", () => {
       </MemoryRouter>,
     );
     await screen.findByText("Original immutable explanation.");
-    fireEvent.change(screen.getByLabelText("Graph version"), {
-      target: { value: "" },
-    });
+    chooseGraphVersion("Current saved version");
     await screen.findByText("Current saved explanation.");
     expect(
       screen.queryByText("Original immutable explanation."),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Rendered saved graph v2")).toBeInTheDocument();
-    expect(screen.getByLabelText("Analysis version")).toHaveValue("");
-    expect(screen.getByLabelText("Explanation history")).toHaveValue("");
+    expect(
+      screen.getByRole("combobox", { name: "Analysis version" }),
+    ).toHaveTextContent("Published analysis for this graph");
+    expect(
+      screen.getByRole("combobox", { name: "Explanation history" }),
+    ).toHaveTextContent("Published explanation");
     await waitFor(() =>
       expect(
         fetcher.mock.calls.some(
@@ -470,9 +478,7 @@ describe("directory context in saved group details", () => {
       "/clusters?relationship=phone&coverage=no_checks&page=2",
     );
     await screen.findByText("Current saved explanation.");
-    fireEvent.change(screen.getByLabelText("Graph version"), {
-      target: { value: "1" },
-    });
+    chooseGraphVersion(/^(v1 ·|Graph v1)/);
     await screen.findByRole("heading", {
       level: 1,
       name: "Historical group · 1 company",
@@ -483,9 +489,8 @@ describe("directory context in saved group details", () => {
       "href",
       "/clusters?relationship=phone&coverage=no_checks&page=2",
     );
-    fireEvent.change(screen.getByLabelText("Analysis version"), {
-      target: { value: "1" },
-    });
+    fireEvent.click(screen.getByRole("combobox", { name: "Analysis version" }));
+    fireEvent.click(screen.getByRole("option", { name: /^Analysis v1/ }));
     expect(
       screen.getByRole("link", { name: "Back to results" }),
     ).toHaveAttribute(
@@ -513,9 +518,7 @@ describe("directory context in saved group details", () => {
     expect(
       screen.queryByRole("heading", { name: "Shared phone · 1 company" }),
     ).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Graph version"), {
-      target: { value: "" },
-    });
+    chooseGraphVersion("Current saved version");
     await screen.findByRole("heading", {
       level: 1,
       name: "Shared phone · 1 company",
