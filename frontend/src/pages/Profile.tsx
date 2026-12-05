@@ -12,7 +12,7 @@ import {
   ReloadIcon,
   BookmarkIcon,
   Cross2Icon,
-} from "@radix-ui/react-icons";
+} from "../components/icons";
 import { useSession } from "../components/Session";
 import { BorderGlow } from "../components/design/BorderGlow";
 import { TechHeading } from "../components/motion/TechHeading";

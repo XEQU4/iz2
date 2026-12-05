@@ -6,7 +6,7 @@ import {
   ArrowTopRightIcon,
   FileTextIcon,
   InfoCircledIcon,
-} from "@radix-ui/react-icons";
+} from "../components/icons";
 import { useApi, formatDate, formatMoney, safeHttpUrl } from "../lib/api";
 import type {
   CompanyDetail as CompanyRecord,

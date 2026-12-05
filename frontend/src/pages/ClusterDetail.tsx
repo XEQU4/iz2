@@ -18,7 +18,7 @@ import {
   ChevronDownIcon,
   CheckCircledIcon,
   Cross2Icon,
-} from "@radix-ui/react-icons";
+} from "../components/icons";
 import { apiFetch, ApiError, getJson, queryPath, useApi } from "../lib/api";
 import type {
   AnalysisResponse,

@@ -4,13 +4,11 @@ import { motion } from "motion/react";
 import {
   ArrowRightIcon,
   ArrowTopRightIcon,
-  GitHubLogoIcon,
-} from "@radix-ui/react-icons";
-import {
-  CheckIcon,
+  CheckCircledIcon,
   ContractIcon,
   EvidenceIcon,
   ExplainIcon,
+  GitHubLogoIcon,
   GraphIcon,
   GroupIcon,
   LearnIcon,
@@ -21,7 +19,7 @@ import {
   SearchIcon,
   SendIcon,
   TraceIcon,
-} from "../components/icons/LineIcons";
+} from "../components/icons";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { TechHeading } from "../components/motion/TechHeading";
 import { SectionReveal as Reveal } from "../components/motion/SectionReveal";
@@ -410,7 +408,7 @@ export function About() {
           <Reveal enabled={enabled}>
             <BorderGlow className="ov-card about-card about-scope">
               <span className="about-scope-label">
-                <CheckIcon size={15} /> {t("IMPLEMENTED")}
+                <CheckCircledIcon size={15} /> {t("IMPLEMENTED")}
               </span>
               <h3>{t("Saved evidence, connected")}</h3>
               <ul>

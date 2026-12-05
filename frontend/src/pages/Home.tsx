@@ -10,7 +10,7 @@ import {
   LayersIcon,
   PersonIcon,
   InfoCircledIcon,
-} from "@radix-ui/react-icons";
+} from "../components/icons";
 import "./Home.css";
 import { useApi } from "../lib/api";
 import { formatCount, formatDate } from "../lib/utils";

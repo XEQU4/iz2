@@ -305,3 +305,20 @@ motion switch.
   flow lights its nodes in turn and keeps straight connectors in both languages.
   "How to read" is plain text on the page background. Data sources are listed
   in the footer only (six sources, matching the ingestion parsers).
+
+## Icon set
+
+- All interface icons come from `frontend/src/components/icons` (no Radix icons
+  are rendered). `Icons.tsx` keeps the replaced names (`ArrowRightIcon`,
+  `LayersIcon`, …) so call sites stay unchanged; `LineIcons.tsx` holds larger
+  semantic icons for About and cards; `IconBase.tsx` is the shared frame.
+- Style follows the IZ² mark: 24px grid, 1.6px rounded strokes, no fills, and a
+  small accent node (`--iz2-icon-accent`) where a record or link is meant
+  (groups, companies, people, contracts, overview, about, search, lock, image,
+  fit). Sizes are 16 (default), 20 and 24.
+- Icon containers (sidebar, cards, dialog mark, evidence rows) share one tile:
+  soft gradient, thin border; hovering the parent lights the node and edge in
+  the accent. Transitions stop under reduced motion and `data-motion="off"`.
+- Account: Sign in uses `SignInIcon`; the account dialog shows `SignInIcon` or
+  `SignUpIcon` for its mode.
+- Preview page: `artifacts/icons-<date>/index.html` (local, not committed).

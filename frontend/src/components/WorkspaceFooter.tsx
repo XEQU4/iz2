@@ -1,6 +1,6 @@
 import { translate as t, useI18n } from "../i18n";
 import { Link } from "react-router-dom";
-import { ArrowTopRightIcon } from "@radix-ui/react-icons";
+import { ArrowTopRightIcon } from "./icons";
 import { BrandLink } from "./BrandMark";
 import { projectInfo, projectSources } from "../lib/projectInfo";
 import "./WorkspaceFooter.css";

@@ -1,6 +1,6 @@
 import { translate as t, useI18n } from "../../i18n";
 import { useEffect, useId, useRef } from "react";
-import { CubeIcon, FileTextIcon, PersonIcon } from "@radix-ui/react-icons";
+import { CubeIcon, FileTextIcon, PersonIcon } from "../icons";
 import { useDecorationActive } from "../motion/useDecorationActive";
 import "./HeroNetwork.css";
 

@@ -15,7 +15,7 @@ import {
   InfoCircledIcon,
   RowsIcon,
   TriangleUpIcon,
-} from "@radix-ui/react-icons";
+} from "../icons";
 import { useI18n } from "../../i18n";
 import { monogram, nameHue } from "../../lib/names";
 import { cx } from "../../lib/utils";

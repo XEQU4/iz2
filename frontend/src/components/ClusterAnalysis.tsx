@@ -10,7 +10,7 @@ import {
   ReaderIcon,
   TargetIcon,
   ChevronDownIcon,
-} from "@radix-ui/react-icons";
+} from "./icons";
 import type {
   AnalysisSnapshot,
   Explanation,

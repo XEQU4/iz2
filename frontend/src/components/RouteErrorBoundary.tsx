@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ExclamationTriangleIcon, ReloadIcon } from "@radix-ui/react-icons";
+import { ExclamationTriangleIcon, ReloadIcon } from "./icons";
 import { translate as t, useI18n } from "../i18n";
 
 export function isChunkLoadError(error: unknown): boolean {

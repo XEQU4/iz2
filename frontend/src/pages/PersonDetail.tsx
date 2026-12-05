@@ -1,6 +1,6 @@
 import { useI18n } from "../i18n";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeftIcon, InfoCircledIcon } from "@radix-ui/react-icons";
+import { ArrowLeftIcon, InfoCircledIcon } from "../components/icons";
 import { useApi } from "../lib/api";
 import type { PersonDetail as Person } from "../lib/types";
 import { EntityState } from "./Companies";

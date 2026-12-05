@@ -6,7 +6,7 @@ import {
   ExclamationTriangleIcon,
   ReloadIcon,
   MagnifyingGlassIcon,
-} from "@radix-ui/react-icons";
+} from "./icons";
 import { Link } from "react-router-dom";
 import { cx, formatCount, isNotFoundError } from "../lib/utils";
 

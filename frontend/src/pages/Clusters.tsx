@@ -19,7 +19,7 @@ import {
   MinusCircledIcon,
   QuestionMarkCircledIcon,
   InfoCircledIcon,
-} from "@radix-ui/react-icons";
+} from "../components/icons";
 import { queryPath, useApi } from "../lib/api";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
 import type { Cluster, Paginated, ClusterConnectionType } from "../lib/types";

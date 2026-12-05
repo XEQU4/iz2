@@ -1,7 +1,7 @@
 import { useI18n, translate } from "../i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRightIcon, Link2Icon, ClockIcon } from "@radix-ui/react-icons";
+import { ArrowRightIcon, Link2Icon, ClockIcon } from "../components/icons";
 import { useApi, formatDate } from "../lib/api";
 import {
   clusterCompanyTitle,

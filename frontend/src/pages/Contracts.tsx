@@ -2,7 +2,7 @@ import { useI18n } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApi, formatDate, formatMoney } from "../lib/api";
-import { ArrowRightIcon } from "@radix-ui/react-icons";
+import { ArrowRightIcon } from "../components/icons";
 import { cx, formatCompactMoney, formatShortDate } from "../lib/utils";
 import { cleanName, companyNameParts, procurementMethod } from "../lib/names";
 import {

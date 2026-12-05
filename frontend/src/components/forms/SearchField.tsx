@@ -1,9 +1,5 @@
 import { useId, type FormEvent } from "react";
-import {
-  ArrowRightIcon,
-  Cross2Icon,
-  MagnifyingGlassIcon,
-} from "@radix-ui/react-icons";
+import { ArrowRightIcon, Cross2Icon, MagnifyingGlassIcon } from "../icons";
 import { translate } from "../../i18n";
 import { cx } from "../../lib/utils";
 import "./SearchField.css";

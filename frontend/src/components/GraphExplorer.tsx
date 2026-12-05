@@ -20,7 +20,7 @@ import {
   InfoCircledIcon,
   LightningBoltIcon,
   ReaderIcon,
-} from "@radix-ui/react-icons";
+} from "./icons";
 import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
 import {
   composedByModel,

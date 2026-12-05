@@ -12,12 +12,13 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Cross2Icon,
-  LockClosedIcon,
   ArrowRightIcon,
   CheckIcon,
   LayersIcon,
   PersonIcon,
-} from "@radix-ui/react-icons";
+  SignInIcon,
+  SignUpIcon,
+} from "./icons";
 import { ApiError, apiFetch, getJson } from "../lib/api";
 import type {
   AccountRegistration,
@@ -428,7 +429,11 @@ export function LoginDialog({
           <div className="account-dialog-body">
             <div className="dialog-header">
               <span className="dialog-mark">
-                <LockClosedIcon aria-hidden="true" />
+                {registering ? (
+                  <SignUpIcon aria-hidden="true" />
+                ) : (
+                  <SignInIcon aria-hidden="true" />
+                )}
               </span>
               <Dialog.Close
                 className="icon-button"

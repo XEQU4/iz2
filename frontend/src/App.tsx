@@ -27,7 +27,8 @@ import {
   LockClosedIcon,
   InfoCircledIcon,
   ChevronRightIcon,
-} from "@radix-ui/react-icons";
+  SignInIcon,
+} from "./components/icons";
 import { LoginDialog, useSession } from "./components/Session";
 import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
@@ -124,7 +125,9 @@ function SideNav({ close }: { close?: () => void }) {
                 {/* Hover or keyboard focus only; the active page has its own
                     surface, so a mouse click leaves no frame behind. */}
                 {focusPath === path && <FocusFrame scope={scope} />}
-                <Icon aria-hidden="true" />
+                <span className="iz2-icon-tile" aria-hidden="true">
+                  <Icon />
+                </span>
                 <span className="nav-name">{t(name)}</span>
               </>
             )}
@@ -316,7 +319,7 @@ function Layout() {
                     setLogin(true);
                   }}
                 >
-                  <PersonIcon aria-hidden="true" />
+                  <SignInIcon aria-hidden="true" />
                   <span>{t("Sign in")}</span>
                 </button>
                 <button

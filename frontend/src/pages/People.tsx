@@ -1,7 +1,7 @@
 import { useI18n } from "../i18n";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { cleanName, shortRegion, titleCase } from "../lib/names";
-import { Link2Icon } from "@radix-ui/react-icons";
+import { Link2Icon } from "../components/icons";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApi } from "../lib/api";
 import { formatCount } from "../lib/utils";

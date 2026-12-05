@@ -10,7 +10,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   Link2Icon,
-} from "@radix-ui/react-icons";
+} from "../components/icons";
 import { formatDate, formatMoney, useApi } from "../lib/api";
 import { formatCompactMoney, formatCount, isNotFoundError } from "../lib/utils";
 import {
