@@ -3,3 +3,6 @@
 
 # Prettier checks LF; keep frontend sources LF on Windows checkouts.
 frontend/** text=auto eol=lf
+
+# Logo artwork is copied byte-for-byte across frontend, static and docs.
+*.svg text eol=lf
