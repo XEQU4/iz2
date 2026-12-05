@@ -1,6 +1,6 @@
+import { Building2Icon, FileTextIcon, UserIcon } from "lucide-react";
 import { translate as t, useI18n } from "../../i18n";
 import { useEffect, useId, useRef } from "react";
-import { CubeIcon, FileTextIcon, PersonIcon } from "../icons";
 import { useDecorationActive } from "../motion/useDecorationActive";
 import "./HeroNetwork.css";
 
@@ -114,8 +114,8 @@ function cubic(a: number, b: number, c: number, d: number, t: number) {
 }
 
 const CARDS = [
-  { caption: "THE ORGANISATIONS", label: "Companies", icon: CubeIcon },
-  { caption: "THE CONNECTIONS", label: "People", icon: PersonIcon },
+  { caption: "THE ORGANISATIONS", label: "Companies", icon: Building2Icon },
+  { caption: "THE CONNECTIONS", label: "People", icon: UserIcon },
   { caption: "THE CONTEXT", label: "Contracts", icon: FileTextIcon },
 ];
 

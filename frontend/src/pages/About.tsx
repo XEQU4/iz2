@@ -1,25 +1,25 @@
+import {
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  BookOpenIcon,
+  CircleCheckIcon,
+  FileSignatureIcon,
+  FileTextIcon,
+  FolderGit2Icon,
+  GraduationCapIcon,
+  LinkIcon,
+  MailIcon,
+  MessageSquareTextIcon,
+  NetworkIcon,
+  RouteIcon,
+  ScanSearchIcon,
+  SearchIcon,
+  SendIcon,
+  Share2Icon,
+} from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
-import {
-  ArrowRightIcon,
-  ArrowTopRightIcon,
-  CheckCircledIcon,
-  ContractIcon,
-  EvidenceIcon,
-  ExplainIcon,
-  GitHubLogoIcon,
-  GraphIcon,
-  GroupIcon,
-  LearnIcon,
-  MailIcon,
-  ReadIcon,
-  RecordIcon,
-  ReviewIcon,
-  SearchIcon,
-  SendIcon,
-  TraceIcon,
-} from "../components/icons";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { TechHeading } from "../components/motion/TechHeading";
 import { SectionReveal as Reveal } from "../components/motion/SectionReveal";
@@ -46,37 +46,37 @@ const reviewSteps = [
     text: "Review contracts, counterparties, source dates and coverage.",
     label: "Browse contracts",
     to: "/contracts",
-    icon: ContractIcon,
+    icon: FileSignatureIcon,
   },
   {
     title: "Follow the evidence",
     text: "Open a group, filter its links and inspect what supports each one.",
     label: "Explore groups",
     to: "/clusters",
-    icon: GroupIcon,
+    icon: NetworkIcon,
   },
   {
     title: "Read, then review",
     text: "Read the saved explanation, compare versions and keep your graph layout.",
     label: "Open saved analyses",
     to: "/clusters",
-    icon: ReadIcon,
+    icon: BookOpenIcon,
   },
 ] as const;
 
 const audiences = [
   {
-    icon: ReviewIcon,
+    icon: ScanSearchIcon,
     title: "Procurement reviewers",
     text: "A place to examine participant relationships and decide which records deserve a closer look.",
   },
   {
-    icon: TraceIcon,
+    icon: RouteIcon,
     title: "Researchers",
     text: "A way to trace a connection to its source, compare saved evidence and keep gaps in coverage visible.",
   },
   {
-    icon: LearnIcon,
+    icon: GraduationCapIcon,
     title: "Students and learners",
     text: "A working thesis prototype that makes procurement data, graph analysis and explanations easier to explore.",
   },
@@ -139,22 +139,22 @@ function EvidenceFlow() {
     {
       label: "Source records",
       detail: "Companies and contracts",
-      icon: RecordIcon,
+      icon: FileTextIcon,
     },
     {
       label: "Relationship evidence",
       detail: "Identifiers, contacts and provenance",
-      icon: EvidenceIcon,
+      icon: LinkIcon,
     },
     {
       label: "Saved graph",
       detail: "Connections with an inspectable history",
-      icon: GraphIcon,
+      icon: Share2Icon,
     },
     {
       label: "Explanation",
       detail: "Findings, meaning and follow-up checks",
-      icon: ExplainIcon,
+      icon: MessageSquareTextIcon,
     },
   ];
   return (
@@ -248,7 +248,7 @@ function ContactRow({
       <Icon aria-hidden="true" />
       <span className="about-contact-label">{label}</span>
       <span className="about-contact-value">{value}</span>
-      <ArrowTopRightIcon aria-hidden="true" className="about-contact-arrow" />
+      <ArrowUpRightIcon aria-hidden="true" className="about-contact-arrow" />
     </a>
   );
 }
@@ -301,7 +301,7 @@ export function About() {
                 {t("Find a company")} <ArrowRightIcon aria-hidden="true" />
               </Link>
               <Link className="ov-link" to="/clusters">
-                {t("Explore groups")} <ArrowTopRightIcon aria-hidden="true" />
+                {t("Explore groups")} <ArrowUpRightIcon aria-hidden="true" />
               </Link>
             </Reveal>
           </div>
@@ -408,7 +408,7 @@ export function About() {
           <Reveal enabled={enabled}>
             <BorderGlow className="ov-card about-card about-scope">
               <span className="about-scope-label">
-                <CheckCircledIcon size={15} /> {t("IMPLEMENTED")}
+                <CircleCheckIcon size={16} /> {t("IMPLEMENTED")}
               </span>
               <h3>{t("Saved evidence, connected")}</h3>
               <ul>
@@ -490,7 +490,7 @@ export function About() {
               aria-label={t("Project links")}
             >
               <ContactRow
-                icon={GitHubLogoIcon}
+                icon={FolderGit2Icon}
                 label={t("Repository")}
                 value={projectInfo.repositoryUrl.replace("https://", "")}
                 href={projectInfo.repositoryUrl}

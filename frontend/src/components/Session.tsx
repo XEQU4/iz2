@@ -1,3 +1,12 @@
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  LogInIcon,
+  NetworkIcon,
+  UserIcon,
+  UserPlusIcon,
+  XIcon,
+} from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
 import {
   createContext,
@@ -10,15 +19,6 @@ import {
   type ReactNode,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import {
-  Cross2Icon,
-  ArrowRightIcon,
-  CheckIcon,
-  LayersIcon,
-  PersonIcon,
-  SignInIcon,
-  SignUpIcon,
-} from "./icons";
 import { ApiError, apiFetch, getJson } from "../lib/api";
 import type {
   AccountRegistration,
@@ -271,7 +271,7 @@ function AccountStory() {
         <span />
         <span />
         <span />
-        <LayersIcon />
+        <NetworkIcon />
       </div>
       <h2>{t("Your view, saved.")}</h2>
       <p>
@@ -430,9 +430,9 @@ export function LoginDialog({
             <div className="dialog-header">
               <span className="dialog-mark">
                 {registering ? (
-                  <SignUpIcon aria-hidden="true" />
+                  <UserPlusIcon aria-hidden="true" />
                 ) : (
-                  <SignInIcon aria-hidden="true" />
+                  <LogInIcon aria-hidden="true" />
                 )}
               </span>
               <Dialog.Close
@@ -443,7 +443,7 @@ export function LoginDialog({
                     : t("Close sign-in dialog")
                 }
               >
-                <Cross2Icon aria-hidden="true" />
+                <XIcon aria-hidden="true" />
               </Dialog.Close>
             </div>
             <div
@@ -652,7 +652,7 @@ export function LoginDialog({
               </form>
             </div>
             <p className="dialog-footnote">
-              <PersonIcon aria-hidden="true" />{" "}
+              <UserIcon aria-hidden="true" />{" "}
               {registering
                 ? t(
                     "Creating an account signs you in automatically. Guest views stay only in this browser.",

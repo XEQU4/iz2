@@ -1,3 +1,14 @@
+import {
+  ArrowRightIcon,
+  CircleCheckIcon,
+  CircleHelpIcon,
+  CircleIcon,
+  CircleMinusIcon,
+  ClockIcon,
+  InfoIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from "lucide-react";
 import { useI18n, translate } from "../i18n";
 import { useEffect, useState, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -9,17 +20,6 @@ import { SearchField } from "../components/forms/SearchField";
 import { DirectoryPage } from "../components/design/DirectoryPage";
 import { useMotionPreferences } from "../components/MotionPreferences";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
-import {
-  ArrowRightIcon,
-  MixerHorizontalIcon,
-  Cross2Icon,
-  ClockIcon,
-  CheckCircledIcon,
-  CircleIcon,
-  MinusCircledIcon,
-  QuestionMarkCircledIcon,
-  InfoCircledIcon,
-} from "../components/icons";
 import { queryPath, useApi } from "../lib/api";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
 import type { Cluster, Paginated, ClusterConnectionType } from "../lib/types";
@@ -138,10 +138,10 @@ function GroupCard({
         ? "none"
         : "partial";
   const KgdIcon = {
-    checked: CheckCircledIcon,
-    partial: MinusCircledIcon,
+    checked: CircleCheckIcon,
+    partial: CircleMinusIcon,
     none: CircleIcon,
-    unknown: QuestionMarkCircledIcon,
+    unknown: CircleHelpIcon,
   }[kgdState];
   return (
     <BorderGlowLink
@@ -539,7 +539,7 @@ export function Clusters() {
                 exit={enabled ? { opacity: 0, height: 0 } : undefined}
                 transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               >
-                <MixerHorizontalIcon aria-hidden="true" />
+                <SlidersHorizontalIcon aria-hidden="true" />
                 <AnimatePresence initial={false} mode="popLayout">
                   {filters.map((filter) => (
                     <motion.button
@@ -559,7 +559,7 @@ export function Clusters() {
                       transition={{ duration: 0.18 }}
                     >
                       {filter.label}
-                      <Cross2Icon aria-hidden="true" />
+                      <XIcon aria-hidden="true" />
                     </motion.button>
                   ))}
                 </AnimatePresence>
@@ -597,7 +597,7 @@ export function Clusters() {
           </p>
         </div>
         <span className="group-directory-evidence-note">
-          <InfoCircledIcon aria-hidden="true" />{" "}
+          <InfoIcon aria-hidden="true" />{" "}
           {translate(
             "Shared contacts alone do not establish common control.",
           )}{" "}

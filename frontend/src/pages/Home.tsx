@@ -1,16 +1,17 @@
+import {
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  Building2Icon,
+  FileSignatureIcon,
+  FileTextIcon,
+  InfoIcon,
+  NetworkIcon,
+  UsersIcon,
+} from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useScroll, useSpring } from "motion/react";
-import {
-  ArrowRightIcon,
-  ArrowTopRightIcon,
-  CubeIcon,
-  FileTextIcon,
-  LayersIcon,
-  PersonIcon,
-  InfoCircledIcon,
-} from "../components/icons";
 import "./Home.css";
 import { useApi } from "../lib/api";
 import { formatCount, formatDate } from "../lib/utils";
@@ -272,28 +273,28 @@ export default function Home() {
       value: data?.checked_company_count,
       detail: "Source-checked profiles",
       path: "/companies",
-      icon: CubeIcon,
+      icon: Building2Icon,
     },
     {
       label: "Saved contracts",
       value: data?.contract_count,
       detail: "Procurement records",
       path: "/contracts",
-      icon: FileTextIcon,
+      icon: FileSignatureIcon,
     },
     {
       label: "Relationship groups",
       value: data?.active_group_count,
       detail: "Saved evidence networks",
       path: "/clusters",
-      icon: LayersIcon,
+      icon: NetworkIcon,
     },
     {
       label: "People",
       value: data?.current_verified_people_count,
       detail: "Verified identities with current roles",
       path: "/people",
-      icon: PersonIcon,
+      icon: UsersIcon,
     },
   ];
   return (
@@ -341,7 +342,7 @@ export default function Home() {
                 <ArrowRightIcon aria-hidden="true" />
               </Link>
               <Link className="ov-link" to="/companies">
-                {t("Find a company")} <ArrowTopRightIcon aria-hidden="true" />
+                {t("Find a company")} <ArrowUpRightIcon aria-hidden="true" />
               </Link>
             </Reveal>
           </div>
@@ -373,7 +374,7 @@ export default function Home() {
                     ) : (
                       <Icon aria-hidden="true" />
                     )}
-                    <ArrowTopRightIcon
+                    <ArrowUpRightIcon
                       className="ov-total-arrow"
                       aria-hidden="true"
                     />
@@ -457,7 +458,7 @@ export default function Home() {
                           </strong>
                         </span>
                         <MiniGraph count={group.company_count} seed={i} />
-                        <ArrowTopRightIcon
+                        <ArrowUpRightIcon
                           className="ov-group-arrow"
                           aria-hidden="true"
                         />
@@ -476,7 +477,7 @@ export default function Home() {
             </ol>
           )}
           <p className="ov-note">
-            <InfoCircledIcon aria-hidden="true" />
+            <InfoIcon aria-hidden="true" />
             {t("Connections guide review. They do not establish wrongdoing.")}
           </p>
         </div>

@@ -1,7 +1,7 @@
+import { LinkIcon } from "lucide-react";
 import { useI18n } from "../i18n";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { cleanName, shortRegion, titleCase } from "../lib/names";
-import { Link2Icon } from "../components/icons";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApi } from "../lib/api";
 import { formatCount } from "../lib/utils";
@@ -473,7 +473,7 @@ function PersonGroups({ person }: { person: Person }) {
       aria-label={t("{count} relationship groups", { count })}
       title={t("{count} relationship groups", { count })}
     >
-      <Link2Icon aria-hidden="true" />
+      <LinkIcon aria-hidden="true" />
       {formatCount(count)}
     </Link>
   );

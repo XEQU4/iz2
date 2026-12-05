@@ -154,8 +154,8 @@
 }
 
 .group-directory .group-filter-chip svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   color: var(--gd-dim);
 }
 
@@ -236,8 +236,8 @@
 
 .group-directory .group-directory-evidence-note svg {
   flex: 0 0 15px;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   margin-top: 2px;
 }
 
@@ -431,8 +431,8 @@
 }
 
 .group-directory .group-card-stale svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 
 .group-directory .group-card-heading h2 {
@@ -616,8 +616,8 @@
 
 .group-directory .gd-kgd svg {
   flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   color: var(--kgd);
 }
 
@@ -656,8 +656,8 @@
 
 .group-directory .group-card-metric-note svg {
   flex: 0 0 13px;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   margin-top: 1px;
 }
 

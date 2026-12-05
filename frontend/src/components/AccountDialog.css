@@ -118,8 +118,8 @@ html[data-motion="on"]
 }
 .account-story-note svg {
   color: #b6b6b6;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .account-dialog-body {
   padding: 26px 30px 28px;
@@ -234,8 +234,8 @@ html[data-motion="on"]
 }
 .account-dialog-body .dialog-footnote svg {
   flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   margin-top: 1px;
 }
 @keyframes account-orbit {

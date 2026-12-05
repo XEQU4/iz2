@@ -72,7 +72,7 @@ clarity of the data still comes first.
 - EN/RU interface: every new UI string needs a Russian entry in `frontend/src/i18n/`.
 - `prefers-reduced-motion` support for every animation.
 - Global CSS import order in `main.tsx`, Vite entry/chunk hashes.
-- No dependency changes. Use the icons already installed (`@radix-ui/react-icons`) and the
+- No dependency changes. Use the installed icons (`lucide-react`, see Icon set) and the
   fonts already installed (Manrope, Space Grotesk, IBM Plex Mono). Check that every heading font
   renders Cyrillic; if one does not, use Manrope for RU headings.
 - Existing honesty wording, e.g. "Connections guide review. They do not establish wrongdoing."
@@ -308,17 +308,16 @@ motion switch.
 
 ## Icon set
 
-- All interface icons come from `frontend/src/components/icons` (no Radix icons
-  are rendered). `Icons.tsx` keeps the replaced names (`ArrowRightIcon`,
-  `LayersIcon`, …) so call sites stay unchanged; `LineIcons.tsx` holds larger
-  semantic icons for About and cards; `IconBase.tsx` is the shared frame.
-- Style follows the IZ² mark: 24px grid, 1.6px rounded strokes, no fills, and a
-  small accent node (`--iz2-icon-accent`) where a record or link is meant
-  (groups, companies, people, contracts, overview, about, search, lock, image,
-  fit). Sizes are 16 (default), 20 and 24.
-- Icon containers (sidebar, cards, dialog mark, evidence rows) share one tile:
-  soft gradient, thin border; hovering the parent lights the node and edge in
-  the accent. Transitions stop under reduced motion and `data-motion="off"`.
-- Account: Sign in uses `SignInIcon`; the account dialog shows `SignInIcon` or
-  `SignUpIcon` for its mode.
-- Preview page: `artifacts/icons-<date>/index.html` (local, not committed).
+- Interface icons come from Lucide (`lucide-react`, ISC); `@radix-ui/react-icons`
+  was removed. `LucideProvider` in `main.tsx` sets one stroke (1.75) and the
+  default size (16); larger icons use 20 or 24, and CSS icon sizes follow the
+  same 16/20/24 scale.
+- Icons carry no accent of their own. Icon tiles (`styles/icon-tiles.css`:
+  sidebar, cards, dialog mark, evidence rows) keep a soft surface and thin
+  border; the accent appears only when the parent is hovered (border glow and
+  icon colour). Transitions stop under reduced motion and `data-motion="off"`.
+- Semantic choices: overview `LayoutDashboard`, groups `Network`, companies
+  `Building2`, people `Users` (single person `User`), contracts `FileSignature`,
+  about `Info`, search `Search`, external links `ArrowUpRight`, sign in `LogIn`,
+  sign up `UserPlus`, repository `FolderGit2`.
+- Preview page: `artifacts/icons-<date>/` (local, not committed).

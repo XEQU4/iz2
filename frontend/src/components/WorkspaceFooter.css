@@ -95,8 +95,8 @@
 
 .iz2-footer a svg {
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   color: var(--footer-dim);
 }
 

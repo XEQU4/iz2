@@ -1,12 +1,12 @@
+import {
+  ArrowLeftIcon,
+  ArrowUpRightIcon,
+  FileTextIcon,
+  InfoIcon,
+} from "lucide-react";
 import { useI18n } from "../i18n";
 import { useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import {
-  ArrowLeftIcon,
-  ArrowTopRightIcon,
-  FileTextIcon,
-  InfoCircledIcon,
-} from "../components/icons";
 import { useApi, formatDate, formatMoney, safeHttpUrl } from "../lib/api";
 import type {
   CompanyDetail as CompanyRecord,
@@ -66,7 +66,7 @@ export function ExternalSource({
       rel="noopener noreferrer"
     >
       {children ?? t("Open source")}
-      <ArrowTopRightIcon aria-hidden="true" />
+      <ArrowUpRightIcon aria-hidden="true" />
     </a>
   ) : null;
 }
@@ -617,7 +617,7 @@ export function ContractPreview({ companyId }: { companyId: string }) {
           className="entity-inline-link"
           to={`/contracts?${role}_id=${companyId}`}
         >
-          {t("View all")} <ArrowTopRightIcon />
+          {t("View all")} <ArrowUpRightIcon />
         </Link>
       </div>
       <EntityState
@@ -924,7 +924,7 @@ export function CompanyDetail() {
       </div>
       <RelatedGroups key={`company-${id}`} companyId={id} />
       <div className="entity-history-note">
-        <InfoCircledIcon />
+        <InfoIcon />
         <span>
           {t(
             "This profile reads saved records. A company’s arrears belong to the company and are not assigned to its directors or owners.",

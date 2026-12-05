@@ -1,3 +1,14 @@
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  ChevronDownIcon,
+  CircleCheckIcon,
+  ClockIcon,
+  FileTextIcon,
+  RefreshCwIcon,
+  XIcon,
+} from "lucide-react";
 import { Dropdown } from "../components/forms/Dropdown";
 import { useI18n, translate, type MessageValues } from "../i18n";
 import { useEffect, useRef, useState } from "react";
@@ -8,17 +19,6 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowTopRightIcon,
-  ClockIcon,
-  ReloadIcon,
-  FileTextIcon,
-  ChevronDownIcon,
-  CheckCircledIcon,
-  Cross2Icon,
-} from "../components/icons";
 import { apiFetch, ApiError, getJson, queryPath, useApi } from "../lib/api";
 import type {
   AnalysisResponse,
@@ -148,7 +148,7 @@ function StaffActions({
   return (
     <details className="panel cluster-operations">
       <summary>
-        <ReloadIcon /> {translate("Staff actions")} <ChevronDownIcon />
+        <RefreshCwIcon /> {translate("Staff actions")} <ChevronDownIcon />
       </summary>
       <p>
         {" "}
@@ -216,7 +216,7 @@ function StaffActions({
       )}
       {job?.status === "succeeded" && (
         <button className="button" onClick={onRefresh}>
-          <CheckCircledIcon /> {translate("Open updated saved results")}{" "}
+          <CircleCheckIcon /> {translate("Open updated saved results")}{" "}
         </button>
       )}
     </details>
@@ -298,7 +298,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
                       rel="noopener noreferrer"
                     >
                       {translate("Source")}
-                      <ArrowTopRightIcon aria-hidden="true" />
+                      <ArrowUpRightIcon aria-hidden="true" />
                     </a>
                   )}
                   <button
@@ -349,7 +349,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
               className="icon-button dialog-close"
               aria-label={translate("Close saved evidence")}
             >
-              <Cross2Icon />
+              <XIcon />
             </Dialog.Close>
             <span className="eyebrow">{translate("Snapshot evidence")}</span>
             <Dialog.Title>{translate("Saved evidence record")}</Dialog.Title>
@@ -454,7 +454,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
                           >
                             {" "}
                             {translate("Open original source")}{" "}
-                            <ArrowTopRightIcon />
+                            <ArrowUpRightIcon />
                           </a>
                         )}
                       </div>
@@ -469,7 +469,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
                     rel="noopener noreferrer"
                   >
                     {" "}
-                    {translate("Open original source")} <ArrowTopRightIcon />
+                    {translate("Open original source")} <ArrowUpRightIcon />
                   </a>
                 )}
                 <details>

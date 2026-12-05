@@ -149,8 +149,8 @@
   gap: 7px;
 }
 .profile-field > span svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   color: #a6a6a6;
 }
 .profile-field input[readonly] {
@@ -348,8 +348,8 @@
   gap: 7px;
 }
 .profile-view-label svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .profile-view-status {
   margin-left: auto;

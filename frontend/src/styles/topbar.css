@@ -35,8 +35,8 @@
 }
 
 .app-shell .topbar-crumb-separator svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .app-shell .topbar-crumb-current {
@@ -50,8 +50,8 @@
 }
 
 .app-shell .topbar-crumb-current svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   color: var(--accent-blue);
 }
 

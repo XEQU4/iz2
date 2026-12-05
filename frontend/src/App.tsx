@@ -1,3 +1,22 @@
+import {
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  Building2Icon,
+  ChevronRightIcon,
+  FileSignatureIcon,
+  FileTextIcon,
+  InfoIcon,
+  LayoutDashboardIcon,
+  LockIcon,
+  LogInIcon,
+  MenuIcon,
+  NetworkIcon,
+  SearchIcon,
+  UserIcon,
+  UsersIcon,
+  XIcon,
+  ZapIcon,
+} from "lucide-react";
 import { translate as t, useI18n, LanguageSwitch } from "./i18n";
 import { BrandLink } from "./components/BrandMark";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
@@ -12,23 +31,6 @@ import {
 } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion } from "motion/react";
-import {
-  DashboardIcon,
-  CubeIcon,
-  LayersIcon,
-  PersonIcon,
-  FileTextIcon,
-  MagnifyingGlassIcon,
-  ArrowTopRightIcon,
-  ArrowRightIcon,
-  Cross2Icon,
-  HamburgerMenuIcon,
-  LightningBoltIcon,
-  LockClosedIcon,
-  InfoCircledIcon,
-  ChevronRightIcon,
-  SignInIcon,
-} from "./components/icons";
 import { LoginDialog, useSession } from "./components/Session";
 import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
@@ -63,12 +65,12 @@ const ClusterDetail = lazy(() =>
 const About = lazy(() => import("./pages/About"));
 const Profile = lazy(() => import("./pages/Profile"));
 const navigation = [
-  { path: "/", name: "Overview", icon: DashboardIcon },
-  { path: "/clusters", name: "Relationship groups", icon: LayersIcon },
-  { path: "/companies", name: "Companies", icon: CubeIcon },
-  { path: "/people", name: "People", icon: PersonIcon },
-  { path: "/contracts", name: "Contracts", icon: FileTextIcon },
-  { path: "/about", name: "About Us", icon: InfoCircledIcon },
+  { path: "/", name: "Overview", icon: LayoutDashboardIcon },
+  { path: "/clusters", name: "Relationship groups", icon: NetworkIcon },
+  { path: "/companies", name: "Companies", icon: Building2Icon },
+  { path: "/people", name: "People", icon: UsersIcon },
+  { path: "/contracts", name: "Contracts", icon: FileSignatureIcon },
+  { path: "/about", name: "About Us", icon: InfoIcon },
 ];
 function Brand({ compact = false }: { compact?: boolean }) {
   useI18n();
@@ -137,7 +139,7 @@ function SideNav({ close }: { close?: () => void }) {
       <div className="sidebar-bottom">
         <div className="sidebar-note">
           <span className="note-symbol">
-            <LockClosedIcon aria-hidden="true" />
+            <LockIcon aria-hidden="true" />
           </span>
           <p>
             {t("Evidence first.")}
@@ -152,7 +154,7 @@ function SideNav({ close }: { close?: () => void }) {
           className="sidebar-external"
         >
           <FileTextIcon aria-hidden="true" /> {t("API documentation")}{" "}
-          <ArrowTopRightIcon aria-hidden="true" />
+          <ArrowUpRightIcon aria-hidden="true" />
         </a>
         <div className="sidebar-version">
           <span>{t("IZ2 WORKSPACE")}</span>
@@ -193,7 +195,7 @@ function Layout() {
     item.path === "/" ? pathname === "/" : pathname.startsWith(item.path),
   );
   const CurrentIcon =
-    current?.icon ?? (pathname === "/profile" ? PersonIcon : DashboardIcon);
+    current?.icon ?? (pathname === "/profile" ? UserIcon : LayoutDashboardIcon);
   function submit(event: FormEvent) {
     event.preventDefault();
     navigate(
@@ -221,7 +223,7 @@ function Layout() {
               className="icon-button mobile-menu"
               aria-label={t("Open navigation")}
             >
-              <HamburgerMenuIcon />
+              <MenuIcon />
             </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Overlay className="nav-overlay" />
@@ -236,7 +238,7 @@ function Layout() {
                   className="drawer-close icon-button"
                   aria-label={t("Close navigation")}
                 >
-                  <Cross2Icon />
+                  <XIcon />
                 </Dialog.Close>
                 <SideNav close={() => setMobile(false)} />
               </Dialog.Content>
@@ -263,7 +265,7 @@ function Layout() {
             </ol>
           </nav>
           <form className="global-search" role="search" onSubmit={submit}>
-            <MagnifyingGlassIcon aria-hidden="true" />
+            <SearchIcon aria-hidden="true" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -307,7 +309,7 @@ function Layout() {
                     : "Enable animations",
               )}
             >
-              <LightningBoltIcon aria-hidden="true" />
+              <ZapIcon aria-hidden="true" />
             </button>
             {user.role === "anonymous" ? (
               <>
@@ -319,7 +321,7 @@ function Layout() {
                     setLogin(true);
                   }}
                 >
-                  <SignInIcon aria-hidden="true" />
+                  <LogInIcon aria-hidden="true" />
                   <span>{t("Sign in")}</span>
                 </button>
                 <button
@@ -341,7 +343,7 @@ function Layout() {
                   username: user.username ?? "",
                 })}
               >
-                <PersonIcon aria-hidden="true" />
+                <UserIcon aria-hidden="true" />
                 <span>{user.username}</span>
               </Link>
             )}

@@ -1,4 +1,12 @@
 import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  InfoIcon,
+  LayoutGridIcon,
+  ListIcon,
+} from "lucide-react";
+import {
   useEffect,
   useId,
   useRef,
@@ -8,14 +16,6 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRightIcon,
-  ChevronDownIcon,
-  DashboardIcon,
-  InfoCircledIcon,
-  RowsIcon,
-  TriangleUpIcon,
-} from "../icons";
 import { useI18n } from "../../i18n";
 import { monogram, nameHue } from "../../lib/names";
 import { cx } from "../../lib/utils";
@@ -94,7 +94,7 @@ export function SortHeader({
         title={t("Sort by {column}", { column: label })}
       >
         {label}
-        <TriangleUpIcon
+        <ChevronUpIcon
           aria-hidden="true"
           className="dir-sort__arrow"
           data-direction={descending ? "down" : "up"}
@@ -139,8 +139,8 @@ export function ViewToggle({
   const { enabled } = useMotionPreferences();
   const id = useId();
   const options: [DirectoryView, string, ReactNode][] = [
-    ["list", t("List"), <RowsIcon key="list" aria-hidden="true" />],
-    ["cards", t("Cards"), <DashboardIcon key="cards" aria-hidden="true" />],
+    ["list", t("List"), <ListIcon key="list" aria-hidden="true" />],
+    ["cards", t("Cards"), <LayoutGridIcon key="cards" aria-hidden="true" />],
   ];
   return (
     <div className="dir-view" role="group" aria-label={t("Layout")}>
@@ -176,7 +176,7 @@ export function InfoTip({ text, label }: { text: ReactNode; label: string }) {
   return (
     <span className="dir-tip">
       <button type="button" aria-label={label} aria-describedby={id}>
-        <InfoCircledIcon aria-hidden="true" />
+        <InfoIcon aria-hidden="true" />
       </button>
       <span role="tooltip" id={id} className="dir-tip__bubble">
         {text}

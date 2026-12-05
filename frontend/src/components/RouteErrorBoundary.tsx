@@ -1,6 +1,6 @@
+import { RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ExclamationTriangleIcon, ReloadIcon } from "./icons";
 import { translate as t, useI18n } from "../i18n";
 
 export function isChunkLoadError(error: unknown): boolean {
@@ -26,7 +26,7 @@ function RouteFailure({
   return (
     <div className="page-state page-state-error" role="alert">
       <span className="state-icon">
-        <ExclamationTriangleIcon aria-hidden="true" />
+        <TriangleAlertIcon aria-hidden="true" />
       </span>
       <h3 className="state-title">
         {chunk
@@ -46,7 +46,7 @@ function RouteFailure({
           type="button"
           onClick={reloadPage}
         >
-          <ReloadIcon aria-hidden="true" /> {t("Reload page")}
+          <RefreshCwIcon aria-hidden="true" /> {t("Reload page")}
         </button>
         <Link className="button" to="/" onClick={onReset}>
           {t("Back to overview")}

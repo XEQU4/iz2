@@ -1,18 +1,18 @@
+import {
+  ArrowRightIcon,
+  BookmarkIcon,
+  CircleCheckIcon,
+  LockIcon,
+  LogOutIcon,
+  NetworkIcon,
+  PencilIcon,
+  RefreshCwIcon,
+  UserIcon,
+  XIcon,
+} from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRightIcon,
-  CheckCircledIcon,
-  ExitIcon,
-  LayersIcon,
-  LockClosedIcon,
-  Pencil1Icon,
-  PersonIcon,
-  ReloadIcon,
-  BookmarkIcon,
-  Cross2Icon,
-} from "../components/icons";
 import { useSession } from "../components/Session";
 import { BorderGlow } from "../components/design/BorderGlow";
 import { TechHeading } from "../components/motion/TechHeading";
@@ -102,7 +102,7 @@ function SavedGraphViews() {
           disabled={views.loading}
           aria-label={t("Refresh saved graph views")}
         >
-          <ReloadIcon aria-hidden="true" /> {t("Refresh")}
+          <RefreshCwIcon aria-hidden="true" /> {t("Refresh")}
         </button>
       </div>
       <PageState
@@ -152,7 +152,7 @@ function SavedGraphViews() {
                 >
                   <div className="profile-view-label">
                     <span>
-                      <LayersIcon aria-hidden="true" /> {t("Graph v")}
+                      <NetworkIcon aria-hidden="true" /> {t("Graph v")}
                       {view.saved_snapshot_version}
                     </span>
                     {!view.cluster_is_active ? (
@@ -181,7 +181,7 @@ function SavedGraphViews() {
                       })}
                       onClick={() => void remove(view)}
                     >
-                      <Cross2Icon aria-hidden="true" />
+                      <XIcon aria-hidden="true" />
                       {removing === view.cluster_uuid
                         ? t("Removing…")
                         : t("Remove")}
@@ -407,7 +407,7 @@ export function Profile() {
           </p>
         </div>
         <span className="profile-account-label">
-          <PersonIcon aria-hidden="true" />{" "}
+          <UserIcon aria-hidden="true" />{" "}
           {account.role === "staff"
             ? t("Staff account")
             : t("Personal account")}
@@ -416,13 +416,13 @@ export function Profile() {
       <div className="profile-overview">
         <span className="profile-current-name">{user.username}</span>
         <span>
-          <CheckCircledIcon aria-hidden="true" /> {t("Signed in")}
+          <CircleCheckIcon aria-hidden="true" /> {t("Signed in")}
         </span>
         <span>
           {t("Joined")} {formatDate(account.date_joined)}
         </span>
         <Link to="/clusters">
-          <LayersIcon aria-hidden="true" /> {t("Explore saved groups")}{" "}
+          <NetworkIcon aria-hidden="true" /> {t("Explore saved groups")}{" "}
           <ArrowRightIcon aria-hidden="true" />
         </Link>
       </div>
@@ -436,7 +436,7 @@ export function Profile() {
         >
           <div className="profile-panel-heading">
             <span className="profile-panel-icon">
-              <Pencil1Icon aria-hidden="true" />
+              <PencilIcon aria-hidden="true" />
             </span>
             <div>
               <h2>{t("Account details")}</h2>
@@ -477,7 +477,7 @@ export function Profile() {
             )}
             <label className="profile-field" htmlFor="profile-email">
               <span>
-                {t("Email")} <LockClosedIcon aria-hidden="true" />
+                {t("Email")} <LockIcon aria-hidden="true" />
               </span>
               <input
                 id="profile-email"
@@ -500,7 +500,7 @@ export function Profile() {
             )}
             {nameSaved && (
               <p className="profile-success" role="status">
-                <CheckCircledIcon aria-hidden="true" />{" "}
+                <CircleCheckIcon aria-hidden="true" />{" "}
                 {t("Your username has been saved.")}
               </p>
             )}
@@ -522,7 +522,7 @@ export function Profile() {
         >
           <div className="profile-panel-heading">
             <span className="profile-panel-icon">
-              <LockClosedIcon aria-hidden="true" />
+              <LockIcon aria-hidden="true" />
             </span>
             <div>
               <h2>{t("Password")}</h2>
@@ -620,7 +620,7 @@ export function Profile() {
             )}
             {passwordSaved && (
               <p className="profile-success" role="status">
-                <CheckCircledIcon aria-hidden="true" />{" "}
+                <CircleCheckIcon aria-hidden="true" />{" "}
                 {t("Password changed. You are still signed in here.")}
               </p>
             )}
@@ -638,7 +638,7 @@ export function Profile() {
       <div className="profile-session">
         <div>
           <span className="profile-panel-icon">
-            <ExitIcon aria-hidden="true" />
+            <LogOutIcon aria-hidden="true" />
           </span>
           <div>
             <h2>{t("Leave this workspace")}</h2>
@@ -656,7 +656,7 @@ export function Profile() {
           onClick={() => void signOut()}
         >
           {pending === "logout" ? t("Signing out…") : t("Sign out")}
-          <ExitIcon aria-hidden="true" />
+          <LogOutIcon aria-hidden="true" />
         </button>
         {logoutError && (
           <p className="form-error" role="alert">

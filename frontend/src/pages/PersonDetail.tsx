@@ -1,6 +1,6 @@
+import { ArrowLeftIcon, InfoIcon } from "lucide-react";
 import { useI18n } from "../i18n";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeftIcon, InfoCircledIcon } from "../components/icons";
 import { useApi } from "../lib/api";
 import type { PersonDetail as Person } from "../lib/types";
 import { EntityState } from "./Companies";
@@ -114,7 +114,7 @@ export function PersonDetail() {
         </section>
       </div>
       <div className="entity-history-note">
-        <InfoCircledIcon />
+        <InfoIcon />
         <span>
           {t(
             "A role record describes a company connection. It does not establish wrongdoing, and company tax arrears are not this person’s personal debt.",

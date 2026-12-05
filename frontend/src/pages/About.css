@@ -470,8 +470,8 @@ html[data-motion="off"]
 }
 
 .about-page .about-flow-node svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
 .about-page .about-evidence-flow[data-active="true"] .about-flow-node {
@@ -544,8 +544,8 @@ html[data-motion="off"]
 }
 
 .about-page .about-contact-row > svg:first-child {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .about-page .about-contact-row:hover > svg:first-child {

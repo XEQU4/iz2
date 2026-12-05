@@ -1,16 +1,16 @@
+import {
+  ArrowRightIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  LinkIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react";
 import { useI18n } from "../i18n";
 import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { CSSProperties, ReactNode } from "react";
-import {
-  ArrowRightIcon,
-  MagnifyingGlassIcon,
-  ReloadIcon,
-  Cross2Icon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  Link2Icon,
-} from "../components/icons";
 import { formatDate, formatMoney, useApi } from "../lib/api";
 import { formatCompactMoney, formatCount, isNotFoundError } from "../lib/utils";
 import {
@@ -84,7 +84,8 @@ export function EntityState({
         aria-label={t("Loading records")}
       >
         <div className="entity-loading-label">
-          <ReloadIcon className="loading-spin" /> {t("Loading saved records")}
+          <RefreshCwIcon className="loading-spin" />{" "}
+          {t("Loading saved records")}
         </div>
         {[0, 1, 2, 3].map((i) => (
           <div className="entity-skeleton-row" key={i}>
@@ -99,7 +100,7 @@ export function EntityState({
     return (
       <div className="empty-state entity-state" role="alert">
         <span className="entity-state-icon">
-          <MagnifyingGlassIcon />
+          <SearchIcon />
         </span>
         <h3>{t("This record was not found")}</h3>
         <p className="muted">
@@ -116,14 +117,14 @@ export function EntityState({
     return (
       <div className="empty-state entity-state" role="alert">
         <span className="entity-state-icon">
-          <Cross2Icon />
+          <XIcon />
         </span>
         <h3>{t("We could not load these records")}</h3>
         <p className="muted">
           {t(typeof error === "string" ? error : error.message)}
         </p>
         <button className="button" onClick={onRetry}>
-          <ReloadIcon /> {t("Try again")}
+          <RefreshCwIcon /> {t("Try again")}
         </button>
       </div>
     );
@@ -131,7 +132,7 @@ export function EntityState({
     return (
       <div className="empty-state entity-state">
         <span className="entity-state-icon">
-          <MagnifyingGlassIcon />
+          <SearchIcon />
         </span>
         <h3>{t(emptyTitle)}</h3>
         <p className="muted">{t(emptyText)}</p>
@@ -212,7 +213,7 @@ export function FilterActions({
           onClick={chip.onRemove}
         >
           {chip.label}
-          <Cross2Icon aria-hidden="true" />
+          <XIcon aria-hidden="true" />
         </button>
       ))}
       {onReset && (
@@ -352,7 +353,7 @@ function GroupMetric({ company }: { company: Company }) {
       to={`/clusters?search=${encodeURIComponent(company.bin || company.name)}`}
       aria-label={t("{count} relationship groups", { count })}
     >
-      <Link2Icon aria-hidden="true" />
+      <LinkIcon aria-hidden="true" />
       {formatCount(count)}
     </Link>
   );

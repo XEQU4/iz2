@@ -1,5 +1,5 @@
+import { ArrowRightIcon, SearchIcon, XIcon } from "lucide-react";
 import { useId, type FormEvent } from "react";
-import { ArrowRightIcon, Cross2Icon, MagnifyingGlassIcon } from "../icons";
 import { translate } from "../../i18n";
 import { cx } from "../../lib/utils";
 import "./SearchField.css";
@@ -45,10 +45,7 @@ export function SearchField({
       <label className="sr-only" htmlFor={inputId}>
         {label}
       </label>
-      <MagnifyingGlassIcon
-        aria-hidden="true"
-        className="iz2-search-field__icon"
-      />
+      <SearchIcon aria-hidden="true" className="iz2-search-field__icon" />
       <input
         id={inputId}
         className="iz2-search-field__input"
@@ -67,7 +64,7 @@ export function SearchField({
           aria-label={translate("Clear search text")}
           onClick={() => onChange("")}
         >
-          <Cross2Icon aria-hidden="true" />
+          <XIcon aria-hidden="true" />
         </button>
       )}
       <button type="submit" className="iz2-search-field__submit">

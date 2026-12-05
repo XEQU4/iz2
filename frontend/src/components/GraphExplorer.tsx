@@ -1,26 +1,26 @@
+import {
+  BookOpenTextIcon,
+  BookmarkIcon,
+  DownloadIcon,
+  ImageDownIcon,
+  InfoIcon,
+  LockIcon,
+  LockOpenIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  ScanIcon,
+  SearchIcon,
+  XIcon,
+  ZapIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "lucide-react";
 import { SpotlightSurface } from "./design/SpotlightSurface";
 import { useI18n, translate, type MessageValues } from "../i18n";
 import { Fragment, useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
-import {
-  EnterFullScreenIcon,
-  ResetIcon,
-  BookmarkIcon,
-  ReloadIcon,
-  LockClosedIcon,
-  LockOpen1Icon,
-  MagnifyingGlassIcon,
-  Cross2Icon,
-  ZoomInIcon,
-  ZoomOutIcon,
-  CornersIcon,
-  ExitFullScreenIcon,
-  DownloadIcon,
-  ImageIcon,
-  InfoCircledIcon,
-  LightningBoltIcon,
-  ReaderIcon,
-} from "./icons";
 import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
 import {
   composedByModel,
@@ -2224,18 +2224,19 @@ function OverviewPanel({
             className="graph-inspector-section"
             id="graph-overview-explanation-title"
           >
-            <ReaderIcon aria-hidden="true" /> {translate("Saved explanation")}
+            <BookOpenTextIcon aria-hidden="true" />{" "}
+            {translate("Saved explanation")}
           </h4>
           {composedByModel(explanation) ? (
             <Badge tone="success" className="explanation-provider-label">
-              <LightningBoltIcon aria-hidden="true" />
+              <ZapIcon aria-hidden="true" />
               {translate("Composed by model {model}", {
                 model: explanation.model || explanation.provider,
               })}
             </Badge>
           ) : (
             <Badge tone="amber" className="explanation-provider-label">
-              <InfoCircledIcon aria-hidden="true" />
+              <InfoIcon aria-hidden="true" />
               {translate("Template (model unavailable)")}
             </Badge>
           )}
@@ -2759,7 +2760,7 @@ export function GraphExplorer({
         <label className="field graph-search">
           <span>{translate("Find a node")}</span>
           <div className="graph-search-input">
-            <MagnifyingGlassIcon />
+            <SearchIcon />
             <input
               value={query}
               onChange={(event) => updateSearch(event.target.value)}
@@ -2773,21 +2774,21 @@ export function GraphExplorer({
           disabled={!ready}
           onClick={() => controller.current?.fit()}
         >
-          <EnterFullScreenIcon /> {translate("Fit")}{" "}
+          <Maximize2Icon /> {translate("Fit")}{" "}
         </button>
         <button
           className="button button-quiet"
           disabled={!ready}
           onClick={() => controller.current?.reset()}
         >
-          <ResetIcon /> {translate("Reset layout")}{" "}
+          <RotateCcwIcon /> {translate("Reset layout")}{" "}
         </button>
         <button
           className="button button-quiet"
           disabled={!ready || !hasSavedView}
           onClick={() => controller.current?.restore()}
         >
-          <ReloadIcon /> {translate("Restore saved view")}{" "}
+          <RefreshCwIcon /> {translate("Restore saved view")}{" "}
         </button>
         <button
           className="button"
@@ -2821,7 +2822,7 @@ export function GraphExplorer({
             }
             onClick={() => void save(true)}
           >
-            <Cross2Icon /> {translate("Remove saved view")}{" "}
+            <XIcon /> {translate("Remove saved view")}{" "}
           </button>
         )}
         <button
@@ -2830,7 +2831,7 @@ export function GraphExplorer({
           aria-pressed={frozen}
           onClick={() => controller.current?.freeze()}
         >
-          {frozen ? <LockOpen1Icon /> : <LockClosedIcon />}
+          {frozen ? <LockOpenIcon /> : <LockIcon />}
           {frozen ? translate("Resume layout") : translate("Freeze positions")}
         </button>
       </div>
@@ -2853,7 +2854,7 @@ export function GraphExplorer({
                 disabled={readingView || saving}
                 onClick={() => void retrySavedView()}
               >
-                <ReloadIcon />
+                <RefreshCwIcon />
                 {readingView
                   ? translate("Reading view…")
                   : translate("Reload saved account view")}
@@ -3043,7 +3044,7 @@ export function GraphExplorer({
                 aria-label={translate("Fit graph to view")}
                 title={translate("Fit graph to view")}
               >
-                <EnterFullScreenIcon />
+                <Maximize2Icon />
               </button>
               <span className="graph-canvas-separator" aria-hidden="true" />
               <button
@@ -3064,7 +3065,7 @@ export function GraphExplorer({
                 aria-label={translate("Download view as PNG")}
                 title={translate("Download view as PNG")}
               >
-                <ImageIcon />
+                <ImageDownIcon />
               </button>
               <span className="graph-canvas-separator" aria-hidden="true" />
               <button
@@ -3079,7 +3080,7 @@ export function GraphExplorer({
                   expanded ? "Exit expanded view" : "Expand graph",
                 )}
               >
-                {expanded ? <ExitFullScreenIcon /> : <CornersIcon />}
+                {expanded ? <Minimize2Icon /> : <ScanIcon />}
               </button>
             </div>
           </div>
@@ -3131,7 +3132,7 @@ export function GraphExplorer({
             setMatches([]);
           }}
         >
-          <Cross2Icon aria-hidden="true" /> {translate("Clear selection")}
+          <XIcon aria-hidden="true" /> {translate("Clear selection")}
         </button>
       </SpotlightSurface>
     </section>

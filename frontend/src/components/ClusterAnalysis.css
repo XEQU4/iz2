@@ -153,8 +153,8 @@
 }
 .cluster-detail-page .priority-interpretation > svg {
   flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   margin-top: 2px;
   color: #bcbcbc;
 }
@@ -308,8 +308,8 @@
 .cluster-detail-page .analysis-company-list a > svg {
   margin-left: auto;
   flex-shrink: 0;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 .cluster-detail-page .cluster-review-layout .cluster-technical {
   margin-top: 21px;
@@ -381,8 +381,8 @@
   line-height: 1.5;
 }
 .cluster-detail-page .explanation-references svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 .cluster-detail-page .explanation-references > a:hover {
   background: #2a2a2a;
@@ -453,8 +453,8 @@
 .cluster-detail-page .explanation-saved-facts > summary > svg,
 .cluster-detail-page .explanation-coverage > summary > svg {
   flex-shrink: 0;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   color: #b4b4b4;
 }
 .cluster-detail-page .explanation-saved-facts > summary > small {
@@ -512,8 +512,8 @@
   background: #171717;
 }
 .cluster-detail-page .explanation-companies svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 .cluster-detail-page .explanation-finding-limits {
   margin-top: 15px;
@@ -556,8 +556,8 @@
   gap: 7px;
 }
 .cluster-detail-page .explanation-source > span:first-child > svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   color: #b8b8b8;
 }
 .cluster-detail-page .explanation-model-name {
@@ -681,8 +681,8 @@
 }
 
 .app-shell .cluster-detail-page .cluster-review-card-icon svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 .app-shell .cluster-detail-page .cluster-review-card-heading .eyebrow {
@@ -816,8 +816,8 @@ html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
 }
 
 .app-shell .cluster-detail-page .explanation-next-checks h3 > svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   color: var(--accent-blue, #8aabd6);
 }
 
@@ -886,8 +886,8 @@ html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
 }
 
 .app-shell .cluster-detail-page .cluster-evidence-action svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 
 .app-shell .cluster-detail-page .cluster-evidence-action:hover {
@@ -1176,8 +1176,8 @@ html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
   :is(.priority-companies, .explanation-saved-facts, .explanation-coverage)
   > summary
   > svg:first-child {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   color: var(--rv-blue);
 }
 

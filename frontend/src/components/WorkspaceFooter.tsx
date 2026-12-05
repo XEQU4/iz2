@@ -1,6 +1,6 @@
+import { ArrowUpRightIcon } from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
 import { Link } from "react-router-dom";
-import { ArrowTopRightIcon } from "./icons";
 import { BrandLink } from "./BrandMark";
 import { projectInfo, projectSources } from "../lib/projectInfo";
 import "./WorkspaceFooter.css";
@@ -19,7 +19,7 @@ function External({ href, children }: { href: string; children: string }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer">
       {children}
-      <ArrowTopRightIcon aria-hidden="true" />
+      <ArrowUpRightIcon aria-hidden="true" />
     </a>
   );
 }

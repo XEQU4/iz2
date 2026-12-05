@@ -1,12 +1,12 @@
-import { translate as t, useI18n } from "../i18n";
-import type { CSSProperties, ReactNode } from "react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  ExclamationTriangleIcon,
-  ReloadIcon,
-  MagnifyingGlassIcon,
-} from "./icons";
+  RefreshCwIcon,
+  SearchIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
+import { translate as t, useI18n } from "../i18n";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { cx, formatCount, isNotFoundError } from "../lib/utils";
 
@@ -53,7 +53,7 @@ export function EmptyState({
   return (
     <div className="page-state" role="status">
       <span className="state-icon">
-        <MagnifyingGlassIcon aria-hidden="true" />
+        <SearchIcon aria-hidden="true" />
       </span>
       <h3 className="state-title">{t(title)}</h3>
       <div className="state-copy">
@@ -104,7 +104,7 @@ export function PageState({
     return (
       <div className="page-state page-state-error" role="alert">
         <span className="state-icon">
-          <MagnifyingGlassIcon aria-hidden="true" />
+          <SearchIcon aria-hidden="true" />
         </span>
         <h3 className="state-title">{t("This record was not found")}</h3>
         <p className="state-copy">
@@ -121,7 +121,7 @@ export function PageState({
     return (
       <div className="page-state page-state-error" role="alert">
         <span className="state-icon">
-          <ExclamationTriangleIcon aria-hidden="true" />
+          <TriangleAlertIcon aria-hidden="true" />
         </span>
         <h3 className="state-title">{t("Saved data could not be loaded")}</h3>
         <p className="state-copy">
@@ -133,7 +133,7 @@ export function PageState({
             type="button"
             onClick={onRetry}
           >
-            <ReloadIcon aria-hidden="true" /> {t("Try again")}
+            <RefreshCwIcon aria-hidden="true" /> {t("Try again")}
           </button>
         )}
       </div>

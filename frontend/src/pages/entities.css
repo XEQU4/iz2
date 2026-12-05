@@ -104,8 +104,8 @@
   box-shadow: 0 0 0 3px rgba(135, 135, 135, 0.08);
 }
 .entity-search > svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   color: var(--muted);
   flex-shrink: 0;
 }
@@ -194,8 +194,8 @@
   flex-shrink: 0;
 }
 .entity-company-symbol svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .entity-subline {
   color: var(--muted);
@@ -253,8 +253,8 @@
   background: rgba(113, 113, 113, 0.08);
 }
 .entity-row-open svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .entity-pagination {
   display: flex;
@@ -328,8 +328,8 @@
   background: rgba(102, 102, 102, 0.07);
 }
 .entity-state-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 .entity-detail-head h1 {
   font-size: clamp(25px, 3vw, 40px);
@@ -411,8 +411,8 @@
   gap: 5px;
 }
 .entity-fact-source svg {
-  width: 11px;
-  height: 11px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
 }
 .entity-fact-unconfirmed {
@@ -650,8 +650,8 @@
   text-decoration: underline;
 }
 .entity-inline-link svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
 }
 .entity-kgd-check + .entity-kgd-check {

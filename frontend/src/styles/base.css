@@ -50,8 +50,8 @@ a svg {
   flex-shrink: 0;
 }
 svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 ::selection {
   background: #d8dee740;
@@ -176,8 +176,8 @@ kbd {
   color: var(--muted);
 }
 .nav-link svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   color: #8e8e8e;
 }
 .nav-link small {
@@ -201,8 +201,8 @@ kbd {
 }
 .note-symbol svg,
 .sidebar-external svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 .sidebar-external svg:last-child {
   margin-left: auto;
@@ -242,7 +242,7 @@ kbd {
 .global-search > svg {
   position: absolute;
   left: 12px;
-  width: 15px;
+  width: 16px;
   color: #999999;
 }
 .global-search kbd {
@@ -274,8 +274,8 @@ kbd {
   border-color: #704454;
 }
 .icon-button svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .motion-toggle {
   border-color: transparent;
@@ -286,8 +286,8 @@ kbd {
   color: #bbbbbb;
 }
 .account-button svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 .account-avatar {
   width: 19px;
@@ -359,8 +359,8 @@ kbd {
   transform: translateY(2px);
 }
 .orb-center > svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   opacity: 0.5;
   margin-bottom: 8px;
 }
@@ -523,8 +523,8 @@ kbd {
   background: #1b1b1b55;
 }
 .breadcrumb svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 .pagination-controls {
   display: flex;
@@ -1664,7 +1664,7 @@ html[data-motion="off"]
   }
   .global-search > svg {
     left: 9px;
-    width: 13px;
+    width: 16px;
   }
   .global-search input {
     padding-right: 9px;
@@ -1679,8 +1679,8 @@ html[data-motion="off"]
     text-overflow: ellipsis;
   }
   .account-button svg {
-    width: 12px;
-    height: 12px;
+    width: 16px;
+    height: 16px;
   }
   .orb-stage {
     width: 250px;
@@ -1692,8 +1692,8 @@ html[data-motion="off"]
     font-size: 34px;
   }
   .orb-center > svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
   }
   .orb-center > small {
     font-size: 4px;

@@ -1,16 +1,16 @@
+import {
+  ArrowUpRightIcon,
+  BookOpenTextIcon,
+  Building2Icon,
+  ChevronDownIcon,
+  CircleCheckIcon,
+  InfoIcon,
+  TargetIcon,
+  ZapIcon,
+} from "lucide-react";
 import { useI18n, translate } from "../i18n";
 import { useRef, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowTopRightIcon,
-  CheckCircledIcon,
-  CubeIcon,
-  InfoCircledIcon,
-  LightningBoltIcon,
-  ReaderIcon,
-  TargetIcon,
-  ChevronDownIcon,
-} from "./icons";
 import type {
   AnalysisSnapshot,
   Explanation,
@@ -53,7 +53,7 @@ function SavedFacts({
   return (
     <details ref={factsRef} className="explanation-saved-facts">
       <summary>
-        <ReaderIcon aria-hidden="true" />
+        <BookOpenTextIcon aria-hidden="true" />
         <span>{translate("Saved evidence and facts")}</span>
         <small>
           {translate(
@@ -93,7 +93,7 @@ function SavedFacts({
                 {finding.companies.map((company) => (
                   <Link key={company.id} to={"/companies/" + company.id}>
                     {company.name}
-                    <ArrowTopRightIcon aria-hidden="true" />
+                    <ArrowUpRightIcon aria-hidden="true" />
                   </Link>
                 ))}
                 {finding.additional_companies > 0 && (
@@ -144,7 +144,7 @@ export function SavedExplanation({
       >
         <div className="cluster-review-card-heading">
           <span className="cluster-review-card-icon">
-            <ReaderIcon aria-hidden="true" />
+            <BookOpenTextIcon aria-hidden="true" />
           </span>
           <div>
             <span className="eyebrow">{translate("SAVED RESULTS")}</span>
@@ -187,7 +187,7 @@ export function SavedExplanation({
               if (factsRef.current) factsRef.current.open = true;
             }}
           >
-            <ReaderIcon aria-hidden="true" />
+            <BookOpenTextIcon aria-hidden="true" />
             {finding.title}
           </a>
         ))}
@@ -202,7 +202,7 @@ export function SavedExplanation({
     >
       <header className="cluster-review-card-heading">
         <span className="cluster-review-card-icon">
-          <ReaderIcon aria-hidden="true" />
+          <BookOpenTextIcon aria-hidden="true" />
         </span>
         <div>
           <span className="eyebrow">
@@ -224,14 +224,14 @@ export function SavedExplanation({
           {/* Who wrote this saved text: a model, or the template when no model result was accepted. */}
           {modelComposed ? (
             <Badge tone="success" className="explanation-provider-label">
-              <LightningBoltIcon aria-hidden="true" />
+              <ZapIcon aria-hidden="true" />
               {translate("Composed by model {model}", {
                 model: explanation.model || explanation.provider,
               })}
             </Badge>
           ) : (
             <Badge tone="amber" className="explanation-provider-label">
-              <InfoCircledIcon aria-hidden="true" />
+              <InfoIcon aria-hidden="true" />
               {translate("Template (model unavailable)")}
             </Badge>
           )}
@@ -249,7 +249,7 @@ export function SavedExplanation({
       )}
       {language === "ru" && shown.language.toLowerCase().startsWith("en") && (
         <p className="explanation-language-note">
-          <InfoCircledIcon aria-hidden="true" />{" "}
+          <InfoIcon aria-hidden="true" />{" "}
           {translate("Available only in English")}
         </p>
       )}
@@ -291,7 +291,7 @@ export function SavedExplanation({
           <SavedFacts document={document} factsRef={factsRef} />
           <details className="explanation-coverage">
             <summary>
-              <InfoCircledIcon aria-hidden="true" />
+              <InfoIcon aria-hidden="true" />
               <span>{translate("Data coverage and missing checks")}</span>
               <ChevronDownIcon
                 className="explanation-disclosure-arrow"
@@ -317,7 +317,7 @@ export function SavedExplanation({
       )}
       <footer className="explanation-source">
         <span>
-          <CheckCircledIcon aria-hidden="true" /> {translate("Saved")}{" "}
+          <CircleCheckIcon aria-hidden="true" /> {translate("Saved")}{" "}
           {formatDate(explanation.created_at)}
         </span>
         <span>
@@ -442,7 +442,7 @@ export function ReviewPriority({
             />
           </div>
           <p className="priority-interpretation">
-            <InfoCircledIcon aria-hidden="true" />
+            <InfoIcon aria-hidden="true" />
             <span>
               {" "}
               {translate(
@@ -548,7 +548,7 @@ export function ReviewPriority({
         </>
       ) : (
         <div className="priority-unavailable">
-          <LightningBoltIcon aria-hidden="true" />
+          <ZapIcon aria-hidden="true" />
           <strong>
             {loading
               ? translate("Loading saved analysis")
@@ -569,7 +569,7 @@ export function ReviewPriority({
       )}
       <details className="priority-companies" open={companies.length <= 6}>
         <summary>
-          <CubeIcon aria-hidden="true" />
+          <Building2Icon aria-hidden="true" />
           <span>{translate("Companies")}</span>
           <strong>{companies.length}</strong>
         </summary>
@@ -579,7 +579,7 @@ export function ReviewPriority({
               {company.company_id ? (
                 <Link to={"/companies/" + company.company_id}>
                   {company.name}
-                  <ArrowTopRightIcon aria-hidden="true" />
+                  <ArrowUpRightIcon aria-hidden="true" />
                 </Link>
               ) : (
                 company.name

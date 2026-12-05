@@ -63,8 +63,8 @@
 }
 .app-shell .directory-page .entity-search > svg {
   color: #b5b5b5;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .app-shell .directory-page .entity-search input {
   font-size: 13px;
@@ -276,8 +276,8 @@
   border-color: #a2a2a2;
 }
 .app-shell .directory-page .entity-row-open svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
 .app-shell .directory-page .directory-open-label {

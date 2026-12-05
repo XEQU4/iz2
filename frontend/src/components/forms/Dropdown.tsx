@@ -1,3 +1,4 @@
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -6,7 +7,6 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { CheckIcon, ChevronDownIcon } from "../icons";
 import { cx } from "../../lib/utils";
 import "./Dropdown.css";
 

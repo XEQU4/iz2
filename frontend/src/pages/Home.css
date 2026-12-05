@@ -310,8 +310,8 @@ html[lang="ru"] .ov {
 .ov-total-top > svg:first-child,
 .ov-total-top > .iz2-group-glyph {
   box-sizing: content-box;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   padding: 8px;
   border: 1px solid var(--ov-line-strong);
   border-radius: 10px;
