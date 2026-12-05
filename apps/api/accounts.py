@@ -21,6 +21,9 @@ def username_value(value):
     value = User.normalize_username(value.strip())
     if not value or len(value) > 150:
         raise serializers.ValidationError('Enter a username of 1 to 150 characters.')
+    if '@' in value:
+        # Sign-in accepts an email in the same field, so a username must not look like one.
+        raise serializers.ValidationError('A username cannot contain "@".')
     try:
         for validator in User._meta.get_field('username').validators:
             validator(value)
@@ -165,7 +168,7 @@ class RegisterView(ApiView):
                     password=data['password'], is_staff=False, is_superuser=False)
         except IntegrityError as error:
             identity_conflict(error, username=data['username'], email=data['email'])
-        login(request._request, user, backend='django.contrib.auth.backends.ModelBackend')
+        login(request._request, user, backend='apps.api.backends.UsernameOrEmailBackend')
         request.user = user
         return Response(session_result(request), status=201, headers={'Cache-Control': 'no-store'})
 

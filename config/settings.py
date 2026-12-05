@@ -102,11 +102,15 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.api.sessions.SessionActivityMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.api.throttling.AdminLoginThrottleMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
+
+# Sign in with a username or an email; the backend keeps ModelBackend permissions.
+AUTHENTICATION_BACKENDS = ["apps.api.backends.UsernameOrEmailBackend"]
 
 TEMPLATES = [
     {

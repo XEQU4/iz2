@@ -1,4 +1,64 @@
 export const commonMessages: Record<string, string> = {
+  "Invalid username, email or password.":
+    "Неверное имя пользователя, почта или пароль.",
+  'A username cannot contain "@".': "Имя пользователя не может содержать «@».",
+  "Forgot your password? Write from your account email to":
+    "Забыли пароль? Напишите с почты аккаунта на",
+  ", and the administrator will reset it.": " — администратор сбросит его.",
+  "Username or email": "Имя пользователя или почта",
+  "For example, a.serikova": "Например, a.serikova",
+  "Username or you@example.com": "Имя или you@example.com",
+  "Shown in your workspace. It cannot contain @.":
+    "Показывается в рабочем пространстве. Без символа @.",
+  "Private. You can also sign in with it.":
+    "Не публикуется. По ней тоже можно входить.",
+  "At least 8 characters": "Не менее 8 символов",
+  "Creating an account signs you in. Guest views stay only in this browser.":
+    "После регистрации вы сразу войдёте. Гостевые раскладки остаются только в этом браузере.",
+  "Too short": "Слишком короткий",
+  Weak: "Слабый",
+  Fair: "Средний",
+  Good: "Хороший",
+  Strong: "Надёжный",
+  "Strength: {level}": "Надёжность: {level}",
+  "At least 8 characters. Mix words, numbers and symbols.":
+    "Не менее 8 символов. Сочетайте слова, цифры и знаки.",
+  "Passwords match.": "Пароли совпадают.",
+  "Passwords do not match yet.": "Пароли пока не совпадают.",
+  "Hide password": "Скрыть пароль",
+  "Show password": "Показать пароль",
+  "Caps Lock is on.": "Включён Caps Lock.",
+  "No other devices were signed in.": "Других входов не было.",
+  "Signed out on other devices: {count}.":
+    "Выполнен выход на других устройствах: {count}.",
+  "Could not sign out other devices. Try again.":
+    "Не удалось выйти на других устройствах. Попробуйте ещё раз.",
+  "Active sessions": "Активные сессии",
+  "Browsers and devices signed in to this account. Changing your password signs out all of them except this one.":
+    "Браузеры и устройства, где выполнен вход в этот аккаунт. Смена пароля завершает все сессии, кроме текущей.",
+  "Unknown device": "Неизвестное устройство",
+  "This device": "Это устройство",
+  "Active now": "Активна сейчас",
+  "Last active {time}": "Последняя активность {time}",
+  "Signed in {time}": "Вход {time}",
+  "Sign out on other devices": "Выйти на других устройствах",
+  "Only this device is signed in.": "Вход выполнен только на этом устройстве.",
+  "This device stays signed in.": "На этом устройстве вход сохранится.",
+  "Saved graph views on every device where you sign in":
+    "Сохранённые раскладки графа на любом устройстве, где вы вошли",
+  "A list of your signed-in devices, with one-click sign-out":
+    "Список устройств со входом и выход с них в один клик",
+  "Sign in with your username or your email":
+    "Вход по имени пользователя или по почте",
+  "STAFF ACCOUNT": "АККАУНТ СОТРУДНИКА",
+  "Your username names your workspace. Sign in with it or with your email.":
+    "Имя пользователя подписывает ваше рабочее пространство. Входить можно по нему или по почте.",
+  "Your email cannot be changed here.": "Почту здесь изменить нельзя.",
+  "Edit the username to save a new one.":
+    "Измените имя, чтобы сохранить новое.",
+  "Enter a username.": "Введите имя пользователя.",
+  "Unsaved change.": "Изменение не сохранено.",
+  "Check the highlighted field.": "Проверьте выделенное поле.",
   "{count} saved view": "Сохранённые раскладки: {count}",
   "{count} saved views": "Сохранённые раскладки: {count}",
   "Remove saved view for {name}": "Удалить сохранённую раскладку: {name}",

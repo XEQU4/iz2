@@ -117,13 +117,13 @@ def _consume(keys, limit, duration):
         return wait
 
 
-def consume_auth_quota(request, scope, username=None):
+def consume_auth_quota(request, scope, username=None, *, include_address=True, kind='username'):
     rate = settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'][scope]
     count, period = rate.split('/')
     duration = {'s': 1, 'm': 60, 'h': 3600, 'd': 86400}[period[0]]
-    identities = [('ip', client_address(request))]
+    identities = [('ip', client_address(request))] if include_address else []
     if scope == 'api_login' and isinstance(username, str) and username.strip():
-        identities.append(('username', unicodedata.normalize('NFKC', username.strip()).casefold()))
+        identities.append((kind, unicodedata.normalize('NFKC', username.strip()).casefold()))
     elif scope in {'api_account', 'api_password'} and request.user.is_authenticated:
         identities.append(('user', str(request.user.pk)))
     keys = [f'{settings.AUTH_THROTTLE_KEY_PREFIX}:{scope}:{kind}:' +

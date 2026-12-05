@@ -1,10 +1,9 @@
 import {
   ArrowRightIcon,
   CheckIcon,
-  LogInIcon,
+  KeyRoundIcon,
   NetworkIcon,
   UserIcon,
-  UserPlusIcon,
   XIcon,
 } from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
@@ -17,6 +16,7 @@ import {
   useState,
   type FormEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ApiError, apiFetch, getJson } from "../lib/api";
@@ -31,6 +31,12 @@ import {
   translateAccountMessage,
   type FieldErrors,
 } from "../lib/accountForms";
+import { projectInfo } from "../lib/projectInfo";
+import {
+  PasswordField,
+  PasswordMatch,
+  PasswordStrength,
+} from "./forms/PasswordField";
 import "./AccountDialog.css";
 import { useDecorationActive } from "./motion/useDecorationActive";
 
@@ -291,14 +297,39 @@ function AccountStory() {
 
 export type AccountMode = "login" | "register";
 
-export function LoginDialog({
-  open,
-  onOpenChange,
+/** Where to ask for a password reset while the site cannot send email. */
+export function ForgotPasswordHint() {
+  useI18n();
+  return (
+    <p className="account-forgot">
+      <KeyRoundIcon aria-hidden="true" />
+      <span>
+        {t("Forgot your password? Write from your account email to")}{" "}
+        <a href={"mailto:" + projectInfo.email}>{projectInfo.email}</a>
+        {t(", and the administrator will reset it.")}
+      </span>
+    </p>
+  );
+}
+
+/**
+ * Sign in or sign up: tabs, fields and errors. Used by the dialog and by the
+ * signed-out profile page. `active` going false clears every value.
+ */
+export function AccountForm({
+  active = true,
   initialMode = "login",
+  idPrefix = "account",
+  onDone,
+  firstInputRef,
+  heading,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  active?: boolean;
   initialMode?: AccountMode;
+  idPrefix?: string;
+  onDone?: () => void;
+  firstInputRef?: RefObject<HTMLInputElement | null>;
+  heading?: (mode: AccountMode) => ReactNode;
 }) {
   useI18n();
   const { login, register, loading } = useSession();
@@ -310,12 +341,10 @@ export function LoginDialog({
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
-  const usernameInput = useRef<HTMLInputElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
-  const queuedFocus = useRef(false);
   const generation = useRef(0);
   const busy = pending || loading;
   const registering = mode === "register";
+  const id = (name: string) => idPrefix + "-" + name;
 
   useEffect(() => {
     generation.current++;
@@ -325,22 +354,14 @@ export function LoginDialog({
     setFields({});
     setError(null);
     setPending(false);
-    if (!open) {
+    if (!active) {
       setUsername("");
       setEmail("");
     }
     return () => {
       generation.current++;
     };
-  }, [open, initialMode]);
-
-  useEffect(() => {
-    if (!open) queuedFocus.current = false;
-    if (open && !busy && queuedFocus.current && usernameInput.current) {
-      usernameInput.current.focus();
-      queuedFocus.current = false;
-    }
-  }, [open, busy]);
+  }, [active, initialMode]);
 
   function switchMode(next: AccountMode) {
     if (busy || mode === next) return;
@@ -374,7 +395,7 @@ export function LoginDialog({
       } else {
         await login(username.trim(), password);
       }
-      if (request === generation.current) onOpenChange(false);
+      if (request === generation.current) onDone?.();
     } catch (value) {
       if (request === generation.current) {
         const result = accountErrors(
@@ -397,10 +418,234 @@ export function LoginDialog({
 
   const fieldError = (name: string) =>
     fields[name] ? (
-      <span className="account-field-error" id={"account-" + name + "-error"}>
+      <span className="account-field-error" id={id(name + "-error")}>
         {translateAccountMessage(fields[name])}
       </span>
     ) : null;
+  const describe = (name: string, note?: string) =>
+    fields[name] ? id(name + "-error") : note;
+
+  return (
+    <div className="account-access">
+      <div
+        className="account-tabs"
+        role="tablist"
+        aria-label={t("Account access")}
+      >
+        {(["login", "register"] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            id={id("tab-" + tab)}
+            aria-selected={mode === tab}
+            aria-controls={id("form-panel")}
+            tabIndex={mode === tab ? 0 : -1}
+            disabled={busy}
+            onClick={() => switchMode(tab)}
+            onKeyDown={(event) => {
+              if (
+                ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+              ) {
+                event.preventDefault();
+                const next =
+                  event.key === "Home"
+                    ? "login"
+                    : event.key === "End"
+                      ? "register"
+                      : mode === "login"
+                        ? "register"
+                        : "login";
+                switchMode(next);
+                document.getElementById(id("tab-" + next))?.focus();
+              }
+            }}
+          >
+            {tab === "login" ? t("Sign in") : t("Sign up")}
+          </button>
+        ))}
+      </div>
+      {heading?.(mode)}
+      <div
+        id={id("form-panel")}
+        role="tabpanel"
+        aria-labelledby={id("tab-" + mode)}
+      >
+        <form
+          className="account-form"
+          onSubmit={submit}
+          aria-busy={busy}
+          noValidate={false}
+        >
+          <div className="account-field">
+            <label htmlFor={id("username")}>
+              {registering ? t("Username") : t("Username or email")}
+            </label>
+            <input
+              id={id("username")}
+              ref={firstInputRef}
+              name="username"
+              autoComplete="username"
+              autoCapitalize="off"
+              spellCheck={false}
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              maxLength={registering ? 150 : 254}
+              required
+              disabled={busy}
+              aria-invalid={Boolean(fields.username)}
+              aria-describedby={describe(
+                "username",
+                registering ? id("username-note") : undefined,
+              )}
+              placeholder={
+                registering
+                  ? t("For example, a.serikova")
+                  : t("Username or you@example.com")
+              }
+            />
+            {registering && !fields.username && (
+              <span className="account-field-hint" id={id("username-note")}>
+                {t("Shown in your workspace. It cannot contain @.")}
+              </span>
+            )}
+            {fieldError("username")}
+          </div>
+          {registering && (
+            <div className="account-field">
+              <label htmlFor={id("email")}>{t("Email")}</label>
+              <input
+                id={id("email")}
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                maxLength={254}
+                required
+                disabled={busy}
+                aria-invalid={Boolean(fields.email)}
+                aria-describedby={describe("email", id("email-note"))}
+                placeholder={t("you@example.com")}
+              />
+              {!fields.email && (
+                <span className="account-field-hint" id={id("email-note")}>
+                  {t("Private. You can also sign in with it.")}
+                </span>
+              )}
+              {fieldError("email")}
+            </div>
+          )}
+          <PasswordField
+            id={id("password")}
+            label={t("Password")}
+            name="password"
+            value={password}
+            onChange={setPassword}
+            autoComplete={registering ? "new-password" : "current-password"}
+            minLength={registering ? 8 : undefined}
+            disabled={busy}
+            invalid={Boolean(fields.password)}
+            describedBy={describe(
+              "password",
+              registering ? id("password-strength") : undefined,
+            )}
+            placeholder={
+              registering
+                ? t("At least 8 characters")
+                : t("Enter your password")
+            }
+          >
+            {registering && !fields.password && (
+              <PasswordStrength
+                id={id("password-strength")}
+                password={password}
+                context={[username, email]}
+              />
+            )}
+            {fieldError("password")}
+          </PasswordField>
+          {registering && (
+            <PasswordField
+              id={id("password-confirm")}
+              label={t("Confirm password")}
+              name="password_confirm"
+              value={confirmation}
+              onChange={setConfirmation}
+              autoComplete="new-password"
+              minLength={8}
+              disabled={busy}
+              invalid={Boolean(fields.password_confirm)}
+              describedBy={describe("password_confirm", id("password-match"))}
+              placeholder={t("Enter your password again")}
+            >
+              {!fields.password_confirm && (
+                <PasswordMatch
+                  id={id("password-match")}
+                  password={password}
+                  confirmation={confirmation}
+                />
+              )}
+              {fieldError("password_confirm")}
+            </PasswordField>
+          )}
+          {error && (
+            <p className="form-error" role="alert">
+              {translateAccountMessage(error)}
+            </p>
+          )}
+          <button
+            className="button button-primary"
+            type="submit"
+            disabled={busy}
+          >
+            {busy
+              ? t("Connecting…")
+              : registering
+                ? t("Create account")
+                : t("Sign in")}
+            <ArrowRightIcon aria-hidden="true" />
+          </button>
+        </form>
+      </div>
+      {registering ? (
+        <p className="account-footnote">
+          <UserIcon aria-hidden="true" />
+          <span>
+            {t(
+              "Creating an account signs you in. Guest views stay only in this browser.",
+            )}
+          </span>
+        </p>
+      ) : (
+        <ForgotPasswordHint />
+      )}
+    </div>
+  );
+}
+
+export function LoginDialog({
+  open,
+  onOpenChange,
+  initialMode = "login",
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initialMode?: AccountMode;
+}) {
+  useI18n();
+  const { loading } = useSession();
+  const usernameInput = useRef<HTMLInputElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const queuedFocus = useRef(false);
+
+  useEffect(() => {
+    if (!open) queuedFocus.current = false;
+    if (open && !loading && queuedFocus.current && usernameInput.current) {
+      usernameInput.current.focus();
+      queuedFocus.current = false;
+    }
+  }, [open, loading]);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -427,240 +672,36 @@ export function LoginDialog({
         >
           <AccountStory />
           <div className="account-dialog-body">
-            <div className="dialog-header">
-              <span className="dialog-mark">
-                {registering ? (
-                  <UserPlusIcon aria-hidden="true" />
-                ) : (
-                  <LogInIcon aria-hidden="true" />
-                )}
-              </span>
-              <Dialog.Close
-                className="icon-button"
-                aria-label={
-                  registering
-                    ? t("Close sign-up dialog")
-                    : t("Close sign-in dialog")
-                }
-              >
-                <XIcon aria-hidden="true" />
-              </Dialog.Close>
-            </div>
-            <div
-              className="account-tabs"
-              role="tablist"
-              aria-label={t("Account access")}
+            <AccountForm
+              active={open}
+              initialMode={initialMode}
+              firstInputRef={usernameInput}
+              onDone={() => onOpenChange(false)}
+              heading={(mode) => (
+                <div className="account-dialog-heading">
+                  <Dialog.Title>
+                    {mode === "register"
+                      ? t("Create your IZ2 account")
+                      : t("Sign in to your workspace")}
+                  </Dialog.Title>
+                  <Dialog.Description>
+                    {mode === "register"
+                      ? t(
+                          "Save graph layouts to your account and reopen them on another browser or device.",
+                        )
+                      : t(
+                          "Restore your saved node positions, selection and relationship filters across browsers and devices.",
+                        )}
+                  </Dialog.Description>
+                </div>
+              )}
+            />
+            <Dialog.Close
+              className="icon-button dialog-close account-dialog-close"
+              aria-label={t("Close account dialog")}
             >
-              {(["login", "register"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  id={"account-tab-" + tab}
-                  aria-selected={mode === tab}
-                  aria-controls="account-form-panel"
-                  tabIndex={mode === tab ? 0 : -1}
-                  disabled={busy}
-                  onClick={() => switchMode(tab)}
-                  onKeyDown={(event) => {
-                    if (
-                      ["ArrowLeft", "ArrowRight", "Home", "End"].includes(
-                        event.key,
-                      )
-                    ) {
-                      event.preventDefault();
-                      const next =
-                        event.key === "Home"
-                          ? "login"
-                          : event.key === "End"
-                            ? "register"
-                            : mode === "login"
-                              ? "register"
-                              : "login";
-                      switchMode(next);
-                      document.getElementById("account-tab-" + next)?.focus();
-                    }
-                  }}
-                >
-                  {tab === "login" ? t("Sign in") : t("Sign up")}
-                </button>
-              ))}
-            </div>
-            <Dialog.Title>
-              {registering
-                ? t("Create your IZ2 account")
-                : t("Sign in to your workspace")}
-            </Dialog.Title>
-            <Dialog.Description>
-              {registering
-                ? t(
-                    "Save graph layouts to your account and reopen them on another browser or device.",
-                  )
-                : t(
-                    "Restore your saved node positions, selection and relationship filters across browsers and devices.",
-                  )}
-            </Dialog.Description>
-            <div
-              id="account-form-panel"
-              role="tabpanel"
-              aria-labelledby={"account-tab-" + mode}
-            >
-              <form
-                className="login-form account-form"
-                onSubmit={submit}
-                aria-busy={busy}
-              >
-                <label className="field" htmlFor="account-username">
-                  {t("Username")}
-                </label>
-                <input
-                  id="account-username"
-                  ref={usernameInput}
-                  name="username"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  maxLength={150}
-                  required
-                  disabled={busy}
-                  aria-invalid={Boolean(fields.username)}
-                  aria-describedby={
-                    fields.username ? "account-username-error" : undefined
-                  }
-                  placeholder={t("Your username")}
-                />
-                {fieldError("username")}
-                {registering && (
-                  <>
-                    <label className="field" htmlFor="account-email">
-                      {t("Email")}
-                    </label>
-                    <input
-                      id="account-email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      maxLength={254}
-                      required
-                      disabled={busy}
-                      aria-invalid={Boolean(fields.email)}
-                      aria-describedby={
-                        fields.email
-                          ? "account-email-error"
-                          : "account-email-note"
-                      }
-                      placeholder={t("you@example.com")}
-                    />
-                    <span
-                      className="account-field-note"
-                      id="account-email-note"
-                    >
-                      {t(
-                        "Your email stays private and cannot be changed here.",
-                      )}
-                    </span>
-                    {fieldError("email")}
-                  </>
-                )}
-                <label className="field" htmlFor="account-password">
-                  {t("Password")}
-                </label>
-                <input
-                  id="account-password"
-                  name="password"
-                  type="password"
-                  autoComplete={
-                    registering ? "new-password" : "current-password"
-                  }
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  minLength={registering ? 8 : undefined}
-                  maxLength={128}
-                  required
-                  disabled={busy}
-                  aria-invalid={Boolean(fields.password)}
-                  aria-describedby={
-                    fields.password
-                      ? "account-password-error"
-                      : registering
-                        ? "account-password-note"
-                        : undefined
-                  }
-                  placeholder={
-                    registering
-                      ? t("Choose a strong password")
-                      : t("Enter your password")
-                  }
-                />
-                {registering && (
-                  <span
-                    id="account-password-note"
-                    className="account-field-note"
-                  >
-                    {t(
-                      "Use at least 8 characters. Avoid common passwords and personal details.",
-                    )}
-                  </span>
-                )}
-                {fieldError("password")}
-                {registering && (
-                  <>
-                    <label className="field" htmlFor="account-password-confirm">
-                      {t("Confirm password")}
-                    </label>
-                    <input
-                      id="account-password-confirm"
-                      name="password_confirm"
-                      type="password"
-                      autoComplete="new-password"
-                      value={confirmation}
-                      onChange={(event) => setConfirmation(event.target.value)}
-                      minLength={8}
-                      maxLength={128}
-                      required
-                      disabled={busy}
-                      aria-invalid={Boolean(fields.password_confirm)}
-                      aria-describedby={
-                        fields.password_confirm
-                          ? "account-password_confirm-error"
-                          : undefined
-                      }
-                      placeholder={t("Enter your password again")}
-                    />
-                    {fieldError("password_confirm")}
-                  </>
-                )}
-                {error && (
-                  <p className="form-error" role="alert">
-                    {translateAccountMessage(error)}
-                  </p>
-                )}
-                <button
-                  className="button button-primary"
-                  type="submit"
-                  disabled={busy}
-                >
-                  {busy
-                    ? t("Connecting…")
-                    : registering
-                      ? t("Create account")
-                      : t("Sign in")}
-                  <ArrowRightIcon aria-hidden="true" />
-                </button>
-              </form>
-            </div>
-            <p className="dialog-footnote">
-              <UserIcon aria-hidden="true" />{" "}
-              {registering
-                ? t(
-                    "Creating an account signs you in automatically. Guest views stay only in this browser.",
-                  )
-                : t(
-                    "Without an account, saved graph views stay only in this browser. Sign up to keep them with your account.",
-                  )}
-            </p>
+              <XIcon aria-hidden="true" />
+            </Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

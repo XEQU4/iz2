@@ -518,6 +518,16 @@ export interface AccountProfile {
   date_joined: string;
 }
 
+/** A signed-in session of the current account; `id` is an opaque handle. */
+export interface AccountSession {
+  id: string;
+  device: string;
+  signed_in_at: string | null;
+  last_active_at: string | null;
+  expires_at: string;
+  current: boolean;
+}
+
 export interface AccountSavedView {
   cluster_uuid: string;
   cluster_name: string;

@@ -7,3 +7,4 @@ class ApiConfig(AppConfig):
 
     def ready(self):
         from . import checks  # noqa: F401
+        from . import sessions  # noqa: F401  (records the device on sign-in)

@@ -4,6 +4,7 @@ from rest_framework.exceptions import NotFound
 
 from .accounts import RegisterView, ProfileView, PasswordView, AccountGraphViewList
 from .overview import OverviewView
+from .sessions import AccountSessionsView, RevokeOtherSessionsView
 from .auth import SessionView, LoginView, LogoutView
 from .common import ApiView
 from .entities import (CompanyListView, CompanyDetailView, PersonListView, PersonDetailView,
@@ -34,6 +35,8 @@ urlpatterns = [
     path('session/register/', RegisterView.as_view(), name='session-register'),
     path('account/profile/', ProfileView.as_view(), name='account-profile'),
     path('account/password/', PasswordView.as_view(), name='account-password'),
+    path('account/sessions/', AccountSessionsView.as_view(), name='account-sessions'),
+    path('account/sessions/revoke-others/', RevokeOtherSessionsView.as_view(), name='account-sessions-revoke-others'),
     path('account/views/', AccountGraphViewList.as_view(), name='account-views'),
     path('schema/', SpectacularAPIView.as_view(), name='schema'),
     path('docs/', SpectacularSwaggerView.as_view(url_name='api:schema', template_name='api/docs.html'), name='docs'),

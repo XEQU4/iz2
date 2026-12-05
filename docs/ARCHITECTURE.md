@@ -132,7 +132,13 @@ original Vite hashes, avoiding duplicate React contexts from double hashing.
 
 Public API projections omit IIN, raw observations and model estimates. Accounts
 use Django sessions and CSRF. Users manage their own graph views, username and
-password; email is read-only. Only staff can request recalculation/generation.
+password; email is read-only. Sign-in accepts a username or the account email
+(case-insensitive, unique by the `api_auth_email_ci` index; usernames cannot
+contain "@"). Both failures return one message, an unknown account still runs
+the password hasher, and username and email share one per-account attempt
+quota. `account/sessions/` lists the account's signed-in sessions (a coarse
+device label and times; no IPs, user agents or session keys) and can end all
+but the current one. Only staff can request recalculation/generation.
 There is no HTTP collection-start endpoint. Redis shares account quotas across
 processes and account operations fail closed when that backend is unavailable.
 

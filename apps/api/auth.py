@@ -6,7 +6,10 @@ from rest_framework import serializers
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from .throttling import AuthenticationThrottle
+from rest_framework.exceptions import Throttled
+
+from .backends import find_login_user
+from .throttling import AuthenticationThrottle, ThrottleUnavailable, consume_auth_quota
 
 from .common import ApiError, ApiView, StrictSerializer
 
@@ -30,7 +33,7 @@ class SessionSerializer(serializers.Serializer):
 
 
 class LoginSerializer(StrictSerializer):
-    username = serializers.CharField(max_length=150)
+    username = serializers.CharField(max_length=254, help_text='Username, or the account email (any letter case).')
     password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
 
 
@@ -66,13 +69,29 @@ class LoginView(ApiView):
     throttle_scope = 'api_login'
 
     @extend_schema(summary='Sign in', request=LoginSerializer, responses=SessionSerializer, description='CSRF-protected '
-        'Django session login. Bootstrap CSRF with GET /api/v1/session/ first.')
+        'Django session login with a username or email. Bootstrap CSRF with GET /api/v1/session/ first.')
     def post(self, request):
         data = LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        identifier = data.validated_data['username']
+        account = find_login_user(identifier)
+        # Every attempt also counts against one per-account quota, named by the resolved
+        # username (or the typed text when nothing matches), so switching between a
+        # username and its email does not double the allowance. It runs for every
+        # attempt, so its cost does not reveal whether an account exists.
+        try:
+            wait = consume_auth_quota(request, 'api_login',
+                account.get_username() if account is not None else identifier,
+                include_address=False, kind='account')
+        except ThrottleUnavailable:
+            raise ApiError('authentication_unavailable',
+                'Account access is temporarily unavailable. Please try again shortly.', 503) from None
+        if wait:
+            raise Throttled(wait=wait)
         user = authenticate(request=request._request, **data.validated_data)
         if user is None:
-            raise ApiError('invalid_credentials', 'Invalid username or password.', 403)
+            # One message for an unknown account and a wrong password: no account enumeration.
+            raise ApiError('invalid_credentials', 'Invalid username, email or password.', 403)
         login(request._request, user)
         # Refresh DRF request user after Django rotates the login session/CSRF secret.
         request.user = user

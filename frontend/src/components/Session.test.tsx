@@ -9,6 +9,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StrictMode, useState } from "react";
 import { LoginDialog, SessionProvider, useSession } from "./Session";
+import { passwordStrength } from "./forms/PasswordField";
 import type { Session } from "../lib/types";
 
 const anonymous: Session = {
@@ -184,7 +185,7 @@ describe("Django session state", () => {
           {
             error: {
               code: "invalid_credentials",
-              message: "Invalid username or password.",
+              message: "Invalid username, email or password.",
             },
           },
           403,
@@ -292,10 +293,10 @@ describe("accessible account dialog", () => {
     opener.focus();
     fireEvent.click(opener);
     await waitFor(() =>
-      expect(screen.getByLabelText("Username")).toHaveFocus(),
+      expect(screen.getByLabelText("Username or email")).toHaveFocus(),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Close sign-in dialog" }),
+      screen.getByRole("button", { name: "Close account dialog" }),
     );
     await waitFor(() => expect(opener).toHaveFocus());
   });
@@ -311,7 +312,7 @@ describe("accessible account dialog", () => {
             {
               error: {
                 code: "invalid_credentials",
-                message: "Invalid username or password.",
+                message: "Invalid username, email or password.",
               },
             },
             403,
@@ -332,7 +333,7 @@ describe("accessible account dialog", () => {
         screen.getByRole("button", { name: "Sign in" }),
       ).not.toBeDisabled(),
     );
-    fireEvent.change(screen.getByLabelText("Username"), {
+    fireEvent.change(screen.getByLabelText("Username or email"), {
       target: { value: "reviewer" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
@@ -341,13 +342,13 @@ describe("accessible account dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Invalid username or password.",
+        "Invalid username, email or password.",
       ),
     );
     expect(screen.getByLabelText("Password")).toHaveValue("");
     expect(close).not.toHaveBeenCalledWith(false);
     fireEvent.click(
-      screen.getByRole("button", { name: "Close sign-in dialog" }),
+      screen.getByRole("button", { name: "Close account dialog" }),
     );
     expect(close).toHaveBeenCalledWith(false);
   });
@@ -552,7 +553,7 @@ describe("account registration and password rotation", () => {
         screen.getByRole("button", { name: "Sign in" }),
       ).not.toBeDisabled(),
     );
-    fireEvent.change(screen.getByLabelText("Username"), {
+    fireEvent.change(screen.getByLabelText("Username or email"), {
       target: { value: "reviewer" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
@@ -560,13 +561,89 @@ describe("account registration and password rotation", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Close sign-in dialog" }),
+      screen.getByRole("button", { name: "Close account dialog" }),
     );
     await act(async () => complete(response(authenticated)));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByTestId("role")).toHaveTextContent("user");
     fireEvent.click(screen.getByText("Reopen account"));
-    expect(screen.getByLabelText("Username")).toHaveValue("");
+    expect(screen.getByLabelText("Username or email")).toHaveValue("");
     expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+});
+
+describe("account form helpers", () => {
+  it("shows and hides a password, warns about Caps Lock and checks strength and match while registering", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(anonymous)));
+    render(
+      <SessionProvider>
+        <LoginDialog open initialMode="register" onOpenChange={() => {}} />
+      </SessionProvider>,
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Create account" }),
+      ).not.toBeDisabled(),
+    );
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("type", "password");
+    const [show] = screen.getAllByRole("button", { name: "Show password" });
+    fireEvent.click(show);
+    expect(password).toHaveAttribute("type", "text");
+    expect(
+      screen.getAllByRole("button", { name: "Hide password" })[0],
+    ).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.keyDown(password, { key: "A", modifierCapsLock: true });
+    expect(screen.getByText("Caps Lock is on.")).toBeVisible();
+    fireEvent.blur(password);
+    expect(screen.queryByText("Caps Lock is on.")).not.toBeInTheDocument();
+
+    fireEvent.change(password, { target: { value: "short" } });
+    expect(screen.getByText("Strength: Too short")).toBeVisible();
+    fireEvent.change(password, { target: { value: "password123" } });
+    expect(screen.getByText("Strength: Weak")).toBeVisible();
+    fireEvent.change(password, { target: { value: "Saffron!94Kelp-Harbour" } });
+    expect(screen.getByText("Strength: Strong")).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText("Confirm password"), {
+      target: { value: "Saffron" },
+    });
+    expect(screen.getByText("Passwords do not match yet.")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Confirm password"), {
+      target: { value: "Saffron!94Kelp-Harbour" },
+    });
+    expect(screen.getByText("Passwords match.")).toBeVisible();
+  });
+
+  it("asks for a username or email when signing in and names who resets a password", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(anonymous)));
+    render(
+      <SessionProvider>
+        <LoginDialog open onOpenChange={() => {}} />
+      </SessionProvider>,
+    );
+    const field = await screen.findByLabelText("Username or email");
+    expect(field).toHaveAttribute("maxlength", "254");
+    expect(screen.getByText(/Forgot your password\?/)).toBeVisible();
+    expect(screen.queryByText(/Strength:/)).not.toBeInTheDocument();
+  });
+});
+
+describe("password strength guide", () => {
+  it("rates length, variety, common words and personal details", () => {
+    expect(passwordStrength("")).toBe(0);
+    expect(passwordStrength("Ab1!")).toBe(1);
+    expect(passwordStrength("12345678901")).toBe(1);
+    expect(passwordStrength("aaaaaaaaaaaa")).toBe(1);
+    expect(passwordStrength("MyQwertyKeys!1")).toBe(1);
+    expect(
+      passwordStrength("serikova-2026!", ["a.serikova", "serikova@x.kz"]),
+    ).toBe(1);
+    expect(passwordStrength("harbourkelp")).toBe(1);
+    expect(passwordStrength("harbour7kelp")).toBe(2);
+    expect(passwordStrength("Harbour7kelp!")).toBe(3);
+    expect(passwordStrength("Saffron!94Kelp-Harbour")).toBe(4);
+    expect(passwordStrength("correct horse battery staple")).toBe(4);
   });
 });

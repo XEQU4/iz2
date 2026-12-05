@@ -28,13 +28,23 @@ const account: AccountProfile = {
   date_joined: "2026-10-07T00:00:00Z",
 };
 const emptyViews = { count: 0, next: null, previous: null, results: [] };
+const currentSession = {
+  id: "a1b2c3",
+  device: "Chrome on Windows",
+  signed_in_at: "2026-12-05T08:00:00Z",
+  last_active_at: "2026-12-05T09:00:00Z",
+  expires_at: "2026-12-19T09:00:00Z",
+  current: true,
+};
 function withEmptySavedViews(
   fetcher: (path: string, options: RequestInit) => Promise<Response> | Response,
 ) {
   return (path: string, options: RequestInit) =>
     path.startsWith("/api/v1/account/views/")
       ? Promise.resolve(response(emptyViews))
-      : fetcher(path, options);
+      : path === "/api/v1/account/sessions/" && !options?.method
+        ? Promise.resolve(response([currentSession]))
+        : fetcher(path, options);
 }
 function response(value: unknown, status = 200) {
   return new Response(JSON.stringify(value), {
@@ -403,7 +413,7 @@ describe("saved account graph views", () => {
     expect(
       screen.getByRole("link", { name: "Explore relationship groups" }),
     ).toHaveAttribute("href", "/clusters");
-    expect(screen.getByText(/on another browser or device/)).toBeVisible();
+    expect(screen.getByText(/on any browser or device/)).toBeVisible();
   });
 
   it("paginates private views with bounded reads and labels archived groups without implying new features", async () => {
@@ -453,5 +463,111 @@ describe("saved account graph views", () => {
     expect(
       screen.getByRole("link", { name: "Open saved view" }),
     ).toHaveAttribute("href", "/clusters/" + uuid + "?version=3");
+  });
+});
+
+describe("account page layout and sessions", () => {
+  it("offers sign-in and sign-up on the page to signed-out visitors", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        response({
+          ...session,
+          user: { id: null, username: null, role: "anonymous" },
+          capabilities: { can_save_views: false, can_start_jobs: false },
+        }),
+      ),
+    );
+    renderProfile();
+    expect(await screen.findByLabelText("Username or email")).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Sign in" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(
+      screen.getByRole("link", { name: /@/ }).getAttribute("href"),
+    ).toMatch(/^mailto:/);
+    fireEvent.click(screen.getByRole("tab", { name: "Sign up" }));
+    expect(screen.getByLabelText("Confirm password")).toBeVisible();
+    expect(screen.queryByText("Back to overview")).not.toBeInTheDocument();
+  });
+
+  it("shows the account header without a role badge and explains the disabled save", async () => {
+    vi.stubGlobal(
+      "fetch",
+      withEmptySavedViews(async (path: string) => {
+        if (path === "/api/v1/session/") return response(session);
+        if (path === "/api/v1/account/profile/") return response(account);
+        throw new Error("Unexpected API request");
+      }),
+    );
+    renderProfile();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "reader" }),
+    ).toBeVisible();
+    expect(screen.getAllByText("reader@example.test").length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.queryByText("Personal account")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sign out$/ })).toBeVisible();
+    const save = screen.getByRole("button", { name: "Save username" });
+    await waitFor(() =>
+      expect(save).toHaveAccessibleDescription(
+        "Edit the username to save a new one.",
+      ),
+    );
+    expect(save).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Username"), {
+      target: { value: "reader-two" },
+    });
+    expect(save).not.toBeDisabled();
+    expect(save).toHaveAccessibleDescription("Unsaved change.");
+  });
+
+  it("lists sessions with the current device first and signs out the others with CSRF", async () => {
+    let sessions = [
+      currentSession,
+      {
+        ...currentSession,
+        id: "d4e5f6",
+        device: "Safari on iOS",
+        current: false,
+      },
+    ];
+    const fetcher = vi.fn(async (path: string, _options: RequestInit) => {
+      if (path === "/api/v1/session/") return response(session);
+      if (path === "/api/v1/account/profile/") return response(account);
+      if (path.startsWith("/api/v1/account/views/"))
+        return response(emptyViews);
+      if (path === "/api/v1/account/sessions/") return response(sessions);
+      if (path === "/api/v1/account/sessions/revoke-others/") {
+        sessions = [currentSession];
+        return response({ revoked: 1 });
+      }
+      throw new Error("Unexpected API request");
+    });
+    vi.stubGlobal("fetch", fetcher);
+    renderProfile();
+    expect(await screen.findByText("Safari · iOS")).toBeVisible();
+    expect(screen.getByText("This device")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Sign out on other devices" }),
+    );
+    expect(
+      await screen.findByText("Signed out on other devices: 1."),
+    ).toBeVisible();
+    const revoke = fetcher.mock.calls.find(
+      ([path]) => path === "/api/v1/account/sessions/revoke-others/",
+    );
+    expect(revoke?.[1].method).toBe("POST");
+    expect(new Headers(revoke?.[1].headers).get("X-CSRFToken")).toBe(
+      "session-csrf",
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Safari · iOS")).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("button", { name: "Sign out on other devices" }),
+    ).toBeDisabled();
   });
 });

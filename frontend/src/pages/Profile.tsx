@@ -1,19 +1,30 @@
 import {
   ArrowRightIcon,
+  AtSignIcon,
   BookmarkIcon,
+  CalendarIcon,
   CircleCheckIcon,
   LockIcon,
   LogOutIcon,
+  MailIcon,
+  MonitorIcon,
+  MonitorSmartphoneIcon,
   NetworkIcon,
   PencilIcon,
   RefreshCwIcon,
-  UserIcon,
+  SmartphoneIcon,
   XIcon,
 } from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { useSession } from "../components/Session";
+import { AccountForm, useSession } from "../components/Session";
+import { Monogram } from "../components/design/DirectoryKit";
+import {
+  PasswordField,
+  PasswordMatch,
+  PasswordStrength,
+} from "../components/forms/PasswordField";
 import { BorderGlow } from "../components/design/BorderGlow";
 import { TechHeading } from "../components/motion/TechHeading";
 import { PageState, Pagination } from "../components/ui";
@@ -30,7 +41,12 @@ import {
   queryPath,
   useApi,
 } from "../lib/api";
-import type { AccountProfile, AccountSavedView, Paginated } from "../lib/types";
+import type {
+  AccountProfile,
+  AccountSavedView,
+  AccountSession,
+  Paginated,
+} from "../lib/types";
 import "./Profile.css";
 
 function SavedGraphViews() {
@@ -237,6 +253,156 @@ function SavedGraphViews() {
   );
 }
 
+function sessionIcon(device: string) {
+  return /\b(iOS|iPadOS|Android)\b/.test(device) ? (
+    <SmartphoneIcon aria-hidden="true" />
+  ) : (
+    <MonitorIcon aria-hidden="true" />
+  );
+}
+
+function ActiveSessions() {
+  useI18n();
+  const { csrfToken } = useSession();
+  const sessions = useApi<AccountSession[]>("account/sessions/");
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+  const list = Array.isArray(sessions.data) ? sessions.data : null;
+  const others = list?.filter((item) => !item.current).length ?? 0;
+
+  async function revokeOthers() {
+    if (pending || others === 0) return;
+    setPending(true);
+    setNotice(null);
+    setError(null);
+    try {
+      const result = await apiFetch<{ revoked: number }>(
+        "account/sessions/revoke-others/",
+        { method: "POST", csrfToken },
+      );
+      if (!alive.current) return;
+      setNotice(
+        result.revoked === 0
+          ? t("No other devices were signed in.")
+          : t("Signed out on other devices: {count}.", {
+              count: formatCount(result.revoked),
+            }),
+      );
+      sessions.reload();
+    } catch (value) {
+      if (alive.current)
+        setError(
+          value instanceof Error
+            ? value.message
+            : "Could not sign out other devices. Try again.",
+        );
+    } finally {
+      if (alive.current) setPending(false);
+    }
+  }
+
+  return (
+    <section
+      className="profile-panel profile-sessions"
+      aria-labelledby="profile-sessions-title"
+    >
+      <div className="profile-panel-heading">
+        <span className="profile-panel-icon">
+          <MonitorSmartphoneIcon aria-hidden="true" />
+        </span>
+        <div>
+          <h2 id="profile-sessions-title">{t("Active sessions")}</h2>
+          <p>
+            {t(
+              "Browsers and devices signed in to this account. Changing your password signs out all of them except this one.",
+            )}
+          </p>
+        </div>
+      </div>
+      <PageState
+        loading={sessions.loading && !sessions.data}
+        error={sessions.error}
+        onRetry={sessions.reload}
+      />
+      {list && !sessions.error && (
+        <ul className="profile-session-list">
+          {list.map((item) => (
+            <li key={item.id} data-current={item.current}>
+              <span className="profile-session-icon">
+                {sessionIcon(item.device)}
+              </span>
+              <div>
+                <strong>
+                  {item.device === "Unknown device"
+                    ? t("Unknown device")
+                    : item.device.replace(" on ", " · ")}
+                  {item.current && (
+                    <span className="profile-session-current">
+                      {t("This device")}
+                    </span>
+                  )}
+                </strong>
+                <span>
+                  {item.current
+                    ? t("Active now")
+                    : t("Last active {time}", {
+                        time: formatDateTime(item.last_active_at),
+                      })}
+                  {item.signed_in_at && (
+                    <>
+                      {" · "}
+                      {t("Signed in {time}", {
+                        time: formatDateTime(item.signed_in_at),
+                      })}
+                    </>
+                  )}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {notice && (
+        <p className="profile-success" role="status">
+          <CircleCheckIcon aria-hidden="true" /> {notice}
+        </p>
+      )}
+      {error && (
+        <p className="form-error" role="alert">
+          {translateAccountMessage(error)}
+        </p>
+      )}
+      {list && !sessions.error && (
+        <div className="profile-form-actions">
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={pending || others === 0}
+            aria-describedby="profile-sessions-note"
+            onClick={() => void revokeOthers()}
+          >
+            <LogOutIcon aria-hidden="true" />
+            {pending ? t("Signing out…") : t("Sign out on other devices")}
+          </button>
+          <span id="profile-sessions-note" className="account-field-hint">
+            {others === 0
+              ? t("Only this device is signed in.")
+              : t("This device stays signed in.")}
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function Profile() {
   useI18n();
   const { user, loading, csrfToken, refresh, changePassword, logout } =
@@ -362,20 +528,48 @@ export function Profile() {
     }
   }
 
-  if (loading && !profile.data) return <PageState loading />;
+  if (loading && !profile.data && user.role !== "anonymous")
+    return <PageState loading />;
   if (user.role === "anonymous")
     return (
       <div className="profile-page profile-signed-out">
-        <span className="eyebrow">{t("PERSONAL WORKSPACE")}</span>
-        <TechHeading as="h1" text={t("Your account starts here.")} />
-        <p>
-          {t(
-            "Sign in or create an account to keep graph positions, selected nodes and relationship filters across browsers and devices. Guest views stay only in this browser.",
-          )}
-        </p>
-        <Link to="/" className="button button-secondary">
-          {t("Back to overview")} <ArrowRightIcon aria-hidden="true" />
-        </Link>
+        <div className="profile-signed-out-intro">
+          <span className="eyebrow">{t("PERSONAL WORKSPACE")}</span>
+          <TechHeading as="h1" text={t("Your account starts here.")} />
+          <p>
+            {t(
+              "Sign in or create an account to keep graph positions, selected nodes and relationship filters across browsers and devices. Guest views stay only in this browser.",
+            )}
+          </p>
+          <ul className="profile-signed-out-points">
+            <li>
+              <BookmarkIcon aria-hidden="true" />
+              {t("Saved graph views on every device where you sign in")}
+            </li>
+            <li>
+              <MonitorSmartphoneIcon aria-hidden="true" />
+              {t("A list of your signed-in devices, with one-click sign-out")}
+            </li>
+            <li>
+              <AtSignIcon aria-hidden="true" />
+              {t("Sign in with your username or your email")}
+            </li>
+          </ul>
+        </div>
+        <section className="profile-panel profile-access">
+          <AccountForm
+            idPrefix="profile-access"
+            heading={(mode) => (
+              <div className="profile-access-heading">
+                <h2>
+                  {mode === "register"
+                    ? t("Create your IZ2 account")
+                    : t("Sign in to your workspace")}
+                </h2>
+              </div>
+            )}
+          />
+        </section>
       </div>
     );
   if (!profile.data)
@@ -387,61 +581,69 @@ export function Profile() {
       />
     );
   const account = profile.data;
-  const passwordErrorNote = (name: string) =>
-    passwordFields[name] ? (
+  const nameUnchanged = username.trim() === account.username;
+  const fieldError = (fields: FieldErrors, name: string) =>
+    fields[name] ? (
       <span className="account-field-error" id={"profile-" + name + "-error"}>
-        {translateAccountMessage(passwordFields[name])}
+        {translateAccountMessage(fields[name])}
       </span>
     ) : null;
 
   return (
     <div className="profile-page">
-      <div className="profile-heading">
-        <div>
-          <span className="eyebrow">{t("PERSONAL WORKSPACE")}</span>
-          <TechHeading as="h1" text={t("Your saved workspace.")} />
+      <header className="profile-header">
+        <Monogram name={account.username} round />
+        <div className="profile-header-text">
+          <span className="eyebrow">
+            {account.role === "staff"
+              ? t("STAFF ACCOUNT")
+              : t("PERSONAL WORKSPACE")}
+          </span>
+          <h1>{user.username ?? account.username}</h1>
           <p>
-            {t(
-              "Save a graph view once. Reopen its positions, selected node and filters on another browser or device.",
-            )}
+            <span>
+              <MailIcon aria-hidden="true" />{" "}
+              {account.email || t("No email recorded for this account")}
+            </span>
+            <span>
+              <CalendarIcon aria-hidden="true" /> {t("Joined")}{" "}
+              {formatDate(account.date_joined)}
+            </span>
           </p>
         </div>
-        <span className="profile-account-label">
-          <UserIcon aria-hidden="true" />{" "}
-          {account.role === "staff"
-            ? t("Staff account")
-            : t("Personal account")}
-        </span>
-      </div>
-      <div className="profile-overview">
-        <span className="profile-current-name">{user.username}</span>
-        <span>
-          <CircleCheckIcon aria-hidden="true" /> {t("Signed in")}
-        </span>
-        <span>
-          {t("Joined")} {formatDate(account.date_joined)}
-        </span>
-        <Link to="/clusters">
-          <NetworkIcon aria-hidden="true" /> {t("Explore saved groups")}{" "}
-          <ArrowRightIcon aria-hidden="true" />
-        </Link>
-      </div>
+        <div className="profile-header-actions">
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => void signOut()}
+          >
+            <LogOutIcon aria-hidden="true" />
+            {pending === "logout" ? t("Signing out…") : t("Sign out")}
+          </button>
+          {logoutError && (
+            <p className="form-error" role="alert">
+              {translateAccountMessage(logoutError)}
+            </p>
+          )}
+        </div>
+      </header>
       <SavedGraphViews />
       <div className="profile-grid">
-        <BorderGlow
-          as="section"
+        <section
           className="profile-panel"
-          borderRadius={22}
-          fillOpacity={0.08}
+          aria-labelledby="profile-details-title"
         >
           <div className="profile-panel-heading">
             <span className="profile-panel-icon">
               <PencilIcon aria-hidden="true" />
             </span>
             <div>
-              <h2>{t("Account details")}</h2>
+              <h2 id="profile-details-title">{t("Account details")}</h2>
               <p>
-                {t("A name for your workspace. An email for your account.")}
+                {t(
+                  "Your username names your workspace. Sign in with it or with your email.",
+                )}
               </p>
             </div>
           </div>
@@ -450,8 +652,8 @@ export function Profile() {
             onSubmit={saveUsername}
             aria-busy={pending === "username"}
           >
-            <label className="profile-field" htmlFor="profile-username">
-              <span>{t("Username")}</span>
+            <div className="account-field">
+              <label htmlFor="profile-username">{t("Username")}</label>
               <input
                 id="profile-username"
                 name="username"
@@ -462,6 +664,8 @@ export function Profile() {
                 }}
                 maxLength={150}
                 autoComplete="username"
+                autoCapitalize="off"
+                spellCheck={false}
                 required
                 disabled={busy}
                 aria-invalid={Boolean(nameFields.username)}
@@ -469,16 +673,12 @@ export function Profile() {
                   nameFields.username ? "profile-username-error" : undefined
                 }
               />
-            </label>
-            {nameFields.username && (
-              <span className="account-field-error" id="profile-username-error">
-                {translateAccountMessage(nameFields.username)}
-              </span>
-            )}
-            <label className="profile-field" htmlFor="profile-email">
-              <span>
+              {fieldError(nameFields, "username")}
+            </div>
+            <div className="account-field">
+              <label htmlFor="profile-email">
                 {t("Email")} <LockIcon aria-hidden="true" />
-              </span>
+              </label>
               <input
                 id="profile-email"
                 value={account.email}
@@ -487,12 +687,10 @@ export function Profile() {
                 readOnly
                 aria-describedby="profile-email-note"
               />
-            </label>
-            <span id="profile-email-note" className="profile-helper">
-              {t(
-                "Your email is read-only. Only your username can be updated here.",
-              )}
-            </span>
+              <span id="profile-email-note" className="account-field-hint">
+                {t("Your email cannot be changed here.")}
+              </span>
+            </div>
             {nameError && (
               <p className="form-error" role="alert">
                 {translateAccountMessage(nameError)}
@@ -504,28 +702,39 @@ export function Profile() {
                 {t("Your username has been saved.")}
               </p>
             )}
-            <button
-              className="button button-primary"
-              type="submit"
-              disabled={busy || username.trim() === account.username}
-            >
-              {pending === "username" ? t("Saving…") : t("Save username")}
-              <ArrowRightIcon aria-hidden="true" />
-            </button>
+            <div className="profile-form-actions">
+              <button
+                className="button button-primary"
+                type="submit"
+                disabled={busy || nameUnchanged || !username.trim()}
+                aria-describedby="profile-username-save-note"
+              >
+                {pending === "username" ? t("Saving…") : t("Save username")}
+                <ArrowRightIcon aria-hidden="true" />
+              </button>
+              <span
+                id="profile-username-save-note"
+                className="account-field-hint"
+              >
+                {nameUnchanged
+                  ? t("Edit the username to save a new one.")
+                  : !username.trim()
+                    ? t("Enter a username.")
+                    : t("Unsaved change.")}
+              </span>
+            </div>
           </form>
-        </BorderGlow>
-        <BorderGlow
-          as="section"
+        </section>
+        <section
           className="profile-panel"
-          borderRadius={22}
-          fillOpacity={0.08}
+          aria-labelledby="profile-password-title"
         >
           <div className="profile-panel-heading">
             <span className="profile-panel-icon">
               <LockIcon aria-hidden="true" />
             </span>
             <div>
-              <h2>{t("Password")}</h2>
+              <h2 id="profile-password-title">{t("Password")}</h2>
               <p>{t("Choose a strong password that you use only here.")}</p>
             </div>
           </div>
@@ -534,85 +743,82 @@ export function Profile() {
             onSubmit={savePassword}
             aria-busy={pending === "password"}
           >
-            <label className="profile-field" htmlFor="profile-current-password">
-              <span>{t("Current password")}</span>
-              <input
-                id="profile-current-password"
-                name="current_password"
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(event) => {
-                  setCurrentPassword(event.target.value);
-                  setPasswordSaved(false);
-                }}
-                required
-                maxLength={128}
-                disabled={busy}
-                aria-invalid={Boolean(passwordFields.current_password)}
-                aria-describedby={
-                  passwordFields.current_password
-                    ? "profile-current_password-error"
-                    : undefined
-                }
-              />
-            </label>
-            {passwordErrorNote("current_password")}
-            <label className="profile-field" htmlFor="profile-new-password">
-              <span>{t("New password")}</span>
-              <input
-                id="profile-new-password"
-                name="new_password"
-                type="password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(event) => {
-                  setNewPassword(event.target.value);
-                  setPasswordSaved(false);
-                }}
-                required
-                minLength={8}
-                maxLength={128}
-                disabled={busy}
-                aria-invalid={Boolean(passwordFields.new_password)}
-                aria-describedby={
-                  passwordFields.new_password
-                    ? "profile-new_password-error"
-                    : "profile-password-note"
-                }
-              />
-            </label>
-            {passwordErrorNote("new_password")}
-            <span id="profile-password-note" className="profile-helper">
-              {t(
-                "At least 8 characters. Avoid common passwords and personal details.",
+            <PasswordField
+              id="profile-current-password"
+              label={t("Current password")}
+              name="current_password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(value) => {
+                setCurrentPassword(value);
+                setPasswordSaved(false);
+              }}
+              disabled={busy}
+              invalid={Boolean(passwordFields.current_password)}
+              describedBy={
+                passwordFields.current_password
+                  ? "profile-current_password-error"
+                  : undefined
+              }
+            >
+              {fieldError(passwordFields, "current_password")}
+            </PasswordField>
+            <PasswordField
+              id="profile-new-password"
+              label={t("New password")}
+              name="new_password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(value) => {
+                setNewPassword(value);
+                setPasswordSaved(false);
+              }}
+              minLength={8}
+              disabled={busy}
+              invalid={Boolean(passwordFields.new_password)}
+              describedBy={
+                passwordFields.new_password
+                  ? "profile-new_password-error"
+                  : "profile-password-strength"
+              }
+            >
+              {!passwordFields.new_password && (
+                <PasswordStrength
+                  id="profile-password-strength"
+                  password={newPassword}
+                  context={[account.username, account.email]}
+                />
               )}
-            </span>
-            <label className="profile-field" htmlFor="profile-confirm-password">
-              <span>{t("Confirm new password")}</span>
-              <input
-                id="profile-confirm-password"
-                name="new_password_confirm"
-                type="password"
-                autoComplete="new-password"
-                value={confirmation}
-                onChange={(event) => {
-                  setConfirmation(event.target.value);
-                  setPasswordSaved(false);
-                }}
-                required
-                minLength={8}
-                maxLength={128}
-                disabled={busy}
-                aria-invalid={Boolean(passwordFields.new_password_confirm)}
-                aria-describedby={
-                  passwordFields.new_password_confirm
-                    ? "profile-new_password_confirm-error"
-                    : undefined
-                }
-              />
-            </label>
-            {passwordErrorNote("new_password_confirm")}
+              {fieldError(passwordFields, "new_password")}
+            </PasswordField>
+            <PasswordField
+              id="profile-confirm-password"
+              label={t("Confirm new password")}
+              name="new_password_confirm"
+              autoComplete="new-password"
+              value={confirmation}
+              onChange={(value) => {
+                setConfirmation(value);
+                setPasswordSaved(false);
+              }}
+              minLength={8}
+              disabled={busy}
+              invalid={Boolean(passwordFields.new_password_confirm)}
+              describedBy={
+                passwordFields.new_password_confirm
+                  ? "profile-new_password_confirm-error"
+                  : "profile-password-match"
+              }
+            >
+              {!passwordFields.new_password_confirm && (
+                <PasswordMatch
+                  id="profile-password-match"
+                  password={newPassword}
+                  confirmation={confirmation}
+                />
+              )}
+              {fieldError(passwordFields, "new_password_confirm")}
+            </PasswordField>
             {passwordError && (
               <p className="form-error" role="alert">
                 {translateAccountMessage(passwordError)}
@@ -624,46 +830,20 @@ export function Profile() {
                 {t("Password changed. You are still signed in here.")}
               </p>
             )}
-            <button
-              className="button button-secondary"
-              type="submit"
-              disabled={busy}
-            >
-              {pending === "password" ? t("Updating…") : t("Change password")}
-              <ArrowRightIcon aria-hidden="true" />
-            </button>
+            <div className="profile-form-actions">
+              <button
+                className="button button-secondary"
+                type="submit"
+                disabled={busy}
+              >
+                {pending === "password" ? t("Updating…") : t("Change password")}
+                <ArrowRightIcon aria-hidden="true" />
+              </button>
+            </div>
           </form>
-        </BorderGlow>
+        </section>
       </div>
-      <div className="profile-session">
-        <div>
-          <span className="profile-panel-icon">
-            <LogOutIcon aria-hidden="true" />
-          </span>
-          <div>
-            <h2>{t("Leave this workspace")}</h2>
-            <p>
-              {t(
-                "Sign out when you have finished. Your saved views stay with your account.",
-              )}
-            </p>
-          </div>
-        </div>
-        <button
-          className="button button-secondary"
-          type="button"
-          disabled={busy}
-          onClick={() => void signOut()}
-        >
-          {pending === "logout" ? t("Signing out…") : t("Sign out")}
-          <LogOutIcon aria-hidden="true" />
-        </button>
-        {logoutError && (
-          <p className="form-error" role="alert">
-            {translateAccountMessage(logoutError)}
-          </p>
-        )}
-      </div>
+      <ActiveSessions />
     </div>
   );
 }
