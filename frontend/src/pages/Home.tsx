@@ -479,7 +479,7 @@ export default function Home() {
           </Reveal>
           <div className="ov-columns">
             <Reveal enabled={enabled}>
-              <div className="ov-column ov-card">
+              <BorderGlow className="ov-column ov-card">
                 <h3 className="ov-subheading">{t("Evidence coverage")}</h3>
                 <p className="ov-column-lede">
                   {t(
@@ -541,10 +541,10 @@ export default function Home() {
                       })
                     : t("No saved observation date")}
                 </p>
-              </div>
+              </BorderGlow>
             </Reveal>
             <Reveal enabled={enabled} delay={0.1}>
-              <div className="ov-column ov-card">
+              <BorderGlow className="ov-column ov-card">
                 <div className="ov-column-head">
                   <h3 className="ov-subheading">
                     {t("Latest contract dates")}
@@ -605,7 +605,7 @@ export default function Home() {
                     ))}
                   </ul>
                 )}
-              </div>
+              </BorderGlow>
             </Reveal>
           </div>
         </div>
