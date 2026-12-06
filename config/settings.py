@@ -109,7 +109,7 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 
-# Sign in with a username or an email; the backend keeps ModelBackend permissions.
+# Username sign-in everywhere; the API login view alone also accepts an email (not the admin).
 AUTHENTICATION_BACKENDS = ["apps.api.backends.UsernameOrEmailBackend"]
 
 TEMPLATES = [

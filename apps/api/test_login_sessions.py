@@ -1,12 +1,12 @@
 """Sign-in with a username or email, and the account's session list, on isolated databases."""
 from unittest.mock import patch
 
-from django.contrib.auth import get_user_model
+from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.hashers import make_password
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 
 from .backends import find_login_user
@@ -129,6 +129,51 @@ class LoginIdentifierTests(TestCase):
         with patch('django.db.models.query.QuerySet.first', return_value=None), \
              patch('apps.api.backends.list', create=True, return_value=[self.user, self.user]):
             self.assertIsNone(find_login_user('reader@example.test'))
+
+
+class AdminLoginIdentifierTests(TestCase):
+    """The admin accepts only a username: email sign-in exists for the API alone."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = get_user_model().objects.create_user('staff-fixture', email='staff@example.test',
+                                                         password=PASSWORD, is_staff=True)
+
+    def setUp(self):
+        cache.clear()
+
+    def admin_login(self, username):
+        client = Client()
+        response = client.post('/admin/login/?next=/admin/', {'username': username, 'password': PASSWORD})
+        return client, response
+
+    def test_admin_rejects_email_in_any_case(self):
+        for typed in ['staff@example.test', 'STAFF@Example.Test']:
+            with self.subTest(typed=typed):
+                client, response = self.admin_login(typed)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context['form'].errors)
+                self.assertNotIn('_auth_user_id', client.session)
+
+    def test_admin_accepts_the_username(self):
+        client, response = self.admin_login('staff-fixture')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(client.session['_auth_user_id'], str(self.staff.pk))
+
+    def test_backend_matches_email_only_when_the_caller_opts_in(self):
+        self.assertIsNone(authenticate(username='staff@example.test', password=PASSWORD))
+        self.assertIsNone(authenticate(username='staff@example.test', password=PASSWORD, allow_email='yes'))
+        self.assertEqual(authenticate(username='staff@example.test', password=PASSWORD, allow_email=True), self.staff)
+        self.assertEqual(authenticate(username='staff-fixture', password=PASSWORD), self.staff)
+        self.assertIsNone(find_login_user('staff@example.test', allow_email=False))
+
+    def test_api_still_signs_staff_in_by_email(self):
+        client = APIClient(enforce_csrf_checks=True)
+        token = client.get('/api/v1/session/').json()['csrf_token']
+        response = client.post('/api/v1/session/login/', {'username': 'Staff@Example.test', 'password': PASSWORD},
+                               format='json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['user']['role'], 'staff')
 
 
 class AccountSessionsTests(TestCase):

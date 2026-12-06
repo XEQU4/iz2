@@ -88,7 +88,7 @@ class LoginView(ApiView):
                 'Account access is temporarily unavailable. Please try again shortly.', 503) from None
         if wait:
             raise Throttled(wait=wait)
-        user = authenticate(request=request._request, **data.validated_data)
+        user = authenticate(request=request._request, allow_email=True, **data.validated_data)
         if user is None:
             # One message for an unknown account and a wrong password: no account enumeration.
             raise ApiError('invalid_credentials', 'Invalid username, email or password.', 403)
