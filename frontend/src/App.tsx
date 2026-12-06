@@ -43,6 +43,7 @@ import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { isKeyboardFocus } from "./lib/utils";
+import { deviceCanAnimate, isPhoneViewport } from "./lib/device";
 import WorkspaceFooter from "./components/WorkspaceFooter";
 import "./styles/topbar.css";
 // Pages that animate with framer-motion get it, with the reduced-motion
@@ -102,11 +103,11 @@ type NavMotionModule = typeof import("./components/motion/NavMotion");
  * the page is idle and only with motion on; until then the same surfaces are
  * drawn without animation, so the sidebar looks identical at rest.
  */
-function useNavMotion() {
+function useNavMotion(shown: boolean) {
   const { enabled } = useMotionPreferences();
   const [module, setModule] = useState<NavMotionModule | null>(null);
   useEffect(() => {
-    if (!enabled || module) return;
+    if (!enabled || !shown || module) return;
     let cancelled = false;
     const load = () =>
       void import("./components/motion/NavMotion").then((loaded) => {
@@ -120,9 +121,30 @@ function useNavMotion() {
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
     };
-  }, [enabled, module]);
+  }, [enabled, shown, module]);
   return enabled ? module : null;
 }
+/**
+ * Whether the fixed sidebar is on screen (the CSS hides it at 820 px and
+ * below). A hidden sidebar keeps its static highlight: mounting the animated
+ * one measures the page, a full layout a phone cannot spare while loading.
+ */
+function useSidebarShown() {
+  const [shown, setShown] = useState(
+    () =>
+      typeof window.matchMedia !== "function" ||
+      window.matchMedia(SIDEBAR_QUERY).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(SIDEBAR_QUERY);
+    const update = () => setShown(query.matches);
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return shown;
+}
+const SIDEBAR_QUERY = "(min-width: 821px)";
 function StaticFocusFrame() {
   return (
     <span className="nav-focus-frame" aria-hidden="true">
@@ -135,7 +157,9 @@ function StaticFocusFrame() {
 }
 function SideNav({ close }: { close?: () => void }) {
   useI18n();
-  const navMotion = useNavMotion();
+  const sidebarShown = useSidebarShown();
+  // The phone drawer mounts only while it is open, so it is always shown.
+  const navMotion = useNavMotion(Boolean(close) || sidebarShown);
   const [hoverPath, setHoverPath] = useState<string | null>(null);
   const [focusedPath, setFocusedPath] = useState<string | null>(null);
   const focusPath = hoverPath ?? focusedPath;
@@ -284,19 +308,7 @@ function DeferredSky() {
   );
 }
 function useWebglSky() {
-  const narrow =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(max-width: 767px)").matches;
-  return !narrow && deviceCanAnimate();
-}
-function deviceCanAnimate() {
-  const nav = navigator as Navigator & {
-    deviceMemory?: number;
-    connection?: { saveData?: boolean };
-  };
-  if (nav.connection?.saveData) return false;
-  if ((nav.deviceMemory ?? 8) < 4) return false;
-  return (nav.hardwareConcurrency ?? 8) >= 4;
+  return !isPhoneViewport() && deviceCanAnimate();
 }
 function Layout() {
   const { language } = useI18n();
@@ -311,15 +323,22 @@ function Layout() {
   const [accountMode, setAccountMode] = useState<"login" | "register">("login");
   const { session, user, loading } = useSession();
   const { enabled, toggle, reduced } = useMotionPreferences();
+  const firstRoute = useRef(true);
   useEffect(() => {
     setMobile(false);
     setSearchOpen(false);
+    const first = firstRoute.current;
+    firstRoute.current = false;
     if (hash) {
       const frame = requestAnimationFrame(() => {
         document.getElementById(hash.slice(1))?.scrollIntoView();
       });
       return () => cancelAnimationFrame(frame);
     }
+    // A fresh load already starts at the top (scroll restoration is manual,
+    // see main.tsx), so only route changes scroll; scrolling on the first
+    // mount would force a full layout while the page is still loading.
+    if (first) return;
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname, hash]);
   useEffect(() => {

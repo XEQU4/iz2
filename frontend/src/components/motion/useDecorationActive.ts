@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useMotionPreferences } from "../MotionPreferences";
 
-/** Shared permission for decorative motion; no timer runs while inactive. */
-export function useDecorationActive<T extends HTMLElement>(enabled = true) {
+/**
+ * Shared permission for decorative motion; no timer runs while inactive.
+ * `start` holds an animation back until its turn (see heroStart.ts).
+ */
+export function useDecorationActive<T extends HTMLElement>(
+  enabled = true,
+  start = true,
+) {
   const ref = useRef<T | null>(null);
   const { enabled: allowed } = useMotionPreferences();
   const [visible, setVisible] = useState(false);
@@ -29,5 +35,8 @@ export function useDecorationActive<T extends HTMLElement>(enabled = true) {
       document.removeEventListener("visibilitychange", updateDocument);
     };
   }, []);
-  return { ref, active: enabled && allowed && visible && documentVisible };
+  return {
+    ref,
+    active: enabled && start && allowed && visible && documentVisible,
+  };
 }

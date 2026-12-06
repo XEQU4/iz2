@@ -27,6 +27,7 @@ import { BorderBeam } from "../components/effects/BorderBeam";
 import { TechHeading } from "../components/motion/TechHeading";
 import { SectionReveal as Reveal } from "../components/motion/SectionReveal";
 import CountUp from "../components/motion/CountUp";
+import { HERO_SLOT, useHeroStart } from "../components/motion/heroStart";
 import GroupGlyph from "../components/motion/GroupGlyph";
 interface Overview {
   company_count: number;
@@ -65,15 +66,39 @@ const STEPS = [
     text: "Rule-based priority and source-linked explanations guide a human check. A connection is not proof of wrongdoing.",
   },
 ];
-/** 03: the path from a source to a review, as four large steps. */
-function HowItWorks({ enabled }: { enabled: boolean }) {
-  useI18n();
-  const [active, setActive] = useState(0);
-  const items = useRef<(HTMLLIElement | null)[]>([]);
-  const list = useRef<HTMLOListElement>(null);
-  // A thin line on the left fills as the steps scroll through the viewport.
+/**
+ * Whether an element is within a screen of the viewport. Until then the steps'
+ * progress line is not measured, so loading the page never forces a layout
+ * for a section far below the fold.
+ */
+function useNearViewport(target: React.RefObject<HTMLElement | null>) {
+  const [near, setNear] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+  useEffect(() => {
+    const node = target.current;
+    if (near || !node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+      },
+      { rootMargin: "100% 0px 100% 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [near, target]);
+  return near;
+}
+/** A thin line on the left that fills as the steps scroll through the viewport. */
+function StepsFill({
+  target,
+  enabled,
+}: {
+  target: React.RefObject<HTMLElement | null>;
+  enabled: boolean;
+}) {
   const { scrollYProgress } = useScroll({
-    target: list,
+    target,
     offset: ["start 75%", "end 45%"],
   });
   const smooth = useSpring(scrollYProgress, {
@@ -81,6 +106,20 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
     damping: 26,
     restDelta: 0.001,
   });
+  return (
+    <motion.span
+      className="ov-steps-fill"
+      style={{ scaleY: enabled ? smooth : scrollYProgress }}
+    />
+  );
+}
+/** 03: the path from a source to a review, as four large steps. */
+function HowItWorks({ enabled }: { enabled: boolean }) {
+  useI18n();
+  const [active, setActive] = useState(0);
+  const items = useRef<(HTMLLIElement | null)[]>([]);
+  const list = useRef<HTMLOListElement>(null);
+  const near = useNearViewport(list);
   const heading = t("Four steps from source to {accent}.").replace(
     "{accent}",
     t("review"),
@@ -118,10 +157,15 @@ function HowItWorks({ enabled }: { enabled: boolean }) {
         </Reveal>
         <BorderGlow className="ov-card ov-steps-card">
           <span className="ov-steps-track" aria-hidden="true">
-            <motion.span
-              className="ov-steps-fill"
-              style={{ scaleY: enabled ? smooth : scrollYProgress }}
-            />
+            {near ? (
+              <StepsFill target={list} enabled={enabled} />
+            ) : (
+              // Still empty: the steps have not reached the viewport yet.
+              <span
+                className="ov-steps-fill"
+                style={{ transform: "scaleY(0)" }}
+              />
+            )}
           </span>
           <ol className="ov-steps" ref={list}>
             {STEPS.map((step, i) => (
@@ -227,6 +271,11 @@ export default function Home() {
     "contracts/?page_size=4&ordering=-contract_date",
   );
   const { enabled } = useMotionPreferences();
+  // Phones: the letter effect, the sphere and the counts start one by one
+  // after the first paint; the sphere stays still on weak devices until idle.
+  const headingStart = useHeroStart(HERO_SLOT.heading);
+  const sphereStart = useHeroStart(HERO_SLOT.sphere, { stillOnWeak: true });
+  const countStart = useHeroStart(HERO_SLOT.count);
   const data = overview.data;
   const today = new Intl.DateTimeFormat(language === "ru" ? "ru-RU" : "en-GB", {
     day: "2-digit",
@@ -304,6 +353,7 @@ export default function Home() {
               text={[t("See the connections."), t("Find the context.")]}
               accent={t("context")}
               enabled={enabled}
+              start={headingStart}
             />
             <Reveal enabled={enabled} delay={0.35}>
               <p className="ov-lede">
@@ -323,7 +373,7 @@ export default function Home() {
             </Reveal>
           </div>
           <div className="ov-hero-visual" aria-hidden="true">
-            <HeroNetwork enabled={enabled} />
+            <HeroNetwork enabled={enabled} start={sphereStart} />
           </div>
         </motion.div>
       </section>
@@ -359,7 +409,11 @@ export default function Home() {
                     {value === undefined ? (
                       <Skeleton style={{ width: 96, height: 48 }} />
                     ) : (
-                      <CountUp value={value} duration={1.6} />
+                      <CountUp
+                        value={value}
+                        duration={1.6}
+                        start={countStart}
+                      />
                     )}
                   </strong>
                   <span className="ov-total-label">{t(label)}</span>

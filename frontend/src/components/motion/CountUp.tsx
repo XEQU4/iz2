@@ -13,6 +13,8 @@ interface CountUpProps {
   className?: string;
   /** Seconds; animation is capped at three seconds. */
   duration?: number;
+  /** False holds the count back until its turn. */
+  start?: boolean;
 }
 
 interface CountAnimation {
@@ -25,6 +27,7 @@ export default function CountUp({
   value,
   className,
   duration = 1.1,
+  start = true,
 }: CountUpProps) {
   const { language } = useI18n();
   const target =
@@ -39,7 +42,7 @@ export default function CountUp({
     ? Math.min(Math.max(duration, 0), 3) * 1000
     : 1100;
   const { enabled } = useMotionPreferences();
-  const { ref, active } = useDecorationActive<HTMLSpanElement>();
+  const { ref, active } = useDecorationActive<HTMLSpanElement>(true, start);
   const visual = useRef<HTMLSpanElement>(null);
   const previousTarget = useRef<number | null | undefined>(undefined);
   const animation = useRef<CountAnimation | null>(null);

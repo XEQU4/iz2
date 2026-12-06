@@ -22,6 +22,7 @@ import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { TechHeading } from "../components/motion/TechHeading";
+import { HERO_SLOT, useHeroStart } from "../components/motion/heroStart";
 import { SectionReveal as Reveal } from "../components/motion/SectionReveal";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
 import { BorderGlow } from "../components/design/BorderGlow";
@@ -256,6 +257,8 @@ function ContactRow({
 export function About() {
   const { language } = useI18n();
   const { enabled } = useMotionPreferences();
+  // Phones: the hero letter effect starts after the first paint.
+  const headingStart = useHeroStart(HERO_SLOT.heading);
   const accent = ACCENTS[language === "ru" ? "ru" : "en"];
   return (
     <div className="ov about-page">
@@ -288,6 +291,7 @@ export function About() {
               text={[t("Understand the links."), t("Inspect the evidence.")]}
               accent={accent.hero}
               enabled={enabled}
+              start={headingStart}
             />
             <Reveal enabled={enabled} delay={0.35}>
               <p className="ov-lede">

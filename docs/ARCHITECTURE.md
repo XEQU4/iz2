@@ -166,7 +166,14 @@ workspace the sky is a lazy chunk mounted once the page is idle; data saving or
 a device with less than 4 GB of memory or 4 cores gets the same scene held
 still. framer-motion stays out of the entry bundle: the pages that animate load
 it with their own chunks, and the sidebar's animated highlight loads after
-idle (until then the same surfaces are drawn without motion). On phones
+idle while the sidebar is on screen (until then, and wherever the sidebar is
+hidden, the same surfaces are drawn without motion). On phones (767px and
+narrower) the hero animations of Overview and About (heading letters, sphere,
+count) start after the first paint, one after another 450 ms apart and each at
+an idle moment; a weak device keeps the sphere still until the browser is idle.
+Before its turn each shows its at-rest frame. The steps progress line is
+measured only once its section nears the viewport, and a fresh load opens at the
+top without a scroll call (manual scroll restoration). On phones
 (600px and narrower) the header holds the menu, the logo, a search icon and the
 account; the search field opens across the row from its icon, and the language
 and animation controls sit in the menu. The graph legend folds behind a

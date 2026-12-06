@@ -119,9 +119,16 @@ const CARDS = [
   { caption: "THE CONTEXT", label: "Contracts", icon: FileTextIcon },
 ];
 
-export function HeroNetwork({ enabled }: { enabled: boolean }) {
+export function HeroNetwork({
+  enabled,
+  start = true,
+}: {
+  enabled: boolean;
+  /** False keeps the still frame until the animation's turn. */
+  start?: boolean;
+}) {
   useI18n();
-  const { ref, active } = useDecorationActive<HTMLDivElement>(enabled);
+  const { ref, active } = useDecorationActive<HTMLDivElement>(enabled, start);
   const id = useId().replace(/:/g, "");
   const nodeRefs = useRef<(SVGGElement | null)[]>([]);
   const edgeRefs = useRef<(SVGLineElement | null)[]>([]);

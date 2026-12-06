@@ -15,6 +15,8 @@ interface TechHeadingProps {
   accentLine?: number;
   /** A word or phrase shown in the accent colour (its first occurrence). */
   accent?: string;
+  /** False holds the letter effect back (the heading stays readable). */
+  start?: boolean;
 }
 
 interface GlyphSelection {
@@ -34,11 +36,15 @@ export function TechHeading({
   enabled = true,
   accentLine,
   accent,
+  start = true,
 }: TechHeadingProps) {
   const lines = Array.isArray(text) ? text : [text];
   const { enabled: allowed } = useMotionPreferences();
   const canAnimate = enabled && allowed;
-  const { ref, active } = useDecorationActive<HTMLHeadingElement>(enabled);
+  const { ref, active } = useDecorationActive<HTMLHeadingElement>(
+    enabled,
+    start,
+  );
   const [revealed, setRevealed] = useState(!canAnimate);
   const [selected, setSelected] = useState<GlyphSelection | null>(null);
   // Keep measured outlines mounted: the previous glyph fades away while the next
