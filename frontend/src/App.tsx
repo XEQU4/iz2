@@ -1,3 +1,4 @@
+import type React from "react";
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -7,6 +8,7 @@ import {
   FileTextIcon,
   InfoIcon,
   LayoutDashboardIcon,
+  LockIcon,
   LogInIcon,
   MenuIcon,
   NetworkIcon,
@@ -33,33 +35,47 @@ import { LoginDialog, useSession } from "./components/Session";
 import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
+import { isKeyboardFocus } from "./lib/utils";
 import WorkspaceFooter from "./components/WorkspaceFooter";
 import "./styles/topbar.css";
-const Home = lazy(() => import("./pages/Home"));
-// The starfield (WebGL) is decoration: it loads after the page, never on the critical path.
+// Pages that animate with framer-motion get it, with the reduced-motion
+// setting, from their own chunks; the entry bundle stays free of it.
+const motionPage = (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  page: Promise<{ default: React.ComponentType<any> }>,
+) =>
+  Promise.all([page, import("./components/motion/MotionScope")]).then(
+    ([loaded, scope]) => ({ default: scope.withMotionScope(loaded.default) }),
+  );
+// Overview and the sky load as their own chunks, off the entry bundle.
+const Home = lazy(() => motionPage(import("./pages/Home")));
 const Particles = lazy(() => import("./components/effects/Particles"));
 const Companies = lazy(() =>
-  import("./pages/Companies").then((m) => ({ default: m.Companies })),
+  motionPage(
+    import("./pages/Companies").then((m) => ({ default: m.Companies })),
+  ),
 );
 const CompanyDetail = lazy(() =>
   import("./pages/CompanyDetail").then((m) => ({ default: m.CompanyDetail })),
 );
 const People = lazy(() =>
-  import("./pages/People").then((m) => ({ default: m.People })),
+  motionPage(import("./pages/People").then((m) => ({ default: m.People }))),
 );
 const PersonDetail = lazy(() =>
   import("./pages/PersonDetail").then((m) => ({ default: m.PersonDetail })),
 );
 const Contracts = lazy(() =>
-  import("./pages/Contracts").then((m) => ({ default: m.Contracts })),
+  motionPage(
+    import("./pages/Contracts").then((m) => ({ default: m.Contracts })),
+  ),
 );
 const Clusters = lazy(() =>
-  import("./pages/Clusters").then((m) => ({ default: m.Clusters })),
+  motionPage(import("./pages/Clusters").then((m) => ({ default: m.Clusters }))),
 );
 const ClusterDetail = lazy(() =>
   import("./pages/ClusterDetail").then((m) => ({ default: m.ClusterDetail })),
 );
-const About = lazy(() => import("./pages/About"));
+const About = lazy(() => motionPage(import("./pages/About")));
 const Profile = lazy(() => import("./pages/Profile"));
 const navigation = [
   { path: "/", name: "Overview", icon: LayoutDashboardIcon },
@@ -71,15 +87,58 @@ const navigation = [
 ];
 function Brand({ compact = false }: { compact?: boolean }) {
   useI18n();
-  return <BrandLink compact={compact} />;
+  return <BrandLink compact={compact} caption={t("INTELLIGENCE")} />;
+}
+type NavMotionModule = typeof import("./components/motion/NavMotion");
+/**
+ * The animated nav highlight and focus frame use framer-motion. They load after
+ * the page is idle and only with motion on; until then the same surfaces are
+ * drawn without animation, so the sidebar looks identical at rest.
+ */
+function useNavMotion() {
+  const { enabled } = useMotionPreferences();
+  const [module, setModule] = useState<NavMotionModule | null>(null);
+  useEffect(() => {
+    if (!enabled || module) return;
+    let cancelled = false;
+    const load = () =>
+      void import("./components/motion/NavMotion").then((loaded) => {
+        if (!cancelled) setModule(loaded);
+      });
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(load, { timeout: 3000 })
+      : window.setTimeout(load, 1500);
+    return () => {
+      cancelled = true;
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, [enabled, module]);
+  return enabled ? module : null;
+}
+function StaticFocusFrame() {
+  return (
+    <span className="nav-focus-frame" aria-hidden="true">
+      <i className="focus-corner top-left" />
+      <i className="focus-corner top-right" />
+      <i className="focus-corner bottom-left" />
+      <i className="focus-corner bottom-right" />
+    </span>
+  );
 }
 function SideNav({ close }: { close?: () => void }) {
   useI18n();
+  const navMotion = useNavMotion();
+  const [hoverPath, setHoverPath] = useState<string | null>(null);
+  const [focusedPath, setFocusedPath] = useState<string | null>(null);
+  const focusPath = hoverPath ?? focusedPath;
+  const scope = close ? "mobile-navigation" : "navigation";
   return (
     <>
       <div className="sidebar-brand">
         <Brand />
       </div>
+      <div className="nav-label">{t("WORKSPACE")}</div>
       <nav className="primary-nav" aria-label={t("Main navigation")}>
         {navigation.map(({ path, name, icon: Icon }) => (
           <NavLink
@@ -87,15 +146,39 @@ function SideNav({ close }: { close?: () => void }) {
             to={path}
             end={path === "/"}
             onClick={close}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== "touch") setHoverPath(path);
+            }}
+            onPointerLeave={() => setHoverPath(null)}
+            onFocus={(event) => {
+              // Keyboard focus only: a mouse click leaves no focus frame.
+              if (isKeyboardFocus(event.currentTarget)) setFocusedPath(path);
+            }}
+            onBlur={() => setFocusedPath(null)}
             className={({ isActive }) =>
               isActive ? "nav-link active" : "nav-link"
             }
           >
             {({ isActive }) => (
               <>
-                {isActive && (
-                  <span className="nav-active-surface" aria-hidden="true" />
-                )}
+                {isActive &&
+                  (navMotion ? (
+                    <navMotion.ActiveSurface
+                      layoutId={
+                        close ? "mobile-navigation-active" : "navigation-active"
+                      }
+                    />
+                  ) : (
+                    <span className="nav-active-surface" aria-hidden="true" />
+                  ))}
+                {/* Hover or keyboard focus only; the active page has its own
+                    surface, so a mouse click leaves no frame behind. */}
+                {focusPath === path &&
+                  (navMotion ? (
+                    <navMotion.FocusFrame scope={scope} />
+                  ) : (
+                    <StaticFocusFrame />
+                  ))}
                 <Icon aria-hidden="true" />
                 <span className="nav-name">{t(name)}</span>
               </>
@@ -104,6 +187,16 @@ function SideNav({ close }: { close?: () => void }) {
         ))}
       </nav>
       <div className="sidebar-bottom">
+        <div className="sidebar-note">
+          <span className="note-symbol">
+            <LockIcon aria-hidden="true" />
+          </span>
+          <p>
+            {t("Evidence first.")}
+            <br />
+            <span>{t("Every connection has a source.")}</span>
+          </p>
+        </div>
         <a
           href="/api/v1/docs/"
           target="_blank"
@@ -113,43 +206,52 @@ function SideNav({ close }: { close?: () => void }) {
           <FileTextIcon aria-hidden="true" /> {t("API documentation")}{" "}
           <ArrowUpRightIcon aria-hidden="true" />
         </a>
+        <div className="sidebar-version">
+          <span>{t("IZ2 WORKSPACE")}</span>
+          <span>{t("V1.0")}</span>
+        </div>
       </div>
     </>
   );
 }
-/** Mount the starfield once the browser is idle, and only where it is cheap. */
-function DeferredDecoration() {
-  const { enabled } = useMotionPreferences();
+/**
+ * The sky (stars, moon, constellations) mounts once the page is idle, so it
+ * never delays the first paint. Phones and weak devices draw the same star
+ * field with the DOM layer instead of WebGL (no context or shader compile);
+ * weak devices and data saving also hold the sky still.
+ */
+function DeferredSky() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!enabled || !decorationAffordable()) return;
     const idle = window.requestIdleCallback
-      ? window.requestIdleCallback(() => setReady(true), { timeout: 2500 })
-      : window.setTimeout(() => setReady(true), 1200);
+      ? window.requestIdleCallback(() => setReady(true), { timeout: 1500 })
+      : window.setTimeout(() => setReady(true), 600);
     return () => {
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
     };
-  }, [enabled]);
+  }, []);
   if (!ready) return null;
   return (
     <Suspense fallback={null}>
-      <Particles />
+      <Particles enabled={deviceCanAnimate()} webgl={useWebglSky()} />
     </Suspense>
   );
 }
-function decorationAffordable() {
+function useWebglSky() {
+  const narrow =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 767px)").matches;
+  return !narrow && deviceCanAnimate();
+}
+function deviceCanAnimate() {
   const nav = navigator as Navigator & {
     deviceMemory?: number;
     connection?: { saveData?: boolean };
   };
   if (nav.connection?.saveData) return false;
   if ((nav.deviceMemory ?? 8) < 4) return false;
-  if ((nav.hardwareConcurrency ?? 8) < 4) return false;
-  return (
-    typeof window.matchMedia !== "function" ||
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
+  return (nav.hardwareConcurrency ?? 8) >= 4;
 }
 function Layout() {
   const { language } = useI18n();
@@ -193,7 +295,7 @@ function Layout() {
   }
   return (
     <div className="app-shell">
-      <DeferredDecoration />
+      <DeferredSky />
       <a href="#main-content" className="skip-link">
         {t("Skip to content")}
       </a>
@@ -263,12 +365,18 @@ function Layout() {
           </form>
           <div className="topbar-actions">
             <LanguageSwitch />
-            {!session && !loading && (
-              <span className="connection-status" role="status">
-                <i />
-                {t("API unavailable")}
-              </span>
-            )}
+            <span
+              className={"connection-status " + (session ? "connected" : "")}
+            >
+              <i />
+              {t(
+                session
+                  ? "API connected"
+                  : loading
+                    ? "Connecting"
+                    : "API unavailable",
+              )}
+            </span>
             <button
               type="button"
               className={
@@ -351,9 +459,10 @@ function NotFound() {
   useI18n();
   return (
     <div className="not-found">
-      <h1 className="page-title">{t("Page not found")}</h1>
+      <span className="eyebrow">{t("404 / UNCHARTED TERRITORY")}</span>
+      <h1>{t("This page is outside the network.")}</h1>
       <p className="muted">
-        {t("The address may be out of date. Return to the overview.")}
+        {t("Return to the workspace to continue exploring saved evidence.")}
       </p>
       <Link className="button button-primary" to="/">
         {t("Back to overview")} <ArrowRightIcon />

@@ -256,13 +256,32 @@ body.api-docs-page .api-docs-hero {
   padding: 56px 0 40px;
   border-bottom: 1px solid var(--api-line);
 }
+body.api-docs-page .api-docs-kicker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  color: var(--api-muted);
+  font: 12px/1.4 var(--api-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+body.api-docs-page .api-docs-kicker-line {
+  width: 32px;
+  height: 1px;
+  background: var(--api-border-hover);
+}
 body.api-docs-page .api-docs-title {
   margin: 0;
   color: var(--api-text);
   font-family: var(--api-display);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: clamp(40px, 5.2vw, 72px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+body.api-docs-page .api-docs-accent {
+  color: var(--api-blue);
 }
 body.api-docs-page .api-docs-description {
   max-width: 620px;
@@ -1793,6 +1812,10 @@ body.api-docs-page .api-docs-footer-bottom p {
   font-size: 12px;
   line-height: 1.6;
 }
+body.api-docs-page .api-docs-footer-mono {
+  color: #7c828c;
+  font: 11px/1.6 var(--api-mono) !important;
+}
 
 /* ------------------------------------------------------------ motion --- */
 html[data-api-motion="on"] {
@@ -1818,8 +1841,9 @@ html[data-api-motion="on"]
 html[data-api-motion="on"] body.api-docs-page .dialog-ux {
   animation: api-reveal 0.32s var(--api-ease);
 }
-.api-docs-description,
-.api-docs-meta) {
+html[data-api-motion="on"]
+  body.api-docs-page
+  :is(.api-docs-kicker, .api-docs-description, .api-docs-meta) {
   animation: api-reveal 0.7s var(--api-ease) backwards;
 }
 html[data-api-motion="on"] body.api-docs-page .api-docs-description {
@@ -2224,6 +2248,98 @@ body.api-docs-page .swagger-ui .model-toggle {
   transition: transform 0.28s var(--api-ease);
 }
 
+/* -------------------------------------------------- hero letter reveal --- */
+body.api-docs-page .api-docs-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+body.api-docs-page .api-docs-glyph {
+  position: relative;
+  display: inline-block;
+  color: var(--api-text);
+}
+body.api-docs-page .api-docs-glyph--accent {
+  color: var(--api-blue);
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-title[data-reveal="run"]
+  .api-docs-glyph {
+  animation: api-glyph-reveal 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--glyph-delay, 0ms);
+}
+@keyframes api-glyph-reveal {
+  0% {
+    color: transparent;
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  45% {
+    color: #b4b4b4;
+    opacity: 0.72;
+    text-shadow: 0 0 10px #ffffff12;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    text-shadow: none;
+  }
+}
+/* Hover a letter: a dashed frame with corner marks and its measured size. */
+body.api-docs-page .api-docs-glyph::after {
+  content: "";
+  position: absolute;
+  inset: 6px -3px 2px;
+  border: 1px dashed #d8d8d878;
+  background:
+    linear-gradient(#dedede, #dedede) top left / 3px 3px no-repeat,
+    linear-gradient(#dedede, #dedede) top right / 3px 3px no-repeat,
+    linear-gradient(#dedede, #dedede) bottom left / 3px 3px no-repeat,
+    linear-gradient(#dedede, #dedede) bottom right / 3px 3px no-repeat;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+body.api-docs-page .api-docs-glyph::before {
+  content: attr(data-measure);
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: -3px;
+  z-index: 2;
+  width: max-content;
+  padding: 3px 5px;
+  border: 1px solid #ffffff25;
+  border-radius: 3px;
+  background: #1a1a1a;
+  color: #d2d2d2;
+  font: 500 9px/1.3 var(--api-mono);
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 110ms ease,
+    transform 110ms ease;
+  pointer-events: none;
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-title[data-reveal="done"]
+  .api-docs-glyph[data-selected] {
+  color: transparent;
+  -webkit-text-stroke: 0.6px #eeeeeecc;
+}
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-title[data-reveal="done"]
+  .api-docs-glyph[data-selected]::after,
+html[data-api-motion="on"]
+  body.api-docs-page
+  .api-docs-title[data-reveal="done"]
+  .api-docs-glyph[data-selected]::before {
+  opacity: 1;
+  transform: none;
+}
+
 /* ------------------------------------------------- reveal on scrolling --- */
 html[data-api-motion="on"]
   body.api-docs-page
@@ -2394,6 +2510,13 @@ body.api-docs-page
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  body.api-docs-page .api-docs-glyph::before,
+  body.api-docs-page .api-docs-glyph::after {
+    display: none;
+  }
+}
+
 /* Collapsed property types inside an open schema: a quiet "[...]" control. */
 body.api-docs-page .swagger-ui table.model td .model-box-control {
   gap: 2px;
@@ -2408,9 +2531,4 @@ body.api-docs-page .swagger-ui table.model td .model-box-control:hover {
 /* Swagger's summary button inherits the row background: keep one layer. */
 body.api-docs-page .swagger-ui .opblock .opblock-summary-control {
   background: transparent;
-}
-
-/* The status pill only speaks while loading or on failure. */
-body.api-docs-page .api-docs-status[data-state="ready"] {
-  display: none;
 }

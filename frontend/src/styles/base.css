@@ -35,7 +35,7 @@
      earlier Manrope lacked; saved names no longer mix in fallback glyphs. */
   --font-body: "Onest Variable", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
-  /* One scale for the whole interface: spacing, type and radii. */
+  /* Spacing, type and radius tokens used by the profile and group pages. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -51,9 +51,6 @@
   --text-2xl: 28px;
   --radius-sm: 6px;
   --font-display: "Space Grotesk Variable", sans-serif;
-  --iz2-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --iz2-motion-hover: 240ms;
-  --iz2-motion-reveal: 650ms;
   background: var(--bg);
   color: var(--text);
 }
@@ -1089,13 +1086,62 @@ input[type="radio"] {
   pointer-events: none;
   background: #25292f;
 }
+.nav-focus-frame {
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  z-index: 3;
+  border-radius: 6px;
+}
+.focus-corner {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-style: solid;
+  border-color: var(--accent);
+}
+.nav-focus-frame .top-left {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+}
+.nav-focus-frame .top-right {
+  top: 0;
+  right: 0;
+  border-width: 1px 1px 0 0;
+}
+.nav-focus-frame .bottom-left {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1px 1px;
+}
+.nav-focus-frame .bottom-right {
+  bottom: 0;
+  right: 0;
+  border-width: 0 1px 1px 0;
+}
 .nav-link:hover {
   color: #ececec;
   background: var(--surface-row-hover);
 }
-.nav-link:focus-visible {
-  outline: 2px solid var(--accent-blue);
-  outline-offset: -2px;
+.sidebar-note {
+  border-color: #3e3e3e;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding: 14px 0 0;
+  border-radius: 0;
+  margin-bottom: 18px;
+  box-shadow: none;
+}
+.sidebar-note p {
+  line-height: 1.8;
+  color: #eeeeee;
+  font-size: 12px;
+}
+.sidebar-note p span {
+  color: #a8a8a8;
+  font-size: 11px;
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -1874,7 +1920,7 @@ html[data-motion="off"]
   }
 }
 
-/* Shared page and section headings: the same size everywhere. */
+/* Plain page and section headings (profile and group pages). */
 .page-title {
   margin: 0;
   color: var(--text);

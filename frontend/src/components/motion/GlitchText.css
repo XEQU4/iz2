@@ -1,0 +1,78 @@
+.iz2-glitch {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.iz2-glitch__duplicate {
+  position: absolute;
+  inset: 0;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  color: #eeeeee;
+  -webkit-text-fill-color: currentColor;
+}
+
+.iz2-glitch__duplicate::after {
+  content: attr(data-text);
+}
+
+.iz2-glitch__duplicate--blue {
+  text-shadow: -1px 0 #ffffff50;
+}
+
+.iz2-glitch__duplicate--cyan {
+  text-shadow: 1px 0 #a4a4a450;
+}
+
+/* One brief monochrome echo on intent, with no recurring idle flicker. */
+.iz2-glitch[data-active="true"]:hover .iz2-glitch__duplicate,
+:is(a, button):focus-visible
+  .iz2-glitch[data-active="true"]
+  .iz2-glitch__duplicate {
+  animation: iz2-glitch-interaction 420ms ease-out 1 both;
+}
+
+.iz2-glitch[data-active="true"]:hover .iz2-glitch__duplicate--cyan,
+:is(a, button):focus-visible
+  .iz2-glitch[data-active="true"]
+  .iz2-glitch__duplicate--cyan {
+  animation-direction: reverse;
+}
+
+@keyframes iz2-glitch-interaction {
+  0%,
+  100% {
+    opacity: 0;
+    transform: none;
+    clip-path: inset(50% 0 50%);
+  }
+  24% {
+    opacity: 0.28;
+    transform: translateX(-1px);
+    clip-path: inset(20% 0 58%);
+  }
+  48% {
+    opacity: 0.2;
+    transform: translateX(1px);
+    clip-path: inset(60% 0 22%);
+  }
+  72% {
+    opacity: 0.1;
+    transform: none;
+    clip-path: inset(35% 0 48%);
+  }
+}
+
+.iz2-glitch[data-active="false"] .iz2-glitch__duplicate {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iz2-glitch .iz2-glitch__duplicate {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

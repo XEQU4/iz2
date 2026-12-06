@@ -9,6 +9,10 @@ import {
   type CSSProperties,
 } from "react";
 import { useDecorationActive } from "../motion/useDecorationActive";
+import {
+  mountCosmicScene,
+  type CosmicScene,
+} from "../../../../static/js/cosmic-scene.js";
 import "./Particles.css";
 
 const defaultColors = ["#eeeeea", "#cececa", "#a5a5a2"];
@@ -85,6 +89,8 @@ const fragment = /* glsl */ `
 
 interface ParticlesProps {
   enabled?: boolean;
+  /** false draws the same star field with the DOM layer instead of WebGL. */
+  webgl?: boolean;
   particleCount?: number;
   particleColors?: readonly string[];
   particleSpread?: number;
@@ -151,6 +157,7 @@ const fallbackSize = (point: ParticlePoint) =>
 
 export function Particles({
   enabled = true,
+  webgl = true,
   particleCount = 400,
   particleColors,
   particleSpread = 10,
@@ -180,13 +187,31 @@ export function Particles({
     [count, paletteKey],
   );
   const { ref, active } = useDecorationActive<HTMLDivElement>(enabled);
+  const cosmicHost = useRef<HTMLDivElement>(null);
+  const cosmic = useRef<CosmicScene | null>(null);
   const runtime = useRef<Runtime | null>(null);
   const activeRef = useRef(false);
-  const [mode, setMode] = useState<"pending" | "webgl" | "fallback">("pending");
+  const [mode, setMode] = useState<"pending" | "webgl" | "fallback">(
+    webgl ? "pending" : "fallback",
+  );
+
+  useEffect(() => {
+    if (!cosmicHost.current) return;
+    const scene = mountCosmicScene(cosmicHost.current);
+    cosmic.current = scene;
+    return () => {
+      scene.destroy();
+      cosmic.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    cosmic.current?.setActive(active);
+  }, [active]);
 
   useEffect(() => {
     const container = ref.current;
-    if (!container) return;
+    if (!container || !webgl) return;
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     const contextOptions: WebGLContextAttributes = {
@@ -419,7 +444,7 @@ export function Particles({
         window.addEventListener("pointermove", pointerMove, { passive: true });
         window.addEventListener("pointerout", pointerLeave, { passive: true });
       }
-      // First child, so the canvas sits behind the static star field.
+      // Behind the moon and the rest of the sky decoration.
       container.insertBefore(canvas, container.firstChild);
       resize();
       if (!disposed) {
@@ -444,6 +469,7 @@ export function Particles({
     particleHoverFactor,
     pixelRatio,
     ref,
+    webgl,
   ]);
 
   useEffect(() => {
@@ -460,26 +486,31 @@ export function Particles({
       data-mode={mode}
       data-active={active}
     >
-      <div className="iz2-particles-fallback">
-        {points.map((point, index) => (
-          <i
-            key={index}
-            style={
-              {
-                left: `${(point.x + 1) * 50}%`,
-                top: `${(1 - point.y) * 50}%`,
-                // The same three depth layers as the WebGL stars.
-                width: fallbackSize(point),
-                height: fallbackSize(point),
-                background: point.color,
-                "--particle-opacity": 0.64 + point.random[3] * 0.3,
-                "--particle-duration": `${3 + point.random[2] * 4}s`,
-                "--particle-delay": `${-point.random[1] * 7}s`,
-              } as CSSProperties
-            }
-          />
-        ))}
-      </div>
+      {/* DOM stars only when WebGL is unavailable: with WebGL they are hidden
+          anyway, and rendering 400 of them blocked the main thread on mount. */}
+      {mode === "fallback" && (
+        <div className="iz2-particles-fallback">
+          {points.map((point, index) => (
+            <i
+              key={index}
+              style={
+                {
+                  left: `${(point.x + 1) * 50}%`,
+                  top: `${(1 - point.y) * 50}%`,
+                  // The same three depth layers as the WebGL stars.
+                  width: fallbackSize(point),
+                  height: fallbackSize(point),
+                  background: point.color,
+                  "--particle-opacity": 0.64 + point.random[3] * 0.3,
+                  "--particle-duration": `${3 + point.random[2] * 4}s`,
+                  "--particle-delay": `${-point.random[1] * 7}s`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
+      <div className="iz2-cosmic-host" ref={cosmicHost} />
     </div>
   );
 }

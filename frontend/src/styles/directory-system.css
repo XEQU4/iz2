@@ -17,33 +17,93 @@
   --dir-card-border: #383c42;
   --dir-card-fill: linear-gradient(140deg, #222428eb, #161719f5);
   display: grid;
-  gap: var(--space-5);
+  gap: 40px;
+  padding-top: 20px;
   color: var(--dir-text);
 }
 
 /* Head */
 .app-shell .dir-page .dir-head {
   display: grid;
+  gap: 18px;
   max-width: 900px;
 }
 
+.app-shell .dir-page .dir-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--dir-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.app-shell .dir-page .dir-kicker-line {
+  width: 28px;
+  height: 1px;
+  background: var(--dir-muted);
+}
+
+.app-shell .dir-page .dir-display {
+  --tech-final-color: var(--dir-text);
+  margin: 0;
+  font-family: var(--dir-display-font);
+  font-size: clamp(38px, 5.4vw, 76px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.app-shell .dir-page .dir-lede {
+  max-width: 620px;
+  margin: 0;
+  color: var(--dir-muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Numbered sections */
 .app-shell .dir-page .dir-section {
   display: grid;
-  gap: var(--space-4);
+  gap: 16px;
   min-width: 0;
 }
 
-/* Search and filters sit above the list, so an open menu covers the rows. */
-.app-shell .dir-page .dir-tools {
+/* Section 01 sits above the list, so an open menu covers the rows. */
+.app-shell .dir-page .dir-section--tools {
   position: relative;
   z-index: 5;
+}
+
+.app-shell .dir-page .dir-label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--dir-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-shell .dir-page .dir-index {
+  color: #e1e5eb;
+}
+
+/* 01 Search and filters */
+.app-shell .dir-page .dir-tools {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  gap: 18px;
+  padding: 20px;
   border: 1px solid var(--dir-card-border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
-  box-shadow: none;
+  border-radius: 16px;
+  background: var(--dir-card-fill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
   overflow: visible;
 }
 
@@ -186,9 +246,9 @@
   gap: 12px;
   margin: 0;
   font-family: var(--dir-display-font);
-  font-size: var(--text-xl, 20px);
-  font-weight: 600;
-  letter-spacing: 0;
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
 }
 
 .app-shell .dir-page .dir-count {
@@ -618,6 +678,11 @@
  * Iteration 2: living lists. Monograms, legal-form tags, metrics with bars,
  * sortable headers, row previews, list/cards layouts, skeletons.
  * ------------------------------------------------------------------------- */
+
+/* Balanced lines so no single word hangs on the last line. */
+.app-shell .dir-page .dir-display {
+  text-wrap: balance;
+}
 
 .app-shell .dir-page .dir-results-title {
   position: relative;
@@ -1078,7 +1143,7 @@
 }
 
 .app-shell .dir-page .dir-reveal {
-  animation: dir-reveal-in 180ms var(--iz2-motion-ease, ease-out) both;
+  animation: dir-reveal-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes dir-reveal-in {

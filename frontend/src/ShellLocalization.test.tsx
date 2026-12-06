@@ -89,11 +89,12 @@ it("translates About arrays and footer navigation while preserving authors and c
   expect(
     screen.getByRole("heading", { name: "Специалисты по проверке закупок" }),
   ).toBeInTheDocument();
-  // Plain section headings: no numbering labels above them.
   expect(
-    screen.getByRole("heading", { level: 2, name: "Назначение" }),
+    screen.getByText("Идентификаторы, контакты и происхождение сведений"),
   ).toBeInTheDocument();
-  expect(screen.queryByText(/^\d{2}\b/)).toBeNull();
+  // The section numbering follows the Overview format, without slashes.
+  expect(screen.getByText("Назначение")).toBeInTheDocument();
+  expect(screen.queryByText(/\d{2} \/ /)).toBeNull();
   const footer = screen.getByRole("contentinfo");
   for (const heading of ["Рабочая область", "Проект", "Контакты"])
     expect(

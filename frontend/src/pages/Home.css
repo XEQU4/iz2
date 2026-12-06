@@ -1,411 +1,1116 @@
-/* Overview: one intro with the main action, then counts, groups, coverage. */
+/*
+ * Overview page. Every rule is scoped to .ov and uses ov- class names, so the
+ * global stylesheet (imported later in main.tsx) cannot override it.
+ * Spacing follows one 8px scale; colour follows the workspace's graphite
+ * palette, and the page stays transparent over the shared background.
+ */
 .ov {
-  display: grid;
-  gap: var(--space-6);
-  min-width: 0;
+  --ov-bg-0: #101113;
+  --ov-bg-1: #17191c;
+  --ov-bg-2: #1e2024;
+  --ov-line: rgba(255, 255, 255, 0.08);
+  --ov-line-strong: rgba(255, 255, 255, 0.18);
+  --ov-text: #f0f0ee;
+  --ov-muted: #b0b4bc;
+  --ov-dim: #7c828c;
+  --ov-accent: #e1e5eb;
+  --ov-accent-ink: #17191c;
+  /* The one muted cool accent: active states, links, focus and accent words. */
+  --ov-blue: var(--accent-blue, #8aabd6);
+  --ov-radius: 16px;
+  --ov-s1: 8px;
+  --ov-s2: 16px;
+  --ov-s3: 24px;
+  --ov-s4: 32px;
+  --ov-s6: 48px;
+  --ov-s8: 64px;
+  --ov-s12: 96px;
+  --ov-gutter: 28px;
+  /* The main column's padding, cancelled for a full-bleed page. */
+  --ov-bleed-top: 24px;
+  --ov-bleed-x: 28px;
+  --ov-bleed-bottom: 32px;
+  --ov-display: "Space Grotesk Variable", "Onest Variable", sans-serif;
+  --ov-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  /* Full bleed inside the main column: cancel its padding. */
+  margin: calc(-1 * var(--ov-bleed-top)) calc(-1 * var(--ov-bleed-x))
+    calc(-1 * var(--ov-bleed-bottom));
+  padding-bottom: var(--ov-s6);
+  color: var(--ov-text);
+  overflow: hidden;
 }
 
-.ov-intro h1 {
-  margin: 0;
-  max-width: 760px;
-  color: var(--text);
-  font: 600 var(--text-2xl) / 1.2 var(--font-display);
+/* Shared glass surface for every card; the spotlight and glow draw on top. */
+.ov-card {
+  border: 1px solid #383c42;
+  border-radius: var(--ov-radius);
+  background: linear-gradient(140deg, #222428eb, #161719f5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 0.5s var(--ov-ease),
+    border-color 0.3s ease,
+    box-shadow 0.5s var(--ov-ease);
+}
+
+a.ov-card:hover,
+a.ov-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: #717986;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 48px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* Space Grotesk has no Cyrillic glyphs: Russian headings use Onest. */
+html[lang="ru"] .ov {
+  --ov-display: "Onest Variable", sans-serif;
+}
+
+.ov a:focus-visible,
+.ov [tabindex]:focus-visible {
+  outline: 2px solid var(--ov-blue);
+  outline-offset: 3px;
+}
+
+/* Each section: a mono label row above full-width content, divided by hairlines. */
+.ov-section {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ov-s3);
+  padding: var(--ov-s8) var(--ov-gutter);
+  border-top: 1px solid var(--ov-line);
+}
+
+/* The page's own bottom padding already separates the last section from the footer. */
+.ov-section:last-child {
+  padding-bottom: 0;
+}
+
+.ov-label {
+  display: flex;
+  align-items: center;
+  gap: var(--ov-s2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ov-muted);
+}
+
+.ov-index {
+  color: var(--ov-accent);
+}
+
+.ov-heading {
+  --tech-final-color: var(--ov-text);
+  margin: 0 0 var(--ov-s4);
+  font-family: var(--ov-display);
+  font-size: clamp(32px, 3.4vw, 52px);
+  font-weight: 500;
+  line-height: 1.05;
   letter-spacing: -0.03em;
+  color: var(--ov-text);
 }
-.ov-intro > p {
-  max-width: 680px;
-  margin: var(--space-2) 0 0;
-  color: var(--muted);
-  font-size: var(--text-md);
+
+.ov-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 var(--ov-s3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ov-muted);
+}
+
+.ov-kicker-line {
+  width: 28px;
+  height: 1px;
+  background: var(--ov-muted);
+}
+
+/* 01 Hero: a glass panel with moving aurora light, a beam on its border and the
+   relationship network; the heading reveals letter by letter. */
+/* A little top room keeps the (smaller) moon clear of the hero panel. */
+.ov-hero {
+  padding-top: 52px;
+  border-top: 0;
+}
+
+.ov-hero-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: clamp(440px, 58vh, 560px);
+  border: 1px solid #3c3f44;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 80% 20%, #42474e40, transparent 65%),
+    linear-gradient(140deg, #202226f0, #141517f8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 24px 80px -24px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ov-hero-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 70% 40%, #000 10%, transparent 70%);
+}
+
+.ov-hero-copy {
+  position: relative;
+  z-index: 2;
+  /* The heading scales with this column, so each line stays whole. */
+  container-type: inline-size;
+  padding: var(--ov-s8) var(--ov-s6);
+}
+
+.ov-hero-visual {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ov-s4) var(--ov-s4) var(--ov-s4) 0;
+}
+
+/* The date follows the label, so the right edge stays clear for the moon. */
+.ov-date::before {
+  content: "·" / "";
+  margin-right: var(--ov-s2);
+}
+
+.ov-date {
+  /* Small text: --ov-muted keeps AA contrast; --ov-dim is for large text. */
+  color: var(--ov-muted);
+}
+
+.ov-display {
+  --tech-final-color: var(--ov-text);
+  margin: 0;
+  font-family: var(--ov-display);
+  font-size: clamp(34px, 9.6cqi, 84px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.ov-display .tech-heading__line:first-child {
+  --tech-final-color: #c9ccd2;
+  font-weight: 300;
+}
+
+.ov-lede {
+  max-width: 560px;
+  margin: var(--ov-s4) 0 0;
+  font-size: 17px;
   line-height: 1.6;
+  color: var(--ov-muted);
 }
-.ov-intro-actions {
+
+.ov-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-}
-.ov-intro-actions > .button {
-  min-height: 44px;
-}
-.ov-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1 1 420px;
-  max-width: 560px;
-  min-height: 44px;
-  padding: 3px 3px 3px 38px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface-inset);
-}
-.ov-search:focus-within {
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 3px var(--accent-blue-soft);
-}
-.ov-search > svg {
-  position: absolute;
-  left: 13px;
-  width: 16px;
-  height: 16px;
-  color: var(--icon-muted);
-}
-.ov-search input {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: var(--text-md) var(--font-body);
-  outline: none;
-}
-.ov-search input::placeholder {
-  color: #7d838c;
-}
-.ov-search .button {
-  min-height: 36px;
-  padding-inline: var(--space-4);
+  gap: var(--ov-s3);
+  margin-top: var(--ov-s6);
 }
 
-.ov-section {
-  min-width: 0;
+.ov-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ov-s1);
+  min-height: 48px;
+  padding: 0 var(--ov-s3);
+  border-radius: 999px;
+  background: var(--ov-accent);
+  color: var(--ov-accent-ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  transition:
+    transform 0.35s var(--ov-ease),
+    box-shadow 0.35s var(--ov-ease),
+    background-color 0.2s ease;
 }
-.ov-section > h2,
-.ov-section-head h2,
-.ov-panel > h2 {
-  margin: 0;
-  color: var(--text);
-  font: 600 var(--text-xl) / 1.3 var(--font-display);
-  letter-spacing: -0.02em;
+
+.ov-cta:hover {
+  transform: translateY(-2px);
+  background: #ffffff;
+  box-shadow: 0 10px 40px -8px rgba(255, 255, 255, 0.35);
 }
-.ov-section > h2 {
-  margin-bottom: var(--space-4);
-}
-.ov-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
+
 .ov-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-.ov-link:hover {
-  color: var(--accent-blue);
-}
-.ov-link svg {
-  width: 14px;
-  height: 14px;
+  gap: var(--ov-s1);
+  min-height: 48px;
+  color: var(--ov-text);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--ov-line-strong);
+  transition:
+    border-color 0.2s ease,
+    transform 0.35s var(--ov-ease);
 }
 
-/* Counts: clickable, so they keep the card glow. */
+.ov-link:hover {
+  border-color: var(--ov-blue);
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+/* 02 Totals: four glass cards; the spotlight follows the pointer across them. */
 .ov-total-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-.ov-total {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
-  color: inherit;
-  text-decoration: none;
-}
-.ov-total-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: #d0d4da;
-  font-size: var(--text-sm);
-}
-.ov-total-label svg {
-  width: 16px;
-  height: 16px;
-  color: var(--icon-muted);
-}
-.ov-total:hover .ov-total-label svg {
-  color: var(--icon-hover);
-}
-.ov-total-number {
-  color: var(--text);
-  font: 600 var(--text-2xl) / 1.15 var(--font-display);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.ov-total-detail {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: 1.45;
+  gap: var(--ov-s2);
 }
 
-/* Groups */
+.ov-total-row > div {
+  display: flex;
+}
+
+.ov-total {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ov-s1);
+  min-height: 208px;
+  padding: var(--ov-s3);
+  color: var(--ov-text);
+  text-decoration: none;
+}
+
+.ov-total-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ov-muted);
+}
+
+.ov-total-top > svg:first-child,
+.ov-total-top > .iz2-group-glyph {
+  width: 24px;
+  height: 24px;
+  color: var(--icon-muted);
+}
+
+.ov-total-arrow {
+  width: 18px;
+  height: 18px;
+}
+
+.ov-total-arrow {
+  transition:
+    transform 0.35s var(--ov-ease),
+    color 0.2s ease;
+}
+
+.ov-total:hover .ov-total-arrow {
+  color: var(--ov-accent);
+  transform: translate(3px, -3px);
+}
+
+.ov-total-number {
+  /* A fixed offset keeps the numbers on one line across cells. */
+  margin-top: var(--ov-s6);
+  font-family: var(--ov-display);
+  font-size: clamp(40px, 4.2vw, 64px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ov-text);
+}
+
+.ov-total-label {
+  margin-top: var(--ov-s1);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ov-text);
+}
+
+.ov-total-detail {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ov-muted);
+}
+
+.ov-state {
+  border: 1px solid var(--ov-line);
+  border-radius: var(--ov-radius);
+  background: var(--ov-bg-1);
+}
+
+/* 03 How it works: large stacked words; the active step is bright, the rest dimmed. */
+.ov-steps-card {
+  padding: 0 var(--ov-s4) 0 calc(var(--ov-s4) + 8px);
+  container-type: inline-size;
+}
+
+/* Scroll progress: a hairline track on the left that fills in the accent. */
+.ov-steps-track {
+  position: absolute;
+  top: var(--ov-s3);
+  bottom: var(--ov-s3);
+  left: 18px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ov-line);
+  overflow: hidden;
+}
+
+.ov-steps-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(138, 171, 214, 0.35),
+    var(--ov-blue)
+  );
+  box-shadow: 0 0 8px rgba(138, 171, 214, 0.5);
+  transform-origin: top;
+}
+
+.ov-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ov-step {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 360px);
+  align-items: center;
+  gap: var(--ov-s3);
+  padding: var(--ov-s3) 0;
+  border-top: 1px solid var(--ov-line);
+}
+
+.ov-step:first-child {
+  border-top: 0;
+}
+
+.ov-step-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  /* Small text: --ov-muted keeps AA contrast; --ov-dim is for large text. */
+  color: var(--ov-muted);
+  transition: color 0.4s ease;
+}
+
+.ov-step-word {
+  font-family: var(--ov-display);
+  font-size: clamp(28px, 5.2cqi, 60px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  /* Dimmed large text still meets 3:1 on the ink background. */
+  color: var(--ov-dim);
+  transition:
+    color 0.5s var(--ov-ease),
+    transform 0.5s var(--ov-ease);
+}
+
+.ov-step-text {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ov-muted);
+}
+
+.ov-step.is-active .ov-step-index {
+  color: var(--ov-blue);
+}
+
+.ov-step.is-active .ov-step-word {
+  color: var(--ov-text);
+  transform: translateX(4px);
+}
+
+.ov-step.is-active .ov-step-word {
+  text-shadow: 0 0 32px rgba(255, 255, 255, 0.18);
+}
+
+.ov-step.is-active .ov-step-text {
+  color: #d4d7dc;
+}
+
+/* A wide card keeps each step word on one line. */
+@container (min-width: 900px) {
+  .ov-step-word {
+    white-space: nowrap;
+  }
+}
+
+/* A narrow card stacks each description under its word. */
+@container (max-width: 760px) {
+  .ov-step {
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: baseline;
+    row-gap: var(--ov-s1);
+  }
+
+  .ov-step-text {
+    grid-column: 2;
+  }
+}
+
+/* Section heading with a link on the right. */
+.ov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ov-s2) var(--ov-s4);
+  margin-bottom: var(--ov-s4);
+}
+
+.ov-head .ov-heading {
+  margin: 0;
+}
+
+/* 04 Relationship groups: three glass cards whose border glows toward the pointer. */
 .ov-group-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: var(--ov-s2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.ov-group-row > li {
-  min-width: 0;
+
+.ov-group-row > li,
+.ov-group-row > li > div {
+  display: flex;
 }
+
+.ov-group-row > li > div {
+  flex: 1;
+}
+
 .ov-group {
-  display: grid;
-  gap: var(--space-2);
-  height: 100%;
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
-  color: inherit;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ov-s2);
+  min-height: 248px;
+  padding: var(--ov-s3);
+  color: var(--ov-text);
   text-decoration: none;
 }
-.ov-group-name {
-  margin: 0;
-  color: var(--text);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.ov-group-count {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.ov-group-priority {
+
+.ov-group-top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
+  gap: var(--ov-s2);
 }
-.ov-group-priority strong {
-  color: var(--text);
-  font: 600 var(--text-sm) var(--font-mono);
+
+.ov-group-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  /* Small text: --ov-muted keeps AA contrast; --ov-dim is for large text. */
+  color: var(--ov-muted);
 }
-.ov-group-bar {
-  height: 3px;
-  border-radius: 2px;
-  background: #2c3036;
+
+.ov-group-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--ov-line-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d4d7dc;
+}
+
+.ov-group-count svg {
+  color: var(--ov-accent);
+}
+
+.ov-group-name {
+  margin: var(--ov-s2) 0 0;
+  /* Saved names are often Cyrillic in either language: use the body face. */
+  font-family: "Onest Variable", sans-serif;
+  font-size: clamp(20px, 1.7vw, 26px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
+
+.ov-group-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ov-s2);
+  margin-top: auto;
+}
+
+/* Mini graph: quiet at rest; on hover the spokes stretch, turn and pulse. */
+.ov-mini-graph {
+  flex: 0 1 88px;
+  width: 88px;
+  height: 44px;
+  margin: 0 auto -4px;
+  overflow: visible;
+  opacity: 0.55;
+  transition: opacity 0.4s ease;
+}
+
+.ov-mini-spin {
+  transform-box: view-box;
+  transform-origin: 40px 22px;
+  transition: transform 0.9s var(--ov-ease);
+}
+
+.ov-mini-spoke {
+  transform-box: view-box;
+  transform-origin: 40px 22px;
+  transition: transform 0.6s var(--ov-ease);
+}
+
+.ov-mini-spoke line {
+  stroke: #8f949b;
+  stroke-width: 0.8;
+}
+
+.ov-mini-spoke circle {
+  fill: #c9ccd2;
+}
+
+.ov-mini-spoke .ov-mini-leaf-link {
+  stroke: #5d6168;
+  stroke-width: 0.6;
+}
+
+.ov-mini-spoke .ov-mini-leaf {
+  fill: #7c828c;
+}
+
+.ov-mini-flow {
+  stroke: var(--ov-blue) !important;
+  stroke-width: 1.2 !important;
+  stroke-dasharray: 0.18 0.82;
+  stroke-dashoffset: 0.18;
+  opacity: 0;
+}
+
+.ov-mini-hub {
+  fill: #f0f0ee;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ov-group:hover .ov-mini-graph,
+.ov-group:focus-visible .ov-mini-graph {
+  opacity: 1;
+}
+
+.ov-group:hover .ov-mini-spin,
+.ov-group:focus-visible .ov-mini-spin {
+  transform: rotate(12deg);
+}
+
+.ov-group:hover .ov-mini-spoke,
+.ov-group:focus-visible .ov-mini-spoke {
+  transform: scale(1.14);
+}
+
+.ov-group:hover .ov-mini-flow,
+.ov-group:focus-visible .ov-mini-flow {
+  opacity: 1;
+  animation: ov-mini-flow 1.4s linear infinite;
+}
+
+.ov-group:hover .ov-mini-hub,
+.ov-group:focus-visible .ov-mini-hub {
+  animation: ov-mini-hub 1.4s ease-in-out infinite;
+}
+
+@keyframes ov-mini-flow {
+  to {
+    stroke-dashoffset: -0.82;
+  }
+}
+
+@keyframes ov-mini-hub {
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+.ov-group-priority {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ov-muted);
+}
+
+.ov-group-priority strong {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ov-text);
+}
+
+.ov-group-arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--ov-muted);
+  transition:
+    transform 0.35s var(--ov-ease),
+    color 0.2s ease;
+}
+
+.ov-group:hover .ov-group-arrow {
+  color: var(--ov-accent);
+  transform: translate(3px, -3px);
+}
+
+/* Priority as a hairline bar; the number above carries the value. */
+.ov-group-bar {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ov-line);
+  overflow: hidden;
+}
+
 .ov-group-bar > span {
   display: block;
   height: 100%;
-  background: var(--accent-blue);
-}
-.ov-note {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.ov-note svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--icon-muted);
+  background: linear-gradient(90deg, #6f747b, var(--ov-accent));
+  transform-origin: left;
+  transition: filter 0.3s ease;
 }
 
-/* Coverage and contracts: plain panels (not clickable, no glow). */
+.ov-group:hover .ov-group-bar > span {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5));
+}
+
+.ov-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ov-s1);
+  margin: var(--ov-s3) 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ov-muted);
+}
+
+.ov-note svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ov-accent);
+}
+
+/* 05 Coverage and latest contracts: two columns, stacked on small screens. */
 .ov-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: var(--space-3);
-  align-items: stretch;
+  /* The contract list gets more width, so both columns end at a similar height. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--ov-s2);
 }
-.ov-panel {
+
+.ov-columns > div {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
 }
-.ov-panel .ov-section-head {
-  margin-bottom: 0;
+
+.ov-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--ov-s4);
 }
-.ov .iz2-evidence-meter-description {
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-.ov-facts {
-  margin: 0;
-}
-/* Label and value share a line while they fit; a long value wraps below. */
-.ov-facts > div {
+
+.ov-column-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ov-s1) var(--ov-s3);
 }
-.ov-facts dt {
-  color: var(--text);
-  font-size: var(--text-md);
-  font-weight: 500;
+
+.ov-column-head .ov-link {
+  min-height: 32px;
+  font-size: 14px;
 }
-.ov-facts dd {
-  margin: 0 0 0 auto;
-  color: var(--text);
-  font: 500 var(--text-md) var(--font-mono);
-  text-align: right;
-}
-.ov-facts .ov-fact-note {
-  flex-basis: 100%;
-  margin-left: 0;
-  color: var(--muted);
-  font: 400 var(--text-sm) var(--font-body);
-  text-align: left;
-}
-.ov-saved {
-  margin: auto 0 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.ov-contracts {
+
+.ov-subheading {
   margin: 0;
+  font-family: var(--ov-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ov-text);
+}
+
+.ov-column-lede {
+  margin: var(--ov-s1) 0 var(--ov-s1);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ov-muted);
+}
+
+/* The shared meter in the page's graphite tones. */
+.ov .iz2-evidence-meter-track {
+  border-color: var(--ov-line-strong);
+  background: var(--ov-bg-0);
+}
+
+.ov .iz2-evidence-meter-fill {
+  background: linear-gradient(90deg, #6f747b, var(--ov-accent));
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.25);
+}
+
+.ov .iz2-evidence-meter-count {
+  border-color: var(--ov-line-strong);
+  background: transparent;
+  color: var(--ov-muted);
+}
+
+.ov .iz2-evidence-meter-description {
+  font-size: 12px;
+  color: var(--ov-muted);
+}
+
+.ov-facts {
+  margin: var(--ov-s1) 0 0;
+}
+
+.ov-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px var(--ov-s2);
+  padding: var(--ov-s2) 0;
+  border-top: 1px solid var(--ov-line);
+}
+
+.ov-facts dt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ov-text);
+}
+
+.ov-facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--ov-text);
+}
+
+.ov-facts .ov-fact-note {
+  grid-column: 1 / -1;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--ov-muted);
+}
+
+.ov-saved {
+  display: flex;
+  align-items: center;
+  gap: var(--ov-s1);
+  /* Pinned to the bottom when the neighbouring column is taller. */
+  margin: auto 0 0;
+  padding-top: var(--ov-s2);
+  border-top: 1px solid var(--ov-line);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ov-muted);
+}
+
+.ov-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ov-accent);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+  animation: ov-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes ov-pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0);
+  }
+}
+
+.ov-contracts {
+  margin: var(--ov-s3) 0 0;
   padding: 0;
   list-style: none;
 }
+
 .ov-contract {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
+  gap: var(--ov-s2);
+  padding: var(--ov-s2) 0;
+  border-top: 1px solid var(--ov-line);
 }
+
+.ov-contract:last-child {
+  border-bottom: 1px solid var(--ov-line);
+}
+
 .ov-contract-icon {
   width: 16px;
   height: 16px;
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--icon-muted);
 }
+
 .ov-contract-main {
-  display: grid;
+  display: flex;
   min-width: 0;
-  gap: 2px;
+  flex-direction: column;
+  gap: 4px;
 }
+
 .ov-contract-supplier {
-  color: var(--text);
-  font-size: var(--text-md);
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
+  color: var(--ov-text);
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
+
 .ov-contract-supplier:hover {
-  color: var(--accent-blue);
+  color: var(--ov-blue);
 }
+
 .ov-contract-number,
 .ov-contract-date {
-  color: var(--muted);
-  font: var(--text-xs) var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ov-muted);
   overflow-wrap: anywhere;
 }
+
 .ov-contract-customer {
-  color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: 13px;
   line-height: 1.45;
+  color: var(--ov-muted);
   overflow-wrap: anywhere;
 }
+
 .ov-contract-date {
+  white-space: nowrap;
+  padding-top: 2px;
+}
+
+.ov-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
-/* How it works: four short steps, read in one glance. */
-.ov-steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ov-steps li {
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-.ov-steps strong {
-  color: var(--text);
-  font-size: var(--text-md);
-  font-weight: 600;
-}
-.ov-step-index {
-  color: var(--accent-blue);
-  font: var(--text-xs) var(--font-mono);
-}
-
-@media (max-width: 1100px) {
-  .ov-total-row,
-  .ov-steps {
+@media (max-width: 1024px) {
+  .ov-total-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ov-group-row,
+
   .ov-columns {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-@media (max-width: 560px) {
-  .ov {
-    gap: var(--space-5);
-  }
-  .ov-intro h1 {
-    font-size: 24px;
-  }
-  .ov-intro-actions > .button,
-  .ov-search {
-    flex-basis: 100%;
-    max-width: none;
-  }
-  .ov-intro-actions > .button {
-    justify-content: center;
-  }
-  .ov-total {
-    padding: var(--space-3);
-  }
-  .ov-total-number {
-    font-size: 24px;
-  }
-  .ov-panel {
-    padding: var(--space-4);
-  }
-  .ov-steps {
+
+  .ov-hero-panel {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .ov-hero-copy {
+    padding-bottom: 0;
+  }
+
+  .ov-hero-visual {
+    padding: 0 var(--ov-s4) var(--ov-s4);
+  }
+}
+
+@media (max-width: 820px) {
+  .ov {
+    --ov-bleed-top: 20px;
+    --ov-bleed-x: 16px;
+    --ov-bleed-bottom: 28px;
+  }
+}
+
+@media (max-width: 768px) {
+  .ov {
+    --ov-gutter: 20px;
+  }
+
+  .ov-group-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ov-group {
+    min-height: 0;
+  }
+
+  .ov-section {
+    padding: var(--ov-s6) var(--ov-gutter);
+  }
+
+  .ov-hero {
+    padding-top: 40px;
+  }
+
+  .ov-hero-copy {
+    padding: var(--ov-s6) var(--ov-s3) 0;
+  }
+
+  .ov-hero-visual {
+    padding: 0 var(--ov-s2) var(--ov-s2);
+  }
+
+  .ov-steps-card {
+    padding: 0 var(--ov-s3);
+  }
+
+  .ov-lede {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ov {
+    --ov-gutter: 16px;
+  }
+
+  .ov-total {
+    min-height: 168px;
+    padding: var(--ov-s2);
+  }
+
+  .ov-column {
+    padding: var(--ov-s3) var(--ov-s2);
+  }
+
   .ov-contract {
-    grid-template-columns: 16px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
-  .ov-contract-date {
-    grid-column: 2;
+
+  .ov-contract-icon {
+    display: none;
   }
+
+  /* Long values such as a date range go under their label. */
+  .ov-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ov-facts dd {
+    text-align: left;
+  }
+
+  .ov-hero-copy {
+    padding: var(--ov-s4) var(--ov-s2) 0;
+  }
+
+  .ov-steps-card {
+    padding: 0 var(--ov-s2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-step-word,
+  .ov-step-index,
+  .ov-cta,
+  .ov-link,
+  .ov-total,
+  .ov-total-arrow,
+  .ov-group,
+  .ov-group-arrow,
+  .ov-card {
+    transition: none;
+  }
+
+  .ov-step.is-active .ov-step-word,
+  a.ov-card:hover,
+  a.ov-card:focus-visible {
+    transform: none;
+  }
+
+  .ov-pulse {
+    animation: none;
+  }
+
+  .ov-mini-spin,
+  .ov-mini-spoke {
+    transition: none;
+    transform: none !important;
+  }
+
+  .ov-mini-flow,
+  .ov-mini-hub {
+    animation: none !important;
+  }
+}
+
+html[data-motion="off"] .ov-step-word,
+html[data-motion="off"] .ov-cta,
+html[data-motion="off"] .ov-link,
+html[data-motion="off"] .ov-total,
+html[data-motion="off"] .ov-total-arrow,
+html[data-motion="off"] .ov-group,
+html[data-motion="off"] .ov-group-arrow,
+html[data-motion="off"] .ov-card {
+  transition: none;
+}
+
+html[data-motion="off"] a.ov-card:hover,
+html[data-motion="off"] a.ov-card:focus-visible {
+  transform: none;
+}
+
+html[data-motion="off"] .ov-pulse,
+html[data-motion="off"] .ov-mini-flow,
+html[data-motion="off"] .ov-mini-hub {
+  animation: none !important;
+}
+
+html[data-motion="off"] .ov-mini-spin,
+html[data-motion="off"] .ov-mini-spoke {
+  transition: none;
+  transform: none !important;
 }
