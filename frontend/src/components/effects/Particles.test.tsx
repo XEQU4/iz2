@@ -13,6 +13,7 @@ const gpu = vi.hoisted(() => ({
     uniforms: Record<string, { value: unknown }>;
   }>,
   rendererCount: 0,
+  starDraws: vi.fn(),
 }));
 
 vi.mock("ogl", () => ({
@@ -78,15 +79,25 @@ beforeEach(() => {
   gpu.geometries.length = 0;
   gpu.programs.length = 0;
   gpu.rendererCount = 0;
+  gpu.starDraws.mockClear();
   frames = new Map();
   nextFrame = 1;
   hidden = false;
   vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () =>
-      ({
-        getExtension: () => ({ loseContext: gpu.loseContext }),
-      }) as unknown as WebGLRenderingContext,
+    (type: string) =>
+      (type === "2d"
+        ? {
+            clearRect: vi.fn(),
+            drawImage: gpu.starDraws,
+            beginPath: vi.fn(),
+            arc: vi.fn(),
+            ellipse: vi.fn(),
+            fill: vi.fn(),
+          }
+        : {
+            getExtension: () => ({ loseContext: gpu.loseContext }),
+          }) as unknown as WebGLRenderingContext,
   );
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
     const id = nextFrame++;
@@ -191,7 +202,7 @@ describe("Particles ownership and motion", () => {
     expect(frames.size).toBe(0);
   });
 
-  it("falls back to a CSS field and stops drawing after context loss", () => {
+  it("falls back to the canvas star field and stops WebGL after context loss", () => {
     const { container } = render(<Particles />);
     const canvas = container.querySelector("canvas")!;
     const event = new Event("webglcontextlost", { cancelable: true });
@@ -201,16 +212,20 @@ describe("Particles ownership and motion", () => {
       "data-mode",
       "fallback",
     );
-    expect(container.querySelector("canvas")).toBeNull();
+    // Only the fallback canvas remains, drawing all 400 stars once.
+    expect(container.querySelectorAll("canvas")).toHaveLength(1);
     expect(
-      container.querySelectorAll(".iz2-particles-fallback > i"),
-    ).toHaveLength(400);
-    expect(frames.size).toBe(0);
+      container.querySelector("canvas.iz2-particles-fallback"),
+    ).not.toBeNull();
+    expect(gpu.starDraws).toHaveBeenCalledTimes(400);
+    const rendered = gpu.renders.mock.calls.length;
+    step(1000);
+    expect(gpu.renders).toHaveBeenCalledTimes(rendered);
     expect(gpu.geometries[0].remove).toHaveBeenCalledOnce();
     expect(gpu.programs[0].remove).toHaveBeenCalledOnce();
   });
 
-  it("uses the CSS fallback without constructing OGL when WebGL is unsupported", () => {
+  it("uses the canvas fallback without constructing OGL when WebGL is unsupported", () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
     const { container } = render(<Particles />);
     expect(container.querySelector(".iz2-particles")).toHaveAttribute(
@@ -218,8 +233,8 @@ describe("Particles ownership and motion", () => {
       "fallback",
     );
     expect(
-      container.querySelectorAll(".iz2-particles-fallback > i"),
-    ).toHaveLength(400);
+      container.querySelector("canvas.iz2-particles-fallback"),
+    ).not.toBeNull();
     expect(gpu.rendererCount).toBe(0);
     expect(frames.size).toBe(0);
   });

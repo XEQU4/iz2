@@ -164,7 +164,10 @@ sparse events; API stars use a lightweight DOM field. Both entry points gate
 motion by user preference, reduced motion and document visibility. In the
 workspace the sky is a lazy chunk mounted once the page is idle; data saving or
 a device with less than 4 GB of memory or 4 cores gets the same scene held
-still. framer-motion stays out of the entry bundle: the pages that animate load
+still. Phones and weak devices draw the same star field on one 2D canvas
+(StarCanvas) instead of WebGL: still stars once, the twinkling third redrawn in
+their own boxes at most 20 times a second with the former CSS keyframes and
+timing, and nothing while the tab is hidden or motion is off. framer-motion stays out of the entry bundle: the pages that animate load
 it with their own chunks, and the sidebar's animated highlight loads after
 idle while the sidebar is on screen (until then, and wherever the sidebar is
 hidden, the same surfaces are drawn without motion). On phones (767px and

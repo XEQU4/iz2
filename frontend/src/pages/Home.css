@@ -878,18 +878,35 @@ html[lang="ru"] .ov {
   color: var(--ov-muted);
 }
 
+/* A dot with a soft ring that widens and fades. The ring is its own layer
+   animated with transform and opacity (a 4 px ring growing to 7 px), so the
+   pulse runs on the compositor instead of repainting a box-shadow. */
 .ov-pulse {
+  position: relative;
+  flex: none;
   width: 6px;
   height: 6px;
+}
+.ov-pulse::before,
+.ov-pulse::after {
+  content: "";
+  position: absolute;
   border-radius: 50%;
-  background: var(--ov-accent);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+}
+.ov-pulse::before {
+  inset: -4px;
+  background: rgba(255, 255, 255, 0.12);
   animation: ov-pulse 2.4s ease-in-out infinite;
+}
+.ov-pulse::after {
+  inset: 0;
+  background: var(--ov-accent);
 }
 
 @keyframes ov-pulse {
   50% {
-    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0);
+    transform: scale(calc(20 / 14));
+    opacity: 0;
   }
 }
 
@@ -1096,7 +1113,7 @@ html[lang="ru"] .ov {
     transform: none;
   }
 
-  .ov-pulse {
+  .ov-pulse::before {
     animation: none;
   }
 
@@ -1128,7 +1145,7 @@ html[data-motion="off"] a.ov-card:focus-visible {
   transform: none;
 }
 
-html[data-motion="off"] .ov-pulse,
+html[data-motion="off"] .ov-pulse::before,
 html[data-motion="off"] .ov-mini-flow,
 html[data-motion="off"] .ov-mini-hub {
   animation: none !important;

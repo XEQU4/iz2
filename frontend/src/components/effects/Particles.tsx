@@ -1,14 +1,10 @@
 // React Bits Particles, Copyright (c) 2026 David Haz. MIT + Commons Clause.
 // Source, license and IZ2 adaptations: frontend/licenses/particles-sources.txt.
 import { Camera, Geometry, Mesh, Program, Renderer } from "ogl";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDecorationActive } from "../motion/useDecorationActive";
+import { useMotionPreferences } from "../MotionPreferences";
+import { StarCanvas, type StarPoint } from "./StarCanvas";
 import {
   mountCosmicScene,
   type CosmicScene,
@@ -187,6 +183,21 @@ export function Particles({
     [count, paletteKey],
   );
   const { ref, active } = useDecorationActive<HTMLDivElement>(enabled);
+  const { enabled: motion } = useMotionPreferences();
+  const stars = useMemo<StarPoint[]>(
+    () =>
+      points.map((point) => ({
+        x: point.x,
+        y: point.y,
+        // The same three depth layers as the WebGL stars.
+        size: fallbackSize(point),
+        color: point.color,
+        opacity: 0.64 + point.random[3] * 0.3,
+        period: 3 + point.random[2] * 4,
+        offset: point.random[1] * 7,
+      })),
+    [points],
+  );
   const cosmicHost = useRef<HTMLDivElement>(null);
   const cosmic = useRef<CosmicScene | null>(null);
   const runtime = useRef<Runtime | null>(null);
@@ -488,27 +499,11 @@ export function Particles({
     >
       {/* DOM stars only when WebGL is unavailable: with WebGL they are hidden
           anyway, and rendering 400 of them blocked the main thread on mount. */}
+      {/* Without WebGL (phones, weak devices) the same field is drawn on one
+          canvas; 400 DOM stars blocked the main thread on mount, and their
+          CSS twinkles restyled the page every frame. */}
       {mode === "fallback" && (
-        <div className="iz2-particles-fallback">
-          {points.map((point, index) => (
-            <i
-              key={index}
-              style={
-                {
-                  left: `${(point.x + 1) * 50}%`,
-                  top: `${(1 - point.y) * 50}%`,
-                  // The same three depth layers as the WebGL stars.
-                  width: fallbackSize(point),
-                  height: fallbackSize(point),
-                  background: point.color,
-                  "--particle-opacity": 0.64 + point.random[3] * 0.3,
-                  "--particle-duration": `${3 + point.random[2] * 4}s`,
-                  "--particle-delay": `${-point.random[1] * 7}s`,
-                } as CSSProperties
-              }
-            />
-          ))}
-        </div>
+        <StarCanvas stars={stars} active={active} still={!motion} />
       )}
       <div className="iz2-cosmic-host" ref={cosmicHost} />
     </div>
