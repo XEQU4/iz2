@@ -45,11 +45,9 @@ import {
 import "./ClusterDetailHeader.css";
 import { useSession } from "../components/Session";
 import { GraphExplorer, safeGraphLink } from "../components/GraphExplorer";
-import { TechHeading } from "../components/motion/TechHeading";
 import {
   SavedExplanation,
   ReviewPriority,
-  AccentLast,
 } from "../components/ClusterAnalysis";
 
 function StaffActions({
@@ -313,10 +311,7 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
     <section className="panel cluster-evidence">
       <div className="cluster-section-heading">
         <div>
-          <span className="eyebrow">{translate("Traceable sources")}</span>
-          <h2>
-            <AccentLast text={translate("Saved evidence")} />
-          </h2>
+          <h2>{translate("Saved evidence")}</h2>
         </div>
         <Badge>
           {records.data
@@ -411,7 +406,6 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
             >
               <XIcon />
             </Dialog.Close>
-            <span className="eyebrow">{translate("Snapshot evidence")}</span>
             <Dialog.Title>{translate("Saved evidence record")}</Dialog.Title>
             <Dialog.Description>
               {" "}
@@ -689,12 +683,7 @@ export function ClusterDetail() {
       </Link>
       <header className="page-head">
         <div>
-          <TechHeading
-            key={`${uuid}:${displayTitle}`}
-            as="h1"
-            text={displayTitle}
-            accent={displayTitle.split(" · ").slice(1).join(" · ") || undefined}
-          />
+          <h1 className="page-title">{displayTitle}</h1>
           {headingCompanies.length > 0 && (
             <div
               className="cluster-heading-companies"

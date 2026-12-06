@@ -42,6 +42,19 @@
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 }
+/* Role badge beside the username: same size and shape as other badges. */
+.profile-role {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-3);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font: 500 var(--text-xs) / 1.6 var(--font-body, sans-serif);
+  letter-spacing: 0;
+  vertical-align: middle;
+}
 .profile-header p {
   display: flex;
   flex-wrap: wrap;
@@ -235,10 +248,7 @@
   padding: 36px 0 20px;
 }
 .profile-signed-out h1 {
-  margin: 13px 0;
-  line-height: 1.1;
-  letter-spacing: -0.055em;
-  font-size: 32px;
+  margin: 0 0 var(--space-3);
 }
 .profile-signed-out-intro > p {
   color: var(--muted);
@@ -323,9 +333,6 @@
   }
   .profile-panel-heading {
     gap: 11px;
-  }
-  .profile-signed-out h1 {
-    font-size: 28px;
   }
 }
 

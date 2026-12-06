@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { SpotlightSurface } from "./design/SpotlightSurface";
 import { useI18n, translate, type MessageValues } from "../i18n";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import * as d3 from "d3";
 import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
 import {
@@ -39,7 +39,6 @@ import type {
 } from "../lib/types";
 import { useSession } from "./Session";
 import { Badge } from "./ui";
-import { TechHeading } from "./motion/TechHeading";
 import { useDecorationActive } from "./motion/useDecorationActive";
 import "./graph.css";
 import "./graph-visuals.css";
@@ -409,23 +408,25 @@ function labelCardWidth(name: string, meta: string): number {
   );
 }
 
-/** Width kept free for the legend and insights overlay on wide canvases. */
-export const GRAPH_OVERLAY_INSET = 240;
+/** Height kept free at the top of the canvas for the title and the legend strip. */
+export const GRAPH_OVERLAY_TOP = 104;
+/** Height kept free at the bottom of the canvas for the view controls. */
+export const GRAPH_CONTROLS_RESERVE = 56;
 /** Space kept around node shapes (and their glow) when fitting. */
 export const FIT_MARGIN = 36;
 /** Small groups stay at a readable size instead of filling the canvas. */
 export const FIT_MAX_SCALE = 1.25;
-/** Matches the stage container query that shows the overlay cards. */
-export const GRAPH_OVERLAY_MIN_WIDTH = 640;
 /**
  * Above this size the graph drops decoration that costs more than it shows:
  * node halos and auras, glow filters, the intro and the quadratic label force
  * (circles still collide). Particles then run only for the focused neighbourhood.
  */
 export const LARGE_GRAPH_NODES = 200;
+/** Fixed seed for the force layout's jiggle: one saved version, one layout. */
+const LAYOUT_SEED = 0.2026;
 const LABEL_FORCE_NODES = LARGE_GRAPH_NODES;
-/** Intro length: nodes open out from the centre, then relationships draw in. */
-export const INTRO_MS = 1200;
+/** Intro length: a short fade in place, nodes first, then relationships. */
+export const INTRO_MS = 400;
 /** Edges carrying a moving particle when every edge would be too many. */
 const PARTICLE_LIMIT = 160;
 const WEAK_TYPES = ["address", "phone", "email"];
@@ -604,7 +605,11 @@ function mountGraph(
   initialMotion: boolean,
   onIdle: (idle: boolean) => void = () => undefined,
 ): Controller {
-  const nodes: Node[] = response.graph.nodes.map((node) => ({ ...node }));
+  // Sorted by ID with a fixed random source, so the same saved version lays
+  // out the same way on every visit, whatever order the API returns.
+  const nodes: Node[] = response.graph.nodes
+    .map((node) => ({ ...node }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const links: Edge[] = response.graph.links
     .filter((edge) => byId.has(edge.source) && byId.has(edge.target))
@@ -925,9 +930,11 @@ function mountGraph(
       .attr("transform", `translate(${r * 0.9},${-r * 1.05})`)
       .attr("class", "node-pin");
     group.append("title").text(node.name);
+    // The node's aria-label already names it; the card is the visual copy.
     const card = group
       .append("g")
       .attr("class", "node-label")
+      .attr("aria-hidden", "true")
       .attr("transform", `translate(${r + 10},0)`);
     const name = shortName(node.name);
     card
@@ -969,6 +976,7 @@ function mountGraph(
   });
   const simulation = d3
     .forceSimulation(nodes)
+    .randomSource(d3.randomLcg(LAYOUT_SEED))
     .force(
       "link",
       d3
@@ -1409,9 +1417,9 @@ function mountGraph(
     container.dataset.particles = "off";
   }
 
-  // Intro, once per mount: nodes open out from the centre of the layout, then
-  // relationship lines draw from source to target and labels fade in. Uses the
-  // Web Animations API on inner elements, so saved coordinates never change.
+  // Intro, once per mount: a short fade in place. Nodes appear where the
+  // layout put them (no movement), so a group always opens the same way. Uses
+  // the Web Animations API on inner elements; saved coordinates never change.
   let introRunning = false;
   let introAnimations: Animation[] = [];
   // The intro may start when the layout is ready, or when motion turns on
@@ -1432,61 +1440,28 @@ function mountGraph(
     if (!bodies.length || typeof bodies[0].animate !== "function") return;
     introRunning = true;
     stopParticles();
-    const centreX =
-        nodes.reduce((sum, node) => sum + nodeX(node), 0) / nodes.length,
-      centreY =
-        nodes.reduce((sum, node) => sum + nodeY(node), 0) / nodes.length;
-    const nodeMS = INTRO_MS * 0.55,
+    const nodeMS = INTRO_MS * 0.6,
       lineMS = INTRO_MS * 0.6;
-    groups.each(function (node, index) {
-      const body = bodies[index];
-      const dx = centreX - nodeX(node),
-        dy = centreY - nodeY(node);
+    for (const body of bodies)
       introAnimations.push(
-        body.animate(
-          [
-            { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
-            { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
-          ],
+        body.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: nodeMS,
+          easing: "ease-out",
+          fill: "backwards",
+        }),
+      );
+    line.each(function () {
+      introAnimations.push(
+        this.animate(
+          [{ opacity: 0 }, { opacity: getComputedStyle(this).opacity || 1 }],
           {
-            duration: nodeMS,
-            delay: Math.min(index, 12) * 14,
-            easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+            duration: lineMS,
+            delay: INTRO_MS - lineMS,
+            easing: "ease-out",
             fill: "backwards",
           },
         ),
       );
-    });
-    line.each(function (edge) {
-      // Solid role lines draw along their length; dashed contact lines fade in.
-      if (WEAK_TYPES.includes(edge.type)) {
-        introAnimations.push(
-          this.animate(
-            [{ opacity: 0 }, { opacity: getComputedStyle(this).opacity || 1 }],
-            {
-              duration: lineMS,
-              delay: INTRO_MS - lineMS,
-              easing: "ease-out",
-              fill: "backwards",
-            },
-          ),
-        );
-        return;
-      }
-      this.setAttribute("pathLength", "100");
-      const animation = this.animate(
-        [{ strokeDasharray: "0 100" }, { strokeDasharray: "100 0" }],
-        {
-          duration: lineMS,
-          delay: INTRO_MS - lineMS,
-          easing: "cubic-bezier(0.3, 0.7, 0.2, 1)",
-          fill: "backwards",
-        },
-      );
-      void animation.finished
-        .catch(() => undefined)
-        .then(() => this.removeAttribute("pathLength"));
-      introAnimations.push(animation);
     });
     edgeLabel.each(function () {
       introAnimations.push(
@@ -1752,19 +1727,19 @@ function mountGraph(
       maxY =
         Math.max(...nodes.map((node) => nodeY(node) + radius(node))) +
         FIT_MARGIN;
-    // Wide canvases show the legend and insights column on the left.
-    const left = width > GRAPH_OVERLAY_MIN_WIDTH ? GRAPH_OVERLAY_INSET : 0,
-      usable = width - left;
+    // The title and legend sit at the top, the view controls at the bottom.
+    const top = GRAPH_OVERLAY_TOP,
+      usable = height - top - GRAPH_CONTROLS_RESERVE;
     const k = Math.max(
       0.05,
-      Math.min(FIT_MAX_SCALE, usable / (maxX - minX), height / (maxY - minY)) *
+      Math.min(FIT_MAX_SCALE, width / (maxX - minX), usable / (maxY - minY)) *
         0.9,
     );
     moveCamera(
       d3.zoomIdentity
         .translate(
-          left + usable / 2 - ((maxX + minX) / 2) * k,
-          height / 2 - ((maxY + minY) / 2) * k,
+          width / 2 - ((maxX + minX) / 2) * k,
+          top + usable / 2 - ((maxY + minY) / 2) * k,
         )
         .scale(k),
     );
@@ -2162,11 +2137,7 @@ function OverviewPanel({
             <strong>{analysis.metrics.review_priority}</strong>
             <span>
               {translate("Review priority")}
-              <small>
-                {translate(
-                  "Rule points out of 100, not a probability of wrongdoing",
-                )}
-              </small>
+              <small>{translate("Rule points out of 100")}</small>
             </span>
           </div>
           <dl className="graph-overview-facts">
@@ -2754,7 +2725,7 @@ export function GraphExplorer({
     >
       <div className="graph-heading">
         <div>
-          <TechHeading as="h2" text={translate("Network evidence")} />
+          <h2>{translate("Network evidence")}</h2>
         </div>
       </div>
       <div className="graph-toolbar">
@@ -2935,10 +2906,11 @@ export function GraphExplorer({
                 })}
               </span>
             </div>
-            {/* Legend and insights share one column, so they never overlap. */}
-            <div className="graph-overlay graph-overlay-stack">
+            {/* One legend strip under the title; Fit leaves room for it. */}
+            <div className="graph-overlay graph-overlay-legend">
               <div
                 className="graph-legend-card"
+                role="group"
                 aria-label={translate("Legend")}
               >
                 {(
@@ -2962,50 +2934,10 @@ export function GraphExplorer({
                     title={translate(detail)}
                   >
                     <span className={`legend-mark legend-${kind}`} />
-                    <span>
-                      <strong>{translate(title)}</strong>
-                      <small>{translate(detail)}</small>
-                    </span>
+                    <span>{translate(title)}</span>
                   </div>
                 ))}
               </div>
-              <dl className="graph-insights">
-                <dt className="graph-insights-title">
-                  {translate("Network insights")}
-                </dt>
-                <dd />
-                {(
-                  [
-                    ["Companies", "company"],
-                    ["People", "person"],
-                    ["Shared contacts", "contact"],
-                  ] as const
-                ).map(([label, kind]) => (
-                  <Fragment key={kind}>
-                    <dt>{translate(label)}</dt>
-                    <dd>
-                      {
-                        graph.graph.nodes.filter((node) => node.kind === kind)
-                          .length
-                      }
-                    </dd>
-                  </Fragment>
-                ))}
-                <dt>{translate("Relationships")}</dt>
-                <dd>{graph.graph.links.length}</dd>
-                {!!companyFlags?.registerListed.length && (
-                  <>
-                    <dt>{translate("In the register")}</dt>
-                    <dd>{companyFlags.registerListed.length}</dd>
-                  </>
-                )}
-                {!!companyFlags?.kgdListed?.length && (
-                  <>
-                    <dt>{translate("In KGD lists")}</dt>
-                    <dd>{companyFlags.kgdListed.length}</dd>
-                  </>
-                )}
-              </dl>
             </div>
             <div
               className="graph-canvas-controls"
@@ -3097,7 +3029,6 @@ export function GraphExplorer({
             </div>
           </div>
           <aside className="graph-inspector">
-            <span className="eyebrow">{translate("Evidence panel")}</span>
             {idle && ready && (
               <OverviewPanel
                 graph={graph}
@@ -3131,7 +3062,7 @@ export function GraphExplorer({
         </p>
         <p className="graph-footer-note">
           {translate(
-            "A path through a shared person or contact is different from a direct company relationship. Confidence describes evidence strength, not a probability of wrongdoing. Unknown legal periods remain unconfirmed.",
+            "A path through a shared person or contact is different from a direct company relationship. Unknown legal periods remain unconfirmed.",
           )}
         </p>
         <button

@@ -11,14 +11,11 @@ import {
 } from "lucide-react";
 import { useI18n, translate } from "../i18n";
 import { useEffect, useState, type PointerEvent } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "react-router-dom";
-import CountUp from "../components/motion/CountUp";
 import { GroupMiniGraph } from "../components/design/GroupMiniGraph";
 import { Dropdown } from "../components/forms/Dropdown";
 import { SearchField } from "../components/forms/SearchField";
 import { DirectoryPage } from "../components/design/DirectoryPage";
-import { useMotionPreferences } from "../components/MotionPreferences";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { queryPath, useApi } from "../lib/api";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
@@ -331,9 +328,6 @@ function GroupCard({
 
 export function Clusters() {
   useI18n();
-  const { enabled } = useMotionPreferences();
-  // Cards rise in turn as they scroll into view, where the browser can tell.
-  const reveal = enabled && typeof IntersectionObserver !== "undefined";
   const [params, setParams] = useSearchParams();
   const search = params.get("search") ?? "";
   const [draft, setDraft] = useState(search);
@@ -445,16 +439,13 @@ export function Clusters() {
   return (
     <DirectoryPage
       className="clusters-page group-directory"
-      kicker={translate("Relationship intelligence")}
-      title={translate("Follow the connection.")}
-      accent={translate("connection")}
+      title={translate("Relationship groups")}
       lede={translate(
         "See why companies are grouped, what deserves a closer look and which checks are still missing.",
       )}
-      toolsTitle={translate("Search and filters")}
       toolsLabel={translate("Filter relationship groups")}
       toolsClassName="group-directory-tools"
-      resultsTitle={translate("Group list")}
+      resultsLabel={translate("Group list")}
       tools={
         <>
           <SearchField
@@ -528,51 +519,37 @@ export function Clusters() {
               }))}
             />
           </div>
-          <AnimatePresence initial={false}>
-            {hasFilters && (
-              <motion.div
-                key="applied"
-                className="group-directory-active"
-                aria-label={translate("Applied filters")}
-                initial={enabled ? { opacity: 0, height: 0 } : false}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={enabled ? { opacity: 0, height: 0 } : undefined}
-                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <SlidersHorizontalIcon aria-hidden="true" />
-                <AnimatePresence initial={false} mode="popLayout">
-                  {filters.map((filter) => (
-                    <motion.button
-                      layout={enabled}
-                      type="button"
-                      className="group-filter-chip"
-                      key={filter.key}
-                      aria-label={translate("Remove {filter}", {
-                        filter: filter.label,
-                      })}
-                      onClick={() =>
-                        update({ [filter.key]: filter.reset, page: 1 })
-                      }
-                      initial={enabled ? { opacity: 0, scale: 0.9 } : false}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={enabled ? { opacity: 0, scale: 0.9 } : undefined}
-                      transition={{ duration: 0.18 }}
-                    >
-                      {filter.label}
-                      <XIcon aria-hidden="true" />
-                    </motion.button>
-                  ))}
-                </AnimatePresence>
+          {hasFilters && (
+            <div
+              className="group-directory-active"
+              aria-label={translate("Applied filters")}
+            >
+              <SlidersHorizontalIcon aria-hidden="true" />
+              {filters.map((filter) => (
                 <button
                   type="button"
-                  className="group-filter-reset"
-                  onClick={reset}
+                  className="group-filter-chip"
+                  key={filter.key}
+                  aria-label={translate("Remove {filter}", {
+                    filter: filter.label,
+                  })}
+                  onClick={() =>
+                    update({ [filter.key]: filter.reset, page: 1 })
+                  }
                 >
-                  {translate("Reset filters")}
+                  {filter.label}
+                  <XIcon aria-hidden="true" />
                 </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              ))}
+              <button
+                type="button"
+                className="group-filter-reset"
+                onClick={reset}
+              >
+                {translate("Reset filters")}
+              </button>
+            </div>
+          )}
         </>
       }
     >
@@ -581,9 +558,7 @@ export function Clusters() {
           <h2>
             {translate("Relationship groups")}{" "}
             {records.data && !records.error && (
-              <span>
-                <CountUp value={records.data.count} />
-              </span>
+              <span>{formatCount(records.data.count)}</span>
             )}
           </h2>
           <p>
@@ -654,28 +629,13 @@ export function Clusters() {
         >
           <div className="group-directory-grid">
             {records.data.results.map((cluster, index) => (
-              <motion.div
-                key={cluster.uuid}
-                className="gd-grid-item"
-                {...(reveal
-                  ? {
-                      initial: { opacity: 0, y: 22 },
-                      whileInView: { opacity: 1, y: 0 },
-                      viewport: { once: true, amount: 0.12 },
-                      transition: {
-                        duration: 0.6,
-                        delay: Math.min(index, 6) * 0.07,
-                        ease: [0.22, 1, 0.36, 1] as const,
-                      },
-                    }
-                  : { initial: false })}
-              >
+              <div key={cluster.uuid} className="gd-grid-item">
                 <GroupCard
                   cluster={cluster}
                   directorySearch={params.toString()}
                   index={(page - 1) * 12 + index}
                 />
-              </motion.div>
+              </div>
             ))}
           </div>
           <Pagination

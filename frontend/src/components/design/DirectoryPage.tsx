@@ -1,99 +1,52 @@
-import { useId, type ReactNode, type Ref } from "react";
-import { TechHeading } from "../motion/TechHeading";
-import CountUp from "../motion/CountUp";
-import { BorderGlow } from "./BorderGlow";
-import { useMotionPreferences } from "../MotionPreferences";
-import { cx } from "../../lib/utils";
+import { type ReactNode, type Ref } from "react";
+import { cx, formatCount } from "../../lib/utils";
 import { useI18n } from "../../i18n";
 import { InfoTip } from "./DirectoryKit";
 import "../../styles/directory-system.css";
 
 export interface DirectoryPageProps {
   className?: string;
-  /** Short mono line above the heading. */
-  kicker: string;
+  /** The page heading: the plain name of the list, such as "Companies". */
   title: string;
-  /** A word or phrase of the title shown in the accent colour. */
-  accent?: string;
   lede?: ReactNode;
-  /** Section 01: its visible title and the region's accessible name. */
-  toolsTitle: string;
+  /** Accessible name of the search and filter panel. */
   toolsLabel: string;
   /** Extra classes for the tools panel (Clusters keeps its own layout). */
   toolsClassName?: string;
   tools: ReactNode;
-  /** Section 02 title (the list). */
-  resultsTitle: string;
+  /** Accessible name of the results region. */
+  resultsLabel: string;
   children: ReactNode;
   footnote?: ReactNode;
-  /** Ref and flag from useDecorationActive, for off-screen motion pauses. */
   rootRef?: Ref<HTMLDivElement>;
-  decorative?: boolean;
 }
 
-/**
- * The shared directory template: a display heading with one accent word and
- * letter hover, then numbered sections (01 search and filters, 02 the list).
- */
+/** The shared directory template: heading, search and filters, then the list. */
 export function DirectoryPage({
   className,
-  kicker,
   title,
-  accent,
   lede,
-  toolsTitle,
   toolsLabel,
   toolsClassName,
   tools,
-  resultsTitle,
+  resultsLabel,
   children,
   footnote,
   rootRef,
-  decorative,
 }: DirectoryPageProps) {
-  const { enabled } = useMotionPreferences();
-  const id = useId();
   return (
-    <div
-      ref={rootRef}
-      className={cx("dir-page", className)}
-      data-decorative-active={decorative}
-    >
+    <div ref={rootRef} className={cx("dir-page", className)}>
       <header className="dir-head">
-        <p className="dir-kicker">
-          <span className="dir-kicker-line" aria-hidden="true" />
-          {kicker}
-        </p>
-        <TechHeading
-          as="h1"
-          className="dir-display"
-          text={title}
-          accent={accent}
-          enabled={enabled}
-        />
-        {lede && <p className="dir-lede">{lede}</p>}
+        <h1 className="page-title">{title}</h1>
+        {lede && <p className="page-lede">{lede}</p>}
       </header>
       <section
-        className="dir-section dir-section--tools"
-        aria-labelledby={`${id}-tools`}
+        className={cx("panel dir-tools", toolsClassName)}
+        aria-label={toolsLabel}
       >
-        <div className="dir-label" id={`${id}-tools`}>
-          <span className="dir-index">01</span>
-          {toolsTitle}
-        </div>
-        <BorderGlow
-          className={cx("panel dir-tools", toolsClassName)}
-          role="region"
-          aria-label={toolsLabel}
-        >
-          {tools}
-        </BorderGlow>
+        {tools}
       </section>
-      <section className="dir-section" aria-labelledby={`${id}-results`}>
-        <div className="dir-label" id={`${id}-results`}>
-          <span className="dir-index">02</span>
-          {resultsTitle}
-        </div>
+      <section className="dir-section" aria-label={resultsLabel}>
         {children}
       </section>
       {footnote && <p className="dir-footnote">{footnote}</p>}
@@ -127,9 +80,7 @@ export function DirectoryResultsHead({
             <h2>
               {title}{" "}
               {typeof count === "number" && (
-                <span className="dir-count">
-                  <CountUp value={count} />
-                </span>
+                <span className="dir-count">{formatCount(count)}</span>
               )}
             </h2>
             {status && <p>{status}</p>}

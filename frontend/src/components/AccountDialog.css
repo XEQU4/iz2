@@ -215,6 +215,8 @@ html[data-motion="on"]
 }
 .account-forgot a {
   color: var(--accent-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
   overflow-wrap: anywhere;
 }
 .account-forgot a:hover {

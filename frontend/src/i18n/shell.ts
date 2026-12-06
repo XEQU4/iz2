@@ -86,4 +86,32 @@ export const shellMessages: Record<string, string> = {
   "Saved evidence supports review, not conclusions.":
     "Сохранённые факты помогают проверке, но не заменяют вывод.",
   "Data:": "Данные:",
+  "Relationships in Kazakhstan public procurement":
+    "Связи в государственных закупках Казахстана",
+  "Find a company, or open a relationship group to see how companies are linked and which saved evidence supports each link.":
+    "Найдите компанию или откройте группу связей, чтобы увидеть, как связаны компании и какие сохранённые сведения подтверждают каждую связь.",
+  "Active groups with saved evidence":
+    "Активные группы с сохранёнными сведениями",
+  "Groups to review first": "Группы для первоочередной проверки",
+  "All groups": "Все группы",
+  "Rule-based priority and source-linked explanations guide a human check.":
+    "Приоритет по правилам и объяснения со ссылками на источники помогают ручной проверке.",
+  Implemented: "Реализовано",
+  Planned: "Запланировано",
+  Results: "Результаты",
+  Staff: "Сотрудник",
+  Remove: "Удалить",
+  "Page not found": "Страница не найдена",
+  "The address may be out of date. Return to the overview.":
+    "Возможно, адрес устарел. Вернитесь к обзору.",
+  "Rule points out of 100": "Баллы правил из 100",
+  "A path through a shared person or contact is different from a direct company relationship. Unknown legal periods remain unconfirmed.":
+    "Путь через общего человека или контакт отличается от прямой связи компаний. Неизвестные юридические периоды остаются неподтверждёнными.",
+  "Could not remove this view. Refresh and try again.":
+    "Не удалось удалить вид. Обновите страницу и попробуйте снова.",
+  "Saved view removed. The group is still available in Relationship groups.":
+    "Сохранённый вид удалён. Группа по-прежнему доступна в разделе «Группы связей».",
+  "Sign out failed. Try again.": "Не удалось выйти. Попробуйте снова.",
+  "Your password could not be changed.": "Не удалось изменить пароль.",
+  "Your username could not be saved.": "Не удалось сохранить имя пользователя.",
 };

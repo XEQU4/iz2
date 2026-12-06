@@ -3,7 +3,7 @@ import { useI18n } from "../i18n";
 import { useId, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useApi, formatDate, formatMoney, safeHttpUrl } from "../lib/api";
-import { formatCompactMoney } from "../lib/utils";
+import { formatCompactMoney, formatCount } from "../lib/utils";
 import { companyNameParts, shortRegion, titleCase } from "../lib/names";
 import type {
   CompanyDetail as CompanyRecord,
@@ -30,7 +30,6 @@ import {
   Reveal,
   usePreview,
 } from "../components/design/DirectoryKit";
-import CountUp from "../components/motion/CountUp";
 import { RelatedGroups, sourceName } from "./EntityEvidence";
 import {
   EmptyLine,
@@ -1089,7 +1088,7 @@ function CompanyFigures({ company }: { company: CompanyRecord }) {
     <dl className="profile-figures">
       <KeyFigure
         label={t("Supplier contracts")}
-        value={<CountUp value={summary.supplier_count} />}
+        value={formatCount(summary.supplier_count)}
         detail={
           summary.supplier_count ? (
             <span title={formatMoney(summary.supplier_total)}>
@@ -1103,7 +1102,7 @@ function CompanyFigures({ company }: { company: CompanyRecord }) {
       {buyer && (
         <KeyFigure
           label={t("Customer contracts")}
-          value={<CountUp value={summary.customer_count} />}
+          value={formatCount(summary.customer_count)}
           detail={
             summary.customer_count ? (
               <span title={formatMoney(summary.customer_total)}>
@@ -1117,7 +1116,7 @@ function CompanyFigures({ company }: { company: CompanyRecord }) {
       )}
       <KeyFigure
         label={t("Relationship groups")}
-        value={<CountUp value={summary.related_group_count} />}
+        value={formatCount(summary.related_group_count)}
         detail={
           summary.related_group_count
             ? t("Active saved groups")
@@ -1126,7 +1125,7 @@ function CompanyFigures({ company }: { company: CompanyRecord }) {
       />
       <KeyFigure
         label={t("Current directors")}
-        value={<CountUp value={summary.current_director_count} />}
+        value={formatCount(summary.current_director_count)}
         detail={
           summary.director_count > summary.current_director_count
             ? t("{count} records in role history", {

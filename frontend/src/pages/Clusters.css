@@ -23,88 +23,9 @@
   color: var(--gd-text);
 }
 
-/* Head */
-.group-directory .gd-head {
-  display: grid;
-  gap: 18px;
-  max-width: 900px;
-}
-
-.group-directory .gd-kicker {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  color: var(--gd-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.group-directory .gd-kicker-line {
-  width: 28px;
-  height: 1px;
-  background: var(--gd-muted);
-}
-
-.group-directory .gd-display {
-  --tech-final-color: var(--gd-text);
-  margin: 0;
-  font-family: var(--gd-display-font);
-  font-size: clamp(38px, 5.4vw, 76px);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.045em;
-}
-
-.group-directory .gd-lede {
-  max-width: 620px;
-  margin: 0;
-  color: var(--gd-muted);
-  font-size: 16px;
-  line-height: 1.6;
-}
-
-/* Numbered sections */
-.group-directory .gd-section {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-.group-directory .gd-label {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: var(--gd-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.group-directory .gd-index {
-  color: #e1e5eb;
-}
-
-/* 01 Search and filters: above the results, so an open menu covers the cards. */
-.group-directory .gd-section--tools {
-  position: relative;
-  z-index: 5;
-}
-
+/* The shared .dir-tools panel sets the surface; only the inner gap differs. */
 .group-directory .group-directory-tools {
-  display: grid;
-  gap: 18px;
-  padding: 20px;
-  border: 1px solid #383c42;
-  border-radius: 16px;
-  background: linear-gradient(140deg, #222428eb, #161719f5);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
-    0 6px 24px rgba(0, 0, 0, 0.12);
-  overflow: visible;
+  gap: var(--space-4);
 }
 
 .group-directory .group-directory-filters {
@@ -199,9 +120,9 @@
   gap: 12px;
   margin: 0;
   font-family: var(--gd-display-font);
-  font-size: clamp(26px, 2.6vw, 36px);
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-size: var(--text-xl, 20px);
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .group-directory .group-directory-results-head h2 > span {

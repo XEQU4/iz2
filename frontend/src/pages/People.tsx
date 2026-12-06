@@ -33,13 +33,11 @@ import {
 } from "../components/design/DirectoryPage";
 import { Dropdown } from "../components/forms/Dropdown";
 import { SearchField } from "../components/forms/SearchField";
-import { useDecorationActive } from "../components/motion/useDecorationActive";
 import "./entities.css";
 import "./directory.css";
 
 export function People() {
-  const { t, locale } = useI18n();
-  const decoration = useDecorationActive<HTMLDivElement>();
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const search = (params.get("search") || "").slice(0, 100);
   const [draft, setDraft] = useState(search);
@@ -122,18 +120,13 @@ export function People() {
   );
   return (
     <DirectoryPage
-      rootRef={decoration.ref}
-      decorative={decoration.active}
       className="entity-page directory-page people-directory-page"
-      kicker={t("People and roles")}
-      title={t("Follow the people behind the companies.")}
-      accent={locale === "ru-RU" ? "людей" : "people"}
+      title={t("People")}
       lede={t(
         "Inspect people named in company records and the evidence behind their roles.",
       )}
-      toolsTitle={t("Search and filters")}
       toolsLabel={t("Filter people")}
-      resultsTitle={t("People list")}
+      resultsLabel={t("People list")}
       footnote={t(
         "Matching names do not establish that two records describe the same person. Personal identifiers are not exposed in this directory.",
       )}
@@ -196,7 +189,7 @@ export function People() {
       }
     >
       <DirectoryResultsHead
-        title={t("People")}
+        title={t("Results")}
         count={error ? null : held.data?.count}
         status={
           loading

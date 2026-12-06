@@ -1,633 +1,219 @@
-/*
- * About uses the Overview system (.ov, ov-section, ov-label, ov-heading,
- * ov-card from Home.css). This file adds only the About-specific parts,
- * scoped under .about-page.
- */
-
-/* Hero visual: the record-to-review flow on the right of the panel. */
-.about-page .about-hero-visual {
-  align-items: stretch;
-  padding: var(--ov-s6) var(--ov-s6) var(--ov-s6) 0;
-}
-
-.about-page .about-evidence-flow {
+/* About: plain sections on the shared scale. */
+.about-page {
   display: grid;
-  align-content: center;
-  gap: var(--ov-s3);
-  width: 100%;
-  max-width: 440px;
-  margin-left: auto;
-  padding-left: var(--ov-s4);
-  border-left: 1px solid var(--ov-line);
+  gap: var(--space-7);
+  max-width: 1120px;
+  min-width: 0;
 }
-
-.about-page .about-flow-heading {
+.about-section {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.about-text {
+  max-width: 760px;
   margin: 0;
-  color: var(--ov-muted);
-  font:
-    11px/1.4 var(--font-mono),
-    monospace;
-  letter-spacing: 0.1em;
-}
-
-.about-page .about-flow-stages {
-  display: grid;
-  gap: 22px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.about-page .about-flow-stages li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-}
-
-.about-page .about-flow-stages li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 44px;
-  left: 19.5px;
-  width: 1px;
-  height: 22px;
-  background: var(--ov-line-strong);
-}
-
-.about-page .about-flow-node {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--ov-line-strong);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ov-text);
-  transition:
-    border-color 0.6s var(--ov-ease),
-    box-shadow 0.6s var(--ov-ease);
-}
-
-.about-page .about-flow-node svg {
-  width: 16px;
-  height: 16px;
-}
-
-.about-page .about-evidence-flow[data-active="true"] .about-flow-node {
-  border-color: color-mix(in srgb, var(--ov-blue) 45%, #3c3f44);
-  box-shadow: 0 0 22px -8px var(--ov-blue);
-}
-
-.about-page .about-flow-stages strong {
-  display: block;
-  color: var(--ov-text);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.about-page .about-flow-stages li > div > span {
-  display: block;
-  margin-top: 2px;
-  color: var(--ov-muted);
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.about-page .about-flow-index {
-  color: var(--ov-dim);
-  font:
-    11px var(--font-mono),
-    monospace;
-}
-
-/* Section bodies */
-.about-page .about-purpose {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: var(--ov-s6);
-  align-items: start;
-}
-
-.about-page .about-lead {
-  margin: 0;
-  color: var(--ov-text);
-  font-size: 19px;
-  line-height: 1.55;
-}
-
-.about-page .about-caution {
-  margin: 0;
-  padding-left: var(--ov-s3);
-  border-left: 2px solid color-mix(in srgb, var(--ov-blue) 55%, transparent);
-  color: var(--ov-muted);
-  font-size: 15px;
+  color: #d6dae0;
+  font-size: var(--text-lg);
   line-height: 1.65;
 }
-
-.about-page .about-note {
-  margin: var(--ov-s3) 0 0;
-  color: var(--ov-muted);
-  font-size: 13px;
-  line-height: 1.6;
+.about-muted {
+  color: var(--muted);
+  font-size: var(--text-md);
 }
-
-.about-page .about-grid {
-  display: grid;
-  gap: var(--ov-s2);
+.about-note {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
-.about-page .about-grid > *,
-.about-page .about-grid > * > div {
-  display: flex;
-  min-width: 0;
-}
-
-.about-page .about-grid > * > div > * {
-  flex: 1;
-}
-
-.about-page .about-grid--2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.about-page .about-grid--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.about-page .about-grid--4 {
+/* Steps are links, so they keep the card glow. */
+.about-steps {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-/* Cards share the Overview glass; the spotlight draws on top. */
-.about-page .about-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: var(--ov-s3);
-}
-
-.about-page .about-card:hover {
-  border-color: #50565f;
-}
-
-.about-page .about-card h3 {
-  margin: 6px 0 0;
-  color: var(--ov-text);
-  font-family: var(--ov-display);
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.about-page .about-card p {
+  gap: var(--space-3);
   margin: 0;
-  color: var(--ov-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.about-page .about-card-icon {
-  display: inline-grid;
-  place-items: center;
-  color: var(--icon-muted);
-}
-
-.about-page .about-step-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--ov-muted);
-}
-
-.about-page .about-step-index {
-  color: var(--ov-accent);
-  font:
-    12px var(--font-mono),
-    monospace;
-  letter-spacing: 0.08em;
-}
-
-.about-page .about-step-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: var(--ov-s2);
-  border-top: 1px solid var(--ov-line);
-  color: var(--ov-text);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.about-page .about-step-link svg {
-  transition: transform 0.35s var(--ov-ease);
-}
-
-.about-page .about-step-link:hover {
-  color: var(--ov-blue);
-}
-
-.about-page .about-step-link:hover svg {
-  transform: translateX(3px);
-}
-
-.about-page .about-scope-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ov-muted);
-  font:
-    11px var(--font-mono),
-    monospace;
-  letter-spacing: 0.1em;
-}
-
-.about-page .about-scope ul {
-  display: grid;
-  gap: 10px;
-  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
-
-.about-page .about-scope li {
-  position: relative;
-  padding-left: 16px;
-  color: var(--ov-muted);
-  font-size: 14px;
-  line-height: 1.55;
+.about-steps > li {
+  min-width: 0;
 }
-
-.about-page .about-scope li::before {
-  content: "";
-  position: absolute;
-  top: 0.65em;
-  left: 0;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ov-blue);
-}
-
-.about-page .about-scope--planned {
-  border-style: dashed;
-}
-
-.about-page .about-scope--planned li::before {
-  background: var(--ov-dim);
-}
-
-/* Project: text left, one aligned group of links right. */
-.about-page .about-project-grid {
+.about-step {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: var(--ov-s6);
-  align-items: start;
-}
-
-.about-page .about-contacts {
-  display: grid;
-  padding: 6px var(--ov-s3);
-  scroll-margin-top: 96px;
-}
-
-.about-page .about-contact-row {
-  display: grid;
-  grid-template-columns: 18px 128px minmax(0, 1fr) 16px;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  color: var(--ov-text);
-  text-decoration: none;
-}
-
-.about-page .about-contact-row + .about-contact-row {
-  border-top: 1px solid var(--ov-line);
-}
-
-.about-page .about-contact-row > svg:first-child {
-  color: var(--ov-muted);
-}
-
-.about-page .about-contact-label {
-  color: var(--ov-muted);
-  font:
-    11px var(--font-mono),
-    monospace;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.about-page .about-contact-value {
-  overflow: hidden;
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.about-page .about-contact-arrow {
-  color: var(--ov-dim);
-  transition:
-    transform 0.35s var(--ov-ease),
-    color 0.2s ease;
-}
-
-.about-page .about-contact-row:hover .about-contact-value {
-  color: var(--ov-blue);
-}
-
-.about-page .about-contact-row:hover .about-contact-arrow {
-  color: var(--ov-blue);
-  transform: translate(2px, -2px);
-}
-
-@media (max-width: 1180px) {
-  .about-page .about-grid--4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1024px) {
-  .about-page .about-hero-visual {
-    padding: 0 var(--ov-s6) var(--ov-s6);
-  }
-
-  .about-page .about-evidence-flow {
-    max-width: none;
-    margin-left: 0;
-    padding: var(--ov-s4) 0 0;
-    border-top: 1px solid var(--ov-line);
-    border-left: 0;
-  }
-
-  .about-page .about-purpose,
-  .about-page .about-project-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ov-s4);
-  }
-}
-
-@media (max-width: 768px) {
-  .about-page .about-grid--2,
-  .about-page .about-grid--3 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .about-page .about-hero-visual {
-    padding: 0 var(--ov-s3) var(--ov-s4);
-  }
-
-  .about-page .about-lead {
-    font-size: 17px;
-  }
-}
-
-@media (max-width: 480px) {
-  .about-page .about-grid--4 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .about-page .about-hero-visual {
-    padding: 0 var(--ov-s2) var(--ov-s3);
-  }
-
-  .about-page .about-contact-row {
-    grid-template-columns: 18px minmax(0, 1fr) 16px;
-    row-gap: 2px;
-    padding: 10px 0;
-  }
-
-  .about-page .about-contact-label {
-    grid-column: 2;
-  }
-
-  .about-page .about-contact-value {
-    grid-column: 2;
-  }
-
-  .about-page .about-contact-arrow {
-    grid-row: 1 / span 2;
-    grid-column: 3;
-  }
-
-  .about-page .about-contact-row > svg:first-child {
-    grid-row: 1 / span 2;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .about-page .about-flow-node,
-  .about-page .about-step-link svg,
-  .about-page .about-contact-arrow {
-    transition: none;
-  }
-
-  .about-page .about-step-link:hover svg,
-  .about-page .about-contact-row:hover .about-contact-arrow {
-    transform: none;
-  }
-}
-
-html[data-motion="off"]
-  .about-page
-  :is(.about-flow-node, .about-step-link svg, .about-contact-arrow) {
-  transition: none;
-  transform: none;
-}
-
-/* Cards keep their content at the top. */
-.about-page .about-card {
-  justify-content: flex-start;
-}
-
-/* ---- Flow: straight connectors between node centres and a glow that
-   travels down the stages one after another ---- */
-.about-page .about-flow-stages li:not(:last-child)::after {
-  top: calc(50% + 20px);
-  left: 19.5px;
-  height: calc(100% - 18px);
-  background: linear-gradient(
-    var(--ov-line-strong),
-    color-mix(in srgb, var(--ov-blue) 35%, var(--ov-line-strong))
-  );
-}
-
-.about-page .about-flow-node {
-  color: #dfe3e8;
-}
-
-.about-page .about-flow-node svg {
-  width: 20px;
-  height: 20px;
-}
-
-.about-page .about-evidence-flow[data-active="true"] .about-flow-node {
-  border-color: var(--ov-line-strong);
-  box-shadow: none;
-  animation: about-flow-pulse 4.8s var(--ov-ease) infinite;
-  animation-delay: calc(var(--flow-step, 0) * 1.2s);
-}
-
-@keyframes about-flow-pulse {
-  0%,
-  30%,
-  100% {
-    border-color: var(--ov-line-strong);
-    box-shadow: none;
-    color: #dfe3e8;
-  }
-  10%,
-  18% {
-    border-color: color-mix(in srgb, var(--ov-blue) 70%, #3c3f44);
-    box-shadow:
-      0 0 24px -4px color-mix(in srgb, var(--ov-blue) 80%, transparent),
-      inset 0 0 12px -6px var(--ov-blue);
-    color: var(--ov-blue);
-  }
-}
-
-/* ---- Cards: bare icons, edge glow, steps lift like Overview ---- */
-.about-page .about-card-icon {
-  flex: none;
-  align-self: flex-start;
-}
-
-.about-page .about-card-icon svg {
-  width: 24px;
-  height: 24px;
-}
-
-.about-page a.about-card {
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-card);
   color: inherit;
   text-decoration: none;
 }
-
-.about-page .about-step-top .about-card-icon {
-  align-self: center;
+.about-step-index {
+  color: var(--accent-blue);
+  font: var(--text-xs) var(--font-mono);
+}
+.about-step h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.about-step p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+.about-step-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  color: #d0d4da;
+  font-size: var(--text-sm);
+}
+.about-step:hover .about-step-action {
+  color: var(--accent-blue);
+}
+.about-step-action svg {
+  width: 14px;
+  height: 14px;
 }
 
-.about-page a.about-step:hover .about-step-link,
-.about-page a.about-step:focus-visible .about-step-link {
-  color: var(--ov-blue);
-}
-
-.about-page a.about-step:hover .about-step-link svg {
-  transform: translateX(3px);
-}
-
-.about-page .about-contact-row > svg:first-child {
-  width: 20px;
-  height: 20px;
-}
-
-.about-page .about-contact-row:hover > svg:first-child {
-  color: var(--ov-blue);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .about-page .about-evidence-flow[data-active="true"] .about-flow-node {
-    animation: none;
-  }
-
-  .about-page .about-card-icon {
-    transition: none;
-  }
-}
-
-html[data-motion="off"] .about-page .about-evidence-flow .about-flow-node {
-  animation: none;
-}
-
-/* Card children keep their own size; only the card fills its grid cell. */
-.about-page .about-grid .about-card > * {
-  flex: 0 0 auto;
-}
-
-.about-page .about-grid .about-card > .about-step-link {
-  margin-top: auto;
-}
-
-/* Principles: plain text in three columns, like the Purpose block. */
-.about-page .about-principles {
+/* Term and description rows instead of cards. */
+.about-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ov-s4);
+  gap: var(--space-5);
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
-
-.about-page .about-principles > li {
-  padding-left: var(--ov-s3);
-  border-left: 2px solid color-mix(in srgb, var(--ov-blue) 55%, transparent);
+.about-list > div {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
 }
-
-.about-page .about-principles h3 {
-  margin: 8px 0 0;
-  color: var(--ov-text);
-  font-family: var(--ov-display);
-  font-size: 18px;
+.about-list dt h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--text);
+  font-size: var(--text-md);
   font-weight: 600;
-  letter-spacing: -0.01em;
+}
+.about-list dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
 }
 
-.about-page .about-principles p {
-  margin: 8px 0 0;
-  color: var(--ov-muted);
-  font-size: 15px;
-  line-height: 1.65;
+.about-scope {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.about-scope h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.about-scope ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
 }
 
-@media (max-width: 1024px) {
-  .about-page .about-principles {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ov-s3);
-  }
-}
-
-/* Flow rows align to the top so a two-line detail (Russian) never shifts
-   the node off the connector; each line runs node bottom to next node top. */
-.about-page .about-flow-stages li {
+.about-project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: var(--space-6);
   align-items: start;
 }
-
-.about-page .about-flow-stages li:not(:last-child)::after {
-  top: 40px;
-  height: calc(100% - 18px);
+.about-project > div {
+  display: grid;
+  gap: var(--space-3);
+}
+.about-contacts {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+.about-contact-row {
+  display: grid;
+  grid-template-columns: 16px 110px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+.about-contact-row:first-child {
+  border-top: 0;
+}
+.about-contact-row:hover .about-contact-value,
+.about-contact-row:focus-visible .about-contact-value {
+  color: var(--accent-blue);
+}
+.about-contact-row:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+.about-contact-row > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--icon-muted);
+}
+.about-contact-label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.about-contact-value {
+  color: var(--text);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+.about-contact-row > .about-contact-arrow {
+  width: 14px;
+  height: 14px;
 }
 
-.about-page .about-flow-stages li > div {
-  padding-top: 2px;
+@media (max-width: 1000px) {
+  .about-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .about-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .about-project {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-
-.about-page .about-flow-index {
-  padding-top: 12px;
-}
-
-/* Principles sit on the page background; only the later columns keep a
-   divider on the left. */
-.app-shell .about-page .about-principles {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-
-.about-page .about-principles > li:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-@media (max-width: 1024px) {
-  .about-page .about-principles > li {
-    padding-left: 0;
-    border-left: 0;
+@media (max-width: 560px) {
+  .about-page {
+    gap: var(--space-6);
+  }
+  .about-steps,
+  .about-scope {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .about-text {
+    font-size: var(--text-md);
+  }
+  .about-contact-row {
+    grid-template-columns: 16px minmax(0, 1fr) 14px;
+    padding: var(--space-2) var(--space-4);
+  }
+  .about-contact-label {
+    display: none;
   }
 }

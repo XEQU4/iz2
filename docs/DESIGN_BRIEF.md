@@ -3,7 +3,28 @@
 This brief directs the redesign of the React workspace home page (`frontend/src/pages/Home.tsx`,
 route `/app/`). AGENTS.md still wins on any conflict.
 
-**Decision of 4 December 2026.** After review, the ink-blue tint and the reduced effects
+**Polish of 6 December 2026 (current).** This note replaces the effects, headings and sky
+described in the notes below; where they disagree, this note wins.
+
+- Headings are plain text on one scale: page title 28px (`.page-title`), section title 20px
+  (`.section-title`), body 14px, captions 12px. No kicker or numbered labels above blocks, no
+  accent word, no per-letter animation (TechHeading, GlitchText and CountUp were removed).
+- Spacing and radii use the tokens in `base.css`: `--space-1..7` (4-48px), `--text-xs..2xl`,
+  `--radius-sm` (6px) and `--radius` for panels.
+- The sky is a static, seeded star field with a faint twinkle while active. The moon,
+  constellations, meteors, grain, parallax, AuroraAtmosphere, BorderBeam, HeroNetwork and the
+  navigation focus frame were removed. The WebGL particles mount only after idle, with motion
+  on and on capable devices.
+- Glow stays on clickable cards and search only. Panels, forms and tools are plain surfaces.
+- The "does not establish wrongdoing" disclaimer appears once per context (page header or
+  score explanation), not on every block.
+- Graph: nodes are sorted by ID and the force layout uses a fixed random seed, so a saved
+  version opens with the same layout every time; the intro is a short fade in place. Lines are
+  calm (no glow, glints, breathing halos or orbiting rings). The legend is one strip under the
+  title; the canvas does not repeat the group summary counts.
+- No framer-motion in the bundle; the remaining transitions are CSS on transform and opacity.
+
+**Decision of 4 December 2026 (superseded where the note above differs).** After review, the ink-blue tint and the reduced effects
 budget below were rejected. The Overview keeps the section structure `01`-`05`, but uses the
 workspace's graphite palette over the shared page background, glass cards, and the existing
 effects: AuroraAtmosphere, BorderBeam and the HeroNetwork illustration in the hero (a slowly

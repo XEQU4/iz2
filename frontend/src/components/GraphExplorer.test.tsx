@@ -372,11 +372,11 @@ describe("saved graph React lifecycle", () => {
       const point = position!.match(/translate\(([^,]+),([^)]+)\)/)!;
       const x = Number(point[1]) * scale + tx,
         y = Number(point[2]) * scale + ty;
-      // Node shape and glow stay inside; the legend column keeps its 240 px.
-      expect(x - 40 * scale).toBeGreaterThanOrEqual(240);
+      // Node shapes stay inside, below the title and legend, above the controls.
+      expect(x - 40 * scale).toBeGreaterThanOrEqual(0);
       expect(x + 40 * scale).toBeLessThanOrEqual(900);
-      expect(y - 40 * scale).toBeGreaterThanOrEqual(0);
-      expect(y + 40 * scale).toBeLessThanOrEqual(650);
+      expect(y - 40 * scale).toBeGreaterThanOrEqual(104);
+      expect(y + 40 * scale).toBeLessThanOrEqual(650 - 56);
     }
     await new Promise((resolve) => setTimeout(resolve, 60));
     expect(
@@ -1665,10 +1665,8 @@ describe("graph visual layer", () => {
     );
     expect(two.querySelector(".ring-kgd")).not.toBeNull();
     expect(screen.getByText("Flagged company")).toBeInTheDocument();
-    const insights = container.querySelector(".graph-insights")!;
-    expect(
-      within(insights as HTMLElement).getByText("In KGD lists"),
-    ).toBeInTheDocument();
+    // Counts live in the group summary beside the graph, not on the canvas.
+    expect(container.querySelector(".graph-insights")).toBeNull();
     fireEvent.click(two);
     expect(
       within(container.querySelector(".graph-inspector")!).getByText(

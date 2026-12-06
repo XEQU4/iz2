@@ -30,7 +30,6 @@ import {
 import { Dropdown } from "../components/forms/Dropdown";
 import { SearchField } from "../components/forms/SearchField";
 import { ExternalSource } from "./CompanyDetail";
-import { useDecorationActive } from "../components/motion/useDecorationActive";
 import "./entities.css";
 import "./directory.css";
 
@@ -42,8 +41,7 @@ function dateValue(value: string | null): string {
 }
 
 export function Contracts() {
-  const { t, locale } = useI18n();
-  const decoration = useDecorationActive<HTMLDivElement>();
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const page = validPage(params.get("page"));
   const search = (params.get("search") || "").slice(0, 100);
@@ -155,18 +153,13 @@ export function Contracts() {
   const sort = (value: string) => update("ordering", value);
   return (
     <DirectoryPage
-      rootRef={decoration.ref}
-      decorative={decoration.active}
       className="entity-page directory-page contracts-directory-page"
-      kicker={t("Procurement records")}
-      title={t("Every contract leaves a trail.")}
-      accent={locale === "ru-RU" ? "история" : "trail"}
+      title={t("Contracts")}
       lede={t(
         "Explore saved procurement records, their counterparties, amounts, and sources.",
       )}
-      toolsTitle={t("Search and filters")}
       toolsLabel={t("Filter contracts")}
-      resultsTitle={t("Contract list")}
+      resultsLabel={t("Contract list")}
       footnote={t(
         "Contract value is a recorded procurement amount. It does not establish damage, independent bidding, or coordinated conduct.",
       )}
@@ -250,7 +243,7 @@ export function Contracts() {
       }
     >
       <DirectoryResultsHead
-        title={t("Contracts")}
+        title={t("Results")}
         count={error ? null : held.data?.count}
         status={
           loading

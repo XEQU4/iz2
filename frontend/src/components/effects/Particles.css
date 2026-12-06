@@ -1,5 +1,3 @@
-@import "../../../../static/css/cosmic-background.css";
-
 .app-shell {
   isolation: isolate;
 }
@@ -56,10 +54,6 @@
   }
 }
 
-.iz2-cosmic-host {
-  position: absolute;
-  inset: 0;
-}
 :root[data-motion="off"] .iz2-particles-fallback > i {
   animation: none;
 }

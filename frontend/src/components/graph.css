@@ -196,7 +196,7 @@
 }
 .cluster-detail-page .page-head h1 {
   max-width: 900px;
-  font-size: clamp(26px, 3vw, 42px);
+  font-size: var(--text-2xl, 28px);
   overflow-wrap: anywhere;
 }
 .cluster-detail-page .page-head {

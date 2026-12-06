@@ -41,7 +41,6 @@ import {
 } from "../components/design/DirectoryKit";
 import { BorderGlow } from "../components/design/BorderGlow";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
-import { useDecorationActive } from "../components/motion/useDecorationActive";
 import {
   DirectoryPage,
   DirectoryResultsHead,
@@ -499,8 +498,7 @@ function Location({ company }: { company: Company }) {
 }
 
 export function Companies() {
-  const { t, locale } = useI18n();
-  const decoration = useDecorationActive<HTMLDivElement>();
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const search = (params.get("search") || "").slice(0, 100);
   const [draft, setDraft] = useState(search);
@@ -561,18 +559,13 @@ export function Companies() {
   const firstLoad = loading && !held.data;
   return (
     <DirectoryPage
-      rootRef={decoration.ref}
-      decorative={decoration.active}
       className="entity-page directory-page companies-directory-page"
-      kicker={t("Company directory")}
-      title={t("Know who is behind the contract.")}
-      accent={locale === "ru-RU" ? "контрактом" : "contract"}
+      title={t("Companies")}
       lede={t(
         "Search saved company records, inspect their roles, and follow the evidence.",
       )}
-      toolsTitle={t("Search and filters")}
       toolsLabel={t("Filter companies")}
-      resultsTitle={t("Company list")}
+      resultsLabel={t("Company list")}
       footnote={t(
         "Directory entries reflect saved source data. Company names and contact details alone do not establish a relationship.",
       )}
@@ -643,7 +636,7 @@ export function Companies() {
       }
     >
       <DirectoryResultsHead
-        title={t("Companies")}
+        title={t("Results")}
         count={error ? null : held.data?.count}
         status={
           loading

@@ -17,8 +17,6 @@ export default defineConfig(({ command }) => ({
             /react-dom|react-router|\/react\//.test(id)
           )
             return "vendor";
-          if (id.includes("node_modules") && /motion|framer/.test(id))
-            return "motion";
         },
       },
     },

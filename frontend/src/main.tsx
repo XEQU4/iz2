@@ -1,7 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { MotionConfig } from "motion/react";
 import { LucideProvider } from "lucide-react";
 import "@fontsource-variable/onest";
 import "@fontsource-variable/space-grotesk";
@@ -21,13 +20,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <LucideProvider size={16} strokeWidth={1.75}>
       <LanguageProvider>
         <BrowserRouter basename={import.meta.env.DEV ? "" : "/app"}>
-          <MotionConfig reducedMotion="user">
-            <MotionPreferences>
-              <SessionProvider>
-                <App />
-              </SessionProvider>
-            </MotionPreferences>
-          </MotionConfig>
+          <MotionPreferences>
+            <SessionProvider>
+              <App />
+            </SessionProvider>
+          </MotionPreferences>
         </BrowserRouter>
       </LanguageProvider>
     </LucideProvider>

@@ -9,10 +9,6 @@ import {
   type CSSProperties,
 } from "react";
 import { useDecorationActive } from "../motion/useDecorationActive";
-import {
-  mountCosmicScene,
-  type CosmicScene,
-} from "../../../../static/js/cosmic-scene.js";
 import "./Particles.css";
 
 const defaultColors = ["#eeeeea", "#cececa", "#a5a5a2"];
@@ -184,25 +180,9 @@ export function Particles({
     [count, paletteKey],
   );
   const { ref, active } = useDecorationActive<HTMLDivElement>(enabled);
-  const cosmicHost = useRef<HTMLDivElement>(null);
-  const cosmic = useRef<CosmicScene | null>(null);
   const runtime = useRef<Runtime | null>(null);
   const activeRef = useRef(false);
   const [mode, setMode] = useState<"pending" | "webgl" | "fallback">("pending");
-
-  useEffect(() => {
-    if (!cosmicHost.current) return;
-    const scene = mountCosmicScene(cosmicHost.current);
-    cosmic.current = scene;
-    return () => {
-      scene.destroy();
-      cosmic.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    cosmic.current?.setActive(active);
-  }, [active]);
 
   useEffect(() => {
     const container = ref.current;
@@ -439,7 +419,7 @@ export function Particles({
         window.addEventListener("pointermove", pointerMove, { passive: true });
         window.addEventListener("pointerout", pointerLeave, { passive: true });
       }
-      // Behind the moon and the rest of the sky decoration.
+      // First child, so the canvas sits behind the static star field.
       container.insertBefore(canvas, container.firstChild);
       resize();
       if (!disposed) {
@@ -500,7 +480,6 @@ export function Particles({
           />
         ))}
       </div>
-      <div className="iz2-cosmic-host" ref={cosmicHost} />
     </div>
   );
 }

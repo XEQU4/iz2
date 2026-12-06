@@ -147,7 +147,6 @@ export function SavedExplanation({
             <BookOpenTextIcon aria-hidden="true" />
           </span>
           <div>
-            <span className="eyebrow">{translate("SAVED RESULTS")}</span>
             <h2>{translate("No saved explanation")}</h2>
           </div>
         </div>
@@ -205,21 +204,12 @@ export function SavedExplanation({
           <BookOpenTextIcon aria-hidden="true" />
         </span>
         <div>
-          <span className="eyebrow">
-            {narrative
-              ? translate("BASED ON SAVED EVIDENCE")
-              : translate("SAVED EXPLANATION")}
-          </span>
           <h2>
-            <AccentLast
-              text={
-                narrative
-                  ? preparedClaims
-                    ? translate("AI-assisted explanation")
-                    : translate("Saved AI explanation")
-                  : translate("Saved summary")
-              }
-            />
+            {narrative
+              ? preparedClaims
+                ? translate("AI-assisted explanation")
+                : translate("Saved AI explanation")
+              : translate("Saved summary")}
           </h2>
           {/* Who wrote this saved text: a model, or the template when no model result was accepted. */}
           {modelComposed ? (
@@ -381,17 +371,6 @@ export function SavedExplanation({
 }
 
 /** A card heading with its last word in the accent colour. */
-export function AccentLast({ text }: { text: string }) {
-  const cut = text.lastIndexOf(" ");
-  if (cut < 0) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, cut + 1)}
-      <span className="accent-word">{text.slice(cut + 1)}</span>
-    </>
-  );
-}
-
 export function ReviewPriority({
   analysis,
   explanation,
@@ -417,10 +396,7 @@ export function ReviewPriority({
           <TargetIcon aria-hidden="true" />
         </span>
         <div>
-          <span className="eyebrow">{translate("SAVED RULE RESULTS")}</span>
-          <h2>
-            <AccentLast text={translate("Review priority")} />
-          </h2>
+          <h2>{translate("Review priority")}</h2>
         </div>
       </header>
       <p className="priority-purpose">

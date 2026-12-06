@@ -152,9 +152,11 @@ evidence panel shows the saved summary and explanation of the same graph
 snapshot.
 The persistent workspace background retains its WebGL star field and shares
 `static/js/cosmic-scene.js` and `static/css/cosmic-background.css` with the
-standalone API reference. The shared layer owns the moon, constellations and
-sparse events; API stars use a lightweight DOM field. Both entry points gate
-motion by user preference, reduced motion and document visibility. API modules
+standalone API reference. The shared layer is a static, seeded star field
+(no moon, constellations or timed events); API stars use the same DOM field.
+The WebGL layer mounts after the page is idle and only when motion is on and
+the device reports enough memory and cores; reduced motion, data saving and
+document visibility turn it off. API modules
 receive Django manifest URLs; the API shell does not mount the React workspace.
 Original identifiers, source labels and saved explanation language do not change.
 Django and Celery use Asia/Qyzylorda; timestamps remain UTC-aware and business

@@ -40,7 +40,6 @@
     0 18px 50px #00000059;
   isolation: isolate;
 }
-.graph-workspace .graph-canvas::before,
 .graph-workspace .graph-canvas::after {
   content: "";
   position: absolute;
@@ -48,34 +47,12 @@
   pointer-events: none;
   z-index: 0;
 }
-.graph-workspace .graph-canvas::before {
-  background-image:
-    radial-gradient(1.6px 1.6px at 8% 22%, #d8e2f0aa, transparent),
-    radial-gradient(1.2px 1.2px at 18% 64%, #ddd8f080, transparent),
-    radial-gradient(2px 2px at 27% 12%, #c9d6ea66, transparent),
-    radial-gradient(1.3px 1.3px at 36% 82%, #d8e2f080, transparent),
-    radial-gradient(1px 1px at 44% 38%, #ffffff88, transparent),
-    radial-gradient(1.8px 1.8px at 57% 90%, #ddd8f066, transparent),
-    radial-gradient(1.2px 1.2px at 63% 16%, #d8e2f099, transparent),
-    radial-gradient(2.4px 2.4px at 71% 58%, #c9d6ea4d, transparent),
-    radial-gradient(1.4px 1.4px at 79% 8%, #ffffff77, transparent),
-    radial-gradient(1.6px 1.6px at 86% 34%, #ddd8f080, transparent),
-    radial-gradient(1.1px 1.1px at 93% 72%, #d8e2f080, transparent),
-    radial-gradient(1.5px 1.5px at 4% 88%, #c9d6ea66, transparent),
-    radial-gradient(3px 3px at 49% 66%, #9fb4d022, transparent),
-    radial-gradient(4px 4px at 22% 40%, #b8b0d01c, transparent),
-    radial-gradient(4px 4px at 76% 80%, #9fb4d01c, transparent);
-  opacity: 0.85;
-}
 .graph-workspace .graph-canvas::after {
   background: radial-gradient(
     ellipse 80% 75% at 50% 50%,
     transparent 55%,
     #050506cc 100%
   );
-}
-.graph-workspace[data-motion-active="true"] .graph-canvas::before {
-  animation: graph-drift 38s ease-in-out infinite alternate;
 }
 .graph-workspace .graph-canvas > svg {
   position: relative;
@@ -119,40 +96,31 @@
   background: var(--graph-accent);
   border-radius: 2px;
 }
-.graph-workspace .graph-legend-card,
-.graph-workspace .graph-insights {
-  padding: 12px 14px;
-  border: 1px solid #383c4280;
-  border-radius: 10px;
-  background: #141619e6;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 12px 30px #00000059;
+/* Legend: one quiet strip under the title, wrapping on narrow stages; the
+   view controls keep the bottom edge. */
+.graph-workspace .graph-overlay-legend {
+  top: 64px;
+  left: 12px;
+  right: 12px;
 }
 .graph-workspace .graph-legend-card {
-  top: 82px;
-  left: 20px;
-  display: grid;
-  gap: 10px;
-  max-width: 220px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #383c4280;
+  border-radius: var(--radius-sm, 6px);
+  background: #141619e6;
 }
 .graph-workspace .graph-legend-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-.graph-workspace .graph-legend-item > span:last-child {
-  display: grid;
-  gap: 1px;
-}
-.graph-workspace .graph-legend-item strong {
-  color: #e4e6ea;
+  gap: 6px;
+  color: #c9ccd2;
   font-family: var(--font-body);
   font-size: 12px;
-  font-weight: 500;
-}
-.graph-workspace .graph-legend-item small {
-  color: var(--graph-muted);
-  font-size: 10px;
 }
 .graph-workspace .legend-mark {
   flex: 0 0 18px;
@@ -162,14 +130,11 @@
 .graph-workspace .legend-company {
   background: #60a5fa;
   clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
-  box-shadow: 0 0 10px #3b82f6;
-  filter: drop-shadow(0 0 4px #3b82f6);
 }
 .graph-workspace .legend-person {
   flex-basis: 14px;
   border-radius: 50%;
   background: radial-gradient(circle, #ede9fe 0 30%, #a78bfa 32% 100%);
-  box-shadow: 0 0 10px #a78bfa;
 }
 .graph-workspace .legend-contact {
   flex-basis: 8px;
@@ -177,7 +142,6 @@
   margin: 0 5px;
   border-radius: 50%;
   background: #2dd4bf;
-  box-shadow: 0 0 8px #2dd4bf;
 }
 .graph-workspace .legend-role,
 .graph-workspace .legend-weak {
@@ -187,42 +151,6 @@
 .graph-workspace .legend-weak {
   border-top: 2px dashed #fbbf24;
 }
-.graph-workspace .graph-insights {
-  left: 20px;
-  bottom: 18px;
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 7px 22px;
-  min-width: 190px;
-}
-.graph-workspace .graph-insights dt {
-  color: var(--graph-muted);
-  font-size: 11px;
-}
-.graph-workspace .graph-insights dt::first-letter {
-  text-transform: uppercase;
-}
-.graph-workspace .graph-insights dd {
-  margin: 0;
-  color: #e4e6ea;
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.graph-workspace .graph-insights .graph-insights-title {
-  color: #e4e6ea;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #383c4280;
-}
-.graph-workspace .graph-insights-title + dd {
-  border-bottom: 1px solid #383c4280;
-}
-
 /* Nodes */
 .graph-workspace .graph-node {
   cursor: pointer;
@@ -240,7 +168,7 @@
   --node-core: #ffffff;
 }
 .graph-workspace .graph-node .node-halo {
-  opacity: 0.75;
+  opacity: 0;
   pointer-events: none;
   transition: opacity 220ms;
 }
@@ -251,14 +179,10 @@
   fill: #141619e6;
   stroke: var(--node);
   stroke-width: 1.8px;
-  filter: drop-shadow(0 0 6px var(--node));
-  transition:
-    stroke-width 200ms,
-    filter 200ms;
+  transition: stroke-width 200ms;
 }
 .graph-workspace .graph-node .node-core {
   fill: var(--node-core);
-  filter: drop-shadow(0 0 5px var(--node));
   pointer-events: none;
 }
 .graph-workspace .node-contact .node-shape {
@@ -283,13 +207,11 @@
 .graph-workspace .graph-node:hover .node-shape,
 .graph-workspace .graph-node.neighbour .node-shape {
   stroke-width: 2.4px;
-  filter: drop-shadow(0 0 10px var(--node));
 }
 .graph-workspace .graph-node.selected .node-shape,
 .graph-workspace .graph-node:focus-visible .node-shape {
   stroke: #ffffff;
   stroke-width: 2.6px;
-  filter: drop-shadow(0 0 14px var(--node));
 }
 .graph-workspace .graph-node.selected .node-halo {
   opacity: 1;
@@ -297,19 +219,6 @@
 .graph-workspace .graph-node.selected .node-aura,
 .graph-workspace .graph-node:focus-visible .node-aura {
   opacity: 0.9;
-}
-.graph-workspace .graph-node.node-hub .node-halo {
-  opacity: 1;
-}
-.graph-workspace[data-motion-active="true"] .graph-node.node-hub .node-halo {
-  animation: graph-breathe 5.5s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.graph-workspace[data-motion-active="true"] .graph-node.selected .node-aura {
-  animation: graph-orbit 9s linear infinite;
-  transform-box: fill-box;
-  transform-origin: center;
 }
 .graph-workspace .node-pin {
   fill: #8fc9ff40;
@@ -344,8 +253,8 @@
 .graph-workspace .graph-node .node-meta {
   fill: #6fa8ff;
   font-family: "IBM Plex Mono", monospace;
-  font-size: 9px;
-  letter-spacing: 0.04em;
+  font-size: 10px;
+  letter-spacing: 0.02em;
 }
 .graph-workspace .node-person .node-meta {
   fill: #b9a6ff;
@@ -359,17 +268,16 @@
   stroke: var(--relationship-colour, #60a5fa);
   stroke-width: 1.4px;
   stroke-linecap: round;
-  opacity: 0.55;
+  opacity: 0.4;
   fill: none;
   cursor: pointer;
-  filter: drop-shadow(0 0 3px var(--relationship-colour, #60a5fa));
   transition:
     opacity 220ms,
     stroke-width 200ms;
 }
 .graph-workspace .graph-link.weak {
-  stroke-dasharray: 5 5;
-  opacity: 0.45;
+  stroke-dasharray: 4 5;
+  opacity: 0.32;
 }
 .graph-workspace .graph-link.selected,
 .graph-workspace .graph-link:focus-visible,
@@ -393,10 +301,6 @@
   stroke-linecap: round;
   opacity: 0.85;
   pointer-events: none;
-  filter: drop-shadow(0 0 4px var(--relationship-colour));
-}
-.graph-workspace[data-motion-active="true"] .graph-link-glint {
-  animation: graph-edge-glint 3.6s linear infinite;
 }
 .graph-workspace .graph-edge-label {
   cursor: pointer;
@@ -729,61 +633,11 @@
 .graph-workspace[data-motion-active="false"] .graph-filters label {
   transition: none;
 }
-.graph-workspace[data-motion-active="false"] .node-aura,
-.graph-workspace[data-motion-active="false"] .node-halo,
-.graph-workspace[data-motion-active="false"] .graph-link-glint,
-.graph-workspace[data-motion-active="false"] .graph-canvas::before {
-  animation: none;
-}
-html[data-motion="off"] .graph-workspace .node-aura,
-html[data-motion="off"] .graph-workspace .node-halo,
-html[data-motion="off"] .graph-workspace .graph-link-glint,
-html[data-motion="off"] .graph-workspace .graph-canvas::before {
-  animation: none;
-}
-@keyframes graph-breathe {
-  0%,
-  100% {
-    opacity: 0.75;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.12);
-  }
-}
-@keyframes graph-orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes graph-drift {
-  to {
-    transform: translate(-14px, 10px);
-  }
-}
-@keyframes graph-edge-glint {
-  to {
-    stroke-dashoffset: -27;
-  }
-}
 /* Keep in step with GRAPH_OVERLAY_MIN_WIDTH: narrow stages hide the cards and Fit uses the full width. */
 @container (max-width: 640px) {
-  .graph-workspace .graph-legend-card,
-  .graph-workspace .graph-insights {
-    display: none;
-  }
   .graph-workspace .graph-overlay-title {
     top: 14px;
     left: 16px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .graph-workspace .node-aura,
-  .graph-workspace .node-halo,
-  .graph-workspace .graph-link-glint,
-  .graph-workspace .graph-canvas::before {
-    animation: none !important;
   }
 }
 .graph-workspace .graph-tooltip {
@@ -793,7 +647,6 @@ html[data-motion="off"] .graph-workspace .graph-canvas::before {
 /* Particles travel along visible relationships in their colour. */
 .graph-workspace .graph-particle {
   fill: color-mix(in srgb, var(--relationship-colour, #60a5fa) 70%, #ffffff);
-  filter: drop-shadow(0 0 4px var(--relationship-colour, #60a5fa));
   pointer-events: none;
 }
 .graph-workspace[data-motion-active="false"] .graph-particle,
@@ -822,7 +675,6 @@ html[data-motion="off"] .graph-workspace .graph-particle {
 }
 .graph-workspace .graph-node.hover-near .node-shape {
   stroke-width: 2.4px;
-  filter: drop-shadow(0 0 10px var(--node));
 }
 .graph-workspace .graph-node.hover-near .node-label-box {
   stroke: var(--node);
@@ -879,7 +731,8 @@ html[data-motion="off"] .graph-workspace .graph-particle {
 
 /* Relationship types absent from this version stay available but recede. */
 .graph-workspace .graph-filters label.graph-filter-empty {
-  opacity: 0.45;
+  border-style: dashed;
+  color: #9aa0a8;
 }
 .graph-workspace .graph-filters label.graph-filter-empty:has(input:checked) {
   background: #1e2024cc;
@@ -1015,34 +868,6 @@ html[data-motion="off"] .graph-workspace .graph-particle {
   }
 }
 
-/* Legend and insights in one column at the top left: they stack and never
-   overlap; on a short stage the column scrolls inside itself. */
-.graph-workspace .graph-overlay-stack {
-  top: 82px;
-  bottom: 18px;
-  left: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 210px;
-  overflow: hidden;
-}
-.graph-workspace .graph-overlay-stack > .graph-legend-card,
-.graph-workspace .graph-overlay-stack > .graph-insights {
-  position: static;
-  flex: none;
-  max-width: none;
-  min-width: 0;
-}
-.graph-workspace .graph-overlay-stack > .graph-legend-card {
-  gap: 8px;
-}
-@container (max-width: 640px) {
-  .graph-workspace .graph-overlay-stack {
-    display: none;
-  }
-}
-
 /* Under the graph: one glass bar with the status, the reading note and the
    clear action; the spotlight glows on hover like the other cards. */
 .graph-workspace .graph-footer {
@@ -1142,65 +967,6 @@ html[data-motion="off"] .graph-workspace .graph-particle {
 @media (prefers-reduced-motion: reduce) {
   .graph-workspace .graph-footer,
   .graph-workspace .graph-footer-clear {
-    transition: none;
-  }
-}
-
-/* Compact overlay: the column hugs its content, never clips a card and lets
-   pointer events through its empty area to the graph below. */
-.graph-workspace .graph-overlay-stack {
-  bottom: auto;
-  max-height: calc(100% - 100px);
-  gap: 8px;
-  width: 196px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-  pointer-events: none;
-}
-.graph-workspace .graph-overlay-stack::-webkit-scrollbar {
-  display: none;
-}
-.graph-workspace .graph-overlay-stack > * {
-  pointer-events: auto;
-}
-.graph-workspace .graph-overlay-stack > .graph-legend-card {
-  gap: 7px;
-  padding: 11px 12px;
-}
-.graph-workspace .graph-overlay-stack .graph-legend-item {
-  gap: 9px;
-  min-height: 16px;
-}
-/* The detail stays in the item's tooltip; the card shows names only. */
-.graph-workspace .graph-overlay-stack .graph-legend-item small {
-  display: none;
-}
-.graph-workspace .graph-overlay-stack .graph-legend-item strong {
-  font-size: 12px;
-}
-.graph-workspace .graph-overlay-stack > .graph-insights {
-  gap: 5px 16px;
-  padding: 11px 12px;
-}
-.graph-workspace .graph-overlay-stack > .graph-insights dt {
-  font-size: 11.5px;
-}
-.graph-workspace .graph-overlay-stack > .graph-legend-card,
-.graph-workspace .graph-overlay-stack > .graph-insights {
-  transition:
-    border-color 0.25s ease,
-    box-shadow 0.3s ease;
-}
-.graph-workspace .graph-overlay-stack > .graph-legend-card:hover,
-.graph-workspace .graph-overlay-stack > .graph-insights:hover {
-  border-color: color-mix(in srgb, var(--accent-blue, #8aabd6) 45%, #383c42);
-  box-shadow:
-    0 12px 30px #00000059,
-    0 0 18px -8px var(--accent-blue, #8aabd6);
-}
-@media (prefers-reduced-motion: reduce) {
-  .graph-workspace .graph-overlay-stack > * {
     transition: none;
   }
 }

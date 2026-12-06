@@ -26,7 +26,6 @@ import {
   PasswordStrength,
 } from "../components/forms/PasswordField";
 import { BorderGlow } from "../components/design/BorderGlow";
-import { TechHeading } from "../components/motion/TechHeading";
 import { PageState, Pagination } from "../components/ui";
 import {
   accountErrors,
@@ -103,7 +102,6 @@ function SavedGraphViews() {
     >
       <div className="profile-saved-heading">
         <div>
-          <span className="eyebrow">{t("SAVED TO YOUR ACCOUNT")}</span>
           <h2 id="profile-saved-title">{t("Your graph views")}</h2>
           <p>
             {t(
@@ -534,8 +532,7 @@ export function Profile() {
     return (
       <div className="profile-page profile-signed-out">
         <div className="profile-signed-out-intro">
-          <span className="eyebrow">{t("PERSONAL WORKSPACE")}</span>
-          <TechHeading as="h1" text={t("Your account starts here.")} />
+          <h1 className="page-title">{t("Your account starts here.")}</h1>
           <p>
             {t(
               "Sign in or create an account to keep graph positions, selected nodes and relationship filters across browsers and devices. Guest views stay only in this browser.",
@@ -594,12 +591,12 @@ export function Profile() {
       <header className="profile-header">
         <Monogram name={account.username} round />
         <div className="profile-header-text">
-          <span className="eyebrow">
-            {account.role === "staff"
-              ? t("STAFF ACCOUNT")
-              : t("PERSONAL WORKSPACE")}
-          </span>
-          <h1>{user.username ?? account.username}</h1>
+          <h1>
+            {user.username ?? account.username}
+            {account.role === "staff" && (
+              <span className="profile-role">{t("Staff")}</span>
+            )}
+          </h1>
           <p>
             <span>
               <MailIcon aria-hidden="true" />{" "}

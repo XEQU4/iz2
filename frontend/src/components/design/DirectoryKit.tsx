@@ -19,7 +19,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n";
 import {
@@ -28,7 +27,6 @@ import {
   type OrganisationKind,
 } from "../../lib/names";
 import { cx } from "../../lib/utils";
-import { useMotionPreferences } from "../MotionPreferences";
 
 const KIND_ICONS: Record<OrganisationKind, LucideIcon> = {
   business: Building2Icon,
@@ -160,8 +158,6 @@ export function ViewToggle({
   onChange: (view: DirectoryView) => void;
 }) {
   const { t } = useI18n();
-  const { enabled } = useMotionPreferences();
-  const id = useId();
   const options: [DirectoryView, string, ReactNode][] = [
     ["list", t("List"), <ListIcon key="list" aria-hidden="true" />],
     ["cards", t("Cards"), <LayoutGridIcon key="cards" aria-hidden="true" />],
@@ -173,18 +169,11 @@ export function ViewToggle({
           key={key}
           type="button"
           aria-pressed={value === key}
+          aria-label={label}
           onClick={() => onChange(key)}
         >
           {value === key && (
-            <motion.span
-              layoutId={`${id}-view`}
-              className="dir-view__marker"
-              transition={
-                enabled
-                  ? { type: "spring", stiffness: 420, damping: 34 }
-                  : { duration: 0 }
-              }
-            />
+            <span className="dir-view__marker" aria-hidden="true" />
           )}
           {icon}
           <span>{label}</span>
@@ -317,7 +306,7 @@ export function usePreview<K extends string | number>(reset: unknown) {
   };
 }
 
-/** Animate a preview open and closed; on reduced motion it simply appears. */
+/** A preview that fades in when opened (CSS, opacity and transform only) and closes at once. */
 export function Reveal({
   open,
   id,
@@ -329,33 +318,15 @@ export function Reveal({
   children: ReactNode;
   onClosed?: () => void;
 }) {
-  const { enabled } = useMotionPreferences();
-  const [mounted, setMounted] = useState(open);
+  const wasOpen = useRef(open);
   useEffect(() => {
-    if (open) setMounted(true);
-    else if (!enabled) {
-      setMounted(false);
-      onClosed?.();
-    }
-  }, [open, enabled]);
-  if (!mounted) return null;
+    if (wasOpen.current && !open) onClosed?.();
+    wasOpen.current = open;
+  }, [open]);
+  if (!open) return null;
   return (
-    <motion.div
-      id={id}
-      className="dir-reveal"
-      initial={enabled ? { height: 0, opacity: 0 } : false}
-      animate={
-        open ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }
-      }
-      transition={{ duration: enabled ? 0.32 : 0, ease: [0.22, 1, 0.36, 1] }}
-      onAnimationComplete={() => {
-        if (!open) {
-          setMounted(false);
-          onClosed?.();
-        }
-      }}
-    >
+    <div id={id} className="dir-reveal">
       {children}
-    </motion.div>
+    </div>
   );
 }

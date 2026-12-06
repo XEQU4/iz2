@@ -7,7 +7,6 @@ import {
   FileTextIcon,
   InfoIcon,
   LayoutDashboardIcon,
-  LockIcon,
   LogInIcon,
   MenuIcon,
   NetworkIcon,
@@ -30,17 +29,15 @@ import {
   useNavigate,
 } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
-import { motion } from "motion/react";
 import { LoginDialog, useSession } from "./components/Session";
 import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
-import { FocusFrame } from "./components/motion/FocusFrame";
-import { isKeyboardFocus } from "./lib/utils";
-import Particles from "./components/effects/Particles";
 import WorkspaceFooter from "./components/WorkspaceFooter";
 import "./styles/topbar.css";
-import Home from "./pages/Home";
+const Home = lazy(() => import("./pages/Home"));
+// The starfield (WebGL) is decoration: it loads after the page, never on the critical path.
+const Particles = lazy(() => import("./components/effects/Particles"));
 const Companies = lazy(() =>
   import("./pages/Companies").then((m) => ({ default: m.Companies })),
 );
@@ -74,21 +71,15 @@ const navigation = [
 ];
 function Brand({ compact = false }: { compact?: boolean }) {
   useI18n();
-  return <BrandLink compact={compact} caption={t("INTELLIGENCE")} />;
+  return <BrandLink compact={compact} />;
 }
 function SideNav({ close }: { close?: () => void }) {
   useI18n();
-  const { enabled } = useMotionPreferences();
-  const [hoverPath, setHoverPath] = useState<string | null>(null);
-  const [focusedPath, setFocusedPath] = useState<string | null>(null);
-  const focusPath = hoverPath ?? focusedPath;
-  const scope = close ? "mobile-navigation" : "navigation";
   return (
     <>
       <div className="sidebar-brand">
         <Brand />
       </div>
-      <div className="nav-label">{t("WORKSPACE")}</div>
       <nav className="primary-nav" aria-label={t("Main navigation")}>
         {navigation.map(({ path, name, icon: Icon }) => (
           <NavLink
@@ -96,15 +87,6 @@ function SideNav({ close }: { close?: () => void }) {
             to={path}
             end={path === "/"}
             onClick={close}
-            onPointerEnter={(event) => {
-              if (event.pointerType !== "touch") setHoverPath(path);
-            }}
-            onPointerLeave={() => setHoverPath(null)}
-            onFocus={(event) => {
-              // Keyboard focus only: a mouse click leaves no focus frame.
-              if (isKeyboardFocus(event.currentTarget)) setFocusedPath(path);
-            }}
-            onBlur={() => setFocusedPath(null)}
             className={({ isActive }) =>
               isActive ? "nav-link active" : "nav-link"
             }
@@ -112,21 +94,8 @@ function SideNav({ close }: { close?: () => void }) {
             {({ isActive }) => (
               <>
                 {isActive && (
-                  <motion.span
-                    className="nav-active-surface"
-                    layoutId={
-                      close ? "mobile-navigation-active" : "navigation-active"
-                    }
-                    transition={{
-                      duration: enabled ? 0.28 : 0,
-                      ease: "easeOut",
-                    }}
-                    aria-hidden="true"
-                  />
+                  <span className="nav-active-surface" aria-hidden="true" />
                 )}
-                {/* Hover or keyboard focus only; the active page has its own
-                    surface, so a mouse click leaves no frame behind. */}
-                {focusPath === path && <FocusFrame scope={scope} />}
                 <Icon aria-hidden="true" />
                 <span className="nav-name">{t(name)}</span>
               </>
@@ -135,16 +104,6 @@ function SideNav({ close }: { close?: () => void }) {
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <div className="sidebar-note">
-          <span className="note-symbol">
-            <LockIcon aria-hidden="true" />
-          </span>
-          <p>
-            {t("Evidence first.")}
-            <br />
-            <span>{t("Every connection has a source.")}</span>
-          </p>
-        </div>
         <a
           href="/api/v1/docs/"
           target="_blank"
@@ -154,12 +113,42 @@ function SideNav({ close }: { close?: () => void }) {
           <FileTextIcon aria-hidden="true" /> {t("API documentation")}{" "}
           <ArrowUpRightIcon aria-hidden="true" />
         </a>
-        <div className="sidebar-version">
-          <span>{t("IZ2 WORKSPACE")}</span>
-          <span>{t("V1.0")}</span>
-        </div>
       </div>
     </>
+  );
+}
+/** Mount the starfield once the browser is idle, and only where it is cheap. */
+function DeferredDecoration() {
+  const { enabled } = useMotionPreferences();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!enabled || !decorationAffordable()) return;
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(() => setReady(true), { timeout: 2500 })
+      : window.setTimeout(() => setReady(true), 1200);
+    return () => {
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, [enabled]);
+  if (!ready) return null;
+  return (
+    <Suspense fallback={null}>
+      <Particles />
+    </Suspense>
+  );
+}
+function decorationAffordable() {
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  if (nav.connection?.saveData) return false;
+  if ((nav.deviceMemory ?? 8) < 4) return false;
+  if ((nav.hardwareConcurrency ?? 8) < 4) return false;
+  return (
+    typeof window.matchMedia !== "function" ||
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
 function Layout() {
@@ -204,7 +193,7 @@ function Layout() {
   }
   return (
     <div className="app-shell">
-      <Particles />
+      <DeferredDecoration />
       <a href="#main-content" className="skip-link">
         {t("Skip to content")}
       </a>
@@ -274,18 +263,12 @@ function Layout() {
           </form>
           <div className="topbar-actions">
             <LanguageSwitch />
-            <span
-              className={"connection-status " + (session ? "connected" : "")}
-            >
-              <i />
-              {t(
-                session
-                  ? "API connected"
-                  : loading
-                    ? "Connecting"
-                    : "API unavailable",
-              )}
-            </span>
+            {!session && !loading && (
+              <span className="connection-status" role="status">
+                <i />
+                {t("API unavailable")}
+              </span>
+            )}
             <button
               type="button"
               className={
@@ -368,10 +351,9 @@ function NotFound() {
   useI18n();
   return (
     <div className="not-found">
-      <span className="eyebrow">{t("404 / UNCHARTED TERRITORY")}</span>
-      <h1>{t("This page is outside the network.")}</h1>
+      <h1 className="page-title">{t("Page not found")}</h1>
       <p className="muted">
-        {t("Return to the workspace to continue exploring saved evidence.")}
+        {t("The address may be out of date. Return to the overview.")}
       </p>
       <Link className="button button-primary" to="/">
         {t("Back to overview")} <ArrowRightIcon />
