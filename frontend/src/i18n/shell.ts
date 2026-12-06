@@ -114,4 +114,54 @@ export const shellMessages: Record<string, string> = {
   "Sign out failed. Try again.": "Не удалось выйти. Попробуйте снова.",
   "Your password could not be changed.": "Не удалось изменить пароль.",
   "Your username could not be saved.": "Не удалось сохранить имя пользователя.",
+  // Phone header and menu.
+  Settings: "Настройки",
+  SETTINGS: "НАСТРОЙКИ",
+  Language: "Язык",
+  Animations: "Анимация",
+  On: "Вкл.",
+  Off: "Выкл.",
+  "Close search": "Закрыть поиск",
+  // Request failures: only catalogued server messages are shown (lib/api.ts).
+  "Your session has expired. Refresh the page and try again.":
+    "Сессия устарела. Обновите страницу и попробуйте снова.",
+  "Sign in to continue.": "Войдите, чтобы продолжить.",
+  "You do not have permission for this action.":
+    "Недостаточно прав для этого действия.",
+  "The data changed in the meantime. Reload the page and try again.":
+    "Данные успели измениться. Обновите страницу и попробуйте снова.",
+  "The request is too large.": "Запрос слишком большой.",
+  "Too many attempts. Wait a minute and try again.":
+    "Слишком много попыток. Подождите минуту и попробуйте снова.",
+  "The server could not complete the request. Try again later.":
+    "Сервер не смог выполнить запрос. Попробуйте позже.",
+  "Sign out before creating another account.":
+    "Выйдите из аккаунта, прежде чем создавать новый.",
+  "Account access is temporarily unavailable. Please try again shortly.":
+    "Вход временно недоступен. Попробуйте чуть позже.",
+  "The graph or personal view changed. Reload before saving.":
+    "Граф или личный вид изменились. Обновите страницу перед сохранением.",
+  "The current graph changed. Reload before saving.":
+    "Текущий граф изменился. Обновите страницу перед сохранением.",
+  "This view was changed in another tab. Reload before saving.":
+    "Вид изменён в другой вкладке. Обновите страницу перед сохранением.",
+  "This view was changed in another tab. Reload before removing it.":
+    "Вид изменён в другой вкладке. Обновите страницу перед удалением.",
+  "The task broker is unavailable.": "Очередь задач недоступна.",
+  "Only active groups can be recalculated.":
+    "Пересчитать можно только активную группу.",
+  "Select a group containing 1 to 500 companies.":
+    "Выберите группу, в которой от 1 до 500 компаний.",
+  "The selected companies cannot be recalculated.":
+    "Выбранные компании нельзя пересчитать.",
+  "Only active groups can be analysed.":
+    "Анализировать можно только активную группу.",
+  "An active saved graph is required.": "Нужен активный сохранённый граф.",
+  "The analysis options are invalid.": "Неверные параметры анализа.",
+  "The configured analysis provider is unavailable.":
+    "Настроенный сервис анализа недоступен.",
+  "Session listing needs the database session store.":
+    "Список сеансов недоступен на этом сервере.",
+  "The request is invalid.": "Некорректный запрос.",
+  "Unknown API endpoint.": "Такого адреса API нет.",
 };

@@ -19,7 +19,7 @@ import {
   type RefObject,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ApiError, apiFetch, getJson } from "../lib/api";
+import { ApiError, apiFetch, getJson, setCsrfRecovery } from "../lib/api";
 import type {
   AccountRegistration,
   Capabilities,
@@ -115,6 +115,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [commit, failure]);
 
+  // A write rejected for a stale CSRF token asks here for a fresh one (once).
+  // The fresh session is shown at once, so a sign-in or sign-out made in another
+  // tab is visible; an ordinary write is retried only for the same account.
+  useEffect(
+    () =>
+      setCsrfRecovery(async (scope) => {
+        const before = sessionRef.current?.user.id ?? null;
+        const fresh = await getJson<Session>("session/");
+        if (mounted.current) {
+          sessionRef.current = fresh;
+          setSession(fresh);
+        }
+        if (scope === "same-user" && (fresh.user.id ?? null) !== before)
+          return null;
+        return fresh.csrf_token;
+      }),
+    [],
+  );
+
   useEffect(() => {
     mounted.current = true;
     void refresh().catch(() => undefined);
@@ -141,6 +160,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           method: "POST",
           body: { username, password },
           csrfToken: current.csrf_token,
+          csrfRetry: "any",
         });
         commit(result, request);
       } catch (value) {
@@ -162,10 +182,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const current = sessionRef.current;
       if (!current || current.user.role === "anonymous") return;
-      await apiFetch<void>("session/logout/", {
-        method: "POST",
-        csrfToken: current.csrf_token,
-      });
+      try {
+        await apiFetch<void>("session/logout/", {
+          method: "POST",
+          csrfToken: current.csrf_token,
+          csrfRetry: "any",
+        });
+      } catch (value) {
+        // Signed out in another tab already: the goal is reached.
+        if (!(value instanceof ApiError && value.code === "not_authenticated"))
+          throw value;
+      }
       // Logout rotates CSRF. Clear local authority before retrieving the new anonymous token.
       if (mounted.current && request === sequence.current) {
         sessionRef.current = null;
@@ -194,6 +221,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           method: "POST",
           body: details,
           csrfToken: current.csrf_token,
+          csrfRetry: "any",
         });
         commit(result, request);
       } catch (value) {

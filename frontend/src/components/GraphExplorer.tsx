@@ -1,6 +1,7 @@
 import {
   BookOpenTextIcon,
   BookmarkIcon,
+  ChevronDownIcon,
   CircleHelpIcon,
   DownloadIcon,
   ImageDownIcon,
@@ -2246,6 +2247,8 @@ export function GraphExplorer({
 }) {
   const { language } = useI18n();
   const helpId = useId();
+  const legendId = useId();
+  const [legendOpen, setLegendOpen] = useState(false);
   const [idle, setIdle] = useState(true);
   const { user, csrfToken, loading: sessionLoading } = useSession();
   const { ref: workspace, active: decorationActive } =
@@ -2676,7 +2679,7 @@ export function GraphExplorer({
       if (!abort.signal.aborted && controller.current === ownedController) {
         const conflict = error instanceof ApiError && error.status === 409;
         const graphChanged =
-          conflict && /current graph changed/i.test(error.message);
+          conflict && /current graph changed/i.test(error.serverMessage ?? "");
         if (
           error instanceof ApiError &&
           (conflict ||
@@ -2907,8 +2910,25 @@ export function GraphExplorer({
               </span>
             </div>
             {/* One legend strip under the title; Fit leaves room for it. */}
-            <div className="graph-overlay graph-overlay-legend">
+            <div
+              className="graph-overlay graph-overlay-legend"
+              data-open={legendOpen}
+            >
+              {/* Phones: the legend folds behind this button so it does not
+                  cover the graph; wider screens always show the strip. */}
+              <button
+                type="button"
+                className="graph-legend-toggle"
+                aria-expanded={legendOpen}
+                aria-controls={legendId}
+                onClick={() => setLegendOpen((open) => !open)}
+              >
+                <InfoIcon aria-hidden="true" />
+                {translate("Legend")}
+                <ChevronDownIcon aria-hidden="true" />
+              </button>
               <div
+                id={legendId}
                 className="graph-legend-card"
                 role="group"
                 aria-label={translate("Legend")}

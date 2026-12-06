@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { isKnownMessage } from "../i18n";
 export {
   formatMoney,
   formatDate,
@@ -12,19 +13,69 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details: unknown;
+  /** The server's own text, for logic only: never shown unless it is a known message. */
+  readonly serverMessage: string | null;
 
   constructor(
     message: string,
     status = 0,
     code = "network_error",
     details: unknown = null,
+    serverMessage: string | null = null,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.details = details;
+    this.serverMessage = serverMessage;
   }
+}
+
+export const SESSION_EXPIRED_MESSAGE =
+  "Your session has expired. Refresh the page and try again.";
+
+/**
+ * Text shown for a failed request: the server's message only when the interface
+ * knows it (and can translate it), otherwise a plain message for the status.
+ * Framework texts such as "CSRF Failed: …" never reach the page.
+ */
+export function displayMessage(
+  status: number,
+  code: string,
+  serverMessage: string | null,
+): string {
+  if (code === "csrf_failed" || code === "session_expired")
+    return SESSION_EXPIRED_MESSAGE;
+  if (serverMessage && isKnownMessage(serverMessage)) return serverMessage;
+  if (code === "not_authenticated") return "Sign in to continue.";
+  if (status === 403) return "You do not have permission for this action.";
+  if (status === 404) return "The requested record was not found.";
+  if (status === 409)
+    return "The data changed in the meantime. Reload the page and try again.";
+  if (status === 413) return "The request is too large.";
+  if (status === 429) return "Too many attempts. Wait a minute and try again.";
+  if (status >= 500)
+    return "The server could not complete the request. Try again later.";
+  return "The request could not be completed.";
+}
+
+/**
+ * Who a refreshed CSRF token may act for. "same-user" (the default) retries only
+ * when the session still belongs to the same account, so a sign-in or sign-out
+ * in another tab never turns a pending change into someone else's. "any" is for
+ * sign-in, sign-up and sign-out, which act on whatever the session now is.
+ */
+export type CsrfRetryScope = "same-user" | "any";
+type CsrfRecovery = (scope: CsrfRetryScope) => Promise<string | null>;
+let csrfRecovery: CsrfRecovery | null = null;
+
+/** The session provider registers how to fetch a fresh token; returns an unregister. */
+export function setCsrfRecovery(recover: CsrfRecovery | null): () => void {
+  csrfRecovery = recover;
+  return () => {
+    if (csrfRecovery === recover) csrfRecovery = null;
+  };
 }
 
 const API_PREFIX = "/api/v1/";
@@ -82,6 +133,8 @@ export interface ApiFetchOptions {
   body?: unknown;
   csrfToken?: string | null;
   signal?: AbortSignal;
+  /** See CsrfRetryScope; false never retries. */
+  csrfRetry?: CsrfRetryScope | false;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -95,6 +148,51 @@ function isAbort(error: unknown): boolean {
 export async function apiFetch<T = unknown>(
   path: string,
   options: ApiFetchOptions = {},
+): Promise<T> {
+  try {
+    return await requestOnce<T>(path, options);
+  } catch (error) {
+    const scope = options.csrfRetry ?? "same-user";
+    if (
+      !(error instanceof ApiError) ||
+      error.code !== "csrf_failed" ||
+      scope === false ||
+      !csrfRecovery ||
+      options.signal?.aborted
+    )
+      throw error;
+    // The token went stale (a sign-in or sign-out in another tab, or an expired
+    // cookie): fetch a fresh one once and repeat the request with it.
+    let token: string | null = null;
+    try {
+      token = await csrfRecovery(scope);
+    } catch (refreshError) {
+      if (isAbort(refreshError)) throw refreshError;
+    }
+    if (!token || options.signal?.aborted) throw sessionExpired(error);
+    try {
+      return await requestOnce<T>(path, { ...options, csrfToken: token });
+    } catch (retryError) {
+      if (retryError instanceof ApiError && retryError.code === "csrf_failed")
+        throw sessionExpired(retryError);
+      throw retryError;
+    }
+  }
+}
+
+function sessionExpired(cause: ApiError): ApiError {
+  return new ApiError(
+    SESSION_EXPIRED_MESSAGE,
+    cause.status || 403,
+    "session_expired",
+    null,
+    cause.serverMessage,
+  );
+}
+
+async function requestOnce<T>(
+  path: string,
+  options: ApiFetchOptions,
 ): Promise<T> {
   const method = options.method ?? "GET";
   const write = method !== "GET";
@@ -150,15 +248,20 @@ export async function apiFetch<T = unknown>(
   if (!response.ok) {
     const envelope =
       isRecord(value) && isRecord(value.error) ? value.error : null;
-    throw new ApiError(
-      envelope && typeof envelope.message === "string"
-        ? envelope.message
-        : "The request could not be completed.",
-      response.status,
+    const code =
       envelope && typeof envelope.code === "string"
         ? envelope.code
-        : "request_failed",
+        : "request_failed";
+    const serverMessage =
+      envelope && typeof envelope.message === "string"
+        ? envelope.message
+        : null;
+    throw new ApiError(
+      displayMessage(response.status, code, serverMessage),
+      response.status,
+      code,
       envelope?.details ?? null,
+      serverMessage,
     );
   }
   return value as T;

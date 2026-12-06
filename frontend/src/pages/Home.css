@@ -475,6 +475,31 @@ html[lang="ru"] .ov {
   }
 }
 
+/* Phones: a narrow number column on the heading's first-line baseline, with
+   the progress line kept to the left of the numbers. */
+@container (max-width: 520px) {
+  .ov-step {
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: baseline;
+  }
+
+  .ov-step-index {
+    align-self: baseline;
+    line-height: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-shell .ov-steps-card {
+    padding-left: 34px;
+  }
+
+  .app-shell .ov-steps-track {
+    left: 16px;
+  }
+}
+
 /* Section heading with a link on the right. */
 .ov-head {
   display: flex;

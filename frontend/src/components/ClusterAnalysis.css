@@ -1487,14 +1487,36 @@ html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
   .cluster-review-layout
   .analysis-metrics
   dd.is-text {
-  max-width: 48%;
+  /* One line: the description on the left wraps instead of the value. */
+  flex: none;
   color: var(--rv-muted);
   font:
     500 13px/1.35 "Onest Variable",
     sans-serif;
-  white-space: normal;
+  white-space: nowrap;
+  text-align: right;
 }
 
 .app-shell .cluster-detail-page .cluster-review-layout .cluster-history-select {
   margin-top: 14px;
+}
+
+/* Phones: the text keeps the full row width and the actions move under it,
+   so two buttons no longer squeeze the title to a few characters a line. */
+@media (max-width: 600px) {
+  .app-shell .cluster-detail-page .cluster-evidence-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 10px;
+  }
+  .app-shell .cluster-detail-page .cluster-evidence-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .cluster-detail-page .cluster-evidence-actions {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
 }

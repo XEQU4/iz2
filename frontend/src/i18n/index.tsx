@@ -59,6 +59,11 @@ function subscribe(notify: () => void): () => void {
   };
 }
 
+/** Whether the interface catalogue has this message (and so a Russian rendering). */
+export function isKnownMessage(message: string): boolean {
+  return Object.prototype.hasOwnProperty.call(messages, message);
+}
+
 /** Translate application messages only. Source values and saved prose remain original. */
 export function translate(
   message: string,

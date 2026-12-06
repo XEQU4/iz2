@@ -75,6 +75,50 @@ it("changes shell titles and navigation without resetting the search or scrollin
   fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
 });
 
+it("opens the phone search from its icon, closes it with Escape and keeps settings in the menu", async () => {
+  render(
+    <MemoryRouter initialEntries={["/profile"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Profile fixture");
+  const header = document.querySelector("header.topbar")!;
+  const toggle = screen.getByRole("button", { name: "Search companies" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(toggle).toHaveAttribute("aria-controls", "global-search");
+  expect(header).not.toHaveClass("search-open");
+  fireEvent.click(toggle);
+  expect(header).toHaveClass("search-open");
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const input = screen.getByRole("textbox", { name: "Search companies" });
+  await vi.waitFor(() => expect(input).toHaveFocus());
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(header).not.toHaveClass("search-open");
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: "Close search" }));
+  expect(header).not.toHaveClass("search-open");
+
+  fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+  const settings = within(screen.getByRole("dialog")).getByRole("group", {
+    name: "Settings",
+  });
+  expect(
+    within(settings).getByRole("button", { name: "Switch to Russian" }),
+  ).toBeInTheDocument();
+  // Reduced motion (mocked) keeps the animation switch off and disabled.
+  const motion = within(settings).getByRole("switch", { name: "Animations" });
+  expect(motion).toHaveAttribute("aria-checked", "false");
+  expect(motion).toBeDisabled();
+  fireEvent.click(
+    within(settings).getByRole("button", { name: "Switch to Russian" }),
+  );
+  expect(
+    within(screen.getByRole("dialog")).getByRole("group", {
+      name: "Настройки",
+    }),
+  ).toBeInTheDocument();
+});
+
 it("translates About arrays and footer navigation while preserving authors and contacts", () => {
   act(() => setLanguage("ru"));
   render(

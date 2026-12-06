@@ -129,6 +129,15 @@
   color: var(--dir-dim);
 }
 
+/* A long company name stays on one line; the full name is in the title. */
+.app-shell .profile-page .profile-role-chips a span.profile-role-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .app-shell .profile-page .profile-role-chips a:hover {
   border-color: color-mix(in srgb, var(--dir-blue) 55%, #383c42);
 }
@@ -980,4 +989,12 @@ html[data-motion="off"]
   svg {
   width: 11px;
   height: 11px;
+}
+
+.app-shell .profile-page .profile-role-chips li {
+  min-width: 0;
+  max-width: 100%;
+}
+.app-shell .profile-page .profile-role-chips a > span:first-child {
+  flex: none;
 }

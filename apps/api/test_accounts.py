@@ -52,6 +52,39 @@ class AccountApiTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertFalse(get_user_model().objects.filter(username='new-reader').exists())
 
+    def assert_csrf_failed(self, response):
+        self.assertEqual(response.status_code, 403)
+        error = response.json()['error']
+        self.assertEqual(error['code'], 'csrf_failed')
+        self.assertEqual(error['message'], 'Your session has expired. Refresh the page and try again.')
+        self.assertNotIn('CSRF', error['message'])
+        self.assertNotIn('X-Csrftoken', response.content.decode())
+
+    def test_login_after_sign_in_elsewhere_fails_with_a_stable_code_and_succeeds_with_a_fresh_token(self):
+        stale = self.bootstrap()
+        # Another tab signs in through /admin/, which rotates the CSRF secret and cookie.
+        get_user_model().objects.filter(pk=self.other.pk).update(is_staff=True)
+        response = self.client.post('/admin/login/', {'username': self.other.username, 'password': PASSWORD,
+            'csrfmiddlewaretoken': stale, 'next': '/admin/'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.get('/api/v1/session/').json()['user']['username'], self.other.username)
+        credentials = {'username': self.user.username, 'password': PASSWORD}
+        self.assert_csrf_failed(self.client.post('/api/v1/session/login/', credentials, format='json',
+            HTTP_X_CSRFTOKEN=stale))
+        response = self.client.post('/api/v1/session/login/', credentials, format='json',
+            HTTP_X_CSRFTOKEN=self.bootstrap())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['user']['username'], self.user.username)
+
+    def test_authenticated_write_with_a_stale_token_keeps_csrf_protection(self):
+        stale = self.bootstrap()
+        self.sign_in()
+        self.assert_csrf_failed(self.client.post('/api/v1/session/logout/', HTTP_X_CSRFTOKEN=stale))
+        self.assert_csrf_failed(self.client.post('/api/v1/session/logout/'))
+        self.assertEqual(self.client.get('/api/v1/session/').json()['user']['username'], self.user.username)
+        self.assertEqual(self.client.post('/api/v1/session/logout/',
+            HTTP_X_CSRFTOKEN=self.bootstrap()).status_code, 204)
+
     def test_register_hashes_password_and_rotates_session_csrf_without_privileges(self):
         token = self.bootstrap()
         response = self.client.post('/api/v1/session/register/', self.registration(), format='json', HTTP_X_CSRFTOKEN=token)

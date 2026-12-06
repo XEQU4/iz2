@@ -161,7 +161,9 @@ export function PersonDetail() {
                 <li key={company.id}>
                   <Link to={`/companies/${company.id}`} title={company.name}>
                     <span>{roleName(company.roles, t)}</span>
-                    {companyNameParts(company.name).display}
+                    <span className="profile-role-chip-name">
+                      {companyNameParts(company.name).display}
+                    </span>
                   </Link>
                 </li>
               ))}

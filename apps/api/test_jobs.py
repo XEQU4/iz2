@@ -96,7 +96,7 @@ class JobApiTests(JobFixtures, TestCase):
         for url in (self.graph_url, self.analysis_url):
             response = client.post(url, '{}', content_type='application/json')
             self.assertEqual(response.status_code, 403)
-            self.assertEqual(response.json()['error']['code'], 'permission_denied')
+            self.assertEqual(response.json()['error']['code'], 'csrf_failed')
         self.assertEqual(GraphRebuildJob.objects.count(), 0)
         self.assertEqual(AnalysisJob.objects.count(), 0)
         self.graph_dispatch.assert_not_called()

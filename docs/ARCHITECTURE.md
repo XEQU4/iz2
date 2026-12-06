@@ -138,7 +138,14 @@ contain "@"); the Django admin accepts the username only. Both failures return o
 the password hasher, and username and email share one per-account attempt
 quota. `account/sessions/` lists the account's signed-in sessions (a coarse
 device label and times; no IPs, user agents or session keys) and can end all
-but the current one. Only staff can request recalculation/generation.
+but the current one. A stale CSRF token (after a sign-in or sign-out in another
+tab, such as `/admin/`) returns `403 csrf_failed` with a plain message, never
+DRF's header text. The client then fetches a fresh token once and repeats the
+request: sign-in, sign-up and sign-out repeat for any session, other writes only
+while the session belongs to the same account. A second failure shows "Your
+session has expired. Refresh the page and try again." The interface shows only
+server messages it knows (and translates); anything else becomes a plain message
+for the HTTP status. Only staff can request recalculation/generation.
 There is no HTTP collection-start endpoint. Redis shares account quotas across
 processes and account operations fail closed when that backend is unavailable.
 
@@ -159,7 +166,11 @@ workspace the sky is a lazy chunk mounted once the page is idle; data saving or
 a device with less than 4 GB of memory or 4 cores gets the same scene held
 still. framer-motion stays out of the entry bundle: the pages that animate load
 it with their own chunks, and the sidebar's animated highlight loads after
-idle (until then the same surfaces are drawn without motion). API modules
+idle (until then the same surfaces are drawn without motion). On phones
+(600px and narrower) the header holds the menu, the logo, a search icon and the
+account; the search field opens across the row from its icon, and the language
+and animation controls sit in the menu. The graph legend folds behind a
+"Legend" button there. API modules
 receive Django manifest URLs; the API shell does not mount the React workspace.
 Original identifiers, source labels and saved explanation language do not change.
 Django and Celery use Asia/Qyzylorda; timestamps remain UTC-aware and business

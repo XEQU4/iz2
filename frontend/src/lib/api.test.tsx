@@ -1,6 +1,14 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiFetch, apiPath, getJson, queryPath, useApi } from "./api";
+import {
+  ApiError,
+  apiFetch,
+  apiPath,
+  getJson,
+  queryPath,
+  setCsrfRecovery,
+  useApi,
+} from "./api";
 import { formatDate, formatMoney, safeHttpUrl } from "./utils";
 
 function json(value: unknown, status = 200): Response {
@@ -137,8 +145,156 @@ describe("same-origin API boundary", () => {
     await expect(getJson("clusters/fixture/view/")).rejects.toMatchObject({
       status: 409,
       code: "view_conflict",
-      message: "Reload before saving.",
+      // An unknown server text stays available to logic but is not displayed.
+      message:
+        "The data changed in the meantime. Reload the page and try again.",
+      serverMessage: "Reload before saving.",
       details: { revision: 4 },
+    });
+  });
+
+  it("never displays framework error text and shows known messages as they are", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          json(
+            {
+              error: {
+                code: "permission_denied",
+                message:
+                  "CSRF Failed: CSRF token from the 'X-Csrftoken' HTTP header incorrect.",
+              },
+            },
+            403,
+          ),
+        )
+        .mockResolvedValueOnce(
+          json(
+            {
+              error: {
+                code: "throttled",
+                message:
+                  "Request was throttled. Expected available in 9 seconds.",
+              },
+            },
+            429,
+          ),
+        )
+        .mockResolvedValueOnce(
+          json(
+            {
+              error: {
+                code: "invalid_credentials",
+                message: "Invalid username, email or password.",
+              },
+            },
+            403,
+          ),
+        ),
+    );
+    const first = (await getJson("companies/").catch(
+      (error) => error,
+    )) as ApiError;
+    expect(first.message).toBe("You do not have permission for this action.");
+    expect(first.message).not.toMatch(/CSRF|X-Csrftoken/);
+    await expect(getJson("companies/")).rejects.toMatchObject({
+      message: "Too many attempts. Wait a minute and try again.",
+    });
+    await expect(getJson("companies/")).rejects.toMatchObject({
+      message: "Invalid username, email or password.",
+    });
+  });
+
+  describe("stale CSRF token", () => {
+    const csrfFailed = () =>
+      json(
+        {
+          error: {
+            code: "csrf_failed",
+            message:
+              "Your session has expired. Refresh the page and try again.",
+          },
+        },
+        403,
+      );
+    let unregister: () => void = () => undefined;
+    afterEach(() => unregister());
+
+    it("fetches a fresh token once and repeats the write with it", async () => {
+      const recover = vi.fn().mockResolvedValue("fresh-token");
+      unregister = setCsrfRecovery(recover);
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce(csrfFailed())
+        .mockResolvedValueOnce(json({ ok: true }));
+      vi.stubGlobal("fetch", fetcher);
+      await expect(
+        apiFetch("session/login/", {
+          method: "POST",
+          csrfToken: "stale-token",
+          csrfRetry: "any",
+          body: { username: "reader" },
+        }),
+      ).resolves.toEqual({ ok: true });
+      expect(recover).toHaveBeenCalledOnce();
+      expect(recover).toHaveBeenCalledWith("any");
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(fetcher.mock.calls[0][1].headers["X-CSRFToken"]).toBe(
+        "stale-token",
+      );
+      expect(fetcher.mock.calls[1][1].headers["X-CSRFToken"]).toBe(
+        "fresh-token",
+      );
+      expect(fetcher.mock.calls[1][1].body).toBe(
+        JSON.stringify({ username: "reader" }),
+      );
+    });
+
+    it("shows a plain session message when the repeat also fails", async () => {
+      const recover = vi.fn().mockResolvedValue("fresh-token");
+      unregister = setCsrfRecovery(recover);
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce(csrfFailed())
+        .mockResolvedValueOnce(csrfFailed());
+      vi.stubGlobal("fetch", fetcher);
+      await expect(
+        apiFetch("account/", { method: "PATCH", csrfToken: "stale", body: {} }),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: "session_expired",
+        message: "Your session has expired. Refresh the page and try again.",
+      });
+      expect(recover).toHaveBeenCalledWith("same-user");
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not repeat a write when the account changed in another tab", async () => {
+      unregister = setCsrfRecovery(vi.fn().mockResolvedValue(null));
+      const fetcher = vi.fn().mockResolvedValueOnce(csrfFailed());
+      vi.stubGlobal("fetch", fetcher);
+      await expect(
+        apiFetch("account/", { method: "PATCH", csrfToken: "stale", body: {} }),
+      ).rejects.toMatchObject({ code: "session_expired" });
+      expect(fetcher).toHaveBeenCalledOnce();
+    });
+
+    it("never retries other refusals", async () => {
+      const recover = vi.fn().mockResolvedValue("fresh-token");
+      unregister = setCsrfRecovery(recover);
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce(
+          json({ error: { code: "permission_denied", message: "x" } }, 403),
+        );
+      vi.stubGlobal("fetch", fetcher);
+      await expect(
+        apiFetch("account/", { method: "PATCH", csrfToken: "t", body: {} }),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+      expect(recover).not.toHaveBeenCalled();
+      expect(fetcher).toHaveBeenCalledOnce();
     });
   });
 

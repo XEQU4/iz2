@@ -175,6 +175,120 @@ describe("Django session state", () => {
     expect(localStorage).not.toHaveBeenCalled();
   });
 
+  it("recovers a login whose token went stale in another tab with one fresh-token retry", async () => {
+    const csrfFailed = () =>
+      response(
+        {
+          error: {
+            code: "csrf_failed",
+            message:
+              "Your session has expired. Refresh the page and try again.",
+          },
+        },
+        403,
+      );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(response(anonymous))
+      .mockResolvedValueOnce(csrfFailed())
+      .mockResolvedValueOnce(
+        response({ ...anonymous, csrf_token: "fresh-anonymous-token" }),
+      )
+      .mockResolvedValueOnce(response(authenticated));
+    vi.stubGlobal("fetch", fetcher);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("csrf")).toHaveTextContent("anonymous-token"),
+    );
+    fireEvent.click(screen.getByText("Test login"));
+    await waitFor(() =>
+      expect(screen.getByTestId("role")).toHaveTextContent("user"),
+    );
+    expect(fetcher).toHaveBeenCalledTimes(4);
+    expect(fetcher.mock.calls[2][0]).toBe("/api/v1/session/");
+    expect(fetcher.mock.calls[3][0]).toBe("/api/v1/session/login/");
+    expect(fetcher.mock.calls[3][1].headers["X-CSRFToken"]).toBe(
+      "fresh-anonymous-token",
+    );
+    expect(screen.getByTestId("csrf")).toHaveTextContent("login-rotated-token");
+    expect(screen.getByTestId("session-error")).toHaveTextContent("none");
+  });
+
+  it("shows a plain expired-session error when the fresh-token retry also fails", async () => {
+    const csrfFailed = () =>
+      response(
+        {
+          error: {
+            code: "csrf_failed",
+            message:
+              "Your session has expired. Refresh the page and try again.",
+          },
+        },
+        403,
+      );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(response(anonymous))
+      .mockResolvedValueOnce(csrfFailed())
+      .mockResolvedValueOnce(response(anonymous))
+      .mockResolvedValueOnce(csrfFailed());
+    vi.stubGlobal("fetch", fetcher);
+    render(
+      <SessionProvider>
+        <LoginDialog open onOpenChange={() => undefined} />
+      </SessionProvider>,
+    );
+    const username = await screen.findByLabelText("Username or email");
+    await waitFor(() => expect(username).toBeEnabled());
+    fireEvent.change(username, { target: { value: "reviewer" } });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "test-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Sign in$/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your session has expired. Refresh the page and try again.",
+    );
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/CSRF/);
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  });
+
+  it("does not retry another account's write after the session changed in another tab", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(response(authenticated))
+      .mockResolvedValueOnce(
+        response({ error: { code: "csrf_failed", message: "expired" } }, 403),
+      )
+      .mockResolvedValueOnce(
+        response({
+          ...authenticated,
+          user: { id: 99, username: "someone-else", role: "user" },
+          csrf_token: "other-account-token",
+        }),
+      );
+    vi.stubGlobal("fetch", fetcher);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("role")).toHaveTextContent("user"),
+    );
+    fireEvent.click(screen.getByText("Test password change"));
+    await waitFor(() =>
+      expect(screen.getByTestId("session-error")).toHaveTextContent(
+        "session_expired",
+      ),
+    );
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(screen.getByTestId("csrf")).toHaveTextContent("other-account-token");
+  });
+
   it("fails closed when bootstrap fails and never turns a failed login into an authenticated session", async () => {
     const fetcher = vi
       .fn()

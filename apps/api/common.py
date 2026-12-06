@@ -8,7 +8,7 @@ from django.core.exceptions import (ValidationError as DjangoValidationError,
     RequestDataTooBig, TooManyFieldsSent, SuspiciousOperation)
 from rest_framework import generics, serializers
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import APIException, ErrorDetail, ValidationError, ParseError
+from rest_framework.exceptions import APIException, ErrorDetail, ValidationError, ParseError, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
@@ -33,6 +33,10 @@ def exception_handler(exc, context):
         exc = ApiError('invalid_request', 'The request is invalid.', 400)
     if isinstance(exc, DjangoValidationError):
         exc = ValidationError(getattr(exc, 'message_dict', None) or exc.messages)
+    if isinstance(exc, PermissionDenied) and str(exc.detail).startswith('CSRF Failed:'):
+        # DRF's text names the header and the failed check; clients get a stable code
+        # (the client fetches a fresh token once and retries) and a plain message.
+        exc = ApiError('csrf_failed', 'Your session has expired. Refresh the page and try again.', 403)
     response = drf_exception_handler(exc, context)
     if response is None:
         # A programming/database failure must never expose tracebacks or credentials.

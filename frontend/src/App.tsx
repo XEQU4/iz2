@@ -20,7 +20,14 @@ import {
 } from "lucide-react";
 import { translate as t, useI18n, LanguageSwitch } from "./i18n";
 import { BrandLink } from "./components/BrandMark";
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   Link,
   NavLink,
@@ -186,6 +193,7 @@ function SideNav({ close }: { close?: () => void }) {
           </NavLink>
         ))}
       </nav>
+      {close && <DrawerSettings />}
       <div className="sidebar-bottom">
         <div className="sidebar-note">
           <span className="note-symbol">
@@ -212,6 +220,43 @@ function SideNav({ close }: { close?: () => void }) {
         </div>
       </div>
     </>
+  );
+}
+/**
+ * Language and animation controls inside the phone menu: the narrow header
+ * keeps only the logo, search and account.
+ */
+function DrawerSettings() {
+  useI18n();
+  const { enabled, toggle, reduced } = useMotionPreferences();
+  return (
+    <div className="drawer-settings" role="group" aria-label={t("Settings")}>
+      <div className="nav-label">{t("SETTINGS")}</div>
+      <div className="drawer-setting">
+        <span>{t("Language")}</span>
+        <LanguageSwitch />
+      </div>
+      <div className="drawer-setting">
+        <span id="drawer-motion-label">{t("Animations")}</span>
+        <button
+          type="button"
+          className={"drawer-toggle" + (enabled ? " is-on" : "")}
+          role="switch"
+          aria-checked={enabled}
+          aria-labelledby="drawer-motion-label"
+          onClick={toggle}
+          disabled={reduced}
+          title={
+            reduced
+              ? t("Reduced motion follows your device settings")
+              : undefined
+          }
+        >
+          <ZapIcon aria-hidden="true" />
+          <span>{enabled ? t("On") : t("Off")}</span>
+        </button>
+      </div>
+    </div>
   );
 }
 /**
@@ -258,6 +303,9 @@ function Layout() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
   const [mobile, setMobile] = useState(false);
   const [login, setLogin] = useState(false);
   const [accountMode, setAccountMode] = useState<"login" | "register">("login");
@@ -265,6 +313,7 @@ function Layout() {
   const { enabled, toggle, reduced } = useMotionPreferences();
   useEffect(() => {
     setMobile(false);
+    setSearchOpen(false);
     if (hash) {
       const frame = requestAnimationFrame(() => {
         document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -292,6 +341,16 @@ function Layout() {
         (search.trim() ? "?search=" + encodeURIComponent(search.trim()) : ""),
     );
     setSearch("");
+    setSearchOpen(false);
+  }
+  // On phones the search field opens from its icon and takes the header row.
+  function openSearch() {
+    setSearchOpen(true);
+    requestAnimationFrame(() => searchInput.current?.focus());
+  }
+  function closeSearch() {
+    setSearchOpen(false);
+    requestAnimationFrame(() => searchToggle.current?.focus());
   }
   return (
     <div className="app-shell">
@@ -303,7 +362,7 @@ function Layout() {
         <SideNav />
       </aside>
       <div className="workspace">
-        <header className="topbar">
+        <header className={"topbar" + (searchOpen ? " search-open" : "")}>
           <div className="mobile-brand">
             <Brand compact />
           </div>
@@ -353,17 +412,48 @@ function Layout() {
               </li>
             </ol>
           </nav>
-          <form className="global-search" role="search" onSubmit={submit}>
+          <form
+            id="global-search"
+            className="global-search"
+            role="search"
+            onSubmit={submit}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && searchOpen) {
+                event.preventDefault();
+                closeSearch();
+              }
+            }}
+          >
             <SearchIcon aria-hidden="true" />
             <input
+              ref={searchInput}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               maxLength={100}
               placeholder={t("Search company or BIN")}
               aria-label={t("Search companies")}
             />
+            <button
+              type="button"
+              className="icon-button search-close"
+              onClick={closeSearch}
+              aria-label={t("Close search")}
+            >
+              <XIcon aria-hidden="true" />
+            </button>
           </form>
           <div className="topbar-actions">
+            <button
+              ref={searchToggle}
+              type="button"
+              className="icon-button search-toggle"
+              onClick={openSearch}
+              aria-label={t("Search companies")}
+              aria-expanded={searchOpen}
+              aria-controls="global-search"
+            >
+              <SearchIcon aria-hidden="true" />
+            </button>
             <LanguageSwitch />
             <span
               className={"connection-status " + (session ? "connected" : "")}

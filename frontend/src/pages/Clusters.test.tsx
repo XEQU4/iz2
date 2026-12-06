@@ -360,7 +360,7 @@ describe("relationship group directory", () => {
       );
     show();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Synthetic temporary failure",
+      "The server could not complete the request",
     );
     expect(
       screen.queryByText("No active relationship groups saved"),

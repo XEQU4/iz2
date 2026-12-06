@@ -332,6 +332,23 @@ describe("saved graph React lifecycle", () => {
     expect(JSON.parse(fetcher.mock.calls[2][1].body).revision).toBe(9);
   });
 
+  it("folds the legend behind a toggle that names its list and reports its state", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const { container } = render(<GraphExplorer graph={graph} />);
+    const toggle = await screen.findByRole("button", { name: "Legend" });
+    const overlay = container.querySelector(".graph-overlay-legend")!;
+    const list = screen.getByRole("group", { name: "Legend" });
+    expect(toggle).toHaveAttribute("aria-controls", list.id);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(overlay).toHaveAttribute("data-open", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(overlay).toHaveAttribute("data-open", "true");
+    expect(within(list).getByText("Verified person")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(overlay).toHaveAttribute("data-open", "false");
+  });
+
   it("uses the Vite route base for graph company navigation during development", async () => {
     render(<GraphExplorer graph={graph} />);
     await waitFor(() =>
@@ -870,9 +887,7 @@ describe("graph Save View contract", () => {
       expect(screen.getByRole("button", { name: "Fit" })).toBeEnabled(),
     );
     expect(screen.getByRole("button", { name: "Save view" })).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "temporarily unavailable",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Try again later");
     fireEvent.click(
       screen.getByRole("button", { name: "company: Synthetic Company One" }),
     );

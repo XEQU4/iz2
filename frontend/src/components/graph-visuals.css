@@ -505,7 +505,8 @@
 }
 .graph-workspace .graph-help-tip {
   position: absolute;
-  right: 0;
+  /* The help button is the first control, so the tip opens to the right. */
+  left: 0;
   bottom: calc(100% + 10px);
   width: max-content;
   max-width: min(320px, 70vw);
@@ -968,5 +969,59 @@ html[data-motion="off"] .graph-workspace .graph-particle {
   .graph-workspace .graph-footer,
   .graph-workspace .graph-footer-clear {
     transition: none;
+  }
+}
+
+/* Legend labels never wrap; the toggle is for phones only. */
+.graph-workspace .graph-legend-item {
+  white-space: nowrap;
+}
+.graph-workspace .graph-legend-toggle {
+  display: none;
+}
+@media (max-width: 600px) {
+  .graph-workspace .graph-overlay-legend {
+    right: auto;
+  }
+  .graph-workspace .graph-legend-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid #383c42;
+    border-radius: var(--radius-sm, 6px);
+    background: #141619e6;
+    color: #c9ccd2;
+    font: 500 12px/1 var(--font-body);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .graph-workspace .graph-legend-toggle svg {
+    width: 14px;
+    height: 14px;
+  }
+  .graph-workspace .graph-legend-toggle svg:last-child {
+    transition: transform 160ms ease;
+  }
+  .graph-workspace
+    .graph-overlay-legend[data-open="true"]
+    .graph-legend-toggle
+    svg:last-child {
+    transform: rotate(180deg);
+  }
+  .graph-workspace .graph-legend-toggle:focus-visible {
+    outline: 2px solid var(--accent-blue, #8aabd6);
+    outline-offset: 2px;
+  }
+  /* Folded by default; when opened it lists one entry per line. */
+  .graph-workspace .graph-legend-card {
+    display: none;
+  }
+  .graph-workspace .graph-overlay-legend[data-open="true"] .graph-legend-card {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 10px 12px;
   }
 }
