@@ -450,7 +450,7 @@ export const commonMessages: Record<string, string> = {
     "В нём видны общие телефоны и адреса почты, поэтому открыть его могут только сотрудники.",
   "Back to relationship groups": "К группам связей",
   ACCOUNT: "АККАУНТ",
-  "Your account is confirmed.": "Аккаунт подтверждён.",
+  "Your email is confirmed.": "Почта подтверждена.",
   "You are signed in right away. We also email a link to confirm the address.":
     "Вы войдёте сразу. Ссылку для подтверждения адреса мы пришлём на почту.",
   "Forgot your password?": "Забыли пароль?",

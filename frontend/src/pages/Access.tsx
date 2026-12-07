@@ -99,7 +99,7 @@ export function ConfirmPage() {
       <span className="eyebrow">{t("ACCOUNT")}</span>
       <h1>
         {state === "done"
-          ? t("Your account is confirmed.")
+          ? t("Your email is confirmed.")
           : t("This confirmation link is invalid or has expired.")}
       </h1>
       <p className="muted">
