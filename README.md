@@ -18,7 +18,7 @@
 
 IZ2 is a thesis prototype for researchers and procurement reviewers. It collects public records about suppliers, their directors and owners, and their contracts, keeps the source and date of every fact, and groups suppliers only where the evidence is strong. Everything on screen can be traced back to a saved source record.
 
-<img src="docs/assets/overview.png" width="1100" alt="IZ2 Overview with the silver moon, star field and saved-record counts">
+<img src="docs/assets/overview.png" width="1100" alt="IZ2 Overview with the silver moon, star field and the connection sphere">
 
 All screenshots show fictional demonstration data from an isolated database. No working records or credentials are shown.
 
@@ -52,20 +52,28 @@ Collection runs in the background in small, independent stages, with request bud
 
 ## Screenshots
 
-**Relationship graph and evidence panel**: a selected fictional director connects three companies.
+**Relationship graph and evidence panel**: a group formed by one verified director of three fictional suppliers; the director is selected.
 
-<img src="docs/assets/graph.png" width="1100" alt="Interactive relationship graph with a selected director and evidence panel">
+<img src="docs/assets/graph.png" width="1100" alt="Interactive relationship graph with a selected verified director and evidence panel">
+
+**Candidates for review**: a shared address and a shared email, each between two suppliers. Labelled as weak signals, with no review priority.
+
+<img src="docs/assets/candidates.png" width="1100" alt="Candidates for review page with two weak-signal cards: a shared address and a shared email">
+
+**Contracts**: a main contract with two amendments is listed once, at its current total, with its version history and subject lines.
+
+<img src="docs/assets/contracts.png" width="1100" alt="Contract list with an expanded record showing the main contract, two amendments, the current total and subject lines">
 
 <details>
 <summary>Company directory and API reference</summary>
 
-**Company directory**: search, filters and links to saved profiles.
+**Company directory**: search, filters, group links and locations resolved from KATO.
 
-<img src="docs/assets/catalog.png" width="1100" alt="Company directory with six fictional companies">
+<img src="docs/assets/catalog.png" width="1100" alt="Company directory with nine fictional companies and KATO-based locations">
 
-**API reference**: locally served Swagger documentation. API docs stay in English.
+**API reference**: the locally served reference for `/api/v1/`, grouped by resource. API docs stay in English.
 
-<img src="docs/assets/api.png" width="1100" alt="English API reference with company endpoints and the shared cosmic background">
+<img src="docs/assets/api.png" width="1100" alt="English API reference with resource groups and the shared cosmic background">
 
 </details>
 
