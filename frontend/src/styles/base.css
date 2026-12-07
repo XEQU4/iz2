@@ -819,6 +819,14 @@ details[open] summary {
   border-radius: 8px;
   font-size: 13px;
 }
+.form-notice {
+  color: #b9d7ff;
+  background: #1f3a5f4d;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
 .pagination-info {
   color: var(--muted);
   font-size: 11px;

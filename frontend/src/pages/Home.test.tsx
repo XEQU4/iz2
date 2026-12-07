@@ -4,6 +4,15 @@ import { MemoryRouter } from "react-router-dom";
 import Home from "./Home";
 import { setLanguage } from "../i18n";
 
+// A signed-in reader: data pages are only for accounts.
+vi.mock("../components/Session", () => ({
+  useSession: () => ({
+    session: {},
+    user: { role: "reader", username: "reader" },
+    capabilities: { can_start_jobs: false },
+  }),
+}));
+
 const fixtures = vi.hoisted(() => ({
   groups: [] as {
     uuid: string;

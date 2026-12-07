@@ -20,6 +20,7 @@ from .evidence import EvidenceIndex, COMMON_CONTACT_LIMIT
 from .models import RiskCluster, GraphSnapshot, EvidenceEdge, ClusterLineage, GraphInputState, GraphViewState, GraphRebuildJob
 from .services import rebuild_clusters, load_graph_suppliers
 from .jobs import request_rebuild, rebuild_graph_task
+from apps.api.testing import sign_in
 
 
 class SnapshotTests(TestCase):
@@ -259,6 +260,7 @@ class GraphReadAndViewTests(TestCase):
         self.user = get_user_model().objects.create_user(username='fixture-user')
         self.staff = get_user_model().objects.create_user(username='fixture-staff', is_staff=True)
         self.view_url = reverse('graph:graph_view', args=[self.cluster.uuid])
+        sign_in(self.client)
 
     def view_request(self):
         return {'snapshot_id': self.cluster.current_snapshot_id, 'graph_hash': self.cluster.current_snapshot.graph_hash,
@@ -329,6 +331,7 @@ class GraphReadAndViewTests(TestCase):
         self.assertEqual(GraphViewState.objects.count(), 0)
 
     def test_writes_require_authentication_and_csrf_and_job_staff(self):
+        self.client.logout()
         self.assertEqual(self.post_view(self.view_request()).status_code, 403)
         protected = Client(enforce_csrf_checks=True)
         protected.force_login(self.user)

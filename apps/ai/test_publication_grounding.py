@@ -13,6 +13,7 @@ from .providers import configuration, reuse_key, PROMPT_VERSION
 from .services import (explanation_content, prepare_analysis, publish_explanation,
                        validate_saved_explanation, TEMPLATE_VERSION)
 from .tests import AnalysisFixtures
+from apps.api.testing import sign_in
 
 
 @override_settings(AI_PROVIDER='ollama', AI_MODEL='qwen3:4b', AI_BASE_URL='http://127.0.0.1:11434')
@@ -21,6 +22,7 @@ class PublicationGroundingTests(AnalysisFixtures, TestCase):
         self.cluster, _ = self.group()
         self.analysis, _ = prepare_analysis(self.cluster.pk)
         self.initial = AnalysisState.objects.get(cluster=self.cluster).explanation
+        sign_in(self.client)
 
     def choices(self):
         plan = self.plan(self.analysis)

@@ -8,6 +8,7 @@ from .presentation import build_document, document_text
 from .services import input_hash, prepare_analysis
 from .tests import AnalysisFixtures
 from .test_grounding import closed_plan
+from apps.api.testing import sign_in
 
 
 class RegisterAnalysisTests(AnalysisFixtures, TestCase):
@@ -83,6 +84,7 @@ class RegisterAnalysisTests(AnalysisFixtures, TestCase):
         from rest_framework.test import APIClient
         _, companies = self.group()
         client = APIClient()
+        sign_in(client)
         url = f'/api/v1/companies/{companies[0].pk}/'
         self.assertEqual(client.get(url).json()['register_check']['status'], 'not_checked')
         self.register(companies[0], status='unavailable')

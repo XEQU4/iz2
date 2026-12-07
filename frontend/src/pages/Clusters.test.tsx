@@ -18,6 +18,15 @@ import { Clusters } from "./Clusters";
 import { setLanguage } from "../i18n";
 import type { Cluster, ClusterDirectory } from "../lib/types";
 
+// A signed-in reader: data pages are only for accounts.
+vi.mock("../components/Session", () => ({
+  useSession: () => ({
+    session: {},
+    user: { role: "reader", username: "reader" },
+    capabilities: { can_start_jobs: false },
+  }),
+}));
+
 const savedDirectory: ClusterDirectory = {
   title: "Shared phone · 5 companies",
   companies: [

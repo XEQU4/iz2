@@ -13,9 +13,15 @@ from apps.contracts.models import Contract
 from apps.ingestion.models import CompanyKgdState, IngestionRun, SourceObservation, SelectedFact
 from apps.ingestion.tests.helpers import verified_role
 from apps.owners.models import Director, Directorship, Owner, Ownership, PersonIdentity
+from apps.api.testing import sign_in
 
 
 class EntityApiTests(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client)
+
     @classmethod
     def setUpTestData(cls):
         cls.company = Supplier.objects.create(bin='000000000102', name='Synthetic Riverstone Services',
@@ -145,7 +151,7 @@ class EntityApiTests(TestCase):
         self.assertCountEqual(ids({}), [current.pk, historical.pk, owner_person.pk])
         self.assertEqual(self.client.get('/api/v1/people/', {'has_current_role': 'invalid'}).status_code, 400)
         self.assertEqual(self.client.get(f'/api/v1/people/{historical.pk}/').status_code, 200)
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(7):
             rows = self.client.get('/api/v1/people/').json()['results']
         contexts = {row['id']: row['role_context'] for row in rows}
         self.assertEqual(contexts[current.pk]['company_count'], 2)
@@ -214,7 +220,7 @@ class EntityApiTests(TestCase):
             return next(row for row in response.json()['field_evidence'] if row['field'] == 'name')
         # Company, KGD states, selected facts, one register (РНУ) and one KGD list lookup,
         # then the group count, contract totals and director counts.
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(10):
             result = evidence()
         self.assertEqual(result['status'], 'source_backed')
         self.assertIsNotNone(result['observed_at'])
@@ -243,7 +249,7 @@ class EntityApiTests(TestCase):
         PersonIdentity.objects.create(scope_key='source:b', full_name='Synthetic Namesake')
         PersonIdentity.objects.create(scope_key='source:c', full_name='Synthetic Namesake Jr')
         # Identity, two name counts, two role reads and one read of the active groups.
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(8):
             response = self.client.get(f'/api/v1/people/{first.pk}/')
         self.assertEqual(response.json()['same_name_count'], 1)
         self.assertEqual(response.json()['pending_match_count'], 0)
@@ -257,7 +263,7 @@ class EntityApiTests(TestCase):
         CompanyKgdState.objects.create(supplier=self.company, source='kgd_tax_debt',
             latest_observation=failed, last_successful_observation=successful)
         # Five profile reads, then one each for the group count, contract totals and director counts.
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(10):
             response = self.client.get(f'/api/v1/companies/{self.company.pk}/')
         check = response.json()['kgd_checks'][1]
         self.assertEqual(check['status'], 'unavailable')
@@ -391,7 +397,7 @@ class EntityApiTests(TestCase):
             'owners': [{'iin': person.iin, 'iin_verified': True}]})
         ownership = Ownership.objects.create(supplier=self.company, owner=owner, person_identity=person,
             identity_status='verified', source=observation.source, source_observation=observation)
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(4):
             response = self.client.get('/api/v1/ownerships/', {'person_id': person.pk})
         self.assertTrue(response.json()['results'][0]['identity_verified'])
         self.assertNotIn(person.iin, response.content.decode())
@@ -455,15 +461,16 @@ class EntityApiTests(TestCase):
         Contract.objects.bulk_create([Contract(supplier=self.company, customer=self.customer,
             contract_number=f'synthetic-bounded-{number}', title='Synthetic', amount=Decimal('1.01'),
             contract_date=timezone.localdate()) for number in range(30)])
-        # Count, page, then one batched read each for register, KGD lists, KGD states and groups.
-        with self.assertNumQueries(6):
+        # Session and account, count, page, then one batched read each for register, KGD lists,
+        # KGD states and groups.
+        with self.assertNumQueries(8):
             first = self.client.get('/api/v1/companies/', {'page_size': 5, 'ordering': 'name'})
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(8):
             second = self.client.get('/api/v1/companies/', {'page': 2, 'page_size': 5, 'ordering': 'name'})
         self.assertEqual(len(first.json()['results']), 5)
         self.assertTrue(first.json()['next'])
         self.assertFalse({row['id'] for row in first.json()['results']} & {row['id'] for row in second.json()['results']})
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(4):
             response = self.client.get('/api/v1/contracts/', {'page_size': 100})
         self.assertEqual(len(response.json()['results']), 31)
         self.assertEqual(self.client.get('/api/v1/companies/', {'page': 999}).status_code, 404)

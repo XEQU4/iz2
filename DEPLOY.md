@@ -203,6 +203,26 @@ state, not proof of complete coverage. Current stage counters have a known
 under-counting issue; compare attempts, last success and backlog as described in
 [the audit](docs/FINAL_AUDIT.md).
 
+## Accounts, email and the admin
+
+Every saved record needs a signed-in account; only the session, sign-in,
+registration, confirmation and the API schema/docs are public. Registration
+answers identically whatever exists and activates an account only from an
+emailed link, so production needs working mail. Set in the environment:
+
+- `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST`,
+  `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` and
+  `DEFAULT_FROM_EMAIL`. The Compose default is the console backend: links then
+  appear only in `docker compose logs web`.
+- `DJANGO_ADMIN_PATH`: the private admin path (12–64 letters, digits, `-` or
+  `_`, never `admin`). `prepare_deploy.py` generates one; unset means no admin.
+- `ADMIN_ALLOWED_CIDRS`: client networks the admin answers (others get 404).
+  The default is loopback only; behind Caddy add the operators' addresses.
+
+Use a superuser name other than `admin` and a long random password. Two-factor
+sign-in for the admin (django-otp with TOTP) is proposed, not installed: it
+needs a new dependency and a migration.
+
 ## Domain and HTTPS
 
 For a new deployment with a chosen domain, generate its environment with HTTPS

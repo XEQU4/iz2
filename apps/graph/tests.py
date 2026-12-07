@@ -22,11 +22,17 @@ from apps.graph.services import build_director_map, rebuild_clusters
 from apps.graph.views import ClusterDetailView, build_graph_data
 from apps.owners.models import Director, Directorship, Owner, Ownership
 from apps.ingestion.tests.helpers import verified_role
+from apps.api.testing import sign_in
 
 
 # Russian sample values exercise Unicode source data and legacy-text preservation.
 # Application-generated messages and new explanation templates use English.
 class ClusterIntegrityTests(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client)
+
     def supplier(self, number, address="А"):
         # Version 5 joins a pair on two contact types: the address and a phone tied to it.
         return Supplier.objects.create(bin=f"{number:012}", name=f"Компания {number}", address=address,
@@ -252,7 +258,7 @@ class ClusterIntegrityTests(TestCase):
             response = self.client.get(reverse("graph:cluster_detail", args=[cluster.uuid]))
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["explanation_stale"])
-        self.assertLessEqual(len(queries), 12)
+        self.assertLessEqual(len(queries), 14)  # includes the session and account lookups
         self.assertFalse(any(q["sql"].lstrip().upper().startswith(("UPDATE ", "INSERT ", "DELETE ")) for q in queries))
 
     def test_prefetched_graph_has_no_pair_queries(self):

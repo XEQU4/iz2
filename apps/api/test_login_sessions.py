@@ -1,3 +1,4 @@
+from django.conf import settings
 """Sign-in with a username or email, and the account's session list, on isolated databases."""
 from unittest.mock import patch
 
@@ -18,6 +19,8 @@ CHROME_WINDOWS = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 
 SAFARI_IPHONE = ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 '
                  '(KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1')
 
+
+LOGIN_LIMIT = int(settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['api_login'].split('/')[0])
 
 class LoginIdentifierTests(TestCase):
     @classmethod
@@ -82,7 +85,7 @@ class LoginIdentifierTests(TestCase):
 
     def test_username_and_email_share_one_attempt_quota(self):
         # Rotating addresses and switching between the username and email does not add attempts.
-        for attempt in range(10):
+        for attempt in range(LOGIN_LIMIT):
             typed = 'reader-fixture' if attempt % 2 else 'Reader@Example.test'
             response = self.login(typed, 'Wrong!55Password', address=f'198.51.100.{attempt + 1}')
             self.assertEqual(response.status_code, 403)
@@ -92,7 +95,7 @@ class LoginIdentifierTests(TestCase):
         self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_unknown_identifiers_are_throttled_like_real_ones(self):
-        for attempt in range(10):
+        for attempt in range(LOGIN_LIMIT):
             self.assertEqual(self.login('nobody@example.test', address=f'198.51.100.{attempt + 1}').status_code, 403)
         self.assertEqual(self.login('NOBODY@example.test', address='203.0.113.50').status_code, 429)
 
@@ -104,13 +107,17 @@ class LoginIdentifierTests(TestCase):
             token = client.get('/api/v1/session/').json()['csrf_token']
             return client.post('/api/v1/session/register/', data, format='json', HTTP_X_CSRFTOKEN=token)
         duplicate = register(email='READER@example.TEST')
-        self.assertEqual(duplicate.status_code, 400)
-        self.assertIn('email', duplicate.json()['error']['details'])
+        self.assertEqual(duplicate.status_code, 202)  # same answer as a free address
+        self.assertFalse(get_user_model().objects.filter(username='new-reader').exists())
         at_sign = register(username='new@reader')
         self.assertEqual(at_sign.status_code, 400)
         self.assertIn('username', at_sign.json()['error']['details'])
-        self.assertEqual(register().status_code, 201)
-        self.assertEqual(get_user_model().objects.get(username='new-reader').email, 'new.reader@example.test')
+        cache.clear()
+        self.assertEqual(register().status_code, 202)
+        user = get_user_model().objects.get(username='new-reader')
+        self.assertEqual(user.email, 'new.reader@example.test')
+        user.is_active = True  # as after the emailed confirmation
+        user.save(update_fields=['is_active'])
         cache.clear()
         self.assertEqual(self.login('NEW.READER@example.test').status_code, 200)
 

@@ -2,16 +2,21 @@
 from django.contrib.auth import authenticate, login, logout
 from django.middleware.csrf import get_token, rotate_token
 from drf_spectacular.utils import extend_schema
+import logging
+
+from django.utils.crypto import salted_hmac
 from rest_framework import serializers
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import Throttled
 
 from .backends import find_login_user
-from .throttling import AuthenticationThrottle, ThrottleUnavailable, consume_auth_quota
+from .throttling import AuthenticationThrottle, ThrottleUnavailable, client_address, consume_auth_quota
 
 from .common import ApiError, ApiView, StrictSerializer
+
+security_log = logging.getLogger('iz2.security')
 
 
 class SessionUserSerializer(serializers.Serializer):
@@ -57,6 +62,7 @@ class LoginSessionAuthentication(SessionAuthentication):
 
 
 class SessionView(ApiView):
+    permission_classes = [AllowAny]
     @extend_schema(summary='Read session and CSRF token', responses=SessionSerializer, description='Get current role and a CSRF token. '
         'The response sets a csrftoken cookie. Send X-CSRFToken and session cookies on writes.')
     def get(self, request):
@@ -64,6 +70,7 @@ class SessionView(ApiView):
 
 
 class LoginView(ApiView):
+    permission_classes = [AllowAny]
     authentication_classes = [LoginSessionAuthentication]
     throttle_classes = [AuthenticationThrottle]
     throttle_scope = 'api_login'
@@ -90,7 +97,11 @@ class LoginView(ApiView):
             raise Throttled(wait=wait)
         user = authenticate(request=request._request, allow_email=True, **data.validated_data)
         if user is None:
-            # One message for an unknown account and a wrong password: no account enumeration.
+            # Logged without the typed name or password: a short keyed digest groups repeats.
+            security_log.warning('login_failed address=%s account=%s', client_address(request),
+                                 salted_hmac('iz2-login-log', identifier.strip().casefold()).hexdigest()[:12])
+            # One message for an unknown account, a wrong password and an unconfirmed
+            # or disabled account: no account enumeration.
             raise ApiError('invalid_credentials', 'Invalid username, email or password.', 403)
         login(request._request, user)
         # Refresh DRF request user after Django rotates the login session/CSRF secret.

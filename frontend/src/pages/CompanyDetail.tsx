@@ -6,6 +6,7 @@ import { useApi, formatDate, formatMoney, safeHttpUrl } from "../lib/api";
 import { formatCompactMoney, formatCount } from "../lib/utils";
 import { companyNameParts, shortRegion, titleCase } from "../lib/names";
 import type {
+  CompanyContacts,
   CompanyDetail as CompanyRecord,
   Contract,
   Directorship,
@@ -31,6 +32,7 @@ import {
   usePreview,
 } from "../components/design/DirectoryKit";
 import { RelatedGroups, sourceName } from "./EntityEvidence";
+import { useSession } from "../components/Session";
 import {
   EmptyLine,
   KeyFigure,
@@ -576,6 +578,11 @@ const sourceDay = (value: string | null) => (value ? value.slice(0, 10) : "");
  * retrieval day form one group, so the source is stated once.
  */
 function CompanyFacts({ company }: { company: CompanyRecord }) {
+  // Phone and email are staff-only (each read is logged by the server).
+  const staff = useSession().user.role === "staff";
+  const contacts = useApi<CompanyContacts>(
+    staff ? `companies/${company.id}/contacts/` : null,
+  );
   const { t } = useI18n();
   const evidence = (field: string) =>
     company.field_evidence?.find((item) => item.field === field);
@@ -592,8 +599,12 @@ function CompanyFacts({ company }: { company: CompanyRecord }) {
     ["city", t("City"), company.city || null],
     ["address", t("Address"), company.address || null],
     ["oked", t("OKED"), company.oked || null],
-    ["phone", t("Phone"), company.phone || null],
-    ["email", t("Email"), company.email || null],
+    ...(staff
+      ? ([
+          ["phone", t("Phone"), contacts.data?.phone || null],
+          ["email", t("Email"), contacts.data?.email || null],
+        ] satisfies [string, string, string | null][])
+      : []),
     ["company_size", t("Company size"), company.company_size || null],
     ["economic_sector", t("Economic sector"), company.economic_sector || null],
   ];

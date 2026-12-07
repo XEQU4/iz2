@@ -32,6 +32,7 @@ class OverviewSerializer(serializers.Serializer):
     companies_with_kgd_records = serializers.IntegerField()
 
 class OverviewView(ApiView):
+    """Workspace totals (counts, sums, dates) for signed-in accounts."""
     query_serializer_class = EmptyQuerySerializer
     @extend_schema(summary='Read workspace totals', responses=OverviewSerializer)
     def get(self, request):

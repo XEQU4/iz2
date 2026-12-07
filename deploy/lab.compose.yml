@@ -1,0 +1,7 @@
+# Security-lab override for scripts/lab.ps1: the normal stack under its own project
+# name (own database volume and fictional data), published on the local network.
+# Never use it for the working database or on a public network.
+services:
+  web:
+    ports: !override
+      - "0.0.0.0:${WEB_PORT:-8800}:8000"

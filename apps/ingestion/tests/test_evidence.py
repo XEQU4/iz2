@@ -13,9 +13,15 @@ from apps.ingestion.observations import record_observation
 from apps.core.tasks import update_all_data
 from apps.owners.models import Director
 from .helpers import FakeProviders, verified_role
+from apps.api.testing import sign_in
 
 
 class EvidenceRegressionTests(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client)
+
     def test_observation_rejects_credential_query_parameters(self):
         run = IngestionRun.objects.create(mode='enrich')
         result = SourceResult('adata', 'company:000000000001', ResultStatus.UNAVAILABLE,

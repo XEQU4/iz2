@@ -73,6 +73,13 @@ function Probe() {
       </button>
       <button
         onClick={() =>
+          void value.confirm("MTM", "emailed-token").catch(() => undefined)
+        }
+      >
+        Test confirmation
+      </button>
+      <button
+        onClick={() =>
           void value
             .changePassword({
               current_password: "test-password",
@@ -469,8 +476,8 @@ describe("accessible account dialog", () => {
 });
 
 describe("account registration and password rotation", () => {
-  it("uses anonymous CSRF for registration, commits the returned session and keeps staff jobs unavailable", async () => {
-    const registered = {
+  it("uses anonymous CSRF for registration, stays signed out until the emailed link is confirmed, and keeps staff jobs unavailable", async () => {
+    const confirmed = {
       ...authenticated,
       user: {
         id: 13,
@@ -478,12 +485,18 @@ describe("account registration and password rotation", () => {
         email: "reader@example.test",
         role: "user",
       },
-      csrf_token: "registration-rotated-token",
+      csrf_token: "confirmation-rotated-token",
     };
     const fetcher = vi
       .fn()
       .mockResolvedValueOnce(response(anonymous))
-      .mockResolvedValueOnce(response(registered, 201));
+      .mockResolvedValueOnce(
+        response(
+          { detail: "If this address can be used, we sent a link." },
+          202,
+        ),
+      )
+      .mockResolvedValueOnce(response(confirmed));
     vi.stubGlobal("fetch", fetcher);
     render(
       <SessionProvider>
@@ -494,11 +507,7 @@ describe("account registration and password rotation", () => {
       expect(screen.getByTestId("csrf")).toHaveTextContent("anonymous-token"),
     );
     fireEvent.click(screen.getByText("Test registration"));
-    await waitFor(() =>
-      expect(screen.getByTestId("csrf")).toHaveTextContent(
-        "registration-rotated-token",
-      ),
-    );
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     expect(fetcher.mock.calls[1][0]).toBe("/api/v1/session/register/");
     expect(fetcher.mock.calls[1][1].headers["X-CSRFToken"]).toBe(
       "anonymous-token",
@@ -508,6 +517,19 @@ describe("account registration and password rotation", () => {
       email: "reader@example.test",
       password: "strong-test-password",
       password_confirm: "strong-test-password",
+    });
+    // Registration alone never signs in.
+    expect(screen.getByTestId("role")).toHaveTextContent("anonymous");
+    fireEvent.click(screen.getByText("Test confirmation"));
+    await waitFor(() =>
+      expect(screen.getByTestId("csrf")).toHaveTextContent(
+        "confirmation-rotated-token",
+      ),
+    );
+    expect(fetcher.mock.calls[2][0]).toBe("/api/v1/session/confirm/");
+    expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual({
+      uid: "MTM",
+      token: "emailed-token",
     });
     expect(screen.getByTestId("role")).toHaveTextContent("user");
     expect(screen.getByTestId("jobs")).toHaveTextContent("false");

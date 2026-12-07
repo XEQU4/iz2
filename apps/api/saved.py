@@ -76,6 +76,14 @@ class SourceReferenceSerializer(serializers.Serializer):
         return safe_source_url(obj.get('url'))
 
 
+PRIVATE_CONTACT_TYPES = {'phone': 'Shared phone', 'email': 'Shared email'}
+
+
+def contacts_visible(serializer):
+    request = serializer.context.get('request')
+    return bool(request is not None and request.user.is_staff)
+
+
 class GraphNodeSerializer(serializers.Serializer):
     id = serializers.CharField()
     kind = serializers.ChoiceField(choices=['company', 'person', 'contact'])
@@ -91,7 +99,11 @@ class GraphNodeSerializer(serializers.Serializer):
         result = super().to_representation(instance)
         extras = {'company': {'bin', 'company_id'}, 'person': {'identity_verified'}, 'contact': {'contact_type'}}
         allowed = {'id', 'kind', 'name'} | extras.get(result['kind'], set())
-        return {key: value for key, value in result.items() if key in allowed}
+        result = {key: value for key, value in result.items() if key in allowed}
+        label = PRIVATE_CONTACT_TYPES.get(result.get('contact_type'))
+        if result['kind'] == 'contact' and label and not contacts_visible(self):
+            result['name'] = label
+        return result
 
 
 class GraphEdgeSerializer(serializers.Serializer):
@@ -108,6 +120,13 @@ class GraphEdgeSerializer(serializers.Serializer):
     common_contact = serializers.BooleanField(required=False)
     evidence = SourceReferenceSerializer(many=True)
     limitations = serializers.ListField(child=serializers.CharField())
+
+    def to_representation(self, instance):
+        result = super().to_representation(instance)
+        label = PRIVATE_CONTACT_TYPES.get(result.get('type'))
+        if label and not contacts_visible(self):
+            result['value'] = label
+        return result
 
 
 class GraphPayloadSerializer(serializers.Serializer):
@@ -180,6 +199,45 @@ def cluster_queryset():
         When(saved_member_count__gt=0, saved_analysis_count=F('saved_member_count'),
              saved_checked=0, then=Value('no_checks')),
         default=Value('not_assessed'), output_field=CharField()))
+
+
+def private_contact_values(cluster_uuid):
+    """{value: label} for phone numbers and emails in any saved graph of this group."""
+    values = {}
+    for payload in GraphSnapshot.objects.filter(cluster__uuid=cluster_uuid).values_list('payload', flat=True):
+        for node in (payload or {}).get('nodes', []):
+            label = PRIVATE_CONTACT_TYPES.get(node.get('contact_type')) if isinstance(node, dict) else None
+            if label and node.get('kind') == 'contact' and isinstance(node.get('name'), str) and node['name'].strip():
+                values[node['name']] = label
+    return values
+
+
+def redact_values(data, values):
+    if isinstance(data, str):
+        for value, label in values.items():
+            data = data.replace(value, label)
+        return data
+    if isinstance(data, dict):
+        return {key: redact_values(item, values) for key, item in data.items()}
+    if isinstance(data, list):
+        return [redact_values(item, values) for item in data]
+    return data
+
+
+class ContactRedactionMixin:
+    """Saved analyses and explanations quote shared phone numbers and emails.
+
+    The saved text is never changed (GET only reads); for anyone but staff the
+    response replaces those values with the contact type, as the graph does.
+    """
+    def finalize_response(self, request, response, *args, **kwargs):
+        user = getattr(request, 'user', None)
+        if (response.status_code == 200 and isinstance(getattr(response, 'data', None), (dict, list))
+                and not (user is not None and user.is_staff) and kwargs.get('uuid')):
+            values = private_contact_values(kwargs['uuid'])
+            if values:
+                response.data = redact_values(response.data, values)
+        return super().finalize_response(request, response, *args, **kwargs)
 
 
 def cluster_for(uuid):
@@ -313,7 +371,7 @@ class GraphReadView(ApiView):
             'snapshot_id': graph.pk if graph else None, 'graph_hash': graph.graph_hash if graph else None,
             'state': graph.state if graph else 'not_calculated',
             'historical': bool(graph and graph.pk != cluster.current_snapshot_id),
-            'graph': graph.payload if graph else {'nodes': [], 'links': []}}).data)
+            'graph': graph.payload if graph else {'nodes': [], 'links': []}}, context={'request': request}).data)
 
 
 class FindingEvidenceSerializer(serializers.Serializer):
@@ -485,7 +543,7 @@ class AnalysisReadSerializer(serializers.Serializer):
     explanation = ExplanationSerializer(allow_null=True)
 
 
-class AnalysisReadView(ApiView):
+class AnalysisReadView(ContactRedactionMixin, ApiView):
     query_serializer_class = AnalysisQuerySerializer
 
     @extend_schema(summary='Read the current saved analysis', parameters=[AnalysisQuerySerializer], responses=AnalysisReadSerializer)
@@ -508,7 +566,7 @@ class AnalysisReadView(ApiView):
             'historical': historical, 'analysis': analysis, 'explanation': explanation}).data)
 
 
-class AnalysisHistoryView(ApiListView):
+class AnalysisHistoryView(ContactRedactionMixin, ApiListView):
     query_serializer_class = HistoryQuerySerializer
     serializer_class = AnalysisSerializer
 
@@ -523,7 +581,7 @@ class AnalysisHistoryView(ApiListView):
             'graph_snapshot').order_by('-version')
 
 
-class AnalysisDetailView(ApiView):
+class AnalysisDetailView(ContactRedactionMixin, ApiView):
     query_serializer_class = EmptyQuerySerializer
 
     @extend_schema(summary='Read one analysis version', responses=AnalysisSerializer)
@@ -541,7 +599,7 @@ def published_explanations(uuid, version):
             '-created_at', '-pk')
 
 
-class ExplanationHistoryView(ApiListView):
+class ExplanationHistoryView(ContactRedactionMixin, ApiListView):
     query_serializer_class = HistoryQuerySerializer
     serializer_class = ExplanationSerializer
 
@@ -555,7 +613,7 @@ class ExplanationHistoryView(ApiListView):
         return published_explanations(self.kwargs['uuid'], self.kwargs['version'])
 
 
-class ExplanationDetailView(ApiView):
+class ExplanationDetailView(ContactRedactionMixin, ApiView):
     query_serializer_class = EmptyQuerySerializer
 
     @extend_schema(summary='Read one saved explanation', responses=ExplanationSerializer)

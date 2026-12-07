@@ -154,6 +154,48 @@ collection and automatic model generation disabled; the native collector helper
 has a separately authorised opt-in. Visiting a page or switching language does
 not collect or rewrite evidence.
 
+## Access to saved records
+
+DRF's default permission is `IsAuthenticated`; public views opt out with an
+explicit `AllowAny`. `SignedInDataMiddleware` sends a guest who opens a data
+page (`/app/companies`, `/app/people`, `/app/contracts`, `/app/clusters` and the
+legacy pages) to `/app/login?next=<path>`, and the React routes do the same.
+`DataThrottle` limits every API read per account (`api_data`) with a smaller
+quota for searches (`api_search`) and per client address for guests
+(`api_anon`). Sign-in, registration and confirmation have their own quotas;
+failed sign-ins are logged with the address and a salted hash of the name.
+`page_size` is capped at 100. `apps/api/test_access.py` fails when a new route is
+not classified below.
+
+Personal data here means data about a natural person. Company names, BINs and
+contracts are business records; an individual entrepreneur's company address
+can still be a home address.
+
+| Endpoint (`/api/v1/…`) | Who | Personal data returned |
+| --- | --- | --- |
+| `session/`, `session/login/`, `session/logout/` | public (logout: signed in) | the caller's own username, email and role |
+| `session/register/`, `session/confirm/` | public | none: one fixed message; confirm returns the caller's own session |
+| `schema/`, `docs/` | public | none |
+| `overview/` | signed in | none: counts only |
+| `account/profile/`, `account/password/`, `account/sessions/`, `account/sessions/revoke-others/`, `account/views/` | signed in, own account only | own username and email; session device labels and times (no IPs) |
+| `companies/`, `companies/<id>/` | signed in | company addresses; no phone, email or IIN |
+| `companies/<id>/contacts/` | staff; every read is logged | company phone and email |
+| `people/`, `people/<id>/` | signed in | person names and source-bound roles; no IIN |
+| `directorships/`, `ownerships/` | signed in | person names, roles and dates; no IIN |
+| `contracts/`, `contracts/<id>/` | signed in | none beyond business records |
+| `clusters/`, `clusters/<uuid>/`, `clusters/<uuid>/snapshots/`, `snapshots/<id>/`, `snapshots/<id>/evidence/…` | signed in | person names in saved evidence; for non-staff, contact nodes read "Shared phone" / "Shared email" and no phone or email value is returned |
+| `clusters/<uuid>/graph/`, `…/analysis/`, `…/analyses/…`, `…/explanations/…` | signed in | person names; contact values masked for non-staff (saved texts stay unchanged in storage) |
+| `clusters/<uuid>/view/` | signed in, own view only | none |
+| `review-candidates/` | staff | shared phone and email values |
+| `clusters/<uuid>/recalculate/`, `clusters/<uuid>/explanations/` (POST), `jobs/…`, `explanations/<id>/experimental-estimate/` | staff | job status and saved estimates; no new personal data |
+
+Registration creates an inactive account in the `iz2-pending-email-confirmation`
+group and emails a single-use link; a taken address gets a notice instead, a
+taken username a note to choose another, and the HTTP answer is the same in
+every case. Unconfirmed accounts release their name and address after seven
+days. The Django admin is mounted only at `DJANGO_ADMIN_PATH` and answers only
+`ADMIN_ALLOWED_CIDRS`.
+
 ## API and interface
 
 `/app/` is the same-origin React workspace; `/api/v1/` is DRF; `/api/v1/docs/`
@@ -161,7 +203,7 @@ is the locally bundled English Swagger reference. `/legacy/` and existing
 template detail routes remain supported. Vite entry and lazy chunks use the
 original Vite hashes, avoiding duplicate React contexts from double hashing.
 
-Public API projections omit IIN, raw observations and model estimates. Accounts
+API projections omit IIN, raw observations and model estimates; see [access to saved records](#access-to-saved-records). Accounts
 use Django sessions and CSRF. Users manage their own graph views, username and
 password; email is read-only. API sign-in accepts a username or the account email
 (case-insensitive, unique by the `api_auth_email_ci` index; usernames cannot

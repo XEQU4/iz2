@@ -21,6 +21,7 @@ from apps.ingestion.models import SourceObservation
 from apps.ingestion.tests.helpers import verified_role
 from apps.owners.models import Director
 from .saved import SourceReferenceSerializer
+from apps.api.testing import sign_in
 
 
 class SavedApiTests(AnalysisFixtures, TestCase):
@@ -28,6 +29,7 @@ class SavedApiTests(AnalysisFixtures, TestCase):
         self.client = APIClient()
         self.cluster, self.companies = self.group()
         self.base = f'/api/v1/clusters/{self.cluster.uuid}/'
+        sign_in(self.client, staff=True)  # compares saved texts unmasked; masking: test_access
 
     def get_json(self, path, status=200):
         response = self.client.get(path)

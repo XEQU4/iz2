@@ -7,6 +7,7 @@ from .evidence import EvidenceIndex
 from .evidence_v5 import ALGORITHM_VERSION, StrictEvidenceIndex
 from .models import GraphSnapshot, ReviewCandidate, RiskCluster
 from .services import load_graph_suppliers, rebuild_clusters
+from apps.api.testing import sign_in
 
 
 def company(number, *, address='', phone='', email='', supplier=True):
@@ -95,6 +96,11 @@ class RebuildTests(TestCase):
 
 
 class CandidateApiTests(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client, staff=True)
+
     def test_candidates_are_listed_without_priority(self):
         a, b = company(1, address='Office'), company(2, address='Office')
         rebuild_clusters()

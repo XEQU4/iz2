@@ -6,7 +6,7 @@ from django.db import IntegrityError, transaction
 from django.middleware.csrf import rotate_token
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from .throttling import AuthenticationThrottle
 
@@ -61,17 +61,13 @@ class RegisterSerializer(StrictSerializer):
     password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False, write_only=True)
     password_confirm = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
 
+    # No "already in use" errors: registration answers the same either way
+    # (apps.api.registration); the outcome goes to the address by email.
     def validate_username(self, value):
-        value = username_value(value)
-        if get_user_model().objects.filter(username__iexact=value).exists():
-            raise serializers.ValidationError('This username is already in use.')
-        return value
+        return username_value(value)
 
     def validate_email(self, value):
-        value = value.strip().lower()
-        if get_user_model().objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError('This email address is already in use.')
-        return value
+        return value.strip().lower()
 
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
@@ -146,31 +142,6 @@ class AccountGraphViewList(ApiListView):
             return GraphViewState.objects.none()
         return (GraphViewState.objects.filter(user=self.request.user).exclude(payload={})
             .select_related('cluster__current_snapshot', 'snapshot').order_by('-updated_at', '-pk'))
-
-
-class RegisterView(ApiView):
-    authentication_classes = [LoginSessionAuthentication]
-    throttle_classes = [AuthenticationThrottle]
-    throttle_scope = 'api_register'
-
-    @extend_schema(summary='Create an account', request=RegisterSerializer, responses={201: SessionSerializer},
-        description='Register an ordinary account and sign in. Requires anonymous CSRF bootstrap. '
-        'Email is a contact address, not an email-verification result. Email and username are unique ignoring case.')
-    def post(self, request):
-        if request.user.is_authenticated:
-            raise ApiError('already_authenticated', 'Sign out before creating another account.', 409)
-        serializer = RegisterSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-        try:
-            with transaction.atomic():
-                user = get_user_model().objects.create_user(username=data['username'], email=data['email'],
-                    password=data['password'], is_staff=False, is_superuser=False)
-        except IntegrityError as error:
-            identity_conflict(error, username=data['username'], email=data['email'])
-        login(request._request, user, backend='apps.api.backends.UsernameOrEmailBackend')
-        request.user = user
-        return Response(session_result(request), status=201, headers={'Cache-Control': 'no-store'})
 
 
 class ProfileView(ApiView):

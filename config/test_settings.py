@@ -11,6 +11,8 @@ with patch.dict(os.environ, {
     from .settings import *  # noqa: F403
 
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
+ADMIN_PATH = "admin"  # tests address the admin at its historical path
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 GPG_DISABLE_LOGGING_INIT = True
 ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
@@ -31,3 +33,9 @@ LOGGING = {
     "handlers": {"null": {"class": "logging.NullHandler"}},
     "root": {"handlers": ["null"], "level": "WARNING"},
 }
+# Per-account and per-address API quotas are tested with their own low rates;
+# elsewhere they stay out of the way (SQLite reuses ids, so keys repeat across tests).
+REST_FRAMEWORK = {**REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": {  # noqa: F405
+    **REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],  # noqa: F405
+    "api_data": "100000/min", "api_search": "100000/min", "api_anon": "100000/min"}}
+

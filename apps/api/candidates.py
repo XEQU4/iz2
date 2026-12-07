@@ -2,6 +2,7 @@
 from django.db.models import Count, Prefetch, Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
+from rest_framework.permissions import IsAdminUser
 
 from apps.companies.models import Supplier
 from apps.graph.evidence_v5 import CANDIDATE_LIMITATION
@@ -49,6 +50,8 @@ class ReviewCandidateSerializer(serializers.ModelSerializer):
 
 
 class ReviewCandidateListView(ApiListView):
+    # Candidates are shared phone numbers, emails and addresses: staff only.
+    permission_classes = [IsAdminUser]
     query_serializer_class = CandidateQuerySerializer
     serializer_class = ReviewCandidateSerializer
 

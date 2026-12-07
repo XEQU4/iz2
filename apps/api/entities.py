@@ -1,6 +1,7 @@
 """Bounded read projections of saved companies, identities, roles and contracts."""
 
 from datetime import timedelta
+import logging
 from django.conf import settings
 from decimal import Decimal
 from django.db.models import Count, F, DecimalField, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
@@ -8,6 +9,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_field, extend_schema_view
 from rest_framework import serializers
+from rest_framework.permissions import IsAdminUser
 
 from apps.companies.models import Supplier
 from apps.contracts.models import Contract, ContractItem
@@ -351,7 +353,9 @@ class CompanyDetailSerializer(CompanySerializer):
     field_evidence = serializers.SerializerMethodField()
 
     class Meta(CompanySerializer.Meta):
-        fields = CompanySerializer.Meta.fields + ['oked', 'company_status', 'registration_date', 'address', 'phone', 'email',
+        # Phone and email are contacts, often of a person (an entrepreneur): they are
+        # served only by CompanyContactsView, to staff, with an access log line.
+        fields = CompanySerializer.Meta.fields + ['oked', 'company_status', 'registration_date', 'address',
                  'description', 'resident_status', 'company_size', 'kopf', 'economic_sector', 'website',
                  'created_at', 'updated_at', 'adata_updated_at', 'kgd_checks', 'register_check', 'status_list_check',
                  'field_evidence', 'summary']
@@ -396,7 +400,7 @@ class CompanyDetailSerializer(CompanySerializer):
         selected = {row.field: row.observation for row in company._api_selected_facts}
         result = []
         for field in ('name', 'registration_date', 'company_status', 'region', 'city', 'address',
-                      'oked', 'phone', 'email', 'company_size', 'economic_sector', 'description', 'website'):
+                      'oked', 'company_size', 'economic_sector', 'description', 'website'):
             obs = selected.get(field)
             bound = bool(obs and obs.supplier_id == company.pk and obs.subject_key == f'company:{company.bin}')
             legacy = bound and obs.source == 'legacy'
@@ -737,6 +741,30 @@ class CompanyDetailView(ApiDetailView):
         if company_id is not None and str(company_id).isdigit():
             context['related_group_count'] = related_group_count(int(company_id))
         return context
+
+
+security_log = logging.getLogger('iz2.security')
+
+
+class CompanyContactsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Supplier
+        fields = ['id', 'phone', 'email']
+        read_only_fields = fields
+
+
+@extend_schema_view(get=extend_schema(summary='Read company contacts (staff)', tags=['Companies'],
+    description='Phone and email of one company. Staff only; every read is logged with the account and company.'))
+class CompanyContactsView(ApiDetailView):
+    permission_classes = [IsAdminUser]
+    serializer_class = CompanyContactsSerializer
+    query_serializer_class = EmptyQuerySerializer
+    queryset = Supplier.objects.only('id', 'phone', 'email')
+
+    def retrieve(self, request, *args, **kwargs):
+        response = super().retrieve(request, *args, **kwargs)
+        security_log.info('contacts_read user=%s company=%s', request.user.pk, response.data['id'])
+        return response
 
 
 def related_group_count(company_id):

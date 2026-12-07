@@ -1,15 +1,17 @@
 from django.urls import path, re_path
+from rest_framework.permissions import AllowAny
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.exceptions import NotFound
 
-from .accounts import RegisterView, ProfileView, PasswordView, AccountGraphViewList
+from .accounts import ProfileView, PasswordView, AccountGraphViewList
+from .registration import ConfirmView, RegisterView
 from .candidates import ReviewCandidateListView
 from .overview import OverviewView
 from .sessions import AccountSessionsView, RevokeOtherSessionsView
 from .auth import SessionView, LoginView, LogoutView
 from .common import ApiView
 from .entities import (CompanyListView, CompanyDetailView, PersonListView, PersonDetailView,
-    ContractListView, ContractDetailView, DirectorshipListView, OwnershipListView)
+    ContractListView, ContractDetailView, DirectorshipListView, OwnershipListView, CompanyContactsView)
 from .saved import (ClusterListView, ClusterDetailView, SnapshotListView, SnapshotDetailView,
     GraphReadView, AnalysisReadView, AnalysisHistoryView, AnalysisDetailView,
     ExplanationHistoryView, ExplanationDetailView, SnapshotEvidenceView,
@@ -22,6 +24,7 @@ app_name = 'api'
 
 class UnknownApiView(ApiView):
     schema = None
+    permission_classes = [AllowAny]
     def get(self, request, **kwargs):
         raise NotFound('Unknown API endpoint.')
 
@@ -34,6 +37,7 @@ urlpatterns = [
     path('session/login/', LoginView.as_view(), name='session-login'),
     path('session/logout/', LogoutView.as_view(), name='session-logout'),
     path('session/register/', RegisterView.as_view(), name='session-register'),
+    path('session/confirm/', ConfirmView.as_view(), name='session-confirm'),
     path('account/profile/', ProfileView.as_view(), name='account-profile'),
     path('account/password/', PasswordView.as_view(), name='account-password'),
     path('account/sessions/', AccountSessionsView.as_view(), name='account-sessions'),
@@ -43,6 +47,7 @@ urlpatterns = [
     path('docs/', SpectacularSwaggerView.as_view(url_name='api:schema', template_name='api/docs.html'), name='docs'),
     path('companies/', CompanyListView.as_view(), name='company-list'),
     path('companies/<int:pk>/', CompanyDetailView.as_view(), name='company-detail'),
+    path('companies/<int:pk>/contacts/', CompanyContactsView.as_view(), name='company-contacts'),
     path('people/', PersonListView.as_view(), name='person-list'),
     path('people/<int:pk>/', PersonDetailView.as_view(), name='person-detail'),
     path('contracts/', ContractListView.as_view(), name='contract-list'),

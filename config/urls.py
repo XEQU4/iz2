@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, re_path
 
@@ -13,8 +14,10 @@ urlpatterns = [
     path('analysis/', include('apps.ai.urls')),
     path('health/live/', health_live, name='health-live'),
     path('health/ready/', health_ready, name='health-ready'),
-    path('admin/', admin.site.urls),
     path('clusters/', include('apps.graph.urls')),
     path('companies/', include('apps.companies.urls')),
     path('owners/', include('apps.owners.urls')),
 ]
+if settings.ADMIN_PATH:
+    # Private path from DJANGO_ADMIN_PATH; client addresses are checked by AdminAccessMiddleware.
+    urlpatterns.append(path(f'{settings.ADMIN_PATH}/', admin.site.urls))

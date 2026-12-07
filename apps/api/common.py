@@ -11,7 +11,7 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import APIException, ErrorDetail, ValidationError, ParseError, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import JSONParser
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView, exception_handler as drf_exception_handler
 
@@ -125,14 +125,14 @@ class BoundedJSONParser(JSONParser):
 
 class ApiView(StrictQueryMixin, APIView):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     parser_classes = [BoundedJSONParser]
     renderer_classes = [JSONRenderer]
 
 
 class ApiListView(StrictQueryMixin, generics.ListAPIView):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     parser_classes = [BoundedJSONParser]
     renderer_classes = [JSONRenderer]
     pagination_class = BoundedPagination
@@ -141,7 +141,7 @@ class ApiListView(StrictQueryMixin, generics.ListAPIView):
 
 class ApiDetailView(StrictQueryMixin, generics.RetrieveAPIView):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     parser_classes = [BoundedJSONParser]
     renderer_classes = [JSONRenderer]
 

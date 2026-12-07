@@ -7,9 +7,13 @@
       1. Docker Desktop and the "redis" container (created if missing);
       2. a check that the PostgreSQL service is running (it is not started:
          that needs administrator rights);
-      3. the LAN address in .env, when artifacts/local/update-lan-host.ps1 exists;
+      3. with -Lan only: the LAN address in .env, when
+         artifacts/local/update-lan-host.ps1 exists;
       4. optionally a frontend build and collectstatic (-Build);
-      5. the Django development server on 0.0.0.0:8000, in the background;
+      5. the Django development server in the background, without the
+         autoreloader (an edit in progress cannot take the site down). It
+         listens on 127.0.0.1 only; -Lan opens it to the local network
+         (0.0.0.0) for a phone on the same Wi-Fi;
       6. optionally background collection (-Collect), through scripts/background.ps1.
     It never applies migrations or changes saved data. Logs and the server PID
     go to artifacts/local/ (ignored by Git).
@@ -18,7 +22,8 @@
     with its own database volume; this script runs the local database instead.
 
 .EXAMPLE
-    .\scripts\iz2.ps1                  # start the site
+    .\scripts\iz2.ps1                  # start the site on 127.0.0.1 only
+    .\scripts\iz2.ps1 -Lan             # also reachable from the local network
     .\scripts\iz2.ps1 -Collect         # start the site and background collection
     .\scripts\iz2.ps1 -Build           # rebuild the frontend first
     .\scripts\iz2.ps1 -Action Status
@@ -29,6 +34,7 @@ param(
     [ValidateSet('Start', 'Stop', 'Status')][string]$Action = 'Start',
     [switch]$Collect,
     [switch]$Build,
+    [switch]$Lan,
     [int]$Port = 8000
 )
 
@@ -139,7 +145,7 @@ if ($service -and $service.Status -ne 'Running') {
 }
 
 $lanScript = Join-Path $root 'artifacts/local/update-lan-host.ps1'
-if (Test-Path $lanScript) {
+if ($Lan -and (Test-Path $lanScript)) {
     Write-Step 'LAN address in .env'
     & powershell -NoProfile -ExecutionPolicy Bypass -File $lanScript
 }
@@ -158,11 +164,12 @@ if ($Build) {
     $ErrorActionPreference = 'Stop'
 }
 
-Write-Step "Django server on 0.0.0.0:$Port"
+$bind = if ($Lan) { '0.0.0.0' } else { '127.0.0.1' }
+Write-Step "Django server on ${bind}:$Port"
 Stop-Site
 # Created through WMI so the server inherits no handles from this script: a
 # caller that pipes this script's output is not held open by the server.
-$command = "cmd.exe /c `"`"$python`" manage.py runserver 0.0.0.0:$Port > `"$log`" 2>&1`""
+$command = "cmd.exe /c `"`"$python`" manage.py runserver --noreload ${bind}:$Port > `"$log`" 2>&1`""
 $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create `
     -Arguments @{ CommandLine = $command; CurrentDirectory = $root }
 if ($created.ReturnValue -ne 0) { throw "Could not start the server (code $($created.ReturnValue))." }
@@ -182,6 +189,10 @@ if ($Collect) {
 Write-Output ''
 Write-Output "IZ2 is running. Logs: $log"
 Write-Output "  This computer: $local"
-$lan = Get-LanAddress
-if ($lan) { Write-Output "  Phone (same Wi-Fi): http://${lan}:$Port/app/" }
+if ($Lan) {
+    $lan = Get-LanAddress
+    if ($lan) { Write-Output "  Phone (same Wi-Fi): http://${lan}:$Port/app/" }
+} else {
+    Write-Output '  Only this computer can open it; add -Lan for a phone on the same Wi-Fi.'
+}
 Write-Output 'Stop with: .\scripts\iz2.ps1 -Action Stop'

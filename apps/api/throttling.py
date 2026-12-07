@@ -18,7 +18,7 @@ from redis.backoff import NoBackoff
 from redis.retry import Retry
 from rest_framework.throttling import BaseThrottle
 
-from .common import ApiError
+from . import common  # module reference: common itself builds views that use these throttles
 
 
 class ThrottleUnavailable(Exception):
@@ -124,7 +124,7 @@ def consume_auth_quota(request, scope, username=None, *, include_address=True, k
     identities = [('ip', client_address(request))] if include_address else []
     if scope == 'api_login' and isinstance(username, str) and username.strip():
         identities.append((kind, unicodedata.normalize('NFKC', username.strip()).casefold()))
-    elif scope in {'api_account', 'api_password'} and request.user.is_authenticated:
+    elif scope in {'api_account', 'api_password', 'api_data', 'api_search'} and request.user.is_authenticated:
         identities.append(('user', str(request.user.pk)))
     keys = [f'{settings.AUTH_THROTTLE_KEY_PREFIX}:{scope}:{kind}:' +
         salted_hmac('iz2-auth-throttle', identity, algorithm='sha256').hexdigest()
@@ -139,7 +139,7 @@ class AuthenticationThrottle(BaseThrottle):
         try:
             self.wait_seconds = consume_auth_quota(request, view.throttle_scope, username)
         except ThrottleUnavailable:
-            error = ApiError('authentication_unavailable',
+            error = common.ApiError('authentication_unavailable',
                 'Account access is temporarily unavailable. Please try again shortly.', 503)
             error.wait = 5
             raise error from None
@@ -149,9 +149,53 @@ class AuthenticationThrottle(BaseThrottle):
         return self.wait_seconds
 
 
+SEARCH_PARAMETERS = ('search',)
+
+
+class DataThrottle(BaseThrottle):
+    """Per-account quotas for signed-in API use; a search also spends the search quota.
+
+    Anonymous requests to data are refused by the permission check, which runs
+    before throttling; anonymous calls to public routes share one quota per address.
+    """
+    wait_seconds = 0
+
+    def allow_request(self, request, view):
+        if not request.user.is_authenticated:
+            try:
+                self.wait_seconds = consume_auth_quota(request, 'api_anon')
+            except ThrottleUnavailable:
+                error = common.ApiError('quota_unavailable', 'The request quota is temporarily unavailable. Please try again shortly.', 503)
+                error.wait = 5
+                raise error from None
+            return not self.wait_seconds
+        scopes = ['api_data']
+        if any(str(request.query_params.get(name, '')).strip() for name in SEARCH_PARAMETERS):
+            scopes.append('api_search')
+        try:
+            self.wait_seconds = max(consume_auth_quota(request, scope, include_address=False) for scope in scopes)
+        except ThrottleUnavailable:
+            error = common.ApiError('quota_unavailable', 'The request quota is temporarily unavailable. Please try again shortly.', 503)
+            error.wait = 5
+            raise error from None
+        return not self.wait_seconds
+
+    def wait(self):
+        return self.wait_seconds
+
+
+def admin_address_allowed(request):
+    address = _address(client_address(request))
+    return address is not None and any(address in ipaddress.ip_network(network, strict=False)
+                                       for network in settings.ADMIN_ALLOWED_CIDRS)
+
+
 class AdminLoginThrottleMiddleware(MiddlewareMixin):
     def process_view(self, request, view_func, view_args, view_kwargs):
         match = request.resolver_match
+        if match is not None and match.app_name == 'admin' and not admin_address_allowed(request):
+            # Outside ADMIN_ALLOWED_CIDRS the admin does not exist.
+            return HttpResponse('Not found.', status=404, content_type='text/plain; charset=utf-8')
         if (request.method != 'POST' or match is None
                 or match.app_name != 'admin' or match.url_name != 'login'):
             return None

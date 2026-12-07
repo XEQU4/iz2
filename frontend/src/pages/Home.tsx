@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useSpring } from "motion/react";
 import "./Home.css";
 import { useApi } from "../lib/api";
+import { useSession } from "../components/Session";
 import { formatCount, formatDate } from "../lib/utils";
 import type { Cluster, Contract, Paginated } from "../lib/types";
 import { PageState, Skeleton } from "../components/ui";
@@ -263,12 +264,14 @@ function MiniGraph({ count, seed }: { count: number; seed: number }) {
 /** Fade-and-rise on entry; static when motion is off or reduced. */
 export default function Home() {
   const { language } = useI18n();
-  const overview = useApi<Overview>("overview/");
+  // Saved records need an account: guests see the introduction only.
+  const signedIn = useSession().user.role !== "anonymous";
+  const overview = useApi<Overview>(signedIn ? "overview/" : null);
   const groups = useApi<Paginated<Cluster>>(
-    "clusters/?page_size=3&ordering=-review_priority",
+    signedIn ? "clusters/?page_size=3&ordering=-review_priority" : null,
   );
   const contracts = useApi<Paginated<Contract>>(
-    "contracts/?page_size=4&ordering=-contract_date",
+    signedIn ? "contracts/?page_size=4&ordering=-contract_date" : null,
   );
   const { enabled } = useMotionPreferences();
   // Phones: the letter effect, the sphere and the counts start one by one
@@ -377,293 +380,304 @@ export default function Home() {
           </div>
         </motion.div>
       </section>
-      <section
-        className="ov-section ov-totals"
-        aria-label={t("Directory totals")}
-      >
-        <div className="ov-label">
-          <span className="ov-index">02</span>
-          <span>{t("Directory totals")}</span>
-        </div>
-        {overview.error ? (
-          <div className="ov-state">
-            <PageState error={overview.error} onRetry={overview.reload} />
+      {signedIn && (
+        <section
+          className="ov-section ov-totals"
+          aria-label={t("Directory totals")}
+        >
+          <div className="ov-label">
+            <span className="ov-index">02</span>
+            <span>{t("Directory totals")}</span>
           </div>
-        ) : (
-          <div className="ov-total-row">
-            {stats.map(({ label, value, detail, path, icon: Icon }, i) => (
-              <Reveal enabled={enabled} delay={0.06 * i} key={label}>
-                <BorderGlowLink className="ov-total ov-card" to={path}>
-                  <span className="ov-total-top">
-                    {path === "/clusters" ? (
-                      <GroupGlyph size={24} />
-                    ) : (
-                      <Icon aria-hidden="true" />
-                    )}
-                    <ArrowUpRightIcon
-                      className="ov-total-arrow"
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <strong className="ov-total-number">
-                    {value === undefined ? (
-                      <Skeleton style={{ width: 96, height: 48 }} />
-                    ) : (
-                      <CountUp
-                        value={value}
-                        duration={1.6}
-                        start={countStart}
+          {overview.error ? (
+            <div className="ov-state">
+              <PageState error={overview.error} onRetry={overview.reload} />
+            </div>
+          ) : (
+            <div className="ov-total-row">
+              {stats.map(({ label, value, detail, path, icon: Icon }, i) => (
+                <Reveal enabled={enabled} delay={0.06 * i} key={label}>
+                  <BorderGlowLink className="ov-total ov-card" to={path}>
+                    <span className="ov-total-top">
+                      {path === "/clusters" ? (
+                        <GroupGlyph size={24} />
+                      ) : (
+                        <Icon aria-hidden="true" />
+                      )}
+                      <ArrowUpRightIcon
+                        className="ov-total-arrow"
+                        aria-hidden="true"
                       />
-                    )}
-                  </strong>
-                  <span className="ov-total-label">{t(label)}</span>
-                  <span className="ov-total-detail">{t(detail)}</span>
-                </BorderGlowLink>
-              </Reveal>
-            ))}
-          </div>
-        )}
-      </section>
+                    </span>
+                    <strong className="ov-total-number">
+                      {value === undefined ? (
+                        <Skeleton style={{ width: 96, height: 48 }} />
+                      ) : (
+                        <CountUp
+                          value={value}
+                          duration={1.6}
+                          start={countStart}
+                        />
+                      )}
+                    </strong>
+                    <span className="ov-total-label">{t(label)}</span>
+                    <span className="ov-total-detail">{t(detail)}</span>
+                  </BorderGlowLink>
+                </Reveal>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       <HowItWorks enabled={enabled} />
-      <section className="ov-section ov-groups" aria-labelledby="groups-title">
-        <div className="ov-label">
-          <span className="ov-index">04</span>
-          <span>{t("Relationship groups")}</span>
-        </div>
-        <div>
-          <div className="ov-head">
+      {signedIn && (
+        <section
+          className="ov-section ov-groups"
+          aria-labelledby="groups-title"
+        >
+          <div className="ov-label">
+            <span className="ov-index">04</span>
+            <span>{t("Relationship groups")}</span>
+          </div>
+          <div>
+            <div className="ov-head">
+              <Reveal enabled={enabled}>
+                <TechHeading
+                  as="h2"
+                  id="groups-title"
+                  className="ov-heading"
+                  text={groupsHeading}
+                  accent={t("closer look")}
+                  enabled={enabled}
+                />
+              </Reveal>
+              <Link className="ov-link" to="/clusters">
+                {t("View all")} <ArrowRightIcon aria-hidden="true" />
+              </Link>
+            </div>
+            {groups.loading || groups.error || !groups.data?.count ? (
+              <div className="ov-state">
+                <PageState
+                  loading={groups.loading}
+                  error={groups.error}
+                  onRetry={groups.reload}
+                  empty={!groups.loading && !groups.data?.count}
+                  emptyTitle={t("No saved relationship groups")}
+                  emptyMessage={t(
+                    "Groups appear here when evidence has been collected and explicitly analysed.",
+                  )}
+                />
+              </div>
+            ) : (
+              <ol className="ov-group-row">
+                {groups.data.results.map((group, i) => (
+                  <li key={group.uuid}>
+                    <Reveal enabled={enabled} delay={0.08 * i}>
+                      <BorderGlowLink
+                        className="ov-group ov-card"
+                        to={"/clusters/" + group.uuid}
+                      >
+                        <span className="ov-group-top">
+                          <span className="ov-group-index">0{i + 1}</span>
+                          <span className="ov-group-count">
+                            <GroupGlyph size={14} />
+                            {t("{count} companies", {
+                              count: group.company_count,
+                            })}
+                          </span>
+                        </span>
+                        <h3 className="ov-group-name">{group.name}</h3>
+                        <span className="ov-group-bottom">
+                          <span className="ov-group-priority">
+                            <span>{t("Review priority")}</span>
+                            <strong>
+                              {group.review_priority === null
+                                ? t("Unassessed")
+                                : group.review_priority + " / 100"}
+                            </strong>
+                          </span>
+                          <MiniGraph count={group.company_count} seed={i} />
+                          <ArrowUpRightIcon
+                            className="ov-group-arrow"
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span className="ov-group-bar" aria-hidden="true">
+                          <span
+                            style={{
+                              width: (group.review_priority ?? 0) + "%",
+                            }}
+                          />
+                        </span>
+                      </BorderGlowLink>
+                    </Reveal>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="ov-note">
+              <InfoIcon aria-hidden="true" />
+              {t("Connections guide review. They do not establish wrongdoing.")}
+            </p>
+          </div>
+        </section>
+      )}
+      {signedIn && (
+        <section
+          className="ov-section ov-records"
+          aria-labelledby="records-title"
+        >
+          <div className="ov-label">
+            <span className="ov-index">05</span>
+            <span>{t("Coverage and contracts")}</span>
+          </div>
+          <div>
             <Reveal enabled={enabled}>
               <TechHeading
                 as="h2"
-                id="groups-title"
+                id="records-title"
                 className="ov-heading"
-                text={groupsHeading}
-                accent={t("closer look")}
+                text={recordsHeading}
+                accent={t("not yet")}
                 enabled={enabled}
               />
             </Reveal>
-            <Link className="ov-link" to="/clusters">
-              {t("View all")} <ArrowRightIcon aria-hidden="true" />
-            </Link>
-          </div>
-          {groups.loading || groups.error || !groups.data?.count ? (
-            <div className="ov-state">
-              <PageState
-                loading={groups.loading}
-                error={groups.error}
-                onRetry={groups.reload}
-                empty={!groups.loading && !groups.data?.count}
-                emptyTitle={t("No saved relationship groups")}
-                emptyMessage={t(
-                  "Groups appear here when evidence has been collected and explicitly analysed.",
-                )}
-              />
-            </div>
-          ) : (
-            <ol className="ov-group-row">
-              {groups.data.results.map((group, i) => (
-                <li key={group.uuid}>
-                  <Reveal enabled={enabled} delay={0.08 * i}>
-                    <BorderGlowLink
-                      className="ov-group ov-card"
-                      to={"/clusters/" + group.uuid}
+            <div className="ov-columns">
+              <Reveal enabled={enabled}>
+                <BorderGlow className="ov-column ov-card">
+                  <h3 className="ov-subheading">{t("Evidence coverage")}</h3>
+                  <p className="ov-column-lede">
+                    {t(
+                      "A clear view of what is recorded and what still needs checking.",
+                    )}
+                  </p>
+                  <EvidenceMeter
+                    label={t("Saved identity records")}
+                    value={data?.verified_people_count ?? null}
+                    total={data?.people_count ?? null}
+                    description={t(
+                      "Verified records out of all saved identity records, including earlier and unverified entries. The People directory shows verified identities with current roles by default.",
+                    )}
+                  />
+                  <dl className="ov-facts">
+                    <div>
+                      <dt>{t("KGD company records")}</dt>
+                      <dd>
+                        {data
+                          ? formatCount(data.companies_with_kgd_records)
+                          : "—"}
+                      </dd>
+                      <dd className="ov-fact-note">
+                        {t(
+                          "Saved attempts; successful and failed checks remain separate.",
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("Saved contract dates")}</dt>
+                      <dd>
+                        {data?.contract_date_from && data.contract_date_to
+                          ? formatDate(data.contract_date_from) +
+                            " – " +
+                            formatDate(data.contract_date_to)
+                          : "—"}
+                      </dd>
+                      <dd className="ov-fact-note">
+                        {t(
+                          "The earliest and latest contract date among saved contracts.",
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("Legacy observations")}</dt>
+                      <dd>
+                        {data
+                          ? formatCount(data.legacy_observation_count)
+                          : "—"}
+                      </dd>
+                      <dd className="ov-fact-note">
+                        {t("Historical records awaiting source verification")}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="ov-saved">
+                    <span className="ov-pulse" aria-hidden="true" />
+                    {data?.latest_saved_observation_at
+                      ? t("Last saved {date}", {
+                          date: formatDate(data.latest_saved_observation_at),
+                        })
+                      : t("No saved observation date")}
+                  </p>
+                </BorderGlow>
+              </Reveal>
+              <Reveal enabled={enabled} delay={0.1}>
+                <BorderGlow className="ov-column ov-card">
+                  <div className="ov-column-head">
+                    <h3 className="ov-subheading">
+                      {t("Latest contract dates")}
+                    </h3>
+                    <Link className="ov-link" to="/contracts">
+                      {t("All contracts")} <ArrowRightIcon aria-hidden="true" />
+                    </Link>
+                  </div>
+                  {contracts.loading ||
+                  contracts.error ||
+                  !contracts.data?.count ? (
+                    <div className="ov-state">
+                      <PageState
+                        loading={contracts.loading}
+                        error={contracts.error}
+                        onRetry={contracts.reload}
+                        empty={!contracts.loading && !contracts.data?.count}
+                        emptyTitle={t("No contracts saved")}
+                      />
+                    </div>
+                  ) : (
+                    <ul
+                      className="ov-contracts"
+                      aria-label={t("Latest contracts")}
                     >
-                      <span className="ov-group-top">
-                        <span className="ov-group-index">0{i + 1}</span>
-                        <span className="ov-group-count">
-                          <GroupGlyph size={14} />
-                          {t("{count} companies", {
-                            count: group.company_count,
-                          })}
-                        </span>
-                      </span>
-                      <h3 className="ov-group-name">{group.name}</h3>
-                      <span className="ov-group-bottom">
-                        <span className="ov-group-priority">
-                          <span>{t("Review priority")}</span>
-                          <strong>
-                            {group.review_priority === null
-                              ? t("Unassessed")
-                              : group.review_priority + " / 100"}
-                          </strong>
-                        </span>
-                        <MiniGraph count={group.company_count} seed={i} />
-                        <ArrowUpRightIcon
-                          className="ov-group-arrow"
-                          aria-hidden="true"
-                        />
-                      </span>
-                      <span className="ov-group-bar" aria-hidden="true">
-                        <span
-                          style={{
-                            width: (group.review_priority ?? 0) + "%",
-                          }}
-                        />
-                      </span>
-                    </BorderGlowLink>
-                  </Reveal>
-                </li>
-              ))}
-            </ol>
-          )}
-          <p className="ov-note">
-            <InfoIcon aria-hidden="true" />
-            {t("Connections guide review. They do not establish wrongdoing.")}
-          </p>
-        </div>
-      </section>
-      <section
-        className="ov-section ov-records"
-        aria-labelledby="records-title"
-      >
-        <div className="ov-label">
-          <span className="ov-index">05</span>
-          <span>{t("Coverage and contracts")}</span>
-        </div>
-        <div>
-          <Reveal enabled={enabled}>
-            <TechHeading
-              as="h2"
-              id="records-title"
-              className="ov-heading"
-              text={recordsHeading}
-              accent={t("not yet")}
-              enabled={enabled}
-            />
-          </Reveal>
-          <div className="ov-columns">
-            <Reveal enabled={enabled}>
-              <BorderGlow className="ov-column ov-card">
-                <h3 className="ov-subheading">{t("Evidence coverage")}</h3>
-                <p className="ov-column-lede">
-                  {t(
-                    "A clear view of what is recorded and what still needs checking.",
-                  )}
-                </p>
-                <EvidenceMeter
-                  label={t("Saved identity records")}
-                  value={data?.verified_people_count ?? null}
-                  total={data?.people_count ?? null}
-                  description={t(
-                    "Verified records out of all saved identity records, including earlier and unverified entries. The People directory shows verified identities with current roles by default.",
-                  )}
-                />
-                <dl className="ov-facts">
-                  <div>
-                    <dt>{t("KGD company records")}</dt>
-                    <dd>
-                      {data
-                        ? formatCount(data.companies_with_kgd_records)
-                        : "—"}
-                    </dd>
-                    <dd className="ov-fact-note">
-                      {t(
-                        "Saved attempts; successful and failed checks remain separate.",
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("Saved contract dates")}</dt>
-                    <dd>
-                      {data?.contract_date_from && data.contract_date_to
-                        ? formatDate(data.contract_date_from) +
-                          " – " +
-                          formatDate(data.contract_date_to)
-                        : "—"}
-                    </dd>
-                    <dd className="ov-fact-note">
-                      {t(
-                        "The earliest and latest contract date among saved contracts.",
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("Legacy observations")}</dt>
-                    <dd>
-                      {data ? formatCount(data.legacy_observation_count) : "—"}
-                    </dd>
-                    <dd className="ov-fact-note">
-                      {t("Historical records awaiting source verification")}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="ov-saved">
-                  <span className="ov-pulse" aria-hidden="true" />
-                  {data?.latest_saved_observation_at
-                    ? t("Last saved {date}", {
-                        date: formatDate(data.latest_saved_observation_at),
-                      })
-                    : t("No saved observation date")}
-                </p>
-              </BorderGlow>
-            </Reveal>
-            <Reveal enabled={enabled} delay={0.1}>
-              <BorderGlow className="ov-column ov-card">
-                <div className="ov-column-head">
-                  <h3 className="ov-subheading">
-                    {t("Latest contract dates")}
-                  </h3>
-                  <Link className="ov-link" to="/contracts">
-                    {t("All contracts")} <ArrowRightIcon aria-hidden="true" />
-                  </Link>
-                </div>
-                {contracts.loading ||
-                contracts.error ||
-                !contracts.data?.count ? (
-                  <div className="ov-state">
-                    <PageState
-                      loading={contracts.loading}
-                      error={contracts.error}
-                      onRetry={contracts.reload}
-                      empty={!contracts.loading && !contracts.data?.count}
-                      emptyTitle={t("No contracts saved")}
-                    />
-                  </div>
-                ) : (
-                  <ul
-                    className="ov-contracts"
-                    aria-label={t("Latest contracts")}
-                  >
-                    {contracts.data.results.map((contract) => (
-                      <li className="ov-contract" key={contract.id}>
-                        <FileTextIcon
-                          className="ov-contract-icon"
-                          aria-hidden="true"
-                        />
-                        <div className="ov-contract-main">
-                          <Link
-                            className="ov-contract-supplier"
-                            to={"/companies/" + contract.supplier.id}
-                          >
-                            {contract.supplier.name}
-                          </Link>
-                          <span className="ov-contract-number">
-                            {contract.contract_number}
-                          </span>
-                          <span className="ov-contract-customer">
-                            <span className="ov-visually-hidden">
-                              {t("Customer")}:{" "}
+                      {contracts.data.results.map((contract) => (
+                        <li className="ov-contract" key={contract.id}>
+                          <FileTextIcon
+                            className="ov-contract-icon"
+                            aria-hidden="true"
+                          />
+                          <div className="ov-contract-main">
+                            <Link
+                              className="ov-contract-supplier"
+                              to={"/companies/" + contract.supplier.id}
+                            >
+                              {contract.supplier.name}
+                            </Link>
+                            <span className="ov-contract-number">
+                              {contract.contract_number}
                             </span>
-                            {contract.customer_name ||
-                              contract.customer?.name ||
-                              t("Not recorded")}
+                            <span className="ov-contract-customer">
+                              <span className="ov-visually-hidden">
+                                {t("Customer")}:{" "}
+                              </span>
+                              {contract.customer_name ||
+                                contract.customer?.name ||
+                                t("Not recorded")}
+                            </span>
+                          </div>
+                          <span className="ov-contract-date">
+                            <span className="ov-visually-hidden">
+                              {t("Contract date")}:{" "}
+                            </span>
+                            {formatDate(contract.contract_date)}
                           </span>
-                        </div>
-                        <span className="ov-contract-date">
-                          <span className="ov-visually-hidden">
-                            {t("Contract date")}:{" "}
-                          </span>
-                          {formatDate(contract.contract_date)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </BorderGlow>
-            </Reveal>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </BorderGlow>
+              </Reveal>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

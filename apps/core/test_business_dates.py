@@ -22,6 +22,7 @@ from apps.ingestion.quality import build_data_quality_report
 from apps.ingestion.tests.helpers import verified_role
 from apps.owners.models import Director, Directorship
 from apps.owners.querysets import current_role_filter
+from apps.api.testing import sign_in
 
 
 UTC = datetime_timezone.utc
@@ -59,6 +60,11 @@ class BusinessTimezoneSettingsTests(SimpleTestCase):
 
 @override_settings(KGD_RESULT_MAX_AGE_DAYS=7)
 class BusinessDateIntegrationTests(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client)
+
     @classmethod
     def setUpTestData(cls):
         cls.companies = [Supplier.objects.create(bin=f'{number:012}',

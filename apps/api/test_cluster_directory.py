@@ -13,12 +13,14 @@ from apps.ai.models import AnalysisSnapshot, AnalysisState, Explanation
 from apps.api.entities import person_group_counts
 from apps.companies.models import Supplier
 from apps.graph.models import GraphSnapshot, RiskCluster
+from apps.api.testing import sign_in
 
 
 class ClusterDirectoryTests(TestCase):
     def setUp(self):
         self.client = APIClient()
         self.sequence = 0
+        sign_in(self.client)
 
     def group(self, *, kind='address', count=2, checked=None, members=None,
               evidence=True, verified=True, analysis=True):
@@ -233,7 +235,7 @@ class ClusterDirectoryTests(TestCase):
             data = self.get(search='Frozen', relationship='address', coverage='no_checks')
         self.assertEqual(data['count'], 12)
         self.assertEqual(len(large), len(small))
-        self.assertLessEqual(len(large), 3)
+        self.assertLessEqual(len(large), 5)  # includes the session and account lookups
 
     def test_get_preserves_saved_rows_and_never_starts_generation(self):
         cluster = self.group()

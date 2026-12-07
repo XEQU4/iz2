@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import redis
+from django.conf import settings
 from django.core.cache import cache
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
@@ -12,6 +13,8 @@ from .checks import authentication_deployment_checks
 from .throttling import (AuthenticationThrottle, client_address,
     consume_auth_quota, ThrottleUnavailable, TrustedProxyMiddleware)
 
+
+LOGIN_LIMIT = int(settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['api_login'].split('/')[0])
 
 class AuthQuotaTests(SimpleTestCase):
     def setUp(self):
@@ -22,14 +25,14 @@ class AuthQuotaTests(SimpleTestCase):
         return self.factory.post('/api/v1/session/login/', REMOTE_ADDR=ip, **headers)
 
     def test_rotating_untrusted_forwarded_headers_does_not_reset_ip_quota(self):
-        for attempt in range(10):
+        for attempt in range(LOGIN_LIMIT):
             request = self.request(HTTP_X_FORWARDED_FOR=f'203.0.113.{attempt}',
                 HTTP_X_IZ2_CLIENT_IP=f'203.0.113.{attempt}')
             self.assertEqual(consume_auth_quota(request, 'api_login', f'account-{attempt}'), 0)
         self.assertGreater(consume_auth_quota(self.request(), 'api_login', 'another-account'), 0)
 
     def test_login_account_quota_survives_ip_rotation_and_username_case_changes(self):
-        for attempt in range(10):
+        for attempt in range(LOGIN_LIMIT):
             self.assertEqual(consume_auth_quota(self.request(f'198.51.100.{attempt}'),
                 'api_login', 'Synthetic-User'), 0)
         self.assertGreater(consume_auth_quota(self.request('203.0.113.10'),
@@ -53,7 +56,7 @@ class AuthQuotaTests(SimpleTestCase):
 
     def test_rolling_window_expires_without_denied_requests_extending_it(self):
         with patch('apps.api.throttling.time.time', return_value=1000):
-            for _ in range(10):
+            for _ in range(LOGIN_LIMIT):
                 self.assertEqual(consume_auth_quota(self.request(), 'api_login', 'synthetic'), 0)
         with patch('apps.api.throttling.time.time', return_value=1059):
             self.assertEqual(consume_auth_quota(self.request(), 'api_login', 'synthetic'), 1)
@@ -65,7 +68,7 @@ class AuthQuotaTests(SimpleTestCase):
             return consume_auth_quota(self.request(), 'api_login', 'synthetic')
         with ThreadPoolExecutor(max_workers=8) as pool:
             waits = list(pool.map(attempt, range(30)))
-        self.assertEqual(waits.count(0), 10)
+        self.assertEqual(waits.count(0), LOGIN_LIMIT)
 
     @override_settings(AUTH_THROTTLE_REDIS_URL='redis://isolated.invalid/1')
     def test_shared_failure_never_falls_back_to_local_quota(self):
@@ -88,7 +91,7 @@ class AuthQuotaTests(SimpleTestCase):
         self.assertEqual(args[1], 2)
         self.assertNotIn('sensitive-username', str(args))
         self.assertNotIn('198.51.100.7', str(args))
-        self.assertEqual(args[-3:-1], (60000, 10))
+        self.assertEqual(args[-3:-1], (60000, LOGIN_LIMIT))
 
     def test_non_object_login_input_cannot_raise_internal_error(self):
         request = self.request()
@@ -140,9 +143,10 @@ class AuthHttpThrottleTests(TestCase):
             'password': 'invalid'}, format='json', HTTP_X_CSRFTOKEN=self.token)
 
     def test_admin_and_api_login_share_attempt_budget(self):
-        for _ in range(5):
+        api_attempts = LOGIN_LIMIT // 2
+        for _ in range(api_attempts):
             self.assertEqual(self.login().status_code, 403)
-        for _ in range(5):
+        for _ in range(LOGIN_LIMIT - api_attempts):
             response = self.client.post('/admin/login/', {'username': 'missing-synthetic',
                 'password': 'invalid', 'csrfmiddlewaretoken': self.token})
             self.assertEqual(response.status_code, 200)
@@ -167,7 +171,7 @@ class AuthHttpThrottleTests(TestCase):
     def test_admin_throttle_preserves_csrf_protection_and_get_access(self):
         response = self.client.post('/admin/login/', {'username': 'missing-synthetic', 'password': 'invalid'})
         self.assertEqual(response.status_code, 403)
-        for _ in range(10):
+        for _ in range(LOGIN_LIMIT):
             self.assertEqual(self.login().status_code, 403)
         self.assertEqual(self.client.get('/admin/login/').status_code, 200)
 

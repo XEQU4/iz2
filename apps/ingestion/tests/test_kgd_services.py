@@ -26,6 +26,7 @@ from apps.ingestion.providers import SourceProviders
 from apps.ingestion.services import IngestionFailure, run_pipeline
 from apps.owners.models import Owner, TaxDebt, Directorship, Ownership
 from .test_kgd_parser import BIN, KgdParserTests, fixture
+from apps.api.testing import sign_in
 
 
 def success(source, bin_number=BIN, when=None):
@@ -262,6 +263,7 @@ class KgdEvidenceTests(TestCase):
     def setUp(self):
         self.company = Supplier.objects.create(bin=BIN, name='Synthetic company')
         self.run_row = IngestionRun.objects.create(mode='kgd')
+        sign_in(self.client)
 
     def test_observation_idempotence_and_failure_with_equal_timestamp_invalidates_cache(self):
         value = success(TAXPAYER_SOURCE)

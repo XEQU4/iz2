@@ -80,10 +80,10 @@ uv run --frozen python manage.py runserver
 
 On Windows, `scripts/iz2.ps1` (or double-click `scripts/iz2.cmd`) starts the
 local workspace in one step: Docker Desktop and the `redis` container, a check
-of the PostgreSQL service, the LAN address in .env when the private
-`artifacts/local/update-lan-host.ps1` exists, and `runserver` on 0.0.0.0:8000
-in the background. It prints the computer and phone links. It never migrates
-or changes saved data.
+of the PostgreSQL service, and `runserver --noreload` on 127.0.0.1:8000 in the
+background. `-Lan` binds 0.0.0.0:8000 instead, updates the LAN address in .env
+when the private `artifacts/local/update-lan-host.ps1` exists, and prints a
+phone link as well. It never migrates or changes saved data.
 
 ```powershell
 .\scripts\iz2.ps1                 # site only
@@ -91,7 +91,20 @@ or changes saved data.
 .\scripts\iz2.ps1 -Build          # npm ci, build and collectstatic first
 .\scripts\iz2.ps1 -Action Status
 .\scripts\iz2.ps1 -Action Stop    # site and background collection
+.\scripts\iz2.ps1 -Lan           # listen on the Wi-Fi network too
 ```
+
+Locally, account emails (registration links and notices) are written as files
+to `artifacts/local/mail/`; set `EMAIL_BACKEND` and the SMTP keys in `.env` to
+send them. The admin exists only when `DJANGO_ADMIN_PATH` is set (12–64
+characters, not `admin`) and answers only `ADMIN_ALLOWED_CIDRS`.
+
+`scripts/lab.ps1` (or `scripts/lab.cmd`) runs a separate Compose project,
+`iz2-lab`, for security testing from another computer: its own database and
+volumes, the image rebuilt from the working tree on every start, fictional data
+from `scripts/lab_seed.py`, and the site on port 8800 of every interface. Its
+generated settings are in the ignored `artifacts/local/lab.env`. Actions:
+`Start` (default), `Stop`, `Status`, `Logs`, `Reset` (also removes its volumes).
 
 Open http://127.0.0.1:8000/app/. For frontend hot reload, keep Django on port 8000
 and run npm run dev in frontend/; open http://127.0.0.1:5173/. The Vite proxy

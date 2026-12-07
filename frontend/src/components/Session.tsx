@@ -59,7 +59,10 @@ interface SessionContextValue {
   error: ApiError | null;
   refresh: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
-  register: (details: AccountRegistration) => Promise<void>;
+  /** Starts registration; resolves to the server's message (the same in every case). */
+  register: (details: AccountRegistration) => Promise<string>;
+  /** Activates the account from the emailed link and signs it in. */
+  confirm: (uid: string, token: string) => Promise<void>;
   changePassword: (details: {
     current_password: string;
     new_password: string;
@@ -217,9 +220,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const current =
           sessionRef.current ?? (await getJson<Session>("session/"));
-        const result = await apiFetch<Session>("session/register/", {
+        const result = await apiFetch<{ detail: string }>("session/register/", {
           method: "POST",
           body: details,
+          csrfToken: current.csrf_token,
+          csrfRetry: "any",
+        });
+        // Registration does not sign in: the account waits for its emailed link.
+        return result.detail;
+      } catch (value) {
+        failure(value, request);
+        throw value;
+      } finally {
+        if (mounted.current && request === sequence.current) setLoading(false);
+      }
+    },
+    [failure],
+  );
+
+  const confirm = useCallback(
+    async (uid: string, token: string) => {
+      const request = ++sequence.current;
+      bootstrapAbort.current?.abort();
+      bootstrapAbort.current = null;
+      setLoading(true);
+      setError(null);
+      try {
+        const current =
+          sessionRef.current ?? (await getJson<Session>("session/"));
+        const result = await apiFetch<Session>("session/confirm/", {
+          method: "POST",
+          body: { uid, token },
           csrfToken: current.csrf_token,
           csrfRetry: "any",
         });
@@ -274,6 +305,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         refresh,
         login,
         register,
+        confirm,
         changePassword,
         logout,
       }}
@@ -369,6 +401,7 @@ export function AccountForm({
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const generation = useRef(0);
   const busy = pending || loading;
   const registering = mode === "register";
@@ -381,6 +414,7 @@ export function AccountForm({
     setConfirmation("");
     setFields({});
     setError(null);
+    setNotice(null);
     setPending(false);
     if (!active) {
       setUsername("");
@@ -397,6 +431,7 @@ export function AccountForm({
     setPassword("");
     setConfirmation("");
     setError(null);
+    setNotice(null);
     setFields({});
   }
 
@@ -404,6 +439,7 @@ export function AccountForm({
     event.preventDefault();
     if (busy) return;
     setError(null);
+    setNotice(null);
     setFields({});
     if (registering && password !== confirmation) {
       setFields({ password_confirm: "Passwords do not match." });
@@ -414,15 +450,16 @@ export function AccountForm({
     setPending(true);
     try {
       if (registering) {
-        await register({
+        const message = await register({
           username: username.trim(),
           email: email.trim(),
           password,
           password_confirm: confirmation,
         });
-      } else {
-        await login(username.trim(), password);
+        if (request === generation.current) setNotice(message);
+        return;
       }
+      await login(username.trim(), password);
       if (request === generation.current) onDone?.();
     } catch (value) {
       if (request === generation.current) {
@@ -622,6 +659,11 @@ export function AccountForm({
               {translateAccountMessage(error)}
             </p>
           )}
+          {notice && (
+            <p className="form-notice" role="status">
+              {translateAccountMessage(notice)}
+            </p>
+          )}
           <button
             className="button button-primary"
             type="submit"
@@ -641,7 +683,7 @@ export function AccountForm({
           <UserIcon aria-hidden="true" />
           <span>
             {t(
-              "Creating an account signs you in. Guest views stay only in this browser.",
+              "We email you a link to confirm the address; the account works after that.",
             )}
           </span>
         </p>

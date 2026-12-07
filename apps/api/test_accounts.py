@@ -85,33 +85,31 @@ class AccountApiTests(TestCase):
         self.assertEqual(self.client.post('/api/v1/session/logout/',
             HTTP_X_CSRFTOKEN=self.bootstrap()).status_code, 204)
 
-    def test_register_hashes_password_and_rotates_session_csrf_without_privileges(self):
+    def test_register_hashes_password_and_creates_an_unprivileged_inactive_account(self):
         token = self.bootstrap()
         response = self.client.post('/api/v1/session/register/', self.registration(), format='json', HTTP_X_CSRFTOKEN=token)
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 202)
         self.assertEqual(response['Cache-Control'], 'no-store')
-        body = response.json()
-        self.assertNotEqual(token, body['csrf_token'])
-        self.assertEqual(body['user']['email'], 'new@example.test')
-        self.assertEqual(body['user']['role'], 'user')
-        self.assertFalse(body['capabilities']['can_start_jobs'])
         user = get_user_model().objects.get(username='new-reader')
-        self.assertFalse(user.is_staff or user.is_superuser)
+        self.assertFalse(user.is_staff or user.is_superuser or user.is_active)
+        self.assertEqual(user.email, 'new@example.test')
         self.assertNotEqual(user.password, PASSWORD)
         self.assertTrue(user.check_password(PASSWORD))
         self.assertNotIn(PASSWORD, response.content.decode())
-        profile = self.client.get('/api/v1/account/profile/')
-        self.assertEqual(profile.json()['username'], 'new-reader')
-        self.assertEqual(profile.json()['email'], 'new@example.test')
+        # Not signed in until the emailed link is confirmed (test_registration).
+        self.assertEqual(self.client.get('/api/v1/session/').json()['user']['role'], 'anonymous')
 
-    def test_registration_duplicate_identifiers_are_case_insensitive(self):
+    def test_registration_duplicate_identifiers_are_case_insensitive_and_not_revealed(self):
         token = self.bootstrap()
-        for changes, field in [({'username': 'READER-fixture'}, 'username'),
-                               ({'email': 'READER@EXAMPLE.TEST'}, 'email')]:
+        answers = []
+        for changes in ({'username': 'READER-fixture'}, {'email': 'READER@EXAMPLE.TEST'}):
             response = self.client.post('/api/v1/session/register/', self.registration(**changes),
                 format='json', HTTP_X_CSRFTOKEN=token)
-            self.assertEqual(response.status_code, 400)
-            self.assertIn(field, response.json()['error']['details'])
+            answers.append((response.status_code, response.json()))
+        self.assertEqual(answers[0], answers[1])
+        self.assertEqual(answers[0][0], 202)
+        self.assertEqual(get_user_model().objects.filter(username__iexact='reader-fixture').count(), 1)
+        self.assertEqual(get_user_model().objects.filter(email__iexact='reader@example.test').count(), 1)
 
     def test_registration_validation_rejects_mismatch_weak_password_invalid_names_and_extra_fields(self):
         token = self.bootstrap()

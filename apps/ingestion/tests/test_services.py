@@ -26,6 +26,7 @@ from apps.ingestion.observations import record_observation, apply_company_facts,
 from apps.ingestion.parsers.contracts import ContractPage
 from apps.ingestion.services import run_pipeline, IngestionFailure
 from .helpers import FakeProviders, contract_record
+from apps.api.testing import sign_in
 
 
 class PipelineTests(TestCase):
@@ -197,6 +198,7 @@ class FactsAndIdentityTests(TestCase):
     def setUp(self):
         self.run = IngestionRun.objects.create(mode='enrich')
         self.company = Supplier.objects.create(bin='000000000001', name='Original')
+        sign_in(self.client)
 
     def observe(self, supplier=None, source='goszakup_supplier', when=None, status=ResultStatus.SUCCESS, raw=None, **data):
         supplier = supplier or self.company

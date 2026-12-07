@@ -9,6 +9,7 @@ from .presentation import build_document, document_text
 from .services import input_hash, prepare_analysis
 from .tests import AnalysisFixtures
 from .test_grounding import closed_plan
+from apps.api.testing import sign_in
 
 
 def entry(category, report='2026-03-01', number='A-1', act='2026-02-20'):
@@ -113,6 +114,7 @@ class StatusListAnalysisTests(AnalysisFixtures, TestCase):
         from rest_framework.test import APIClient
         _, companies = self.group()
         client = APIClient()
+        sign_in(client)
         url = f'/api/v1/companies/{companies[0].pk}/'
         self.assertEqual(client.get(url).json()['status_list_check']['status'], 'not_checked')
         self.status(companies[0], status='unavailable')

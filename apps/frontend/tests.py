@@ -27,19 +27,33 @@ class FrontendServingTests(SimpleTestCase):
         self.assertTrue(reverse('dashboard:index').startswith('/legacy/'))
 
     def test_missing_build_has_actionable_service_unavailable_response(self):
-        response = self.client.get('/app/companies/42')
+        response = self.client.get('/app/about/details')
         self.assertEqual(response.status_code, 503)
         self.assertContains(response, 'collectstatic', status_code=503)
 
     def test_compiled_entry_is_served_on_deep_routes_without_bootstrap(self):
         self.write_manifest({'index.html': {'file': 'assets/main-abcd.js', 'css': ['assets/main-abcd.css']}})
-        response = self.client.get('/app/companies/42')
+        response = self.client.get('/app/about/details')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '/static/frontend/assets/main-abcd.js')
         self.assertContains(response, '/static/frontend/assets/main-abcd.css')
         self.assertContains(response, 'id="root"')
         self.assertNotContains(response, 'bootstrap')
         self.assertEqual(response['Cache-Control'], 'no-cache')
+
+    def test_data_routes_send_anonymous_visitors_to_sign_in_and_back(self):
+        self.write_manifest({'index.html': {'file': 'assets/main-abcd.js'}})
+        for path in ('/app/companies/42', '/app/people', '/app/contracts?page=2', '/app/clusters/candidates',
+                     '/legacy/', '/companies/', '/owners/', '/clusters/', '/analysis/'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 302)
+                self.assertTrue(response['Location'].startswith('/app/login?next=/'), response['Location'])
+        self.assertEqual(self.client.get('/app/contracts?page=2')['Location'], '/app/login?next=/app/contracts%3Fpage%3D2')
+        self.assertEqual(self.client.post('/clusters/').status_code, 403)
+        for path in ('/app/', '/app/about', '/app/login', '/app/confirm', '/app/profile'):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 200)
 
     def test_corrupt_or_traversing_manifest_fails_closed(self):
         for entry in [None, {'file': '../private.js'}, {'file': '/assets/evil.js'}, {'file': 'assets/../../evil.js'}, {'file': 17}]:

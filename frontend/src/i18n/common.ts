@@ -441,4 +441,22 @@ export const commonMessages: Record<string, string> = {
   "IZ2 brings saved company, contract and relationship records into one workspace for reviewing Kazakhstan public procurement.":
     "IZ2 объединяет сохранённые сведения о компаниях, договорах и связях для изучения государственных закупок Казахстана.",
   "Saved evidence, connected": "Сохранённые факты и связи",
+  "We email you a link to confirm the address; the account works after that.":
+    "Мы отправим ссылку для подтверждения адреса; аккаунт заработает после перехода по ней.",
+  "If this address can be used, we have sent a message to it. Follow the link in it to finish creating your account.":
+    "Если этот адрес можно использовать, мы отправили на него письмо. Перейдите по ссылке из письма, чтобы завершить регистрацию.",
+  "This confirmation link is invalid or has expired.":
+    "Ссылка для подтверждения недействительна или устарела.",
+  "403 / STAFF ONLY": "403 / ТОЛЬКО ДЛЯ СОТРУДНИКОВ",
+  "This list is for staff accounts.":
+    "Этот список доступен только сотрудникам.",
+  "It shows shared phone numbers and emails, so only staff can open it.":
+    "В нём видны общие телефоны и адреса почты, поэтому открыть его могут только сотрудники.",
+  "Back to relationship groups": "К группам связей",
+  ACCOUNT: "АККАУНТ",
+  "Your account is confirmed.": "Аккаунт подтверждён.",
+  "You are signed in and can open saved records.":
+    "Вы вошли и можете открывать сохранённые записи.",
+  "Register again to get a new link, or sign in if you already confirmed.":
+    "Зарегистрируйтесь ещё раз, чтобы получить новую ссылку, или войдите, если уже подтвердили адрес.",
 };

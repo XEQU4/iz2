@@ -10,6 +10,7 @@ from apps.companies.models import Supplier
 from apps.contracts.models import Contract
 from apps.graph.models import RiskCluster
 from apps.owners.models import Director, Directorship
+from apps.api.testing import sign_in
 
 
 class FragmentParser(HTMLParser):
@@ -29,6 +30,7 @@ class PublicViewRegressionTests(TestCase):
         self.supplier = Supplier.objects.create(bin='000000000001', name=self.payload)
         self.director = Director.objects.create(full_name=self.payload)
         Directorship.objects.create(supplier=self.supplier, director=self.director)
+        sign_in(self.client)
 
     def assert_safe_fragment(self, fragment):
         parser = FragmentParser()

@@ -39,6 +39,7 @@ import {
 } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { LoginDialog, useSession } from "./components/Session";
+import { ConfirmPage, LoginPage, RequireAuth } from "./pages/Access";
 import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
@@ -592,16 +593,23 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
-        <Route path="companies" element={<Companies />} />
-        <Route path="companies/:id" element={<CompanyDetail />} />
-        <Route path="people" element={<People />} />
-        <Route path="people/:id" element={<PersonDetail />} />
-        <Route path="contracts" element={<Contracts />} />
         <Route path="about" element={<About />} />
         <Route path="profile" element={<Profile />} />
-        <Route path="clusters" element={<Clusters />} />
-        <Route path="clusters/candidates" element={<ReviewCandidates />} />
-        <Route path="clusters/:uuid" element={<ClusterDetail />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="confirm" element={<ConfirmPage />} />
+        {/* Saved records: signed-in accounts only (the server enforces it too). */}
+        <Route element={<RequireAuth />}>
+          <Route path="companies" element={<Companies />} />
+          <Route path="companies/:id" element={<CompanyDetail />} />
+          <Route path="people" element={<People />} />
+          <Route path="people/:id" element={<PersonDetail />} />
+          <Route path="contracts" element={<Contracts />} />
+          <Route path="clusters" element={<Clusters />} />
+          <Route path="clusters/:uuid" element={<ClusterDetail />} />
+        </Route>
+        <Route element={<RequireAuth staff />}>
+          <Route path="clusters/candidates" element={<ReviewCandidates />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

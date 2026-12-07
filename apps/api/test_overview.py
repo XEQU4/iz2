@@ -5,8 +5,14 @@ from apps.companies.models import Supplier
 from apps.contracts.models import Contract
 from apps.owners.models import Director, Directorship, Owner, Ownership, PersonIdentity
 from apps.ingestion.models import SourceObservation, IngestionRun, SelectedFact
+from apps.api.testing import sign_in
 
 class SavedOverviewTests(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client)
+
     def test_empty_saved_workspace_has_no_invented_coverage(self):
         response=self.client.get('/api/v1/overview/')
         self.assertEqual(response.status_code,200)

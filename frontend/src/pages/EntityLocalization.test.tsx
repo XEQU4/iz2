@@ -13,6 +13,15 @@ import { People } from "./People";
 import { CompanyDetail } from "./CompanyDetail";
 import { Contracts } from "./Contracts";
 
+// A signed-in reader: data pages are only for accounts.
+vi.mock("../components/Session", () => ({
+  useSession: () => ({
+    session: {},
+    user: { role: "reader", username: "reader" },
+    capabilities: { can_start_jobs: false },
+  }),
+}));
+
 const company = {
   id: 17,
   name: "Not recorded",

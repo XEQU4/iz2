@@ -89,9 +89,24 @@ scripts\iz2.cmd -Collect           # also start background collection
 scripts\iz2.cmd -Build             # rebuild the frontend and static files first
 scripts\iz2.cmd -Action Status     # what is running, collection progress
 scripts\iz2.cmd -Action Stop       # stop the site and background collection
+scripts\iz2.cmd -Lan               # also open it to phones on the same Wi-Fi
 ```
 
-The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service, refreshes the Wi-Fi address in `.env` if the private helper is present, and runs Django on `0.0.0.0:8000` in the background (log: `artifacts/local/runserver.log`). It prints a link for this computer and one for a phone on the same Wi-Fi. It never migrates or changes saved data. `scripts\iz2.ps1` takes the same options when PowerShell scripts are allowed.
+The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service and runs Django on `127.0.0.1:8000` in the background (log: `artifacts/local/runserver.log`). It never migrates or changes saved data. With `-Lan` it binds `0.0.0.0:8000` instead, refreshes the Wi-Fi address in `.env` if the private helper is present and also prints a phone link; anyone on that network can then reach the sign-in page. `scripts\iz2.ps1` takes the same options when PowerShell scripts are allowed.
+
+Saved records need an account. Registration always gives the same answer and creates an inactive account that the emailed link activates; locally those emails are files under `artifacts/local/mail/`.
+
+### Security lab (fictional data, rebuilt each start)
+
+To let someone test the site from another computer on the same Wi-Fi without exposing real records, run a separate Compose project with its own database and fictional data:
+
+```powershell
+scripts\lab.cmd                    # rebuild the image from this working tree, start, seed
+scripts\lab.cmd -Action Logs       # follow the web log (confirmation emails appear here)
+scripts\lab.cmd -Action Stop       # stop it; -Action Reset also deletes its database
+```
+
+It prints `http://<Wi-Fi address>:8800/app/`. Every start rebuilds the image, so the lab always runs the current code.
 
 ### New installation with Docker
 

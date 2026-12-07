@@ -1,3 +1,4 @@
+from django.conf import settings
 """Session, error and schema contracts for the future same-origin React client."""
 from unittest.mock import patch
 
@@ -10,7 +11,10 @@ from rest_framework.test import APIClient
 
 from apps.companies.models import Supplier
 from .common import safe_source_url
+from apps.api.testing import sign_in
 
+
+LOGIN_LIMIT = int(settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['api_login'].split('/')[0])
 
 class ApiSessionTests(TestCase):
     @classmethod
@@ -86,13 +90,13 @@ class ApiSessionTests(TestCase):
 
     def test_login_attempts_are_throttled(self):
         token = self.bootstrap()
-        for attempt in range(10):
+        for attempt in range(LOGIN_LIMIT):
             self.assertEqual(self.client.post('/api/v1/session/login/', {'username': 'missing-synthetic',
                 'password': 'synthetic'}, format='json', HTTP_X_CSRFTOKEN=token,
                 HTTP_X_FORWARDED_FOR=f'198.51.100.{attempt+1}').status_code, 403)
         response = self.client.post('/api/v1/session/login/', {'username': 'missing-synthetic',
             'password': 'synthetic'}, format='json', HTTP_X_CSRFTOKEN=token,
-            HTTP_X_FORWARDED_FOR='198.51.100.11')
+            HTTP_X_FORWARDED_FOR=f'198.51.100.{LOGIN_LIMIT + 1}')
         self.assertEqual(response.status_code, 429)
         self.assertIn('Retry-After', response)
 
@@ -101,6 +105,7 @@ class ApiBoundaryTests(TestCase):
     def setUp(self):
         self.client = APIClient()
         Supplier.objects.create(bin='000000000501', name='Synthetic API boundary company')
+        sign_in(self.client)
 
     def test_unknown_routes_and_methods_are_json(self):
         for url in ['/api/v1/unknown/', '/api/v1/clusters/not-a-uuid/', '/api/v1/companies/no-integer/']:

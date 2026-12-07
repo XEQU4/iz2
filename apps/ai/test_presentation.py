@@ -14,6 +14,7 @@ from .models import AnalysisSnapshot, AnalysisState, Explanation
 from .presentation import build_document, document_text, wording_variants
 from .services import prepare_analysis, template_for, TEMPLATE_VERSION
 from .tests import AnalysisFixtures
+from apps.api.testing import sign_in
 
 
 class RoleWordingBoundaryTests(SimpleTestCase):
@@ -36,6 +37,11 @@ class RoleWordingBoundaryTests(SimpleTestCase):
 
 
 class PresentationTests(AnalysisFixtures, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client, staff=True)  # compares saved texts unmasked; masking: apps.api.test_access
+
     def test_director_summary_explains_meaning_points_and_missing_data_once(self):
         cluster, companies = self.group()
         director = Director.objects.create(full_name='Synthetic verified person')

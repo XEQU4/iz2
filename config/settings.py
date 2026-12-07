@@ -27,6 +27,23 @@ SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
 if not SECRET_KEY or SECRET_KEY == "replace-with-a-generated-secret":
     raise ImproperlyConfigured("Set a nonempty SECRET_KEY before starting Django.")
 DEBUG = env_bool("DJANGO_DEBUG")
+# The admin is mounted only at a private path from the environment (none: no admin),
+# and answers only client addresses in ADMIN_ALLOWED_CIDRS (default: this machine).
+ADMIN_PATH = os.getenv("DJANGO_ADMIN_PATH", "").strip().strip("/")
+if ADMIN_PATH and (not re.fullmatch(r"[A-Za-z0-9_-]{12,64}", ADMIN_PATH) or ADMIN_PATH.lower() == "admin"):
+    raise ImproperlyConfigured("DJANGO_ADMIN_PATH must be 12-64 letters, digits, - or _, and not 'admin'.")
+ADMIN_ALLOWED_CIDRS = env_list("ADMIN_ALLOWED_CIDRS", "127.0.0.1/32,::1/128")
+# Account email: confirmation links and registration notices. Local default: files
+# under artifacts/local/mail (open them to follow a link); set SMTP in production.
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "").strip() or "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = os.getenv("EMAIL_FILE_PATH", "").strip() or str(BASE_DIR / "artifacts" / "local" / "mail")
+EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "").strip() or "25")
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS")
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or "IZ2 <no-reply@iz2.invalid>"
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 if not ALLOWED_HOSTS or (not DEBUG and "*" in ALLOWED_HOSTS):
     raise ImproperlyConfigured("ALLOWED_HOSTS must contain explicit hosts in production.")
@@ -103,6 +120,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "apps.api.sessions.SessionActivityMiddleware",
+    "apps.core.access.SignedInDataMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.api.throttling.AdminLoginThrottleMiddleware",
 ]
@@ -264,15 +282,21 @@ LOGGING_CONFIG = None  # Disable Django dictConfig and use init_logging
 # Versioned, same-origin JSON API. GET reads saved domain results only.
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
-    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],
+    # Saved records need a signed-in account; public views opt out explicitly.
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'DEFAULT_THROTTLE_CLASSES': ['apps.api.throttling.DataThrottle'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 25,
     'EXCEPTION_HANDLER': 'apps.api.common.exception_handler',
     'DEFAULT_SCHEMA_CLASS': 'apps.api.schema.ApiAutoSchema',
-    'DEFAULT_THROTTLE_RATES': {'api_login': '10/min', 'api_register': '5/hour',
-        'api_account': '60/min', 'api_password': '10/hour'},
+    'DEFAULT_THROTTLE_RATES': {'api_login': '5/min', 'api_register': '5/hour', 'api_confirm': '10/min',
+        'api_account': '60/min', 'api_password': '10/hour',
+        # Per signed-in account: every API read, and the smaller search quota on top.
+        'api_data': '240/min', 'api_search': '60/min',
+        # Per client address, for the few public routes (session, schema).
+        'api_anon': '60/min'},
     'NUM_PROXIES': 0,
     'COERCE_DECIMAL_TO_STRING': True,
     'URL_FORMAT_OVERRIDE': None,

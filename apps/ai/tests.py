@@ -27,6 +27,7 @@ from .jobs import request_analysis, analyse_cluster_task
 from .models import AnalysisSnapshot, AnalysisState, Explanation, AnalysisJob
 from .providers import configuration, validate_plan, prepared_request, ProviderError
 from .services import prepare_analysis, collect_inputs, input_hash, saved_analysis, refresh_graph_analysis
+from apps.api.testing import sign_in
 
 
 class AnalysisFixtures:
@@ -66,6 +67,11 @@ class AnalysisFixtures:
 
 
 class AnalysisTests(AnalysisFixtures, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client)
+
     def test_contact_score_does_not_grow_with_cluster_size(self):
         cluster, _ = self.group()
         first, _ = prepare_analysis(cluster.pk)
@@ -380,6 +386,11 @@ class AnalysisTests(AnalysisFixtures, TestCase):
 
 @override_settings(AI_PROVIDER='ollama', AI_MODEL='qwen3:4b', AI_EXPERIMENTAL_SCORING=False)
 class GenerationTests(AnalysisFixtures, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        sign_in(self.client)
+
     def test_history_reads_published_model_text_and_excludes_superseded_output(self):
         cluster, _ = self.group()
         job = self.request(cluster)

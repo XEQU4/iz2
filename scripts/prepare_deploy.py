@@ -53,6 +53,7 @@ def prepare(path: Path, project: str, *, ai="template", domain="", acme_email=""
     replacements = {
         "SECRET_KEY": secrets.token_urlsafe(50),
         "DB_PASSWORD": secrets.token_urlsafe(36),
+        "DJANGO_ADMIN_PATH": "manage-" + secrets.token_hex(8),
         "COMPOSE_PROJECT_NAME": project,
         # The Docker CPU model rehearsal exceeded the native 90-second budget.
         "AI_TIMEOUT_SECONDS": "180",

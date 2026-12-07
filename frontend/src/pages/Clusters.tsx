@@ -19,6 +19,7 @@ import { Dropdown } from "../components/forms/Dropdown";
 import { SearchField } from "../components/forms/SearchField";
 import { DirectoryPage } from "../components/design/DirectoryPage";
 import { useMotionPreferences } from "../components/MotionPreferences";
+import { useSession } from "../components/Session";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { queryPath, useApi } from "../lib/api";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
@@ -331,6 +332,7 @@ function GroupCard({
 
 export function Clusters() {
   useI18n();
+  const { user } = useSession();
   const { enabled } = useMotionPreferences();
   // Cards rise in turn as they scroll into view, where the browser can tell.
   const reveal = enabled && typeof IntersectionObserver !== "undefined";
@@ -453,9 +455,11 @@ export function Clusters() {
           {translate(
             "See why companies are grouped, what deserves a closer look and which checks are still missing.",
           )}{" "}
-          <Link className="candidates-link" to="/clusters/candidates">
-            {translate("Candidates for review (weak signals)")}
-          </Link>
+          {user.role === "staff" && (
+            <Link className="candidates-link" to="/clusters/candidates">
+              {translate("Candidates for review (weak signals)")}
+            </Link>
+          )}
         </>
       }
       toolsTitle={translate("Search and filters")}

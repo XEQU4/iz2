@@ -87,14 +87,19 @@ export interface StatusListCheck {
   source_url: string;
 }
 
+/** Staff-only contacts of one company (GET companies/<id>/contacts/). */
+export interface CompanyContacts {
+  id: number;
+  phone: string;
+  email: string;
+}
+
 export interface CompanyDetail extends Company {
   field_evidence: FieldEvidence[];
   oked: string;
   company_status: string;
   registration_date: string | null;
   address: string;
-  phone: string;
-  email: string;
   description: string;
   resident_status: string;
   company_size: string;
