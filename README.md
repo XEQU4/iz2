@@ -7,7 +7,7 @@
   </picture>
 </p>
 <h1 align="center">IZ2</h1>
-<p align="center">Explore the evidence behind Kazakhstan's public procurement relationships.</p>
+<p align="center">Evidence-first review of supplier relationships in Kazakhstan public procurement.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.13+">
   <img src="https://img.shields.io/badge/Django-6.0-092E20?logo=django&amp;logoColor=white" alt="Django 6.0">
@@ -16,42 +16,100 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Original_code-MIT-64748B" alt="Original project code: MIT"></a>
 </p>
 
-IZ2 is a thesis prototype for researchers and procurement reviewers. It connects saved company, person and contract records so you can explore relationships, inspect their sources and decide what needs further checking.
+IZ2 is a thesis prototype for researchers and procurement reviewers. It collects public records about suppliers, their directors and owners, and their contracts, keeps the source and date of every fact, and groups suppliers only where the evidence is strong. Everything on screen can be traced back to a saved source record.
 
 <img src="docs/assets/overview.png" width="1100" alt="IZ2 Overview with the silver moon, star field and saved-record counts">
 
-All screenshots show fictional demonstration data from an isolated database. No working records or credentials are shown; these examples are not installation seeds.
+All screenshots show fictional demonstration data from an isolated database. No working records or credentials are shown.
 
-## Features
+## What it does
 
-- **Find participants:** search companies, people and contracts, then inspect source records and dates.
-- **Follow connections:** review supplier groups built from strong evidence only: a verified shared director or owner, or at least two different contact types shared by the same pair. Retired groups keep their history.
-- **Check weak signals:** a separate *Candidates for review* list shows suppliers that share a single contact. It is labelled as a weak signal and has no review priority.
-- **Read contracts correctly:** amendments are linked to their main contract and counted once, by the latest version. Each contract shows its subject, versions and subject lines from the public card.
-- **See where companies are:** region and city come from the official KATO directory, with the address text as a labelled fallback.
-- **Explore the graph:** filter relationships, select nodes and inspect the evidence panel.
-- **Revisit saved versions:** compare graph snapshots, group lineage and saved analysis histories.
-- **Read explanations:** inspect evidence-bound templates or optional, validated local Qwen explanations.
-- **Keep your workspace:** save, restore and delete personal graph layouts; switch the interface between English and Russian.
+**Supplier groups built on strong evidence.** Groups contain suppliers only. Two suppliers are linked when they share a verified director or owner, or when the same pair shares at least two different contact types (address, phone, email). Links are transitive, so a group can span several companies. When new evidence no longer supports a group, it is retired with its full history rather than deleted.
+
+**Candidates for review.** A single shared contact is a weak signal: a shared office, registration agent or accountant often explains it. Such pairs do not form groups. They appear on a separate *Candidates for review* page, labelled as weak signals, with no review priority.
+
+**Contracts counted once.** The registry numbers a main contract `…/00` and its amendments `…/01`, `…/02`, and lists each amendment with the full amount after the change. IZ2 links amendments to their main contract and counts each contract once, at its latest amount. The contract card adds the subject in Russian and Kazakh, the main or amendment type, and the subject lines (KTRU code, quantity, unit price, amount).
+
+**Companies placed by KATO.** Region and settlement come from the official KATO classifier, using the code on the supplier's card. When the code is missing, the address text is used and marked as such.
+
+**Review priority and explanations.** Each group gets a deterministic rule-based review priority, not a trained probability. Explanations are evidence-bound templates or, optionally, statements chosen by a local Qwen model from a prepared catalogue. The model cannot add facts, people or links. Saved explanations show in English or Russian.
+
+**History you can return to.** Graph snapshots, group lineage (merges and splits) and analysis versions are immutable. Opening a page only reads saved results; recalculation runs as explicit staff jobs.
+
+**Your workspace.** An interactive graph with filters and an evidence panel, personal saved layouts, and an English/Russian interface.
+
+## How data flows
+
+```text
+goszakup registry, supplier cards, contract cards · Adata · KGD
+  → parsers (fetch and normalise) → observations with source, date and version
+  → companies, people, roles, contract families
+  → evidence graph 5 → supplier groups + candidates for review → snapshots and lineage
+  → rules and explanations → REST API /api/v1/ → React workspace /app/
+```
+
+Collection runs in the background in small, independent stages, with request budgets, pauses, per-host cooldowns and checkpoints. It resumes after failures. A failed check is never treated as a clean result: missing data, source failure and confirmed absence stay distinct.
 
 ## Screenshots
 
-**Relationship graph and evidence panel** — a selected fictional director connects three companies.
+**Relationship graph and evidence panel**: a selected fictional director connects three companies.
 
 <img src="docs/assets/graph.png" width="1100" alt="Interactive relationship graph with a selected director and evidence panel">
 
 <details>
 <summary>Company directory and API reference</summary>
 
-**Company directory** — search, filters and links to saved profiles.
+**Company directory**: search, filters and links to saved profiles.
 
 <img src="docs/assets/catalog.png" width="1100" alt="Company directory with six fictional companies">
 
-**API reference** — locally served Swagger documentation, filtered to company endpoints. API docs stay in English.
+**API reference**: locally served Swagger documentation. API docs stay in English.
 
 <img src="docs/assets/api.png" width="1100" alt="English API reference with company endpoints and the shared cosmic background">
 
 </details>
+
+## Run it
+
+### Windows workstation (one command)
+
+Once the native setup from [local development](docs/DEVELOPMENT.md#native-development) is done (PostgreSQL 17 service, a private `.env` based on [.env.example](.env.example), `uv sync --frozen`, `npm ci` in `frontend/`, migrations), start everything with:
+
+```powershell
+scripts\iz2.cmd                    # or double-click it in Explorer
+scripts\iz2.cmd -Collect           # also start background collection
+scripts\iz2.cmd -Build             # rebuild the frontend and static files first
+scripts\iz2.cmd -Action Status     # what is running, collection progress
+scripts\iz2.cmd -Action Stop       # stop the site and background collection
+```
+
+The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service, refreshes the Wi-Fi address in `.env` if the private helper is present, and runs Django on `0.0.0.0:8000` in the background (log: `artifacts/local/runserver.log`). It prints a link for this computer and one for a phone on the same Wi-Fi. It never migrates or changes saved data. `scripts\iz2.ps1` takes the same options when PowerShell scripts are allowed.
+
+### New installation with Docker
+
+Install Git, Python 3.13+ and Docker with Compose 2.24.4+. Node and application dependencies are built inside the image. On Windows, use `python` instead of `python3`.
+
+```sh
+git clone https://github.com/XEQU4/iz2.git
+cd iz2
+python3 scripts/prepare_deploy.py --project iz2 --output .env.docker --ai template
+docker compose --env-file .env.docker up --build -d --wait
+docker compose --env-file .env.docker ps -a
+```
+
+The database starts empty; collection and automatic AI jobs are off, and template mode needs no model download. Keep `.env.docker` private and keep the project name, because it selects the Docker volumes. To move an existing native database, follow the [transfer procedure](DEPLOY.md#transfer-the-native-database-before-starting-the-application) first.
+
+Open the [workspace](http://127.0.0.1:8000/app/) or the [API reference](http://127.0.0.1:8000/api/v1/docs/).
+
+### Checks
+
+```sh
+uv run --frozen python manage.py test apps tests --settings=config.test_settings   # fast, SQLite
+uv run --frozen python scripts/test_postgresql.py                                  # full gate, disposable PostgreSQL
+cd frontend && npm test -- --maxWorkers=2 && npm run build
+```
+
+The full list is in [local development](docs/DEVELOPMENT.md#install-and-verify).
 
 ## Tech stack
 
@@ -62,51 +120,21 @@ All screenshots show fictional demonstration data from an isolated database. No 
 | Data / jobs | PostgreSQL 17, Redis 7, Celery 5.6 / Celery beat |
 | Runtime / optional AI | Docker Compose, Gunicorn / WhiteNoise, Ollama / Qwen3:4b |
 
-## Quick start
-
-For a **new, empty installation**, install Git, Python 3.13+ and Docker with Linux containers and Compose 2.24.4+. Node and application dependencies are built inside the image. On Windows, use `python` instead of `python3`.
-
-```sh
-git clone https://github.com/XEQU4/iz2.git
-cd iz2
-python3 scripts/prepare_deploy.py --project iz2 --output .env.docker --ai template
-docker compose --env-file .env.docker config --quiet
-docker compose --env-file .env.docker up --build -d --wait
-docker compose --env-file .env.docker ps -a
-```
-
-Open the [workspace](http://127.0.0.1:8000/app/) or [API reference](http://127.0.0.1:8000/api/v1/docs/).
-
-Template mode needs no model download. The database starts empty; collection and automatic AI jobs are off. Keep `.env.docker` private. The helper refuses to overwrite it; preserve the project name because it selects the Docker volumes. For existing native data, follow the [transfer procedure](DEPLOY.md#transfer-the-native-database-before-starting-the-application) before starting the application.
-
-## Run the local workspace on Windows
-
-If you already have the native setup from [local development](docs/DEVELOPMENT.md#native-development) (PostgreSQL service, a private `.env`, installed dependencies), one command starts everything:
-
-```powershell
-.\scripts\iz2.ps1                 # or double-click scripts\iz2.cmd
-.\scripts\iz2.ps1 -Collect        # also start opt-in background collection
-.\scripts\iz2.ps1 -Build          # rebuild the frontend and collect static files first
-.\scripts\iz2.ps1 -Action Status
-.\scripts\iz2.ps1 -Action Stop
-```
-
-The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service and runs Django on `0.0.0.0:8000` in the background. It prints a link for this computer and one for a phone on the same Wi-Fi. It never migrates or changes saved data. If PowerShell blocks scripts, use `scripts\iz2.cmd`, which passes `-ExecutionPolicy Bypass`.
-
 ## Documentation
 
-- [Deployment, collection and backups](DEPLOY.md) · [Local development](docs/DEVELOPMENT.md)
+- [Deployment, collection and backups](DEPLOY.md) · [Local development](docs/DEVELOPMENT.md) · [Recovery](docs/RECOVERY.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Sources and coverage](docs/DATA_READINESS.md)
-- [AI explanations](docs/AI_GROUNDING.md) · [Documentation index](docs/README.md)
+- [AI explanations](docs/AI_GROUNDING.md) · [Current audit](docs/FINAL_AUDIT.md) · [Documentation index](docs/README.md)
 
 ## Limitations
 
-- A shared contact or connected group does not establish collusion. Review priority is a deterministic index, not a calibrated probability or validated ML detector.
-- Source coverage is incomplete. Missing checks do not establish a clean finding; source dates and evidence gaps remain visible.
-- This is a supervised thesis prototype, not an unattended public service. Remaining gates are in the [current audit](docs/FINAL_AUDIT.md).
+- A group or a shared contact does not establish legal affiliation or collusion. Review priority is a deterministic index, not a calibrated probability or a validated ML detector.
+- Source coverage is incomplete and grows with background collection. Missing or failed checks do not establish a clean finding; source dates and gaps stay visible.
+- Some contract cards are not published by the portal; they are recorded as such and checked again later.
+- This is a supervised thesis prototype, not an unattended public service. Open issues are in the [current audit](docs/FINAL_AUDIT.md).
 
 ## License and author
 
 Original code and documentation: [MIT](LICENSE), © 2026 [XEQU4](mailto:b.m.04.11reg@gmail.com).
 
-Third-party components and fonts retain their own terms, including **MIT + Commons Clause** for React Bits adaptations. See [third-party notices](THIRD_PARTY_NOTICES.md). Software licensing does not grant rights to external source data.
+Third-party components and fonts keep their own terms, including **MIT + Commons Clause** for React Bits adaptations. See [third-party notices](THIRD_PARTY_NOTICES.md). The software licence grants no rights to external source data.
