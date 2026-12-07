@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.cache import cache
 from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.test import TestCase, TransactionTestCase, skipUnlessDBFeature
@@ -224,6 +225,7 @@ class AccountConcurrencyTests(TransactionTestCase):
     @skipUnlessDBFeature('has_select_for_update')
     def test_simultaneous_case_variant_registrations_publish_only_one_account(self):
         cache.clear()
+        mail.outbox = []
         barrier = Barrier(2)
         User = get_user_model()
         Manager = type(User.objects)
@@ -243,8 +245,11 @@ class AccountConcurrencyTests(TransactionTestCase):
                 close_old_connections()
         with patch.object(Manager, 'create_user', fenced), ThreadPoolExecutor(max_workers=2) as pool:
             statuses = list(pool.map(attempt, [0, 1]))
-        self.assertEqual(sorted(statuses), [201, 400])
+        # Both callers get the same answer; the database admits one account and
+        # only that one is sent a confirmation link.
+        self.assertEqual(statuses, [202, 202])
         self.assertEqual(User.objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
 
     @skipUnlessDBFeature('has_select_for_update')
     def test_simultaneous_password_changes_recheck_current_password_under_lock(self):
