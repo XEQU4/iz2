@@ -190,8 +190,9 @@ Write-Output ''
 Write-Output "IZ2 is running. Logs: $log"
 Write-Output "  This computer: $local"
 if ($Lan) {
-    $lan = Get-LanAddress
-    if ($lan) { Write-Output "  Phone (same Wi-Fi): http://${lan}:$Port/app/" }
+    # Not $lan: PowerShell names ignore case, and $Lan is the switch.
+    $lanAddress = Get-LanAddress
+    if ($lanAddress) { Write-Output "  Phone (same Wi-Fi): http://${lanAddress}:$Port/app/" }
 } else {
     Write-Output '  Only this computer can open it; add -Lan for a phone on the same Wi-Fi.'
 }
