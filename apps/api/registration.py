@@ -1,102 +1,138 @@
-"""Self-service registration with email confirmation and no account enumeration.
+"""Self-service registration, email confirmation and password reset.
 
-POST session/register/ answers the same 202 message whether the address and
-username are free or not. What differs is the email that goes to the address:
-  * free address and username: an inactive account is created, put in the
-    pending group, and a single-use confirmation link is sent;
-  * address of an account still awaiting confirmation: the link is sent again;
-  * address of an existing account: a notice that someone tried to register
-    with it; no account is created;
-  * free address but a taken username: a note to choose another username.
-POST session/confirm/ activates a pending account from that link. An account an
-administrator disabled is not pending, so a link can never reactivate it.
+POST session/register/ creates an active account from a username, an email and
+one password, signs it in at once and emails a confirmation link. Until that
+link is opened the account sits in the "unconfirmed email" group; nothing is
+blocked, the profile only marks the address as unconfirmed. A taken username or
+address gets one combined answer (and the owner of a taken address is told by
+email), so the form does not say which of the two exists; the register quota
+limits how often anyone can ask.
+
+POST session/confirm/ marks the address confirmed (single use: confirming
+changes the token's hash input). POST account/email/confirm/ resends the link.
+
+POST session/password-reset/ answers the same for every address and emails a
+link only to an active account with that address. POST
+session/password-reset/confirm/ sets a new password from that link: it expires
+after PASSWORD_RESET_LINK_SECONDS and stops working once the password changes.
 """
 import logging
-from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.models import Group
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
-from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
-from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.utils.http import base36_to_int, urlsafe_base64_decode, urlsafe_base64_encode
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .accounts import RegisterSerializer
+from . import mail
+from .accounts import password_value, username_value
 from .auth import LoginSessionAuthentication, SessionSerializer, session_result
 from .common import ApiError, ApiView, StrictSerializer
 from .throttling import AuthenticationThrottle, client_address
 
 security_log = logging.getLogger('iz2.security')
-PENDING_GROUP = 'iz2-pending-email-confirmation'
-# An unconfirmed account stops holding its username and address after this.
-PENDING_DAYS = 7
-REGISTER_MESSAGE = ('If this address can be used, we have sent a message to it. '
-                    'Follow the link in it to finish creating your account.')
+UNCONFIRMED_GROUP = 'iz2-pending-email-confirmation'
+REGISTRATION_CONFLICT = ('This username or email cannot be used. If you already have an account, '
+                         'sign in or reset your password.')
+RESET_MESSAGE = ('If an account uses this address, we have sent it a link to choose a new password. '
+                 'The link works once, for one hour.')
+LANGUAGE_FIELD = serializers.ChoiceField(choices=list(mail.LANGUAGES), required=False)
 
 
 class ConfirmationTokens(PasswordResetTokenGenerator):
     key_salt = 'apps.api.registration.ConfirmationTokens'
 
     def _make_hash_value(self, user, timestamp):
-        # Activation changes is_active, so a used link stops working.
-        return f'{user.pk}{user.password}{user.is_active}{user.email}{timestamp}'
+        # Confirming removes the group membership, so a used link stops working.
+        return f'{user.pk}{user.email}{is_unconfirmed(user)}{timestamp}'
 
 
-tokens = ConfirmationTokens()
+class ResetTokens(PasswordResetTokenGenerator):
+    """Django's reset token (bound to the password hash and last sign-in), with a short life."""
+    key_salt = 'apps.api.registration.ResetTokens'
+
+    def check_token(self, user, token):
+        if not super().check_token(user, token):
+            return False
+        age = self._num_seconds(self._now()) - base36_to_int(token.split('-')[0])
+        return age <= settings.PASSWORD_RESET_LINK_SECONDS
 
 
-class RegisterResultSerializer(serializers.Serializer):
+confirmation_tokens = ConfirmationTokens()
+reset_tokens = ResetTokens()
+
+
+class RegisterSerializer(StrictSerializer):
+    username = serializers.CharField(max_length=150)
+    email = serializers.EmailField(max_length=254)
+    password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False, write_only=True)
+    language = LANGUAGE_FIELD
+
+    def validate_username(self, value):
+        return username_value(value)
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+    def validate(self, attrs):
+        candidate = get_user_model()(username=attrs['username'], email=attrs['email'])
+        password_value(attrs['password'], candidate, 'password')
+        return attrs
+
+
+class DetailSerializer(serializers.Serializer):
     detail = serializers.CharField()
 
 
-class ConfirmSerializer(StrictSerializer):
+class LinkSerializer(StrictSerializer):
     uid = serializers.CharField(max_length=64)
     token = serializers.CharField(max_length=128)
 
 
-def pending_group():
-    return Group.objects.get_or_create(name=PENDING_GROUP)[0]
+class ResetRequestSerializer(StrictSerializer):
+    email = serializers.EmailField(max_length=254)
+    language = LANGUAGE_FIELD
 
 
-def is_pending(user):
-    return not user.is_active and user.groups.filter(name=PENDING_GROUP).exists()
+class ResetConfirmSerializer(LinkSerializer):
+    password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False, write_only=True)
 
 
-def drop_stale_pending(username, email):
-    """Free a username or address held by an account that was never confirmed."""
-    cutoff = timezone.now() - timedelta(days=PENDING_DAYS)
+class EmptySerializer(StrictSerializer):
+    language = LANGUAGE_FIELD
+
+
+def unconfirmed_group():
+    return Group.objects.get_or_create(name=UNCONFIRMED_GROUP)[0]
+
+
+def is_unconfirmed(user):
+    return user.groups.filter(name=UNCONFIRMED_GROUP).exists()
+
+
+def uid_of(user):
+    return urlsafe_base64_encode(force_bytes(user.pk))
+
+
+def user_from_uid(value):
     User = get_user_model()
-    stale = User.objects.filter(is_active=False, last_login=None, groups__name=PENDING_GROUP,
-                                date_joined__lt=cutoff).filter(username__iexact=username) | User.objects.filter(
-        is_active=False, last_login=None, groups__name=PENDING_GROUP, date_joined__lt=cutoff, email__iexact=email)
-    stale.distinct().delete()
-
-
-def confirmation_link(request, user):
-    uid = urlsafe_base64_encode(force_bytes(user.pk))
-    return request.build_absolute_uri(f'/app/confirm?uid={uid}&token={tokens.make_token(user)}')
-
-
-def mail(to, subject, body):
-    # A mail failure must not turn into a different answer for the caller.
     try:
-        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [to], fail_silently=False)
-    except Exception:  # noqa: BLE001 - logged, never shown
-        security_log.exception('registration_mail_failed')
+        return User.objects.get(pk=int(force_str(urlsafe_base64_decode(value))))
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        return None
 
 
-def send_confirmation(request, user):
-    mail(user.email, 'Confirm your IZ2 account',
-         f'Hello {user.get_username()},\n\nConfirm your IZ2 account by opening this link within '
-         f'{settings.PASSWORD_RESET_TIMEOUT // 86400} days:\n\n{confirmation_link(request, user)}\n\n'
-         'If you did not create an account, ignore this message; nothing more will happen.\n')
+def send_confirmation(request, user, language):
+    link = request.build_absolute_uri(
+        f'/app/confirm?uid={uid_of(user)}&token={confirmation_tokens.make_token(user)}')
+    return mail.send('confirm', user.email, language, link, username=user.get_username(),
+                     days=settings.PASSWORD_RESET_TIMEOUT // 86400)
 
 
 class RegisterView(ApiView):
@@ -105,47 +141,37 @@ class RegisterView(ApiView):
     throttle_classes = [AuthenticationThrottle]
     throttle_scope = 'api_register'
 
-    @extend_schema(summary='Request an account', request=RegisterSerializer, responses={202: RegisterResultSerializer},
-        description='Starts registration and always answers with the same message, whether or not the email or '
-        'username is already in use. The account is created inactive and activated from the emailed link '
-        '(POST session/confirm/). Requires anonymous CSRF bootstrap.')
+    @extend_schema(summary='Create an account', request=RegisterSerializer, responses={201: SessionSerializer},
+        description='Creates an ordinary account from a username, email and password and signs it in. A '
+        'confirmation link is emailed; the account works before it is opened. A taken username or email gets '
+        'one combined 400 answer. Requires anonymous CSRF bootstrap.')
     def post(self, request):
         if request.user.is_authenticated:
             raise ApiError('already_authenticated', 'Sign out before creating another account.', 409)
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        username, email = data['username'], data['email']
+        language = data.get('language') or mail.request_language(request)
         User = get_user_model()
-        drop_stale_pending(username, email)
-        owner = User.objects.filter(email__iexact=email).first()
-        if owner is not None:
-            if is_pending(owner):
-                send_confirmation(request, owner)
-            else:
-                mail(owner.email, 'Someone tried to register with your address',
-                     'Someone tried to create a new IZ2 account with this email address. No account was created.\n\n'
-                     'If it was you, sign in with your existing account instead. If not, you can ignore this message.\n')
-            outcome = 'address_in_use'
-        elif User.objects.filter(username__iexact=username).exists():
-            mail(email, 'Choose another IZ2 username',
-                 'You asked for an IZ2 account, but the username you chose is already taken. No account was created.\n\n'
-                 'Register again with a different username.\n')
-            outcome = 'username_in_use'
-        else:
+        owner = User.objects.filter(email__iexact=data['email']).first()
+        if owner is None and not User.objects.filter(username__iexact=data['username']).exists():
             try:
                 with transaction.atomic():
-                    user = User.objects.create_user(username=username, email=email, password=data['password'],
-                                                    is_active=False, is_staff=False, is_superuser=False)
-                    user.groups.add(pending_group())
+                    user = User.objects.create_user(username=data['username'], email=data['email'],
+                        password=data['password'], is_staff=False, is_superuser=False)
+                    user.groups.add(unconfirmed_group())
             except IntegrityError:
-                # A concurrent registration took the name or address: same answer, no account.
-                outcome = 'conflict'
-            else:
-                send_confirmation(request, user)
-                outcome = 'created'
-        security_log.info('registration outcome=%s address=%s', outcome, client_address(request))
-        return Response({'detail': REGISTER_MESSAGE}, status=202, headers={'Cache-Control': 'no-store'})
+                user = None  # a concurrent registration took the name or address
+            if user is not None:
+                login(request._request, user, backend='apps.api.backends.UsernameOrEmailBackend')
+                request.user = user
+                send_confirmation(request, user, language)
+                security_log.info('registration_created user=%s address=%s', user.pk, client_address(request))
+                return Response(session_result(request), status=201, headers={'Cache-Control': 'no-store'})
+        if owner is not None:
+            mail.send('address_in_use', owner.email, language, request.build_absolute_uri('/app/reset-password'))
+        security_log.info('registration_refused address=%s', client_address(request))
+        raise ApiError('registration_unavailable', REGISTRATION_CONFLICT, 400)
 
 
 class ConfirmView(ApiView):
@@ -154,26 +180,88 @@ class ConfirmView(ApiView):
     throttle_classes = [AuthenticationThrottle]
     throttle_scope = 'api_confirm'
 
-    @extend_schema(summary='Confirm an account email', request=ConfirmSerializer, responses=SessionSerializer,
-        description='Activates the pending account named by the emailed link and signs it in. '
-        'An invalid, used or expired link gets one generic error.')
+    @extend_schema(summary='Confirm an account email', request=LinkSerializer, responses=SessionSerializer,
+        description='Marks the email of the account named by the emailed link as confirmed. It does not sign '
+        'anyone in; the answer is the caller\'s current session. An invalid, used or expired link gets one error.')
     def post(self, request):
-        serializer = ConfirmSerializer(data=request.data)
+        serializer = LinkSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        User = get_user_model()
-        try:
-            pk = int(force_str(urlsafe_base64_decode(serializer.validated_data['uid'])))
-            user = User.objects.get(pk=pk)
-        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
-            user = None
-        if user is None or not is_pending(user) or not tokens.check_token(user, serializer.validated_data['token']):
+        user = user_from_uid(serializer.validated_data['uid'])
+        if user is None or not is_unconfirmed(user) or not confirmation_tokens.check_token(
+                user, serializer.validated_data['token']):
             security_log.warning('confirmation_rejected address=%s', client_address(request))
             raise ApiError('confirmation_invalid', 'This confirmation link is invalid or has expired.', 400)
+        user.groups.remove(unconfirmed_group())
+        security_log.info('email_confirmed user=%s', user.pk)
+        return Response(session_result(request), headers={'Cache-Control': 'no-store'})
+
+
+class ResendConfirmationView(ApiView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AuthenticationThrottle]
+    throttle_scope = 'api_confirm_mail'
+
+    @extend_schema(summary='Send the confirmation link again', request=EmptySerializer,
+        responses={202: DetailSerializer}, description='Emails a new confirmation link to the signed-in '
+        'account when its address is not confirmed yet.')
+    def post(self, request):
+        serializer = EmptySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        if is_unconfirmed(user):
+            send_confirmation(request, user, serializer.validated_data.get('language') or mail.request_language(request))
+        return Response({'detail': 'If your address still needs confirming, we have sent a new link.'}, status=202,
+                        headers={'Cache-Control': 'no-store'})
+
+
+class PasswordResetRequestView(ApiView):
+    permission_classes = [AllowAny]
+    authentication_classes = [LoginSessionAuthentication]
+    throttle_classes = [AuthenticationThrottle]
+    throttle_scope = 'api_password_reset'
+
+    @extend_schema(summary='Request a password-reset link', request=ResetRequestSerializer,
+        responses={202: DetailSerializer}, description='Always answers the same. An active account with this '
+        'email receives a single-use link that expires after one hour. Requires anonymous CSRF bootstrap.')
+    def post(self, request):
+        serializer = ResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email'].strip()
+        language = serializer.validated_data.get('language') or mail.request_language(request)
+        for user in get_user_model().objects.filter(email__iexact=email, is_active=True)[:1]:
+            link = request.build_absolute_uri(
+                f'/app/reset-password?uid={uid_of(user)}&token={reset_tokens.make_token(user)}')
+            mail.send('reset', user.email, language, link, username=user.get_username(),
+                      minutes=settings.PASSWORD_RESET_LINK_SECONDS // 60)
+        security_log.info('password_reset_requested address=%s', client_address(request))
+        return Response({'detail': RESET_MESSAGE}, status=202, headers={'Cache-Control': 'no-store'})
+
+
+class PasswordResetConfirmView(ApiView):
+    permission_classes = [AllowAny]
+    authentication_classes = [LoginSessionAuthentication]
+    throttle_classes = [AuthenticationThrottle]
+    throttle_scope = 'api_confirm'
+
+    @extend_schema(summary='Set a new password from a reset link', request=ResetConfirmSerializer,
+        responses=SessionSerializer, description='Sets the new password, ends the account\'s other sessions, '
+        'confirms its email and signs in here. An invalid, used or expired link gets one error.')
+    def post(self, request):
+        serializer = ResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        user = user_from_uid(data['uid'])
+        if user is None or not user.is_active or not reset_tokens.check_token(user, data['token']):
+            security_log.warning('password_reset_rejected address=%s', client_address(request))
+            raise ApiError('reset_link_invalid', 'This password-reset link is invalid or has expired.', 400)
+        password_value(data['password'], user, 'password')
         with transaction.atomic():
-            user.is_active = True
-            user.save(update_fields=['is_active'])
-            user.groups.remove(pending_group())
+            user.set_password(data['password'])
+            user.save(update_fields=['password'])
+            # The link reached this address, which confirms it.
+            user.groups.remove(unconfirmed_group())
+        # The new password hash ends every other session of this account.
         login(request._request, user, backend='apps.api.backends.UsernameOrEmailBackend')
         request.user = user
-        security_log.info('registration_confirmed user=%s', user.pk)
+        security_log.info('password_reset_done user=%s', user.pk)
         return Response(session_result(request), headers={'Cache-Control': 'no-store'})

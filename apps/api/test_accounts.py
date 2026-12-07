@@ -41,8 +41,7 @@ class AccountApiTests(TestCase):
         return response.json()['csrf_token']
 
     def registration(self, **changes):
-        return {'username': 'new-reader', 'email': 'NEW@example.test', 'password': PASSWORD,
-            'password_confirm': PASSWORD, **changes}
+        return {'username': 'new-reader', 'email': 'NEW@example.test', 'password': PASSWORD, **changes}
 
     def test_register_requires_csrf_and_valid_same_origin(self):
         response = self.client.post('/api/v1/session/register/', self.registration(), format='json')
@@ -86,19 +85,19 @@ class AccountApiTests(TestCase):
         self.assertEqual(self.client.post('/api/v1/session/logout/',
             HTTP_X_CSRFTOKEN=self.bootstrap()).status_code, 204)
 
-    def test_register_hashes_password_and_creates_an_unprivileged_inactive_account(self):
+    def test_register_hashes_password_and_creates_an_unprivileged_signed_in_account(self):
         token = self.bootstrap()
         response = self.client.post('/api/v1/session/register/', self.registration(), format='json', HTTP_X_CSRFTOKEN=token)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.status_code, 201)
         self.assertEqual(response['Cache-Control'], 'no-store')
         user = get_user_model().objects.get(username='new-reader')
-        self.assertFalse(user.is_staff or user.is_superuser or user.is_active)
+        self.assertFalse(user.is_staff or user.is_superuser)
+        self.assertTrue(user.is_active)
         self.assertEqual(user.email, 'new@example.test')
         self.assertNotEqual(user.password, PASSWORD)
         self.assertTrue(user.check_password(PASSWORD))
         self.assertNotIn(PASSWORD, response.content.decode())
-        # Not signed in until the emailed link is confirmed (test_registration).
-        self.assertEqual(self.client.get('/api/v1/session/').json()['user']['role'], 'anonymous')
+        self.assertEqual(self.client.get('/api/v1/session/').json()['user']['role'], 'user')
 
     def test_registration_duplicate_identifiers_are_case_insensitive_and_not_revealed(self):
         token = self.bootstrap()
@@ -107,17 +106,16 @@ class AccountApiTests(TestCase):
             response = self.client.post('/api/v1/session/register/', self.registration(**changes),
                 format='json', HTTP_X_CSRFTOKEN=token)
             answers.append((response.status_code, response.json()))
+        # One combined answer: it does not say whether the name or the address is taken.
         self.assertEqual(answers[0], answers[1])
-        self.assertEqual(answers[0][0], 202)
+        self.assertEqual(answers[0][0], 400)
         self.assertEqual(get_user_model().objects.filter(username__iexact='reader-fixture').count(), 1)
         self.assertEqual(get_user_model().objects.filter(email__iexact='reader@example.test').count(), 1)
 
     def test_registration_validation_rejects_mismatch_weak_password_invalid_names_and_extra_fields(self):
         token = self.bootstrap()
-        changes = [{'password_confirm': 'Different!72Flower'},
-            {'password': '12345678', 'password_confirm': '12345678'},
-            {'password': 'short', 'password_confirm': 'short'}, {'email': 'not-an-email'},
-            {'username': '<script>'}, {'is_staff': True}, {'password': 'x'*129, 'password_confirm': 'x'*129}]
+        changes = [{'password_confirm': PASSWORD}, {'password': '12345678'}, {'password': 'short'},
+            {'email': 'not-an-email'}, {'username': '<script>'}, {'is_staff': True}, {'password': 'x'*129}]
         for data in changes:
             cache.clear()
             with self.subTest(fields=sorted(data)):
@@ -151,7 +149,8 @@ class AccountApiTests(TestCase):
         response = self.client.get('/api/v1/account/profile/')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Cache-Control'], 'no-store')
-        self.assertEqual(set(response.json()), {'username', 'email', 'role', 'date_joined'})
+        self.assertEqual(set(response.json()), {'username', 'email', 'email_confirmed', 'role', 'date_joined'})
+        self.assertTrue(response.json()['email_confirmed'])
         self.assertEqual(response.json()['email'], self.user.email)
         self.assertEqual(list(get_user_model().objects.order_by('pk').values()), before)
 
@@ -239,15 +238,14 @@ class AccountConcurrencyTests(TransactionTestCase):
                 client = APIClient(enforce_csrf_checks=True)
                 token = client.get('/api/v1/session/').json()['csrf_token']
                 return client.post('/api/v1/session/register/', {'username': ['ConcurrentName', 'concurrentname'][index],
-                    'email': f'concurrent-{index}@example.test', 'password': PASSWORD, 'password_confirm': PASSWORD},
+                    'email': f'concurrent-{index}@example.test', 'password': PASSWORD},
                     format='json', HTTP_X_CSRFTOKEN=token).status_code
             finally:
                 close_old_connections()
         with patch.object(Manager, 'create_user', fenced), ThreadPoolExecutor(max_workers=2) as pool:
             statuses = list(pool.map(attempt, [0, 1]))
-        # Both callers get the same answer; the database admits one account and
-        # only that one is sent a confirmation link.
-        self.assertEqual(statuses, [202, 202])
+        # The database admits one account; only that one is signed in and sent a link.
+        self.assertEqual(sorted(statuses), [201, 400])
         self.assertEqual(User.objects.count(), 1)
         self.assertEqual(len(mail.outbox), 1)
 

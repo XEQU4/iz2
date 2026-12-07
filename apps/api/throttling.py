@@ -124,7 +124,7 @@ def consume_auth_quota(request, scope, username=None, *, include_address=True, k
     identities = [('ip', client_address(request))] if include_address else []
     if scope == 'api_login' and isinstance(username, str) and username.strip():
         identities.append((kind, unicodedata.normalize('NFKC', username.strip()).casefold()))
-    elif scope in {'api_account', 'api_password', 'api_data', 'api_search'} and request.user.is_authenticated:
+    elif scope in {'api_account', 'api_password', 'api_data', 'api_search', 'api_confirm_mail'} and request.user.is_authenticated:
         identities.append(('user', str(request.user.pk)))
     keys = [f'{settings.AUTH_THROTTLE_KEY_PREFIX}:{scope}:{kind}:' +
         salted_hmac('iz2-auth-throttle', identity, algorithm='sha256').hexdigest()

@@ -94,7 +94,7 @@ scripts\iz2.cmd -Lan               # also open it to phones on the same Wi-Fi
 
 The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service and runs Django on `127.0.0.1:8000` in the background (log: `artifacts/local/runserver.log`). It never migrates or changes saved data. With `-Lan` it binds `0.0.0.0:8000` instead, refreshes the Wi-Fi address in `.env` if the private helper is present and also prints a phone link; anyone on that network can then reach the sign-in page. `scripts\iz2.ps1` takes the same options when PowerShell scripts are allowed.
 
-Saved records need an account. Registration always gives the same answer and creates an inactive account that the emailed link activates; locally those emails are files under `artifacts/local/mail/`.
+Saved records need an account. Registration asks for a username, an email and one password and signs you in at once; a link to confirm the address and "Forgot password?" links arrive by email (SMTP settings in `.env`; without them the messages are files under `artifacts/local/mail/`).
 
 ### Security lab (fictional data, rebuilt each start)
 

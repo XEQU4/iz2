@@ -28,6 +28,7 @@ PUBLIC, SIGNED_IN, STAFF = 'public', 'signed-in', 'staff'
 # Route name -> audience. POST-only routes are exercised by their own tests.
 ACCESS = {
     'session': PUBLIC, 'session-login': PUBLIC, 'session-register': PUBLIC, 'session-confirm': PUBLIC,
+    'session-password-reset': PUBLIC, 'session-password-reset-confirm': PUBLIC, 'account-email-confirm': SIGNED_IN,
     'session-logout': SIGNED_IN, 'schema': PUBLIC, 'docs': PUBLIC,
     'overview': SIGNED_IN,
     'account-profile': SIGNED_IN, 'account-password': SIGNED_IN, 'account-sessions': SIGNED_IN,
@@ -45,7 +46,8 @@ ACCESS = {
     'analysis-job-detail': STAFF, 'ingestion-run-list': STAFF, 'ingestion-run-detail': STAFF,
     'explanation-experimental-estimate': STAFF,
 }
-POST_ONLY = {'session-login', 'session-register', 'session-confirm', 'session-logout',
+POST_ONLY = {'session-login', 'session-register', 'session-confirm', 'session-logout', 'session-password-reset',
+             'session-password-reset-confirm', 'account-email-confirm',
              'account-sessions-revoke-others', 'cluster-recalculate', 'cluster-explanation-start',
              'account-password'}
 ZERO_UUID = '00000000-0000-0000-0000-000000000000'

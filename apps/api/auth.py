@@ -23,6 +23,7 @@ class SessionUserSerializer(serializers.Serializer):
     id = serializers.IntegerField(allow_null=True)
     username = serializers.CharField(allow_null=True)
     email = serializers.CharField(allow_null=True, allow_blank=True)
+    email_confirmed = serializers.BooleanField(allow_null=True)
     role = serializers.ChoiceField(choices=['anonymous', 'user', 'staff'])
 
 
@@ -48,6 +49,8 @@ def session_result(request):
     return {'user': {'id': user.pk if authenticated else None,
         'username': user.get_username() if authenticated else None,
         'email': user.email if authenticated else None,
+        'email_confirmed': (not user.groups.filter(name='iz2-pending-email-confirmation').exists())
+        if authenticated else None,
         'role': 'staff' if authenticated and user.is_staff else 'user' if authenticated else 'anonymous'},
         'csrf_token': get_token(request._request),
         'capabilities': {'can_save_views': bool(authenticated),

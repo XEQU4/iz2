@@ -3,7 +3,7 @@
  * redirect for data pages); these routes keep the interface in step: a guest
  * on a data page goes to sign in and comes back to the same address after.
  */
-import { lazy, useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Link,
   Navigate,
@@ -15,6 +15,11 @@ import { ArrowRightIcon } from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
 import { useSession } from "../components/Session";
 import { PageState } from "../components/ui";
+import {
+  PasswordField,
+  PasswordStrength,
+} from "../components/forms/PasswordField";
+import { accountErrors, translateAccountMessage } from "../lib/accountForms";
 
 const Profile = lazy(() => import("./Profile"));
 
@@ -69,7 +74,7 @@ export function LoginPage() {
   return <Profile />;
 }
 
-/** Opens the emailed confirmation link: activates the account and signs in. */
+/** Opens the emailed confirmation link: marks the address confirmed. */
 export function ConfirmPage() {
   useI18n();
   const { confirm } = useSession();
@@ -106,10 +111,153 @@ export function ConfirmPage() {
       </p>
       <Link
         className="button button-primary"
-        to={state === "done" ? "/" : "/login"}
+        to={state === "done" ? "/" : "/profile"}
       >
-        {state === "done" ? t("Back to overview") : t("Sign in")}{" "}
+        {state === "done" ? t("Back to overview") : t("Open profile")}{" "}
         <ArrowRightIcon />
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * "Forgot password": without a link it asks for the email (same answer for any
+ * address); with the emailed uid and token it sets a new password and signs in.
+ */
+export function ResetPasswordPage() {
+  useI18n();
+  const { requestPasswordReset, resetPassword } = useSession();
+  const [params] = useSearchParams();
+  const uid = params.get("uid") ?? "";
+  const token = params.get("token") ?? "";
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const withLink = Boolean(uid && token);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setFieldError(null);
+    try {
+      if (withLink) {
+        await resetPassword(uid, token, password);
+        setDone(true);
+      } else {
+        setNotice(await requestPasswordReset(email.trim()));
+      }
+    } catch (value) {
+      const result = accountErrors(value, "Could not finish. Try again.");
+      setError(result.message);
+      setFieldError(result.fields.password ?? result.fields.email ?? null);
+    } finally {
+      setPassword("");
+      setBusy(false);
+    }
+  }
+
+  if (done)
+    return (
+      <div className="not-found">
+        <span className="eyebrow">{t("ACCOUNT")}</span>
+        <h1>{t("Your password is changed.")}</h1>
+        <p className="muted">
+          {t("You are signed in here; other devices were signed out.")}
+        </p>
+        <Link className="button button-primary" to="/">
+          {t("Back to overview")} <ArrowRightIcon />
+        </Link>
+      </div>
+    );
+  return (
+    <div className="account-form-page">
+      <span className="eyebrow">{t("ACCOUNT")}</span>
+      <h1>
+        {withLink ? t("Choose a new password") : t("Reset your password")}
+      </h1>
+      <p className="muted">
+        {withLink
+          ? t("The link works once and expires one hour after it was sent.")
+          : t(
+              "Enter the email of your account. We will send a link to choose a new password.",
+            )}
+      </p>
+      <form onSubmit={(event) => void submit(event)} noValidate={false}>
+        {withLink ? (
+          <PasswordField
+            id="reset-password"
+            label={t("New password")}
+            name="password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            minLength={8}
+            disabled={busy}
+            invalid={Boolean(fieldError)}
+            describedBy="reset-password-strength"
+            placeholder={t("At least 8 characters")}
+          >
+            {fieldError ? (
+              <span className="account-field-error">
+                {translateAccountMessage(fieldError)}
+              </span>
+            ) : (
+              <PasswordStrength
+                id="reset-password-strength"
+                password={password}
+                context={[]}
+              />
+            )}
+          </PasswordField>
+        ) : (
+          <div className="account-field">
+            <label htmlFor="reset-email">{t("Email")}</label>
+            <input
+              id="reset-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              disabled={busy || Boolean(notice)}
+              placeholder={t("you@example.com")}
+            />
+          </div>
+        )}
+        {error && (
+          <p className="form-error" role="alert">
+            {translateAccountMessage(error)}
+          </p>
+        )}
+        {notice && (
+          <p className="form-notice" role="status">
+            {translateAccountMessage(notice)}
+          </p>
+        )}
+        {!notice && (
+          <button
+            className="button button-primary"
+            type="submit"
+            disabled={busy}
+          >
+            {busy
+              ? t("Connecting…")
+              : withLink
+                ? t("Save new password")
+                : t("Send the link")}
+            <ArrowRightIcon aria-hidden="true" />
+          </button>
+        )}
+      </form>
+      <Link className="entity-inline-link" to="/login">
+        {t("Back to sign in")}
       </Link>
     </div>
   );

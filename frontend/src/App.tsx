@@ -39,7 +39,12 @@ import {
 } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { LoginDialog, useSession } from "./components/Session";
-import { ConfirmPage, LoginPage, RequireAuth } from "./pages/Access";
+import {
+  ConfirmPage,
+  LoginPage,
+  RequireAuth,
+  ResetPasswordPage,
+} from "./pages/Access";
 import { useMotionPreferences } from "./components/MotionPreferences";
 import { PageState } from "./components/ui";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
@@ -597,6 +602,7 @@ export default function App() {
         <Route path="profile" element={<Profile />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="confirm" element={<ConfirmPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
         {/* Saved records: signed-in accounts only (the server enforces it too). */}
         <Route element={<RequireAuth />}>
           <Route path="companies" element={<Companies />} />

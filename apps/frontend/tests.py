@@ -51,7 +51,7 @@ class FrontendServingTests(SimpleTestCase):
                 self.assertTrue(response['Location'].startswith('/app/login?next=/'), response['Location'])
         self.assertEqual(self.client.get('/app/contracts?page=2')['Location'], '/app/login?next=/app/contracts%3Fpage%3D2')
         self.assertEqual(self.client.post('/clusters/').status_code, 403)
-        for path in ('/app/', '/app/about', '/app/login', '/app/confirm', '/app/profile'):
+        for path in ('/app/', '/app/about', '/app/login', '/app/confirm', '/app/reset-password', '/app/profile'):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
 

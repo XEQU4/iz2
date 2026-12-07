@@ -687,6 +687,9 @@ export function Profile() {
               <span id="profile-email-note" className="account-field-hint">
                 {t("Your email cannot be changed here.")}
               </span>
+              <EmailStatus
+                confirmed={user.email_confirmed ?? account.email_confirmed}
+              />
             </div>
             {nameError && (
               <p className="form-error" role="alert">
@@ -845,3 +848,45 @@ export function Profile() {
   );
 }
 export default Profile;
+
+/** Marks an unconfirmed address and offers the link again; nothing is blocked. */
+function EmailStatus({ confirmed }: { confirmed?: boolean | null }) {
+  useI18n();
+  const { resendConfirmation } = useSession();
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">(
+    "idle",
+  );
+  if (confirmed !== false) return null;
+  async function resend() {
+    setState("sending");
+    try {
+      await resendConfirmation();
+      setState("sent");
+    } catch {
+      setState("failed");
+    }
+  }
+  return (
+    <p className="email-status" role="status">
+      <span className="dir-badge dir-badge--caution">
+        {t("Email not confirmed")}
+      </span>{" "}
+      {state === "sent" ? (
+        t("We have sent a new link. Check your inbox and spam folder.")
+      ) : (
+        <button
+          className="link-button"
+          type="button"
+          disabled={state === "sending"}
+          onClick={() => void resend()}
+        >
+          {state === "sending"
+            ? t("Sending…")
+            : state === "failed"
+              ? t("Could not send. Try again.")
+              : t("Send the confirmation link again")}
+        </button>
+      )}
+    </p>
+  );
+}

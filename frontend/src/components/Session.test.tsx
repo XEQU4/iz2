@@ -64,7 +64,6 @@ function Probe() {
               username: "new-reviewer",
               email: "reader@example.test",
               password: "strong-test-password",
-              password_confirm: "strong-test-password",
             })
             .catch(() => undefined)
         }
@@ -476,27 +475,28 @@ describe("accessible account dialog", () => {
 });
 
 describe("account registration and password rotation", () => {
-  it("uses anonymous CSRF for registration, stays signed out until the emailed link is confirmed, and keeps staff jobs unavailable", async () => {
-    const confirmed = {
+  it("uses anonymous CSRF for registration, signs in at once, confirms the email later and keeps staff jobs unavailable", async () => {
+    const registered = {
       ...authenticated,
       user: {
         id: 13,
         username: "new-reviewer",
         email: "reader@example.test",
+        email_confirmed: false,
         role: "user",
       },
-      csrf_token: "confirmation-rotated-token",
+      csrf_token: "registration-rotated-token",
     };
     const fetcher = vi
       .fn()
       .mockResolvedValueOnce(response(anonymous))
+      .mockResolvedValueOnce(response(registered, 201))
       .mockResolvedValueOnce(
-        response(
-          { detail: "If this address can be used, we sent a link." },
-          202,
-        ),
-      )
-      .mockResolvedValueOnce(response(confirmed));
+        response({
+          ...registered,
+          user: { ...registered.user, email_confirmed: true },
+        }),
+      );
     vi.stubGlobal("fetch", fetcher);
     render(
       <SessionProvider>
@@ -507,25 +507,24 @@ describe("account registration and password rotation", () => {
       expect(screen.getByTestId("csrf")).toHaveTextContent("anonymous-token"),
     );
     fireEvent.click(screen.getByText("Test registration"));
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.getByTestId("csrf")).toHaveTextContent(
+        "registration-rotated-token",
+      ),
+    );
     expect(fetcher.mock.calls[1][0]).toBe("/api/v1/session/register/");
     expect(fetcher.mock.calls[1][1].headers["X-CSRFToken"]).toBe(
       "anonymous-token",
     );
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({
+      language: "en",
       username: "new-reviewer",
       email: "reader@example.test",
       password: "strong-test-password",
-      password_confirm: "strong-test-password",
     });
-    // Registration alone never signs in.
-    expect(screen.getByTestId("role")).toHaveTextContent("anonymous");
+    expect(screen.getByTestId("role")).toHaveTextContent("user");
     fireEvent.click(screen.getByText("Test confirmation"));
-    await waitFor(() =>
-      expect(screen.getByTestId("csrf")).toHaveTextContent(
-        "confirmation-rotated-token",
-      ),
-    );
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
     expect(fetcher.mock.calls[2][0]).toBe("/api/v1/session/confirm/");
     expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual({
       uid: "MTM",
@@ -609,15 +608,8 @@ describe("account registration and password rotation", () => {
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "strong-test-password" },
     });
-    fireEvent.change(screen.getByLabelText("Confirm password"), {
-      target: { value: "different-password" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(screen.getByText("Passwords do not match.")).toBeVisible();
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    fireEvent.change(screen.getByLabelText("Confirm password"), {
-      target: { value: "strong-test-password" },
-    });
+    // One password field: no confirmation copy to type.
+    expect(screen.queryByLabelText("Confirm password")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() =>
       expect(screen.getByLabelText("Email")).toHaveAttribute(
@@ -627,7 +619,6 @@ describe("account registration and password rotation", () => {
     );
     expect(screen.getByText("This email is already in use.")).toBeVisible();
     expect(screen.getByLabelText("Password")).toHaveValue("");
-    expect(screen.getByLabelText("Confirm password")).toHaveValue("");
   });
 
   it("switches account tabs by keyboard and clears the password when switching modes", async () => {
@@ -741,15 +732,6 @@ describe("account form helpers", () => {
     expect(screen.getByText("Strength: Weak")).toBeVisible();
     fireEvent.change(password, { target: { value: "Saffron!94Kelp-Harbour" } });
     expect(screen.getByText("Strength: Strong")).toBeVisible();
-
-    fireEvent.change(screen.getByLabelText("Confirm password"), {
-      target: { value: "Saffron" },
-    });
-    expect(screen.getByText("Passwords do not match yet.")).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Confirm password"), {
-      target: { value: "Saffron!94Kelp-Harbour" },
-    });
-    expect(screen.getByText("Passwords match.")).toBeVisible();
   });
 
   it("asks for a username or email when signing in and names who resets a password", async () => {

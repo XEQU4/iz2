@@ -441,10 +441,6 @@ export const commonMessages: Record<string, string> = {
   "IZ2 brings saved company, contract and relationship records into one workspace for reviewing Kazakhstan public procurement.":
     "IZ2 объединяет сохранённые сведения о компаниях, договорах и связях для изучения государственных закупок Казахстана.",
   "Saved evidence, connected": "Сохранённые факты и связи",
-  "We email you a link to confirm the address; the account works after that.":
-    "Мы отправим ссылку для подтверждения адреса; аккаунт заработает после перехода по ней.",
-  "If this address can be used, we have sent a message to it. Follow the link in it to finish creating your account.":
-    "Если этот адрес можно использовать, мы отправили на него письмо. Перейдите по ссылке из письма, чтобы завершить регистрацию.",
   "This confirmation link is invalid or has expired.":
     "Ссылка для подтверждения недействительна или устарела.",
   "403 / STAFF ONLY": "403 / ТОЛЬКО ДЛЯ СОТРУДНИКОВ",
@@ -455,8 +451,42 @@ export const commonMessages: Record<string, string> = {
   "Back to relationship groups": "К группам связей",
   ACCOUNT: "АККАУНТ",
   "Your account is confirmed.": "Аккаунт подтверждён.",
-  "You are signed in and can open saved records.":
-    "Вы вошли и можете открывать сохранённые записи.",
-  "Register again to get a new link, or sign in if you already confirmed.":
-    "Зарегистрируйтесь ещё раз, чтобы получить новую ссылку, или войдите, если уже подтвердили адрес.",
+  "You are signed in right away. We also email a link to confirm the address.":
+    "Вы войдёте сразу. Ссылку для подтверждения адреса мы пришлём на почту.",
+  "Forgot your password?": "Забыли пароль?",
+  "We will email you a link to choose a new one.":
+    "Пришлём на почту ссылку, чтобы задать новый.",
+  "Email not confirmed": "Почта не подтверждена",
+  "We have sent a new link. Check your inbox and spam folder.":
+    "Мы отправили новую ссылку. Проверьте входящие и папку «Спам».",
+  "Sending…": "Отправка…",
+  "Could not send. Try again.": "Не удалось отправить. Попробуйте ещё раз.",
+  "Send the confirmation link again":
+    "Отправить ссылку для подтверждения ещё раз",
+  "Thank you. The address is now marked as confirmed.":
+    "Спасибо. Адрес отмечен как подтверждённый.",
+  "Ask for a new link on your profile page, or sign in if you already confirmed.":
+    "Запросите новую ссылку на странице профиля или войдите, если уже подтвердили адрес.",
+  "Open profile": "Открыть профиль",
+  "Your password is changed.": "Пароль изменён.",
+  "You are signed in here; other devices were signed out.":
+    "Вы вошли на этом устройстве; на остальных сеанс завершён.",
+  "Choose a new password": "Задайте новый пароль",
+  "Reset your password": "Сброс пароля",
+  "The link works once and expires one hour after it was sent.":
+    "Ссылка одноразовая и действует один час после отправки.",
+  "Enter the email of your account. We will send a link to choose a new password.":
+    "Введите почту своего аккаунта. Мы пришлём ссылку, чтобы задать новый пароль.",
+  "Save new password": "Сохранить новый пароль",
+  "Send the link": "Отправить ссылку",
+  "Back to sign in": "Вернуться ко входу",
+  "Could not finish. Try again.": "Не удалось завершить. Попробуйте ещё раз.",
+  "This username or email cannot be used. If you already have an account, sign in or reset your password.":
+    "Это имя или эту почту использовать нельзя. Если у вас уже есть аккаунт, войдите или сбросьте пароль.",
+  "If an account uses this address, we have sent it a link to choose a new password. The link works once, for one hour.":
+    "Если этот адрес привязан к аккаунту, мы отправили на него ссылку для нового пароля. Ссылка одноразовая и действует один час.",
+  "This password-reset link is invalid or has expired.":
+    "Ссылка для сброса пароля недействительна или устарела.",
+  "If your address still needs confirming, we have sent a new link.":
+    "Если адрес ещё не подтверждён, мы отправили новую ссылку.",
 };

@@ -6,7 +6,7 @@ import {
   UserIcon,
   XIcon,
 } from "lucide-react";
-import { translate as t, useI18n } from "../i18n";
+import { getLanguage, translate as t, useI18n } from "../i18n";
 import {
   createContext,
   useCallback,
@@ -31,12 +31,7 @@ import {
   translateAccountMessage,
   type FieldErrors,
 } from "../lib/accountForms";
-import { projectInfo } from "../lib/projectInfo";
-import {
-  PasswordField,
-  PasswordMatch,
-  PasswordStrength,
-} from "./forms/PasswordField";
+import { PasswordField, PasswordStrength } from "./forms/PasswordField";
 import "./AccountDialog.css";
 import { useDecorationActive } from "./motion/useDecorationActive";
 
@@ -59,10 +54,17 @@ interface SessionContextValue {
   error: ApiError | null;
   refresh: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
-  /** Starts registration; resolves to the server's message (the same in every case). */
-  register: (details: AccountRegistration) => Promise<string>;
-  /** Activates the account from the emailed link and signs it in. */
+  /** Creates the account and signs it in. */
+  register: (details: AccountRegistration) => Promise<void>;
+  /** Confirms the email of the account named by the emailed link. */
   confirm: (uid: string, token: string) => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<string>;
+  resetPassword: (
+    uid: string,
+    token: string,
+    password: string,
+  ) => Promise<void>;
+  resendConfirmation: () => Promise<string>;
   changePassword: (details: {
     current_password: string;
     new_password: string;
@@ -220,14 +222,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const current =
           sessionRef.current ?? (await getJson<Session>("session/"));
-        const result = await apiFetch<{ detail: string }>("session/register/", {
+        const result = await apiFetch<Session>("session/register/", {
           method: "POST",
-          body: details,
+          body: { language: getLanguage(), ...details },
           csrfToken: current.csrf_token,
           csrfRetry: "any",
         });
-        // Registration does not sign in: the account waits for its emailed link.
-        return result.detail;
+        // Signed in at once; the emailed link only confirms the address.
+        commit(result, request);
       } catch (value) {
         failure(value, request);
         throw value;
@@ -235,8 +237,65 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (mounted.current && request === sequence.current) setLoading(false);
       }
     },
-    [failure],
+    [commit, failure],
   );
+
+  /** Asks for a reset link; resolves to the server's message (the same for any address). */
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const current = sessionRef.current ?? (await getJson<Session>("session/"));
+    const result = await apiFetch<{ detail: string }>(
+      "session/password-reset/",
+      {
+        method: "POST",
+        body: { email, language: getLanguage() },
+        csrfToken: current.csrf_token,
+        csrfRetry: "any",
+      },
+    );
+    return result.detail;
+  }, []);
+
+  /** Sets a new password from the emailed link and signs in. */
+  const resetPassword = useCallback(
+    async (uid: string, token: string, password: string) => {
+      const request = ++sequence.current;
+      setLoading(true);
+      setError(null);
+      try {
+        const current =
+          sessionRef.current ?? (await getJson<Session>("session/"));
+        const result = await apiFetch<Session>(
+          "session/password-reset/confirm/",
+          {
+            method: "POST",
+            body: { uid, token, password },
+            csrfToken: current.csrf_token,
+            csrfRetry: "any",
+          },
+        );
+        commit(result, request);
+      } catch (value) {
+        failure(value, request);
+        throw value;
+      } finally {
+        if (mounted.current && request === sequence.current) setLoading(false);
+      }
+    },
+    [commit, failure],
+  );
+
+  /** Emails the confirmation link again to the signed-in account. */
+  const resendConfirmation = useCallback(async () => {
+    const result = await apiFetch<{ detail: string }>(
+      "account/email/confirm/",
+      {
+        method: "POST",
+        body: { language: getLanguage() },
+        csrfToken: sessionRef.current?.csrf_token,
+      },
+    );
+    return result.detail;
+  }, []);
 
   const confirm = useCallback(
     async (uid: string, token: string) => {
@@ -306,6 +365,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         login,
         register,
         confirm,
+        requestPasswordReset,
+        resetPassword,
+        resendConfirmation,
         changePassword,
         logout,
       }}
@@ -357,16 +419,15 @@ function AccountStory() {
 
 export type AccountMode = "login" | "register";
 
-/** Where to ask for a password reset while the site cannot send email. */
+/** Link to the emailed password reset (a plain link: the form also renders outside the router). */
 export function ForgotPasswordHint() {
   useI18n();
   return (
     <p className="account-forgot">
       <KeyRoundIcon aria-hidden="true" />
       <span>
-        {t("Forgot your password? Write from your account email to")}{" "}
-        <a href={"mailto:" + projectInfo.email}>{projectInfo.email}</a>
-        {t(", and the administrator will reset it.")}
+        <a href="/app/reset-password">{t("Forgot your password?")}</a>{" "}
+        {t("We will email you a link to choose a new one.")}
       </span>
     </p>
   );
@@ -397,11 +458,9 @@ export function AccountForm({
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const generation = useRef(0);
   const busy = pending || loading;
   const registering = mode === "register";
@@ -411,10 +470,8 @@ export function AccountForm({
     generation.current++;
     setMode(initialMode);
     setPassword("");
-    setConfirmation("");
     setFields({});
     setError(null);
-    setNotice(null);
     setPending(false);
     if (!active) {
       setUsername("");
@@ -429,9 +486,7 @@ export function AccountForm({
     if (busy || mode === next) return;
     setMode(next);
     setPassword("");
-    setConfirmation("");
     setError(null);
-    setNotice(null);
     setFields({});
   }
 
@@ -439,27 +494,19 @@ export function AccountForm({
     event.preventDefault();
     if (busy) return;
     setError(null);
-    setNotice(null);
     setFields({});
-    if (registering && password !== confirmation) {
-      setFields({ password_confirm: "Passwords do not match." });
-      setError("Check the highlighted field.");
-      return;
-    }
     const request = ++generation.current;
     setPending(true);
     try {
       if (registering) {
-        const message = await register({
+        await register({
           username: username.trim(),
           email: email.trim(),
           password,
-          password_confirm: confirmation,
         });
-        if (request === generation.current) setNotice(message);
-        return;
+      } else {
+        await login(username.trim(), password);
       }
-      await login(username.trim(), password);
       if (request === generation.current) onDone?.();
     } catch (value) {
       if (request === generation.current) {
@@ -475,7 +522,6 @@ export function AccountForm({
     } finally {
       if (request === generation.current) {
         setPassword("");
-        setConfirmation("");
         setPending(false);
       }
     }
@@ -630,38 +676,9 @@ export function AccountForm({
             )}
             {fieldError("password")}
           </PasswordField>
-          {registering && (
-            <PasswordField
-              id={id("password-confirm")}
-              label={t("Confirm password")}
-              name="password_confirm"
-              value={confirmation}
-              onChange={setConfirmation}
-              autoComplete="new-password"
-              minLength={8}
-              disabled={busy}
-              invalid={Boolean(fields.password_confirm)}
-              describedBy={describe("password_confirm", id("password-match"))}
-              placeholder={t("Enter your password again")}
-            >
-              {!fields.password_confirm && (
-                <PasswordMatch
-                  id={id("password-match")}
-                  password={password}
-                  confirmation={confirmation}
-                />
-              )}
-              {fieldError("password_confirm")}
-            </PasswordField>
-          )}
           {error && (
             <p className="form-error" role="alert">
               {translateAccountMessage(error)}
-            </p>
-          )}
-          {notice && (
-            <p className="form-notice" role="status">
-              {translateAccountMessage(notice)}
             </p>
           )}
           <button
@@ -683,7 +700,7 @@ export function AccountForm({
           <UserIcon aria-hidden="true" />
           <span>
             {t(
-              "We email you a link to confirm the address; the account works after that.",
+              "You are signed in right away. We also email a link to confirm the address.",
             )}
           </span>
         </p>

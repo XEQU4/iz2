@@ -101,23 +101,20 @@ class LoginIdentifierTests(TestCase):
 
     def test_registration_normalises_email_and_rejects_case_duplicates_and_at_signs(self):
         def register(**changes):
-            data = {'username': 'new-reader', 'email': 'New.Reader@Example.TEST', 'password': PASSWORD,
-                    'password_confirm': PASSWORD, **changes}
+            data = {'username': 'new-reader', 'email': 'New.Reader@Example.TEST', 'password': PASSWORD, **changes}
             client = APIClient(enforce_csrf_checks=True)
             token = client.get('/api/v1/session/').json()['csrf_token']
             return client.post('/api/v1/session/register/', data, format='json', HTTP_X_CSRFTOKEN=token)
         duplicate = register(email='READER@example.TEST')
-        self.assertEqual(duplicate.status_code, 202)  # same answer as a free address
+        self.assertEqual(duplicate.status_code, 400)
         self.assertFalse(get_user_model().objects.filter(username='new-reader').exists())
         at_sign = register(username='new@reader')
         self.assertEqual(at_sign.status_code, 400)
         self.assertIn('username', at_sign.json()['error']['details'])
         cache.clear()
-        self.assertEqual(register().status_code, 202)
+        self.assertEqual(register().status_code, 201)
         user = get_user_model().objects.get(username='new-reader')
         self.assertEqual(user.email, 'new.reader@example.test')
-        user.is_active = True  # as after the emailed confirmation
-        user.save(update_fields=['is_active'])
         cache.clear()
         self.assertEqual(self.login('NEW.READER@example.test').status_code, 200)
 

@@ -1,11 +1,20 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { RequireAuth, safeNext } from "./Access";
+import { RequireAuth, ResetPasswordPage, safeNext } from "./Access";
 
-const viewer = vi.hoisted(() => ({ role: "anonymous" }));
+const viewer = vi.hoisted(() => ({
+  role: "anonymous",
+  requestPasswordReset: vi.fn(),
+  resetPassword: vi.fn(),
+}));
 vi.mock("../components/Session", () => ({
-  useSession: () => ({ session: {}, user: { role: viewer.role } }),
+  useSession: () => ({
+    session: {},
+    user: { role: viewer.role },
+    requestPasswordReset: viewer.requestPasswordReset,
+    resetPassword: viewer.resetPassword,
+  }),
 }));
 
 function Where() {
@@ -69,5 +78,49 @@ describe("signed-in data routes", () => {
       "javascript:alert(1)",
     ])
       expect(safeNext(value)).toBe("/");
+  });
+});
+
+describe("password reset page", () => {
+  it("asks for an email and shows the same answer for any address", async () => {
+    viewer.requestPasswordReset.mockResolvedValue(
+      "If an account uses this address, we have sent it a link.",
+    );
+    render(
+      <MemoryRouter initialEntries={["/reset-password"]}>
+        <ResetPasswordPage />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: " reader@example.test " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Send the link/ }));
+    expect(
+      await screen.findByText(
+        "If an account uses this address, we have sent it a link.",
+      ),
+    ).toBeVisible();
+    expect(viewer.requestPasswordReset).toHaveBeenCalledWith(
+      "reader@example.test",
+    );
+  });
+
+  it("sets a new password from the emailed link", async () => {
+    viewer.resetPassword.mockResolvedValue(undefined);
+    render(
+      <MemoryRouter initialEntries={["/reset-password?uid=MTM&token=abc-123"]}>
+        <ResetPasswordPage />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("New password"), {
+      target: { value: "Saffron!94Kelp-Harbour" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save new password/ }));
+    expect(await screen.findByText("Your password is changed.")).toBeVisible();
+    expect(viewer.resetPassword).toHaveBeenCalledWith(
+      "MTM",
+      "abc-123",
+      "Saffron!94Kelp-Harbour",
+    );
   });
 });

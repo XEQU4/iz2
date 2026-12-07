@@ -485,10 +485,13 @@ describe("account page layout and sessions", () => {
       "true",
     );
     expect(
-      screen.getByRole("link", { name: /@/ }).getAttribute("href"),
-    ).toMatch(/^mailto:/);
+      screen
+        .getByRole("link", { name: "Forgot your password?" })
+        .getAttribute("href"),
+    ).toBe("/app/reset-password");
     fireEvent.click(screen.getByRole("tab", { name: "Sign up" }));
-    expect(screen.getByLabelText("Confirm password")).toBeVisible();
+    expect(screen.getByLabelText("Password")).toBeVisible();
+    expect(screen.queryByLabelText("Confirm password")).not.toBeInTheDocument();
     expect(screen.queryByText("Back to overview")).not.toBeInTheDocument();
   });
 

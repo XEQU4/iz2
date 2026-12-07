@@ -206,14 +206,19 @@ under-counting issue; compare attempts, last success and backlog as described in
 ## Accounts, email and the admin
 
 Every saved record needs a signed-in account; only the session, sign-in,
-registration, confirmation and the API schema/docs are public. Registration
-answers identically whatever exists and activates an account only from an
-emailed link, so production needs working mail. Set in the environment:
+registration, confirmation, password reset and the API schema/docs are public.
+Registration signs in at once; email confirmation and password reset arrive by
+mail, so production needs working SMTP. Set in the environment:
 
-- `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST`,
-  `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` and
-  `DEFAULT_FROM_EMAIL`. The Compose default is the console backend: links then
-  appear only in `docker compose logs web`.
+- `EMAIL_HOST`, `EMAIL_PORT` (587), `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
+  `EMAIL_USE_TLS=true` and optionally `DEFAULT_FROM_EMAIL` (default
+  `IZ2 <EMAIL_HOST_USER>`). With all three of host, user and password set, the
+  SMTP backend is used. For Gmail use `smtp.gmail.com` and an app password (a
+  16-letter password from the Google account's 2-Step Verification page); the
+  ordinary account password is refused. Without them `manage.py check` reports
+  `iz2.W003` and mail is written to files. The Compose default
+  `EMAIL_BACKEND` is the console backend (links appear in `docker compose logs
+  web`); set `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` there.
 - `DJANGO_ADMIN_PATH`: the private admin path (12–64 letters, digits, `-` or
   `_`, never `admin`). `prepare_deploy.py` generates one; unset means no admin.
 - `ADMIN_ALLOWED_CIDRS`: client networks the admin answers (others get 404).

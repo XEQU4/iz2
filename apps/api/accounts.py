@@ -55,31 +55,10 @@ def identity_conflict(error, *, username, email=None, exclude_pk=None):
     raise error
 
 
-class RegisterSerializer(StrictSerializer):
-    username = serializers.CharField(max_length=150)
-    email = serializers.EmailField(max_length=254)
-    password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False, write_only=True)
-    password_confirm = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
-
-    # No "already in use" errors: registration answers the same either way
-    # (apps.api.registration); the outcome goes to the address by email.
-    def validate_username(self, value):
-        return username_value(value)
-
-    def validate_email(self, value):
-        return value.strip().lower()
-
-    def validate(self, attrs):
-        if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError({'password_confirm': ['Passwords do not match.']})
-        candidate = get_user_model()(username=attrs['username'], email=attrs['email'])
-        password_value(attrs['password'], candidate, 'password')
-        return attrs
-
-
 class ProfileSerializer(serializers.Serializer):
     username = serializers.CharField()
     email = serializers.CharField(allow_blank=True)
+    email_confirmed = serializers.BooleanField()
     role = serializers.ChoiceField(choices=['user', 'staff'])
     date_joined = serializers.DateTimeField()
 
@@ -106,8 +85,13 @@ class PasswordSerializer(StrictSerializer):
         return attrs
 
 
+def email_confirmed(user):
+    # Accounts made before email confirmation existed are not in the group: confirmed.
+    return not user.groups.filter(name='iz2-pending-email-confirmation').exists()
+
+
 def profile_result(user):
-    return {'username': user.get_username(), 'email': user.email,
+    return {'username': user.get_username(), 'email': user.email, 'email_confirmed': email_confirmed(user),
             'role': 'staff' if user.is_staff else 'user', 'date_joined': user.date_joined}
 
 

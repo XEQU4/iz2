@@ -4,7 +4,8 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.exceptions import NotFound
 
 from .accounts import ProfileView, PasswordView, AccountGraphViewList
-from .registration import ConfirmView, RegisterView
+from .registration import (ConfirmView, PasswordResetConfirmView, PasswordResetRequestView, RegisterView,
+                           ResendConfirmationView)
 from .candidates import ReviewCandidateListView
 from .overview import OverviewView
 from .sessions import AccountSessionsView, RevokeOtherSessionsView
@@ -38,6 +39,9 @@ urlpatterns = [
     path('session/logout/', LogoutView.as_view(), name='session-logout'),
     path('session/register/', RegisterView.as_view(), name='session-register'),
     path('session/confirm/', ConfirmView.as_view(), name='session-confirm'),
+    path('session/password-reset/', PasswordResetRequestView.as_view(), name='session-password-reset'),
+    path('session/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='session-password-reset-confirm'),
+    path('account/email/confirm/', ResendConfirmationView.as_view(), name='account-email-confirm'),
     path('account/profile/', ProfileView.as_view(), name='account-profile'),
     path('account/password/', PasswordView.as_view(), name='account-password'),
     path('account/sessions/', AccountSessionsView.as_view(), name='account-sessions'),

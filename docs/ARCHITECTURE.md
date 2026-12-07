@@ -174,10 +174,10 @@ can still be a home address.
 | Endpoint (`/api/v1/…`) | Who | Personal data returned |
 | --- | --- | --- |
 | `session/`, `session/login/`, `session/logout/` | public (logout: signed in) | the caller's own username, email and role |
-| `session/register/`, `session/confirm/` | public | none: one fixed message; confirm returns the caller's own session |
+| `session/register/`, `session/confirm/`, `session/password-reset/`, `session/password-reset/confirm/` | public | the new or reset account's own session; a reset request answers one fixed message |
 | `schema/`, `docs/` | public | none |
 | `overview/` | signed in | none: counts only |
-| `account/profile/`, `account/password/`, `account/sessions/`, `account/sessions/revoke-others/`, `account/views/` | signed in, own account only | own username and email; session device labels and times (no IPs) |
+| `account/profile/`, `account/password/`, `account/email/confirm/`, `account/sessions/`, `account/sessions/revoke-others/`, `account/views/` | signed in, own account only | own username, email and its confirmation state; session device labels and times (no IPs) |
 | `companies/`, `companies/<id>/` | signed in | company addresses; no phone, email or IIN |
 | `companies/<id>/contacts/` | staff; every read is logged | company phone and email |
 | `people/`, `people/<id>/` | signed in | person names and source-bound roles; no IIN |
@@ -189,11 +189,18 @@ can still be a home address.
 | `review-candidates/` | staff | shared phone and email values |
 | `clusters/<uuid>/recalculate/`, `clusters/<uuid>/explanations/` (POST), `jobs/…`, `explanations/<id>/experimental-estimate/` | staff | job status and saved estimates; no new personal data |
 
-Registration creates an inactive account in the `iz2-pending-email-confirmation`
-group and emails a single-use link; a taken address gets a notice instead, a
-taken username a note to choose another, and the HTTP answer is the same in
-every case. Unconfirmed accounts release their name and address after seven
-days. The Django admin is mounted only at `DJANGO_ADMIN_PATH` and answers only
+Registration takes a username, an email and one password, creates an active
+account and signs it in. The account joins the `iz2-pending-email-confirmation`
+group until the emailed single-use link (valid three days) is opened; nothing is
+blocked meanwhile, the profile only marks the address. A taken username or
+address gets one combined 400 answer that does not say which, and the owner of a
+taken address is told by email; the per-address register quota (5/hour) limits
+probing. "Forgot password" answers the same for every address and mails an
+active account a link that works once (it is bound to the password hash and last
+sign-in) and expires after an hour; using it ends the account's other sessions.
+Mail is English or Russian, following the interface language, with text and
+HTML parts (`apps/api/mail.py`); a send failure is logged without the address and
+never changes the HTTP answer. The Django admin is mounted only at `DJANGO_ADMIN_PATH` and answers only
 `ADMIN_ALLOWED_CIDRS`.
 
 ## API and interface

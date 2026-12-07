@@ -16,3 +16,16 @@ def authentication_deployment_checks(app_configs, **kwargs):
             hint='Allow only the address of the reverse proxy that overwrites the forwarding headers.',
             id='iz2.W002'))
     return messages
+
+
+@register(Tags.compatibility)
+def email_checks(app_configs, **kwargs):
+    # Mail falls back to files when SMTP is incomplete; say so at startup.
+    if settings.EMAIL_BACKEND.endswith('filebased.EmailBackend') and not settings.EMAIL_SMTP_CONFIGURED:
+        return [Warning(
+            'Email is not configured: confirmation and password-reset messages are written to '
+            f'{settings.EMAIL_FILE_PATH} instead of being sent.',
+            hint='Set EMAIL_HOST, EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in .env '
+                 '(Gmail: smtp.gmail.com, port 587, TLS, an app password).',
+            id='iz2.W003')]
+    return []

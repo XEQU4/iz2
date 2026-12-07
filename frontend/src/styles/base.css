@@ -819,6 +819,39 @@ details[open] summary {
   border-radius: 8px;
   font-size: 13px;
 }
+.email-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-blue);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.account-form-page {
+  display: grid;
+  gap: 16px;
+  max-width: 440px;
+  margin: 40px auto;
+}
+.account-form-page form {
+  display: grid;
+  gap: 14px;
+}
 .form-notice {
   color: #b9d7ff;
   background: #1f3a5f4d;

@@ -94,9 +94,10 @@ phone link as well. It never migrates or changes saved data.
 .\scripts\iz2.ps1 -Lan           # listen on the Wi-Fi network too
 ```
 
-Locally, account emails (registration links and notices) are written as files
-to `artifacts/local/mail/`; set `EMAIL_BACKEND` and the SMTP keys in `.env` to
-send them. The admin exists only when `DJANGO_ADMIN_PATH` is set (12–64
+Locally, account emails (confirmation and password-reset links) are written as
+files to `artifacts/local/mail/` until `EMAIL_HOST`, `EMAIL_HOST_USER` and
+`EMAIL_HOST_PASSWORD` are set in `.env` (see DEPLOY.md for Gmail). Tests use the
+locmem backend. The admin exists only when `DJANGO_ADMIN_PATH` is set (12–64
 characters, not `admin`) and answers only `ADMIN_ALLOWED_CIDRS`.
 
 `scripts/lab.ps1` (or `scripts/lab.cmd`) runs a separate Compose project,

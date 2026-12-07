@@ -572,12 +572,15 @@ export interface SessionUser {
   id: number | null;
   username: string | null;
   email?: string | null;
+  /** False until the emailed link is opened; null when signed out. */
+  email_confirmed?: boolean | null;
   role: "anonymous" | "user" | "staff";
 }
 
 export interface AccountProfile {
   username: string;
   email: string;
+  email_confirmed?: boolean;
   role: "user" | "staff";
   date_joined: string;
 }
@@ -606,7 +609,7 @@ export interface AccountRegistration {
   username: string;
   email: string;
   password: string;
-  password_confirm: string;
+  language?: "en" | "ru";
 }
 
 export interface Capabilities {
