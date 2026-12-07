@@ -30,6 +30,10 @@ class Supplier(models.Model):
     risk_score = models.PositiveSmallIntegerField(default=0)
     region = models.CharField(max_length=100, blank=True)
     city = models.CharField(max_length=100, blank=True)
+    # Registry KATO code of the address; region and city come from it when it is
+    # in the classifier ("kato"), otherwise from the address text ("address").
+    kato = models.CharField(max_length=9, blank=True, default='', db_default='')
+    location_source = models.CharField(max_length=10, blank=True, default='', db_default='')
 
     resident_status = models.CharField(
         max_length=100,

@@ -1,0 +1,71 @@
+{
+ "kind": "application_provenance_point",
+ "id": "p0-20261206",
+ "created": "2026-12-06",
+ "parent_commit": "ea7808f1053867c716a16345d809d90747d86fe1",
+ "description_ru": "Новая точка провенанса приложения после этапа P0 (семьи договоров и предметы, регион/город по КАТО, граф evidence-graph-5.0 только из поставщиков со строгим правилом и списком кандидатов). Результаты R1–R4 относятся к прежнему коду, зафиксированному в r1_manifest.json и protocol_freeze_r2_v2.json; эти манифесты не изменялись. Базовая линия M0 (apps/graph/evidence.py, evidence-graph-4.0) не изменена; новый алгоритм вынесен в apps/graph/evidence_v5.py. Изменены модели apps/companies/models.py (поля kato, location_source) и apps/contracts/models.py (семьи договоров, предмет, ContractItem), поэтому две локальные проверки провенанса R1–R3 ожидаемо сообщают frozen_*_changed.",
+ "baseline_algorithm": "evidence-graph-4.0",
+ "current_algorithm": "evidence-graph-5.0",
+ "files": [
+  {
+   "path": "AGENTS.md",
+   "sha256": "017764180ee1f89d64d568f9ef7673a071c8c16fbac6116c5b4642f32786a841",
+   "sha256_lf": "017764180ee1f89d64d568f9ef7673a071c8c16fbac6116c5b4642f32786a841",
+   "r2_v2_sha256": "0057cd04d443261d97e95e0c7f78cd4badd3762205c2707060f0c49d81068be1"
+  },
+  {
+   "path": "ARTICLE_CONTEXT.md",
+   "sha256": "4b83e11d07b20cc22580ca49c612bb343d6031fb382c34b3dda765bfbdf637ae",
+   "sha256_lf": "4b83e11d07b20cc22580ca49c612bb343d6031fb382c34b3dda765bfbdf637ae",
+   "r2_v2_sha256": "4b83e11d07b20cc22580ca49c612bb343d6031fb382c34b3dda765bfbdf637ae"
+  },
+  {
+   "path": "apps/companies/models.py",
+   "sha256": "ecbb51cc5e7d96d21736e804f3603735301412d900cceeaa4f55bce912d6664f",
+   "sha256_lf": "ecbb51cc5e7d96d21736e804f3603735301412d900cceeaa4f55bce912d6664f",
+   "r2_v2_sha256": "3702ebff8de4b8aa11d3367412a625fefd80afe7f4c564113a7d18f6309f1586"
+  },
+  {
+   "path": "apps/contracts/models.py",
+   "sha256": "038443e3884a50a2c28b16425d9a531a95d45f0404421065d1e3454ec88f23b9",
+   "sha256_lf": "038443e3884a50a2c28b16425d9a531a95d45f0404421065d1e3454ec88f23b9",
+   "r2_v2_sha256": "1d641e12f43c2cda63ad877aaa1127c6f6194b2f447ef5cdf91ec4f804d138c5"
+  },
+  {
+   "path": "apps/graph/evidence.py",
+   "sha256": "fda9f6d9c2a785b361692feb1b2be7e19cf0d3bcddaf725f5ccde58b4a6136a1",
+   "sha256_lf": "fda9f6d9c2a785b361692feb1b2be7e19cf0d3bcddaf725f5ccde58b4a6136a1",
+   "r2_v2_sha256": "fda9f6d9c2a785b361692feb1b2be7e19cf0d3bcddaf725f5ccde58b4a6136a1"
+  },
+  {
+   "path": "apps/graph/evidence_v5.py",
+   "sha256": "92751a384f96cc2da08b182d1cff7d5e632783760d61ef2d99966b4c2956d9ae",
+   "sha256_lf": "92751a384f96cc2da08b182d1cff7d5e632783760d61ef2d99966b4c2956d9ae",
+   "r2_v2_sha256": null
+  },
+  {
+   "path": "apps/ingestion/models.py",
+   "sha256": "57354d3cd5ad556a42842b4ee1dfa06d95cf7d0051164c528cc55a777499ef80",
+   "sha256_lf": "9dd86b2b390eba574ba34793b33fc5f6f2685d9b97d4868173be913fbb8f47cc",
+   "r2_v2_sha256": "57354d3cd5ad556a42842b4ee1dfa06d95cf7d0051164c528cc55a777499ef80"
+  },
+  {
+   "path": "apps/ingestion/normalizers.py",
+   "sha256": "008aa5864b7b2230d249e667eaf38250b300587aeaa8ab424781695991551614",
+   "sha256_lf": "008aa5864b7b2230d249e667eaf38250b300587aeaa8ab424781695991551614",
+   "r2_v2_sha256": "008aa5864b7b2230d249e667eaf38250b300587aeaa8ab424781695991551614"
+  },
+  {
+   "path": "apps/owners/models.py",
+   "sha256": "9ea9463f60854f8d16b978b6cbdea4610c71d812a1b080d35f79c40d1a0b310f",
+   "sha256_lf": "d721897bf2d4ec0f729f33a571fc5fbdb787993fe4b3e5f5edd39aaa37eda6de",
+   "r2_v2_sha256": "9ea9463f60854f8d16b978b6cbdea4610c71d812a1b080d35f79c40d1a0b310f"
+  },
+  {
+   "path": "apps/owners/querysets.py",
+   "sha256": "3b53a0afb435dd419a7a218fc56613de0517e4d4efa32f16b43cb1342f35e544",
+   "sha256_lf": "3b53a0afb435dd419a7a218fc56613de0517e4d4efa32f16b43cb1342f35e544",
+   "r2_v2_sha256": "3b53a0afb435dd419a7a218fc56613de0517e4d4efa32f16b43cb1342f35e544"
+  }
+ ]
+}

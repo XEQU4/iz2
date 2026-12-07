@@ -80,6 +80,13 @@ const Contracts = lazy(() =>
 const Clusters = lazy(() =>
   motionPage(import("./pages/Clusters").then((m) => ({ default: m.Clusters }))),
 );
+const ReviewCandidates = lazy(() =>
+  motionPage(
+    import("./pages/ReviewCandidates").then((m) => ({
+      default: m.ReviewCandidates,
+    })),
+  ),
+);
 const ClusterDetail = lazy(() =>
   import("./pages/ClusterDetail").then((m) => ({ default: m.ClusterDetail })),
 );
@@ -593,6 +600,7 @@ export default function App() {
         <Route path="about" element={<About />} />
         <Route path="profile" element={<Profile />} />
         <Route path="clusters" element={<Clusters />} />
+        <Route path="clusters/candidates" element={<ReviewCandidates />} />
         <Route path="clusters/:uuid" element={<ClusterDetail />} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -553,4 +553,32 @@ export const graphMessages: Record<string, string> = {
   "Very weak evidence": "Очень слабый признак",
   "Evidence confidence: {value}": "Надёжность сведений: {value}",
   "How to use the graph": "Как работать с графом",
+  "Candidates for review (weak signals)":
+    "Кандидаты на проверку (слабые признаки)",
+  "Weak signals": "Слабые признаки",
+  "Candidates for review.": "Кандидаты на проверку.",
+  "Companies that share a single contact type. This is a weak signal: it does not form a group and has no review priority.":
+    "Компании, у которых совпадает только один вид контакта. Это слабый признак: он не образует группу и не получает приоритет проверки.",
+  "Back to relationship groups": "Вернуться к группам связей",
+  "Filter review candidates": "Фильтры кандидатов",
+  "Candidate list": "Список кандидатов",
+  "A group needs a verified shared person, or two different contact types shared by the same pair of suppliers. A shared office, registration agent or accountant often explains a single match.":
+    "Для группы нужен подтверждённый общий человек или два разных вида общих контактов у одной пары поставщиков. Одно совпадение часто объясняется общим офисом, регистратором или бухгалтером.",
+  "Search candidates by company, BIN or contact":
+    "Поиск кандидатов по компании, БИН или контакту",
+  "Company, BIN or contact": "Компания, БИН или контакт",
+  "Contact type": "Вид контакта",
+  "All contact types": "Все виды контактов",
+  "Candidate state": "Состояние",
+  "Current candidates": "Актуальные",
+  "No longer applying": "Больше не действуют",
+  "Candidates for review": "Кандидаты на проверку",
+  "Weak signal: listed for manual checking only.":
+    "Слабый признак: только для ручной проверки.",
+  "No candidates match these filters": "Нет кандидатов по этим фильтрам",
+  "This list only covers saved records.":
+    "Список охватывает только сохранённые записи.",
+  "Weak signal": "Слабый признак",
+  "No longer applies": "Больше не действует",
+  "Listed since {date}": "В списке с {date}",
 };

@@ -28,7 +28,9 @@ from apps.ingestion.tests.helpers import verified_role
 # Application-generated messages and new explanation templates use English.
 class ClusterIntegrityTests(TestCase):
     def supplier(self, number, address="А"):
-        return Supplier.objects.create(bin=f"{number:012}", name=f"Компания {number}", address=address)
+        # Version 5 joins a pair on two contact types: the address and a phone tied to it.
+        return Supplier.objects.create(bin=f"{number:012}", name=f"Компания {number}", address=address,
+                                       phone=f"тел {address}" if address else "")
 
     def initial_cluster(self, size=2):
         suppliers = [self.supplier(number) for number in range(1, size + 1)]
@@ -78,8 +80,8 @@ class ClusterIntegrityTests(TestCase):
     def test_changed_facts_with_identical_membership_invalidate_explanation(self):
         cluster, suppliers = self.initial_cluster()
         original = cluster.analysis_fingerprint
-        suppliers[0].phone = "70000000001"
-        suppliers[0].save(update_fields=["phone"])
+        suppliers[0].email = "changed@example.test"
+        suppliers[0].save(update_fields=["email"])
         rebuild_clusters()
         cluster.refresh_from_db()
         self.assertNotEqual(cluster.analysis_fingerprint, original)
@@ -127,9 +129,10 @@ class ClusterIntegrityTests(TestCase):
         first.ai_explanation, second.ai_explanation = "Группа А", "Группа Б"
         first.save(update_fields=["ai_explanation"])
         second.save(update_fields=["ai_explanation"])
+        # A verified shared director joins the two groups under the strict rule.
+        director = Director.objects.create(full_name="Общий руководитель")
         for supplier in (suppliers[0], suppliers[2]):
-            supplier.phone = "70000000000"
-            supplier.save(update_fields=["phone"])
+            verified_role(supplier, director)
         summary = rebuild_clusters()
         first.refresh_from_db()
         second.refresh_from_db()
@@ -277,11 +280,11 @@ class ClusterIntegrityTests(TestCase):
     def test_email_case_matches_ui_and_case_only_refresh_does_not_invalidate(self):
         suppliers = [self.supplier(1, ""), self.supplier(2, "")]
         for supplier, email in zip(suppliers, ("contact@example.test", " CONTACT@EXAMPLE.TEST ")):
-            supplier.email = email
-            supplier.save(update_fields=["email"])
+            supplier.email, supplier.phone = email, "70000000009"
+            supplier.save(update_fields=["email", "phone"])
         rebuild_clusters()
         cluster = RiskCluster.objects.get(is_active=True)
-        self.assertEqual(build_graph_data(suppliers, cluster=cluster)["links"][0]["type"], "email")
+        self.assertIn("email", {link["type"] for link in build_graph_data(suppliers, cluster=cluster)["links"]})
         self.assertIn("contact@example.test", explain_cluster(cluster))
         fingerprint = cluster.analysis_fingerprint
         suppliers[1].email = "contact@example.test"
@@ -346,8 +349,8 @@ class ConcurrentClusterRebuildTests(TransactionTestCase):
     def test_two_connections_create_one_cluster_from_empty_table(self):
         self.assertEqual(RiskCluster.objects.count(), 0)
         Supplier.objects.bulk_create([
-            Supplier(bin="000000000001", name="Fixture A", address="Shared fixture office"),
-            Supplier(bin="000000000002", name="Fixture B", address="Shared fixture office"),
+            Supplier(bin="000000000001", name="Fixture A", address="Shared fixture office", phone="Shared fixture phone"),
+            Supplier(bin="000000000002", name="Fixture B", address="Shared fixture office", phone="Shared fixture phone"),
         ])
         start, lock_attempt = Barrier(2), Barrier(2)
 

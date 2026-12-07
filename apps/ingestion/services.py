@@ -9,6 +9,7 @@ from django.db.models.functions import Concat
 from django.utils import timezone
 
 from apps.companies.models import Supplier
+from apps.contracts.families import number_family, refresh_families
 from apps.contracts.models import Contract
 from apps.core.models import SystemSetting
 from apps.ai.services import refresh_graph_analysis as rebuild_clusters
@@ -76,15 +77,24 @@ def save_contract(run, item):
     if not customer.is_customer:
         customer.is_customer = True
         customer.save(update_fields=['is_customer'])
+    # The registry list's "subject" column holds the procurement method; the
+    # real subject comes from the contract card and is kept once read.
+    method = item.get('subject') or ''
+    family_number, version = number_family(number)
     values = {
         'supplier': supplier, 'customer': customer, 'tender_id': item.get('purchase_number') or '',
-        'contract_gos_id': identifier, 'title': item.get('subject') or '', 'amount': amount,
+        'contract_gos_id': identifier, 'title': (previous.subject if previous and previous.subject else method),
+        'procurement_method': method, 'amount': amount,
         'customer_name': item.get('customer_name') or '', 'customer_bin': customer_bin, 'contract_date': signed,
     }
+    if not (previous and previous.details_observation_id):
+        values.update(family_number=family_number, version=version,
+                      kind=Contract.Kind.MAIN if version == 0 else Contract.Kind.AMENDMENT)
     # Validate sizes and typed fields without mistaking the idempotent key for a duplicate.
     candidate = Contract(contract_number=number, **values)
     candidate.full_clean(validate_unique=False, validate_constraints=False)
     contract, _ = Contract.objects.update_or_create(contract_number=number, defaults=values)
+    refresh_families([contract.family_number])
     data = {key: item.get(key) for key in CONTRACT_FIELDS}
     data['amount'], data['sign_date'] = amount, signed
     result = SourceResult(

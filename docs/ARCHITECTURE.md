@@ -74,6 +74,27 @@ head catch-up, archive reconciliation and repair retain progress. A backlog
 threshold lets enrichment catch up before more discovery. External HTML
 pagination, quotas and source outages prevent a guarantee of complete coverage.
 
+Contracts form families. The registry numbers a main contract `<base>/00` and its
+amendments `/01`, `/02`, …, and lists each amendment with the full contract amount
+after it, not a difference. `apps.contracts.families` marks one current version
+(the latest; it carries the total) and one head (the main contract, or the earliest
+saved version) per family. Totals and counts use `Contract.objects.current()`; the
+contract list shows heads with the family total. The registry list column that
+used to fill `title` is the procurement method (`procurement_method`). The
+`contract_details` stage reads each saved record's public card and units tab (two
+requests) for the subject in Russian and Kazakh, main/amendment kind, the main
+contract's number and the subject lines (`ContractItem`). The card's main number
+replaces the number pattern once read. Failures are observations with a growing
+retry delay; a host refusal pauses the stage without marking the record.
+
+Supplier cards carry a 9-digit KATO code. `apps.companies.kato` resolves it against
+the versioned classifier in `apps/companies/data/kato.json` (built by
+`scripts/build_kato_directory.py` from the stat.gov.kz workbook, with its URL,
+date and SHA-256) to region and settlement, city administration or district. A
+code missing from the classifier resolves nothing, and the comma heuristic on the
+address text is the fallback; it no longer repeats the region as the city.
+`Supplier.location_source` records which one applied (`kato` or `address`).
+
 SourceObservation and SelectedFact retain source/date/version provenance.
 Retrieval time is separate from legal applicability. Same-name people are not
 merged without identity evidence. Directory grouping keeps source identities
@@ -88,6 +109,16 @@ support for entrepreneur debt checks. A failed/unavailable check never means zer
 debt, and company debt is not assigned to a director or owner.
 
 ## Saved graphs and explanations
+
+Groups use evidence graph 5 (`apps.graph.evidence_v5`). It indexes suppliers
+only and joins two suppliers when they share a verified person (current director
+or confirmed owner) or when the same pair shares at least two different contact
+types; membership is transitive. Every other shared contact below the common-
+contact limit is saved as a `ReviewCandidate`: a weak signal with no review
+priority that never forms a group, kept inactive when it stops applying. Groups
+that no longer meet the rule retire with their snapshots, text and lineage.
+`apps.graph.evidence` (version 4, one shared contact joins) stays unchanged as the
+research baseline.
 
 RiskCluster has a stable UUID; GraphSnapshot and ClusterLineage preserve
 membership/evidence history through changes, splits and merges. Feature indexes

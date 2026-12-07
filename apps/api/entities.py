@@ -10,7 +10,7 @@ from drf_spectacular.utils import extend_schema, extend_schema_field, extend_sch
 from rest_framework import serializers
 
 from apps.companies.models import Supplier
-from apps.contracts.models import Contract
+from apps.contracts.models import Contract, ContractItem
 from apps.graph.evidence import confirmed_owner
 from apps.ingestion.models import CompanyKgdState, SourceObservation, SelectedFact, IdentityCandidate
 from apps.ingestion.parsers.kgd import DEBT_SOURCE, KgdParser, TAXPAYER_SOURCE, validate_facts
@@ -45,8 +45,11 @@ class ContractQuerySerializer(ListQuerySerializer):
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
     winner = serializers.BooleanField(required=False)
+    versions = serializers.ChoiceField(choices=['family', 'all'], default='family',
+        help_text='family lists each contract once (its main contract with the amended total); all lists every saved registry record.')
     ordering = serializers.ChoiceField(choices=['contract_date', '-contract_date', 'amount', '-amount',
-                                               'contract_number', '-contract_number', 'id', '-id'], default='-contract_date')
+                                               'contract_number', '-contract_number', 'id', '-id'], default='-contract_date',
+        help_text='amount orders by the family total in family mode.')
 
     def validate(self, values):
         if values.get('date_from') and values.get('date_to') and values['date_from'] > values['date_to']:
@@ -364,7 +367,7 @@ class CompanyDetailSerializer(CompanySerializer):
         # Saved records only; GET never refreshes anything.
         money = Value(Decimal('0.00'), output_field=DecimalField(max_digits=24, decimal_places=2))
         supplier, customer = Q(supplier=company), Q(customer=company)
-        contracts = Contract.objects.filter(supplier | customer).aggregate(
+        contracts = Contract.objects.current().filter(supplier | customer).aggregate(
             supplier_count=Count('pk', filter=supplier), supplier_total=Coalesce(Sum('amount', filter=supplier), money),
             customer_count=Count('pk', filter=customer), customer_total=Coalesce(Sum('amount', filter=customer), money))
         roles = Directorship.objects.filter(supplier=company).aggregate(
@@ -464,7 +467,7 @@ class PersonDetailSerializer(PersonSerializer):
                     'roles': set(), 'is_current': False})
                 card['roles'].add(kind)
                 card['is_current'] = card['is_current'] or role.is_current
-        counts = dict(Contract.objects.filter(supplier_id__in=cards).values('supplier_id').annotate(
+        counts = dict(Contract.objects.current().filter(supplier_id__in=cards).values('supplier_id').annotate(
             total=Count('pk')).values_list('supplier_id', 'total'))
         ordered = sorted(cards.values(), key=lambda card: (not card['is_current'], card['name'], card['id']))
         person._api_company_cards = [{**card, 'roles': sorted(card['roles']),
@@ -536,20 +539,69 @@ class PersonDirectorySerializer(PersonSerializer):
                               for pk, name in ordered[:2]]}
 
 
+class ContractVersionSerializer(serializers.ModelSerializer):
+    amount = serializers.DecimalField(max_digits=20, decimal_places=2, coerce_to_string=True, read_only=True)
+    source_url = serializers.URLField(source='goszakup_url', read_only=True, allow_null=True)
+
+    class Meta:
+        model = Contract
+        fields = ['id', 'contract_number', 'kind', 'version', 'contract_date', 'amount', 'is_current_version',
+                  'source_url']
+        read_only_fields = fields
+
+
+class ContractItemSerializer(serializers.ModelSerializer):
+    quantity = serializers.DecimalField(max_digits=20, decimal_places=3, coerce_to_string=True, read_only=True, allow_null=True)
+    unit_price = serializers.DecimalField(max_digits=20, decimal_places=2, coerce_to_string=True, read_only=True, allow_null=True)
+    amount = serializers.DecimalField(max_digits=20, decimal_places=2, coerce_to_string=True, read_only=True, allow_null=True)
+
+    class Meta:
+        model = ContractItem
+        fields = ['position', 'ktru', 'name', 'quantity', 'unit', 'unit_price', 'amount']
+        read_only_fields = fields
+
+
 class ContractSerializer(serializers.ModelSerializer):
     supplier = CompanySerializer(read_only=True)
     customer = CompanySerializer(read_only=True, allow_null=True)
-    amount = serializers.DecimalField(max_digits=20, decimal_places=2, coerce_to_string=True, read_only=True)
+    amount = serializers.DecimalField(max_digits=20, decimal_places=2, coerce_to_string=True, read_only=True,
+        help_text="This registry record's amount: for an amendment, the contract total after it.")
+    family_amount = serializers.DecimalField(source='_api_family_amount', max_digits=20, decimal_places=2,
+        coerce_to_string=True, read_only=True,
+        help_text='Contract total after the latest saved amendment (the latest saved version of the family).')
+    amendment_count = serializers.IntegerField(source='_api_amendment_count', read_only=True,
+        help_text='Saved amendments of the family; amounts are never summed across versions.')
+    details_loaded = serializers.SerializerMethodField(help_text='The contract card (subject, kind) has been read.')
     source_url = serializers.URLField(source='goszakup_url', read_only=True, allow_null=True)
     source_observation_id = serializers.IntegerField(source='_api_observation_id', read_only=True, allow_null=True)
     source_observed_at = serializers.DateTimeField(source='_api_observed_at', read_only=True, allow_null=True)
 
     class Meta:
         model = Contract
-        fields = ['id', 'contract_number', 'contract_gos_id', 'tender_id', 'title', 'amount',
+        fields = ['id', 'contract_number', 'contract_gos_id', 'tender_id', 'title', 'subject', 'subject_kk',
+                  'subject_type', 'procurement_method', 'kind', 'version', 'family_number', 'details_loaded',
+                  'amount', 'family_amount', 'amendment_count',
                   'contract_date', 'winner', 'supplier', 'customer', 'customer_name', 'customer_bin',
                   'source_url', 'source_observation_id', 'source_observed_at', 'created_at']
         read_only_fields = fields
+
+    def get_details_loaded(self, contract) -> bool:
+        return contract.details_observation_id is not None
+
+
+class ContractDetailSerializer(ContractSerializer):
+    versions = serializers.SerializerMethodField(help_text='Every saved version of the family, oldest first.')
+    items = ContractItemSerializer(many=True, read_only=True)
+
+    class Meta(ContractSerializer.Meta):
+        fields = ContractSerializer.Meta.fields + ['versions', 'items']
+        read_only_fields = fields
+
+    @extend_schema_field(ContractVersionSerializer(many=True))
+    def get_versions(self, contract):
+        rows = Contract.objects.filter(family_number=contract.family_number or contract.contract_number) \
+            .order_by('version', 'contract_date', 'pk')[:200]
+        return ContractVersionSerializer(rows, many=True).data
 
 
 class EntitySourceReferenceSerializer(serializers.Serializer):
@@ -632,7 +684,8 @@ class OwnershipSerializer(DirectorshipSerializer):
 
 
 def contract_aggregate(field, value):
-    rows = Contract.objects.filter(**{field: OuterRef('pk')}).order_by().values(field)
+    # One row per contract family: the latest version carries the amended total.
+    rows = Contract.objects.current().filter(**{field: OuterRef('pk')}).order_by().values(field)
     return rows.annotate(result=value).values('result')
 
 
@@ -733,9 +786,15 @@ class PersonDetailView(ApiDetailView):
 def contract_queryset():
     latest = SourceObservation.objects.filter(contract_id=OuterRef('pk'), supplier_id=OuterRef('supplier_id'),
         status='success', subject_key__startswith='contract:').order_by('-observed_at', '-pk')
+    family = Contract.objects.filter(family_number=OuterRef('family_number')).order_by()
+    money = DecimalField(max_digits=20, decimal_places=2)
     return Contract.objects.select_related('supplier', 'customer').annotate(
         _api_observation_id=Subquery(latest.values('pk')[:1]),
-        _api_observed_at=Subquery(latest.exclude(source='legacy').values('observed_at')[:1]))
+        _api_observed_at=Subquery(latest.exclude(source='legacy').values('observed_at')[:1]),
+        _api_family_amount=Coalesce(Subquery(family.filter(is_current_version=True).values('amount')[:1],
+                                             output_field=money), F('amount'), output_field=money),
+        _api_amendment_count=Coalesce(Subquery(family.filter(kind=Contract.Kind.AMENDMENT).values('family_number')
+            .annotate(total=Count('pk')).values('total'), output_field=IntegerField()), 0))
 
 
 @extend_schema_view(get=extend_schema(summary='List contracts', parameters=[ContractQuerySerializer], tags=['Contracts']))
@@ -746,6 +805,8 @@ class ContractListView(ApiListView):
     def get_queryset(self):
         query = getattr(self, 'query', {})
         queryset = contract_queryset()
+        if query.get('versions', 'family') == 'family':
+            queryset = queryset.heads()
         for field in ('supplier_id', 'customer_id', 'winner'):
             if field in query:
                 queryset = queryset.filter(**{field: query[field]})
@@ -755,15 +816,19 @@ class ContractListView(ApiListView):
             queryset = queryset.filter(contract_date__lte=query['date_to'])
         if query.get('search'):
             queryset = queryset.filter(Q(title__icontains=query['search']) | Q(contract_number__icontains=query['search'])
+                                       | Q(subject__icontains=query['search']) | Q(subject_kk__icontains=query['search'])
                                        | Q(tender_id__icontains=query['search']))
-        return queryset.order_by(query.get('ordering', '-contract_date'), 'pk')
+        ordering = query.get('ordering', '-contract_date')
+        if query.get('versions', 'family') == 'family' and ordering.lstrip('-') == 'amount':
+            ordering = ordering.replace('amount', '_api_family_amount')
+        return queryset.order_by(ordering, 'pk')
 
 
 @extend_schema_view(get=extend_schema(summary='Read one contract', tags=['Contracts']))
 class ContractDetailView(ApiDetailView):
-    serializer_class = ContractSerializer
+    serializer_class = ContractDetailSerializer
     query_serializer_class = EmptyQuerySerializer
-    queryset = contract_queryset()
+    queryset = contract_queryset().prefetch_related('items')
 
 
 class RoleListView(ApiListView):

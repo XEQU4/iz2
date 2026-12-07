@@ -3,6 +3,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.exceptions import NotFound
 
 from .accounts import RegisterView, ProfileView, PasswordView, AccountGraphViewList
+from .candidates import ReviewCandidateListView
 from .overview import OverviewView
 from .sessions import AccountSessionsView, RevokeOtherSessionsView
 from .auth import SessionView, LoginView, LogoutView
@@ -49,6 +50,7 @@ urlpatterns = [
     path('directorships/', DirectorshipListView.as_view(), name='directorship-list'),
     path('ownerships/', OwnershipListView.as_view(), name='ownership-list'),
     path('clusters/', ClusterListView.as_view(), name='cluster-list'),
+    path('review-candidates/', ReviewCandidateListView.as_view(), name='review-candidate-list'),
     path('clusters/<uuid:uuid>/', ClusterDetailView.as_view(), name='cluster-detail'),
     path('clusters/<uuid:uuid>/snapshots/', SnapshotListView.as_view(), name='snapshot-list'),
     path('snapshots/<int:pk>/', SnapshotDetailView.as_view(), name='snapshot-detail'),

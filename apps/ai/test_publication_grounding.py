@@ -43,7 +43,7 @@ class PublicationGroundingTests(AnalysisFixtures, TestCase):
                 saved = self.saved(f'valid-{index}', explanation_content(self.analysis, plan))
                 self.assertEqual(validate_saved_explanation(self.analysis, saved), saved)
                 self.assertTrue(publish_explanation(self.analysis, saved))
-                self.assertEqual(saved.presentation['document']['score']['value'], 2)
+                self.assertEqual(saved.presentation['document']['score']['value'], 5)
         self.assertEqual(Explanation.objects.get(pk=self.initial.pk).text, self.initial.text)
 
     def test_publication_rejects_text_document_choice_and_policy_tampering(self):
@@ -159,7 +159,7 @@ class PublicationGroundingTests(AnalysisFixtures, TestCase):
         good = self.saved('estimate-consistent', content, experimental_score=77,
                           experimental_evidence=plan['risk_evidence'])
         self.assertTrue(publish_explanation(self.analysis, good))
-        self.assertEqual(good.presentation['document']['score']['value'], 2)
+        self.assertEqual(good.presentation['document']['score']['value'], 5)
 
     def test_legacy_get_preserves_saved_text_without_invoking_publication_guard(self):
         legacy = Explanation.objects.create(analysis=self.analysis, reuse_key='legacy-unchanged',

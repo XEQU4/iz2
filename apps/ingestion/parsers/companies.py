@@ -2,6 +2,8 @@ import re
 
 from bs4 import BeautifulSoup
 
+from apps.companies.kato import resolve as resolve_kato
+
 from ..normalizers import normalize_bin, normalize_date, normalize_email, normalize_phone, normalize_website
 from ..errors import SourceError
 from ..placeholders import real_date
@@ -78,9 +80,7 @@ class SupplierRegistryParser:
                 city = part
                 break
 
-        if not city:
-            city = region
-
+        # No settlement in the text: leave the city unknown rather than repeat the region.
         return region, city
 
     MAX_REGISTRY_DUPLICATES = 5
@@ -344,6 +344,13 @@ class SupplierRegistryParser:
                     break
 
         result['_raw'] = dict(result)
+        # The KATO code places the address exactly; the comma split is the fallback.
+        place = resolve_kato(result.get("kato"))
+        if place:
+            result.update(place, location_source="kato")
+        else:
+            result["kato"] = None
+            result["location_source"] = "address" if result.get("region") else None
         try:
             result["bin"] = normalize_bin(result["bin"])
             result["registration_date"] = real_date(normalize_date(result["registration_date"]))

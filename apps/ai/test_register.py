@@ -32,7 +32,7 @@ class RegisterAnalysisTests(AnalysisFixtures, TestCase):
         self.assertEqual(finding['company_ids'], [companies[0].pk])
         self.assertEqual(finding['contribution'], 15)
         self.assertEqual(analysis.metrics['compliance_priority'], 15)
-        self.assertEqual(analysis.metrics['review_priority'], 17)  # shared address 2 + register 15
+        self.assertEqual(analysis.metrics['review_priority'], 20)  # shared phone 5 + register 15
         self.assertEqual(analysis.metrics['register_listed_companies'], [companies[0].pk])
         self.assertEqual(analysis.metrics['register_not_listed'], 1)
         text = document_text(build_document(analysis))
@@ -63,7 +63,7 @@ class RegisterAnalysisTests(AnalysisFixtures, TestCase):
         analysis, _ = prepare_analysis(cluster.pk)
         statuses = {item['company_id']: item['status'] for item in analysis.inputs['restricted_checks']}
         self.assertEqual(statuses[companies[0].pk], 'invalid')
-        self.assertEqual(analysis.metrics['review_priority'], 2)
+        self.assertEqual(analysis.metrics['review_priority'], 5)
 
     def test_repeated_identical_search_does_not_change_the_input_hash(self):
         cluster, companies = self.group()

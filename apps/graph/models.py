@@ -75,7 +75,7 @@ class RiskCluster(models.Model):
         total = (
                 self.suppliers
                 .aggregate(
-                    total=Sum("contracts__amount")
+                    total=Sum("contracts__amount", filter=models.Q(contracts__is_current_version=True))
                 )["total"]
                 or 0
         )
@@ -196,3 +196,25 @@ class GraphRebuildJob(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['dedup_key'], condition=models.Q(status__in=['pending', 'running']),
                                               name='graph_active_job_unique')]
+
+
+class ReviewCandidate(models.Model):
+    """A shared contact that does not meet the group rule: a weak signal for review.
+
+    One row per shared contact value, kept when it stops applying (is_active
+    false). It has no review priority and never forms or changes a group.
+    """
+    key = models.CharField(max_length=100, unique=True)
+    contact_type = models.CharField(max_length=20, db_index=True)
+    value = models.CharField(max_length=1000)
+    suppliers = models.ManyToManyField(Supplier, related_name='review_candidates')
+    member_ids = models.JSONField(default=list)
+    payload = models.JSONField(default=dict)
+    semantic_hash = models.CharField(max_length=64)
+    algorithm_version = models.CharField(max_length=30)
+    is_active = models.BooleanField(default=True, db_index=True)
+    first_seen_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-is_active', 'contact_type', 'pk']

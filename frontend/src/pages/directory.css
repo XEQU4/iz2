@@ -803,3 +803,37 @@
     min-height: 40px;
   }
 }
+
+/* Contract history and subject lines inside "Record details". */
+.app-shell .dir-page .contract-history,
+.app-shell .dir-page .contract-items {
+  margin: 0.5rem 0;
+}
+.app-shell .dir-page .contract-history ol,
+.app-shell .dir-page .contract-items ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+.app-shell .dir-page .contract-history li,
+.app-shell .dir-page .contract-items li {
+  overflow-wrap: anywhere;
+}
+
+/* Review candidates: weak signals, never styled like a scored group. */
+.app-shell .dir-page .candidate-card {
+  display: grid;
+  gap: 0.5rem;
+}
+.app-shell .dir-page .candidate-value {
+  overflow-wrap: anywhere;
+}
+.app-shell .dir-page .candidate-companies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+}
+.app-shell .dir-page .candidate-weak {
+  border-style: dashed;
+}

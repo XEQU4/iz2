@@ -15,6 +15,7 @@ from .identities import synchronize_director, synchronize_owners, normalized_nam
 from .models import SourceObservation, SelectedFact
 from .placeholders import PLACEHOLDER_DATES
 from .normalizers import normalize_bin, normalize_date, normalize_email, normalize_phone
+from .parsers.contract_details import DETAIL_FIELDS, SOURCE as DETAILS_SOURCE
 from .parsers.kgd import FIELDS_BY_SOURCE, KgdParser
 from .parsers.kgd_status import DOCUMENTATION_URL as KGD_STATUS_URL, KGD_STATUS_FIELDS, KGD_STATUS_SOURCE
 from .parsers.rnu import RNU_FIELDS, RNU_SOURCE
@@ -22,12 +23,14 @@ from .parsers.rnu import RNU_FIELDS, RNU_SOURCE
 PLACEHOLDER_TEXT = {str(value) for value in PLACEHOLDER_DATES}
 
 # Sources with a fixed allow-list of saved fields, and fixed KGD provenance URLs.
-SOURCE_FIELDS = {**FIELDS_BY_SOURCE, RNU_SOURCE: RNU_FIELDS, KGD_STATUS_SOURCE: KGD_STATUS_FIELDS}
+SOURCE_FIELDS = {**FIELDS_BY_SOURCE, RNU_SOURCE: RNU_FIELDS, KGD_STATUS_SOURCE: KGD_STATUS_FIELDS,
+                 DETAILS_SOURCE: set(DETAIL_FIELDS)}
 KGD_SOURCE_URLS = {**KgdParser.SOURCE_URLS, KGD_STATUS_SOURCE: KGD_STATUS_URL}
 
 COMPANY_FIELDS = (
     'name', 'director_name', 'address', 'region', 'city', 'phone', 'email', 'oked', 'company_status',
     'registration_date', 'resident_status', 'company_size', 'kopf', 'economic_sector', 'website',
+    'kato', 'location_source',
 )
 PERSON_FIELDS = ('director_iin', 'director_iin_verified', 'director_start_date', 'director_end_date',
                  'director_absent', 'owners', 'owners_complete')

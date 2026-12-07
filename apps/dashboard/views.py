@@ -59,7 +59,7 @@ class DashboardView(TemplateView):
         context = super().get_context_data(**kwargs)
 
         context["supplier_count"] = Supplier.objects.filter(is_supplier=True).count()
-        context["contract_count"] = Contract.objects.count()
+        context["contract_count"] = Contract.objects.current().count()
         active_clusters = RiskCluster.objects.filter(is_active=True)
         context["cluster_count"] = active_clusters.count()
 

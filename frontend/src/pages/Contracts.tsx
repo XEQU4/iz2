@@ -15,7 +15,12 @@ import {
   useViewMode,
 } from "../components/design/DirectoryKit";
 import { BorderGlow } from "../components/design/BorderGlow";
-import type { Company, Contract, Paginated } from "../lib/types";
+import type {
+  Company,
+  Contract,
+  ContractDetail,
+  Paginated,
+} from "../lib/types";
 import {
   EntityPagination,
   EntityState,
@@ -39,6 +44,16 @@ function positiveId(value: string | null): string {
 }
 function dateValue(value: string | null): string {
   return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
+}
+
+/** The contract total after its latest saved amendment (never a sum of versions). */
+export function contractTotal(contract: Contract): string {
+  return contract.family_amount ?? contract.amount;
+}
+
+/** The registry method column; older records kept it in the title. */
+function methodText(contract: Contract): string {
+  return contract.procurement_method || contract.title || "";
 }
 
 export function Contracts() {
@@ -149,7 +164,7 @@ export function Contracts() {
   const results = held.data?.results ?? [];
   const maxAmount = Math.max(
     0,
-    ...results.map((contract) => Number(contract.amount ?? 0)),
+    ...results.map((contract) => Number(contractTotal(contract) ?? 0)),
   );
   const firstLoad = loading && !held.data;
   const sort = (value: string) => update("ordering", value);
@@ -174,11 +189,13 @@ export function Contracts() {
         <>
           <SearchField
             id="contract-search"
-            label={t("Search contracts by title, contract number or tender ID")}
+            label={t(
+              "Search contracts by subject, contract number or tender ID",
+            )}
             value={draft}
             onChange={setDraft}
             onSubmit={(value) => update("search", value.trim())}
-            placeholder={t("Title, contract number or tender ID")}
+            placeholder={t("Subject, contract number or tender ID")}
             buttonLabel={t("Search")}
           />
           <div className="dir-filters">
@@ -260,7 +277,7 @@ export function Contracts() {
               : null
         }
         note={t(
-          "Exact saved amounts in Kazakhstani tenge. Source coverage may be incomplete.",
+          "One row per contract: the amount is the total after its latest saved amendment, in Kazakhstani tenge. Source coverage may be incomplete.",
         )}
         actions={<ViewToggle value={view} onChange={setView} />}
       />
@@ -352,10 +369,13 @@ export function Contracts() {
                           >
                             <span className="dir-metric dir-amount">
                               <span>
-                                {formatMoney(contract.amount, "").trim()}
+                                {formatMoney(
+                                  contractTotal(contract),
+                                  "",
+                                ).trim()}
                               </span>
                               <MiniBar
-                                value={Number(contract.amount)}
+                                value={Number(contractTotal(contract))}
                                 max={maxAmount}
                               />
                             </span>
@@ -414,11 +434,29 @@ const METHOD_LABELS = {
  */
 function MethodTag({ contract }: { contract: Contract }) {
   const { t } = useI18n();
-  const method = procurementMethod(contract.title || "");
+  const text = methodText(contract);
+  const method = procurementMethod(text);
   if (!method) return null;
   return (
-    <span className="dir-method" title={contract.title}>
+    <span className="dir-method" title={text}>
       {t(METHOD_LABELS[method])}
+    </span>
+  );
+}
+
+/** "+2 amendments": the amount already includes them. */
+function AmendmentTag({ contract }: { contract: Contract }) {
+  const { t } = useI18n();
+  const count = contract.amendment_count ?? 0;
+  if (!count) return null;
+  return (
+    <span
+      className="dir-method dir-amendments"
+      title={t("The amount is the total after the latest amendment.")}
+    >
+      {t(count === 1 ? "+{count} amendment" : "+{count} amendments", {
+        count,
+      })}
     </span>
   );
 }
@@ -442,13 +480,14 @@ function ContractCard({ contract, max }: { contract: Contract; max: number }) {
       <ContractIdentity contract={contract} card />
       <div className="dir-card__body">
         <span className="dir-metric dir-amount" data-label="Amount, KZT">
-          <strong title={formatMoney(contract.amount)}>
-            {formatCompactMoney(contract.amount)} ₸
+          <strong title={formatMoney(contractTotal(contract))}>
+            {formatCompactMoney(contractTotal(contract))} ₸
           </strong>
-          <MiniBar value={Number(contract.amount)} max={max} />
+          <MiniBar value={Number(contractTotal(contract))} max={max} />
         </span>
         <span className="dir-card__chips">
           <MethodTag contract={contract} />
+          <AmendmentTag contract={contract} />
         </span>
       </div>
       <div className="dir-card__foot dir-card__foot--wrap">
@@ -473,8 +512,11 @@ function ContractIdentity({
   card?: boolean;
 }) {
   const { t } = useI18n();
-  const method = procurementMethod(contract.title || "");
-  const subject = !method && contract.title ? cleanName(contract.title) : null;
+  const text = contract.subject || contract.title || "";
+  const subject =
+    text && (contract.subject || !procurementMethod(text))
+      ? cleanName(text)
+      : null;
   const supplier = cleanName(contract.supplier.name || "");
   return (
     <div className="dir-identity dir-contract">
@@ -484,7 +526,7 @@ function ContractIdentity({
       />
       <span>
         {subject && (
-          <strong className="dir-ellipsis" title={contract.title}>
+          <strong className="dir-ellipsis" title={text}>
             {subject}
           </strong>
         )}
@@ -510,6 +552,7 @@ function ContractIdentity({
         {!card && (
           <span className="dir-tags">
             <MethodTag contract={contract} />
+            <AmendmentTag contract={contract} />
             <ContractNumber contract={contract} />
             <ContractDetails contract={contract} />
           </span>
@@ -546,9 +589,18 @@ function Party({
 
 function ContractDetails({ contract }: { contract: Contract }) {
   const { t } = useI18n();
+  const [open, setOpen] = useState(false);
   return (
-    <details>
+    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t("Record details")}</summary>
+      {!contract.details_loaded && (
+        <p className="dir-missing">
+          {t(
+            "The subject has not been read from the contract card yet; the list shows the procurement method.",
+          )}
+        </p>
+      )}
+      {open && <ContractHistory id={contract.id} />}
       <p>
         {t("Tender ID:")}{" "}
         <span className="entity-mono">
@@ -567,5 +619,77 @@ function ContractDetails({ contract }: { contract: Contract }) {
         {t("Procurement source")}
       </ExternalSource>
     </details>
+  );
+}
+
+/** Versions of the contract (main contract and amendments) and its subject lines. */
+function ContractHistory({ id }: { id: number }) {
+  const { t } = useI18n();
+  const { data, loading, error } = useApi<ContractDetail>(`contracts/${id}/`);
+  if (loading && !data) return <p>{t("Reading saved records…")}</p>;
+  if (error || !data) return null;
+  const items = data.items.slice(0, 20);
+  return (
+    <>
+      {data.versions.length > 1 && (
+        <div className="contract-history">
+          <strong>{t("Contract history")}</strong>
+          <ol>
+            {data.versions.map((version) => (
+              <li key={version.id}>
+                <span>
+                  {t(
+                    version.kind === "amendment"
+                      ? "Amendment {number}"
+                      : "Main contract {number}",
+                    { number: version.contract_number },
+                  )}
+                </span>{" "}
+                <span title={formatDate(version.contract_date)}>
+                  {formatShortDate(version.contract_date)}
+                </span>{" "}
+                <span className="entity-money">
+                  {formatMoney(version.amount)}
+                </span>
+                {version.is_current_version && (
+                  <span className="dir-method">{t("current total")}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+          <p className="dir-missing">
+            {t(
+              "Each amendment states the full contract amount after it; amounts are not added up.",
+            )}
+          </p>
+        </div>
+      )}
+      {!!items.length && (
+        <div className="contract-items">
+          <strong>{t("Subject lines")}</strong>
+          <ul>
+            {items.map((item) => (
+              <li key={item.position}>
+                {item.name}
+                {item.quantity && (
+                  <>
+                    {" "}
+                    · {Number(item.quantity).toLocaleString()} {item.unit}
+                  </>
+                )}
+                {item.amount && <> · {formatMoney(item.amount)}</>}
+              </li>
+            ))}
+          </ul>
+          {data.items.length > items.length && (
+            <p className="dir-missing">
+              {t("and {count} more lines", {
+                count: data.items.length - items.length,
+              })}
+            </p>
+          )}
+        </div>
+      )}
+    </>
   );
 }

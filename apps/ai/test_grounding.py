@@ -345,5 +345,5 @@ class GroundingPublicationTests(AnalysisFixtures, TestCase):
         self.assertEqual(immutable.text, 'Original saved synthetic text remains immutable.')
         analysis.refresh_from_db()
         self.assertEqual((analysis.analysis_hash, analysis.graph_snapshot_id, analysis.metrics['review_priority']),
-                         (original_hash, graph_id, 2))
+                         (original_hash, graph_id, 5))
         self.assertEqual(AnalysisSnapshot.objects.count(), 1)

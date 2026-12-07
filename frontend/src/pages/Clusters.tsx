@@ -12,7 +12,7 @@ import {
 import { useI18n, translate } from "../i18n";
 import { useEffect, useState, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import CountUp from "../components/motion/CountUp";
 import { GroupMiniGraph } from "../components/design/GroupMiniGraph";
 import { Dropdown } from "../components/forms/Dropdown";
@@ -448,9 +448,16 @@ export function Clusters() {
       kicker={translate("Relationship intelligence")}
       title={translate("Follow the connection.")}
       accent={translate("connection")}
-      lede={translate(
-        "See why companies are grouped, what deserves a closer look and which checks are still missing.",
-      )}
+      lede={
+        <>
+          {translate(
+            "See why companies are grouped, what deserves a closer look and which checks are still missing.",
+          )}{" "}
+          <Link className="candidates-link" to="/clusters/candidates">
+            {translate("Candidates for review (weak signals)")}
+          </Link>
+        </>
+      }
       toolsTitle={translate("Search and filters")}
       toolsLabel={translate("Filter relationship groups")}
       toolsClassName="group-directory-tools"

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.ai.services import refresh_graph_analysis
 from .background import CycleLease, due_companies, read_state, registered_subject_type, save_state
+from .contract_details import collect_contract_details
 from .crawl import collect_contract_slice, crawl_state
 from .leases import IngestionBusy, RunLease
 from .models import IngestionRun, SourceObservation
@@ -21,7 +22,7 @@ from .services import IngestionFailure, run_pipeline
 from .transport import HttpTransport
 
 STAGES = ('goszakup_supplier', 'adata', 'goszakup_rnu', KGD_STATUS_SOURCE, 'kgd', 'kgd_debt', 'goszakup_contracts',
-          'contract_history', 'contract_repair')
+          'contract_history', 'contract_repair', 'contract_details')
 
 
 # Each run mode keeps its own attempt counter; stage summaries must read the
@@ -40,6 +41,8 @@ def run_records(run):
 # total request cap and per-request pacing never change.
 DRAIN_CONTRACTS = 5
 STAGE_BUDGET = {'goszakup_supplier': 30, 'adata': 20}
+# Two requests (card and units) per saved contract record.
+DETAILS_PER_CYCLE = 14
 DRAIN_STAGE_BUDGET = {'goszakup_supplier': 45, 'adata': 30}
 # The KGD list check is useful context but must not crowd out profile draining
 # or the small contract slice when the cycle cap is reached.
@@ -83,7 +86,7 @@ def eligible_kgd(provider, source, now):
     candidates = candidates.annotate(
         saved_kgd=Subquery(successful.filter(source=TAXPAYER_SOURCE).values('normalized_values')[:1]),
         saved_registry=Subquery(successful.filter(source='goszakup_supplier',
-            parser_version__in=['2.2', '2.3', SourceProviders.VERSION], observed_at__gte=now - timedelta(days=7))
+            parser_version__in=['2.2', '2.3', '2.5', SourceProviders.version_of('goszakup_supplier')], observed_at__gte=now - timedelta(days=7))
             .values('normalized_values')[:1]))
     for company in candidates:
         kind = registered_subject_type(company)
@@ -179,11 +182,17 @@ def run_cycle(*, providers=None):
                 interval = settings.BACKGROUND_INTERVAL_SECONDS
             if stage == 'contract_repair':
                 interval = settings.BACKGROUND_RETRY_SECONDS
+            if stage == 'contract_details':
+                stage_budget = min(stage_budget, 2 * DETAILS_PER_CYCLE)
+                provider.transport.max_requests = min(total_budget, provider.transport.requests_made + stage_budget)
+                interval = settings.BACKGROUND_INTERVAL_SECONDS
             next_state = {'started_at': now.isoformat(), 'status': 'running'}
             save_state(stage, next_state)
             runs = []
             try:
-                if stage in ('goszakup_contracts', 'contract_history', 'contract_repair'):
+                if stage == 'contract_details':
+                    runs.append(remember(collect_contract_details(provider, limit=DETAILS_PER_CYCLE)))
+                elif stage in ('goszakup_contracts', 'contract_history', 'contract_repair'):
                     stream = {'goszakup_contracts': 'head', 'contract_history': 'history', 'contract_repair': 'repair'}[stage]
                     runs.append(remember(collect_contract_slice(stream, provider, limit=contract_limit)))
                     next_state['limit'] = contract_limit

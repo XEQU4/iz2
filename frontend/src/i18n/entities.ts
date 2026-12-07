@@ -502,4 +502,24 @@ export const entityMessages: Record<string, string> = {
   "Different source records, companies or historical roles can carry the same name. IZ2 keeps these identities separate until identifier evidence supports a match. Name search may also include partial matches. Counts are records, not a count of distinct people.":
     "Одно имя может встречаться в разных записях источников, компаниях и прошлых ролях. IZ2 хранит такие личности раздельно, пока совпадение не подтверждено идентификатором. Поиск по имени может включать частичные совпадения. Считаются записи, а не разные люди.",
   "Registered name": "Полное наименование",
+  "Search contracts by subject, contract number or tender ID":
+    "Поиск договоров по предмету, номеру договора или закупки",
+  "Subject, contract number or tender ID":
+    "Предмет, номер договора или закупки",
+  "One row per contract: the amount is the total after its latest saved amendment, in Kazakhstani tenge. Source coverage may be incomplete.":
+    "Одна строка на договор: сумма указана с учётом последнего сохранённого допсоглашения, в тенге. Охват источников может быть неполным.",
+  "The amount is the total after the latest amendment.":
+    "Сумма указана с учётом последнего допсоглашения.",
+  "+{count} amendment": "+{count} допсоглашение",
+  "+{count} amendments": "Допсоглашений: +{count}",
+  "The subject has not been read from the contract card yet; the list shows the procurement method.":
+    "Предмет ещё не прочитан из карточки договора; в списке показан способ закупки.",
+  "Contract history": "История договора",
+  "Amendment {number}": "Допсоглашение {number}",
+  "Main contract {number}": "Основной договор {number}",
+  "current total": "итоговая сумма",
+  "Each amendment states the full contract amount after it; amounts are not added up.":
+    "В каждом допсоглашении указана полная сумма договора после него; суммы не складываются.",
+  "Subject lines": "Предметы договора",
+  "and {count} more lines": "и ещё строк: {count}",
 };

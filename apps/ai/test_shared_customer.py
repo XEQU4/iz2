@@ -26,7 +26,7 @@ class SharedCustomerTests(AnalysisFixtures, TestCase):
         self.assertEqual(finding['contribution'], 0)
         self.assertEqual(len(finding['evidence']), 2)
         self.assertEqual(analysis.metrics['shared_customer_count'], 1)
-        self.assertEqual(analysis.metrics['review_priority'], 2)  # the shared address only
+        self.assertEqual(analysis.metrics['review_priority'], 5)  # the shared contacts only
         text = document_text(build_document(analysis))
         self.assertIn('Common procurement customer: 2 companies hold saved contracts with the same customer '
                       '(1 common customer)', text)

@@ -140,7 +140,7 @@ def collect_inputs(snapshot, as_of=None):
                   'contract_number': contract.contract_number, 'customer_bin': contract.customer_bin,
                   'date': str(contract.contract_date), 'amount': str(contract.amount),
                   'source_url': contract.goszakup_url or ''}
-                 for contract in Contract.objects.filter(supplier_id__in=snapshot.member_ids).order_by('pk')]
+                 for contract in Contract.objects.current().filter(supplier_id__in=snapshot.member_ids).order_by('pk')]
     return {'members': sorted(snapshot.member_ids), 'graph_hash': snapshot.graph_hash,
             'graph_as_of': str(snapshot.as_of), 'graph_state': snapshot.state,
             'graph': snapshot.payload, 'company_checks': checks, 'contracts': contracts,

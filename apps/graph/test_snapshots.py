@@ -24,7 +24,9 @@ from .jobs import request_rebuild, rebuild_graph_task
 
 class SnapshotTests(TestCase):
     def company(self, number, address='Fixture office'):
-        return Supplier.objects.create(bin=f'{number:012}', name=f'Fixture company {number}', address=address)
+        # Version 5 groups a pair on two contact types: the office and its phone.
+        return Supplier.objects.create(bin=f'{number:012}', name=f'Fixture company {number}', address=address,
+                                       phone=f'phone {address}' if address else '')
 
     def group(self, start=1, address='Fixture office', count=2):
         companies = [self.company(i, address) for i in range(start, start + count)]
@@ -52,7 +54,7 @@ class SnapshotTests(TestCase):
         self.assertEqual(cluster.current_snapshot.changes['added_members'], [added.pk])
         self.assertEqual(before.member_ids, [c.pk for c in companies])
         before.refresh_from_db()
-        self.assertEqual(len(before.payload['links']), 2)
+        self.assertEqual(len(before.payload['links']), 4)  # address and phone of each company
         self.assertEqual(result['snapshots_created'], 1)
         with self.assertRaises(ValidationError):
             before.save()
@@ -63,8 +65,8 @@ class SnapshotTests(TestCase):
 
     def test_private_business_change_does_not_recreate_graph(self):
         cluster, companies = self.group()
-        companies[0].phone = 'private-new-contact'
-        companies[0].save(update_fields=['phone'])
+        companies[0].email = 'private-new-contact@example.test'
+        companies[0].save(update_fields=['email'])
         rebuild_clusters(supplier_ids=[companies[0].pk])
         cluster.refresh_from_db()
         self.assertEqual(cluster.current_snapshot.version, 1)
@@ -95,12 +97,12 @@ class SnapshotTests(TestCase):
     def test_archived_membership_does_not_expand_current_impact(self):
         archived, companies = self.group(count=4)
         for index, company in enumerate(companies):
-            company.address = f'Detached {index}'
-            company.save(update_fields=['address'])
+            company.address = company.phone = f'Detached {index}'
+            company.save(update_fields=['address', 'phone'])
         rebuild_clusters()
         for index, company in enumerate(companies):
-            company.address = 'New first group' if index < 2 else 'New second group'
-            company.save(update_fields=['address'])
+            company.address = company.phone = 'New first group' if index < 2 else 'New second group'
+            company.save(update_fields=['address', 'phone'])
         rebuild_clusters()
         unrelated = RiskCluster.objects.get(is_active=True, suppliers=companies[3])
         original = unrelated.current_snapshot_id
@@ -126,15 +128,15 @@ class SnapshotTests(TestCase):
         first, companies = self.group()
         second, others = self.group(start=10, address='Another office')
         original_uuids = {first.uuid, second.uuid}
-        for company in (companies[0], others[0]):
-            company.phone = 'bridge'
-            company.save(update_fields=['phone'])
+        # A verified shared director bridges the two groups under the strict rule.
+        director = Director.objects.create(full_name='Bridge fixture director')
+        bridge = [verified_role(company, director) for company in (companies[0], others[0])]
         rebuild_clusters(supplier_ids=[companies[0].pk])
         self.assertEqual(ClusterLineage.objects.filter(kind='merge').count(), 2)
         self.assertEqual(RiskCluster.objects.filter(is_active=True).count(), 1)
-        for company in (companies[0], others[0]):
-            company.phone = ''
-            company.save(update_fields=['phone'])
+        for role in bridge:
+            role.is_current = False
+            role.save(update_fields=['is_current'])
         rebuild_clusters(supplier_ids=[companies[0].pk])
         self.assertEqual(set(RiskCluster.objects.filter(is_active=True).values_list('uuid', flat=True)), original_uuids)
         self.assertEqual(ClusterLineage.objects.filter(kind='split').count(), 2)
@@ -170,15 +172,16 @@ class SnapshotTests(TestCase):
         self.assertEqual(list(GraphInputState.objects.values_list('supplier_id', 'digest')), old_states)
 
     def test_high_frequency_contact_has_linear_edges_and_no_mass_group(self):
-        Supplier.objects.bulk_create([Supplier(bin=f'{i:012}', name=f'Synthetic {i}', address='Mass contact') for i in range(1, 1001)])
+        Supplier.objects.bulk_create([Supplier(bin=f'{i:012}', name=f'Synthetic {i}', address='Mass contact',
+                                               phone='Mass phone') for i in range(1, 1001)])
         result = rebuild_clusters()
         self.assertEqual(result['groups'], 0)
-        self.assertEqual(EvidenceEdge.objects.count(), 1000)
+        self.assertEqual(EvidenceEdge.objects.count(), 2000)
         self.assertTrue(all(edge.payload['common_contact'] for edge in EvidenceEdge.objects.all()))
-        Supplier.objects.filter(bin__gt=f'{COMMON_CONTACT_LIMIT:012}').update(address='')
+        Supplier.objects.filter(bin__gt=f'{COMMON_CONTACT_LIMIT:012}').update(address='', phone='')
         result = rebuild_clusters(supplier_ids=[Supplier.objects.get(bin='000000000001').pk])
         self.assertEqual(result['groups'], 1)
-        self.assertEqual(len(RiskCluster.objects.get().current_snapshot.payload['links']), COMMON_CONTACT_LIMIT)
+        self.assertEqual(len(RiskCluster.objects.get().current_snapshot.payload['links']), 2 * COMMON_CONTACT_LIMIT)
 
     def test_evidence_dates_identity_and_retrieval_reuse(self):
         companies = [self.company(1, ''), self.company(2, '')]

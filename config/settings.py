@@ -305,6 +305,7 @@ SPECTACULAR_SETTINGS = {
         'KgdCoverageStatusEnum': ['not_assessed', 'no_checks', 'partial', 'checked'],
         # Shared by the register and KGD list checks: one search outcome vocabulary.
         'ListCheckStatusEnum': ['listed', 'not_listed', 'not_checked', 'unavailable', 'invalid'],
+        'ContractKindEnum': 'apps.contracts.models.Contract.Kind',
     },
 }
 

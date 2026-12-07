@@ -35,14 +35,14 @@ class OverviewView(ApiView):
     query_serializer_class = EmptyQuerySerializer
     @extend_schema(summary='Read workspace totals', responses=OverviewSerializer)
     def get(self, request):
-        contracts = Contract.objects.aggregate(amount=Sum('amount'), first=Min('contract_date'), last=Max('contract_date'))
+        contracts = Contract.objects.current().aggregate(amount=Sum('amount'), first=Min('contract_date'), last=Max('contract_date'))
         observations = SourceObservation.objects
         values = {
             'company_count':Supplier.objects.count(),
             'checked_company_count':company_profile_scope(Supplier.objects.all()).count(),
             'supplier_count':Supplier.objects.filter(is_supplier=True).count(),
             'customer_count':Supplier.objects.filter(is_customer=True).count(),
-            'contract_count':Contract.objects.count(),
+            'contract_count':Contract.objects.current().count(),
             'people_count':PersonIdentity.objects.count(),
             'current_verified_people_count':person_role_scope(PersonIdentity.objects.filter(is_verified=True)).count(),
             'verified_people_count':PersonIdentity.objects.filter(is_verified=True).exclude(iin='').count(),

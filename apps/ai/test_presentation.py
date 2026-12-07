@@ -45,9 +45,9 @@ class PresentationTests(AnalysisFixtures, TestCase):
         rebuild_clusters()
         analysis, _ = prepare_analysis(cluster.pk)
         document = AnalysisState.objects.get(cluster=cluster).explanation.presentation['document']
-        self.assertEqual(document['score']['value'], 27)
-        self.assertEqual([item['points'] for item in document['score']['items']], [25, 2])
-        self.assertEqual(len(document['findings']), 2)
+        self.assertEqual(document['score']['value'], 30)
+        self.assertEqual([item['points'] for item in document['score']['items']], [25, 5])
+        self.assertEqual(len(document['findings']), 3)
         self.assertIn('bid independently', document['summary'])
         self.assertIn('bidding decisions', document['findings'][0]['meaning'])
         text = document_text(document)
@@ -115,8 +115,8 @@ class PresentationTests(AnalysisFixtures, TestCase):
         cluster, _ = self.group(20)
         analysis, _ = prepare_analysis(cluster.pk)
         document = build_document(analysis)
-        self.assertEqual(document['score']['value'], 2)
-        self.assertEqual(len(document['findings']), 1)
+        self.assertEqual(document['score']['value'], 5)
+        self.assertEqual(len(document['findings']), 2)
         self.assertLess(len(document_text(document)), 2200)
         self.assertIn('weak signals', document['summary'])
         self.assertIn('No KGD arrears check is saved for 20 companies.', document['coverage'])
@@ -187,12 +187,12 @@ class PresentationTests(AnalysisFixtures, TestCase):
         analysis, _ = prepare_analysis(cluster.pk)
         old = AnalysisState.objects.get(cluster=cluster).explanation
         finding = next(item for item in analysis.findings if item['code'] == 'shared_address')
+        # The credited phone finding leads; the address paragraph follows it.
+        primary = next(item for item in analysis.findings if item['code'] == 'shared_phone')
+        chosen = [{'finding_id': item['id'], 'variant': 0} for item in (primary, finding)]
         plan = {
-            'sections': [{'finding_id': finding['id'], 'variant': 0}],
-            'narrative': {
-                'paragraphs': [{'finding_id': finding['id'], 'variant': 0}],
-                'checks': [{'finding_id': finding['id'], 'variant': 0}],
-            },
+            'sections': chosen,
+            'narrative': {'paragraphs': chosen, 'checks': chosen},
             'risk_estimate': None, 'risk_evidence': [],
         }
         from .services import explanation_content, publish_explanation
@@ -215,4 +215,4 @@ class PresentationTests(AnalysisFixtures, TestCase):
         self.assertNotContains(page, '<img src=x onerror=alert(1)>')
         self.assertNotContains(page, companies[0].name)
         self.assertEqual(Explanation.objects.get(pk=old.pk).text, old.text)
-        self.assertEqual(response['analysis']['metrics']['review_priority'], 2)
+        self.assertEqual(response['analysis']['metrics']['review_priority'], 5)

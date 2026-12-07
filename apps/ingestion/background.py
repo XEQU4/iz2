@@ -101,12 +101,14 @@ def collection_status():
                 provider.kgd_client().account_tokens.items() if provider.kgd_client()._valid_token(value)]).count() if kgd_ready else 0}
     finally:
         provider.close()
+    from .contract_details import progress as details_progress
     return {'latest_cycle': read_state('latest'),
-            'sources': {stage: read_state(stage) for stage in ('goszakup_contracts', 'contract_history', 'contract_repair', *SourceProviders.COMPANY_SOURCES, 'kgd', 'kgd_debt', 'ai')},
+            'sources': {stage: read_state(stage) for stage in ('goszakup_contracts', 'contract_history', 'contract_repair', 'contract_details', *SourceProviders.COMPANY_SOURCES, 'kgd', 'kgd_debt', 'ai')},
+            'contract_details': details_progress(),
             'contract_repair': {'unresolved': ContractRetry.objects.filter(resolved_at=None).count()},
             'enrichment_backlog': enrichment_backlog(), 'kgd_coverage': kgd_counts,
             'source_health': source_health(),
-            'totals': {'companies': Supplier.objects.count(), 'contracts': Contract.objects.count()}}
+            'totals': {'companies': Supplier.objects.count(), 'contracts': Contract.objects.current().count(), 'contract_records': Contract.objects.count()}}
 
 
 STABLE_ERROR_CODES = (AMBIGUOUS_REGISTRY,)
@@ -157,7 +159,7 @@ def registered_subject_type(company):
         prior_data = prior.normalized_values if prior else {}
         registry = company.source_observations.filter(source='goszakup_supplier', status='success',
             subject_key=f'company:{company.bin}',
-            parser_version__in=['2.2', '2.3', SourceProviders.VERSION], observed_at__gte=timezone.now() - timedelta(days=7)).order_by('-observed_at', '-pk').first()
+            parser_version__in=['2.2', '2.3', '2.5', SourceProviders.version_of('goszakup_supplier')], observed_at__gte=timezone.now() - timedelta(days=7)).order_by('-observed_at', '-pk').first()
         registry_data = registry.normalized_values if registry else {}
     if prior_data.get('bin') != company.bin:
         prior_data = {}

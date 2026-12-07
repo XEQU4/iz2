@@ -62,7 +62,7 @@ class BusinessDateIntegrationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.companies = [Supplier.objects.create(bin=f'{number:012}',
-            name=f'Synthetic boundary company {number}', address='Synthetic shared office')
+            name=f'Synthetic boundary company {number}', address='Synthetic shared office', phone='+77000000000')
             for number in (1, 2)]
         cls.ingestion_run = IngestionRun.objects.create(mode='kgd', status='succeeded')
 

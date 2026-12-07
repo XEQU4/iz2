@@ -12,9 +12,11 @@ from django.utils import timezone
 from apps.companies.models import Supplier
 from apps.core.models import SystemSetting
 from apps.graph.models import (RiskCluster, EvidenceEdge, GraphInputState,
-                               GraphSnapshot, ClusterLineage)
-from apps.graph.evidence import (EvidenceIndex, ALGORITHM_VERSION, COMMON_CONTACT_LIMIT,
-                                contact_value, digest, graph_hash, semantic_edge)
+                               GraphSnapshot, ClusterLineage, ReviewCandidate)
+from apps.graph.evidence import COMMON_CONTACT_LIMIT, contact_value, digest, semantic_edge
+# Version 5: supplier-only groups under the strict pair rule; weak signals are
+# review candidates. apps.graph.evidence (version 4) stays as the research baseline.
+from apps.graph.evidence_v5 import ALGORITHM_VERSION, StrictEvidenceIndex as EvidenceIndex, graph_hash
 from apps.owners.querysets import is_confirmed_role
 
 
@@ -134,10 +136,10 @@ def analysis_fingerprint(group, weights, as_of):
                         and (role.start_date is None or role.start_date <= as_of)
                         and (role.end_date is None or role.end_date > as_of))
         contracts = sorted((contract.pk, contract.contract_number, contract.tender_id,
-                            contract.contract_gos_id, contract.title, str(contract.amount),
+                            contract.contract_gos_id, contract.procurement_method, str(contract.amount),
                             str(contract.contract_date), contract.customer_name,
                             contract.customer_bin, contract.winner)
-                           for contract in supplier.contracts.all())
+                           for contract in supplier.contracts.all() if contract.is_current_version)
         data.append({"id": supplier.pk, "bin": supplier.bin, "name": supplier.name,
                      "address": supplier.address, "phone": supplier.phone,
                      "email": supplier.email.strip().lower(), "risk_score": supplier.risk_score,
@@ -267,6 +269,36 @@ def persist_evidence(index, states, input_digests, affected):
         GraphInputState.objects.bulk_update(changed_states, ['digest', 'feature_keys', 'algorithm_version'])
 
 
+def persist_candidates(index, groups):
+    """Upsert the weak-signal list; candidates that stop applying stay, inactive."""
+    found = {item['key']: item for item in index.candidates(groups)}
+    existing = {row.key: row for row in ReviewCandidate.objects.all()}
+    summary = {'candidates': len(found), 'candidates_created': 0, 'candidates_retired': 0}
+    for key, item in found.items():
+        semantic = digest({'algorithm': ALGORITHM_VERSION, 'members': item['member_ids'],
+                           'links': [semantic_edge(edge) for edge in item['payload']['links']]})
+        row = existing.pop(key, None)
+        values = {'contact_type': item['contact_type'], 'value': item['value'][:1000], 'member_ids': item['member_ids'],
+                  'payload': item['payload'], 'semantic_hash': semantic, 'algorithm_version': ALGORITHM_VERSION,
+                  'is_active': True}
+        if row is None:
+            row = ReviewCandidate.objects.create(key=key, **values)
+            summary['candidates_created'] += 1
+        elif row.semantic_hash != semantic or not row.is_active:
+            for field, value in values.items():
+                setattr(row, field, value)
+            row.save()
+        else:
+            continue
+        row.suppliers.set(item['member_ids'])
+    for row in existing.values():
+        if row.is_active:
+            row.is_active = False
+            row.save(update_fields=['is_active', 'updated_at'])
+            summary['candidates_retired'] += 1
+    return summary
+
+
 def publish_snapshot(cluster, payload, members, as_of, state='active'):
     previous = cluster.current_snapshot
     value = graph_hash(payload, state)
@@ -306,6 +338,8 @@ def rebuild_clusters(as_of=None, supplier_ids=None, publication_guard=None):
     memberships = {cluster.pk: frozenset(s.pk for s in cluster.suppliers.all()) for cluster in existing}
     suppliers = load_graph_suppliers()
     index = EvidenceIndex(suppliers, as_of)
+    # Version 5 indexes suppliers only; customers are not grouped.
+    suppliers = list(index.suppliers.values())
     weights = get_risk_weights()
     states = {state.supplier_id: state for state in GraphInputState.objects.all()}
     company_edges = defaultdict(list)
@@ -317,6 +351,8 @@ def rebuild_clusters(as_of=None, supplier_ids=None, publication_guard=None):
     dirty = {pk for pk, value in input_digests.items()
              if pk not in states or states[pk].digest != value or states[pk].algorithm_version != ALGORITHM_VERSION}
     dirty.update(pk for c in existing if c.current_snapshot_id is None for pk in memberships[c.pk])
+    # Members outside the index (customers since version 5) re-check their groups.
+    dirty.update(pk for c in existing if c.is_active for pk in memberships[c.pk] if pk not in index.suppliers)
     seeds = dirty | set(supplier_ids or [])
     active_memberships = {c.pk: memberships[c.pk] for c in existing if c.is_active}
     affected = impact_boundary(index, states, active_memberships, seeds)
@@ -331,7 +367,8 @@ def rebuild_clusters(as_of=None, supplier_ids=None, publication_guard=None):
     # Preserve pre-snapshot records honestly: old membership/text, without invented edges.
     for cluster in relevant:
         if cluster.current_snapshot_id is None:
-            payload = {'nodes': [index.nodes[f'company:{pk}'] for pk in sorted(memberships[cluster.pk])], 'links': []}
+            payload = {'nodes': [index.nodes[f'company:{pk}'] for pk in sorted(memberships[cluster.pk])
+                                 if f'company:{pk}' in index.nodes], 'links': []}
             publish_snapshot(cluster, payload, memberships[cluster.pk], as_of, 'legacy')
             summary['snapshots_created'] += 1
     predecessors = {c.pk: c.current_snapshot for c in relevant if c.is_active}
@@ -339,7 +376,7 @@ def rebuild_clusters(as_of=None, supplier_ids=None, publication_guard=None):
     published = []
     for group_index, group in enumerate(groups):
         fingerprint = analysis_fingerprint(group, weights, as_of)
-        total = sum((contract.amount for supplier in group for contract in supplier.contracts.all()), Decimal("0"))
+        total = sum((contract.amount for supplier in group for contract in supplier.contracts.all() if contract.is_current_version), Decimal("0"))
         members = frozenset(s.pk for s in group)
         payload = index.graph(members)
         shared = defaultdict(set)
@@ -419,6 +456,7 @@ def rebuild_clusters(as_of=None, supplier_ids=None, publication_guard=None):
                              shared_member_ids=sorted(set(previous.member_ids) & set(target.member_ids))))
     if relations:
         ClusterLineage.objects.bulk_create(relations)
+    summary.update(persist_candidates(index, all_groups))
     if publication_guard:
         publication_guard()
     return summary

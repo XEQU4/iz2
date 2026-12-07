@@ -24,7 +24,7 @@ class SupplierListView(ClampedPaginationMixin, ListView):
     @staticmethod
     def _base_queryset():
         return Supplier.objects.filter(is_supplier=True).annotate(
-            contracts_count=Count('contracts', distinct=True),
+            contracts_count=Count('contracts', filter=Q(contracts__is_current_version=True), distinct=True),
             computed_risk=Floor(Coalesce(
                 Avg('risk_clusters__risk_score', filter=Q(risk_clusters__is_active=True)),
                 'risk_score',
@@ -113,7 +113,7 @@ class SupplierDetailView(DetailView):
         company = self.object
 
         contracts = company.contracts.all().order_by("-contract_date")
-        total_amount = contracts.aggregate(total=Sum("amount"))["total"] or 0
+        total_amount = contracts.current().aggregate(total=Sum("amount"))["total"] or 0
 
         directorships = (
             current_roles()

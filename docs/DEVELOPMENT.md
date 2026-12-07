@@ -78,6 +78,21 @@ uv run --frozen python manage.py collectstatic --noinput
 uv run --frozen python manage.py runserver
 ```
 
+On Windows, `scripts/iz2.ps1` (or double-click `scripts/iz2.cmd`) starts the
+local workspace in one step: Docker Desktop and the `redis` container, a check
+of the PostgreSQL service, the LAN address in .env when the private
+`artifacts/local/update-lan-host.ps1` exists, and `runserver` on 0.0.0.0:8000
+in the background. It prints the computer and phone links. It never migrates
+or changes saved data.
+
+```powershell
+.\scripts\iz2.ps1                 # site only
+.\scripts\iz2.ps1 -Collect        # site and opt-in background collection
+.\scripts\iz2.ps1 -Build          # npm ci, build and collectstatic first
+.\scripts\iz2.ps1 -Action Status
+.\scripts\iz2.ps1 -Action Stop    # site and background collection
+```
+
 Open http://127.0.0.1:8000/app/. For frontend hot reload, keep Django on port 8000
 and run npm run dev in frontend/; open http://127.0.0.1:5173/. The Vite proxy
 forwards /api to Django. Rebuild, collect static and restart Django when checking

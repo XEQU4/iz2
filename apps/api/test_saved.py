@@ -72,7 +72,7 @@ class SavedApiTests(AnalysisFixtures, TestCase):
         old = self.cluster.current_snapshot
         old_payload = deepcopy(old.payload)
         old_analysis, _ = prepare_analysis(self.cluster.pk)
-        Supplier.objects.create(bin='000000000099', name='Synthetic addition', address='Synthetic shared office')
+        Supplier.objects.create(bin='000000000099', name='Synthetic addition', address='Synthetic shared office', phone='+77000000000')
         rebuild_clusters()
         self.cluster.refresh_from_db()
         current_analysis, _ = prepare_analysis(self.cluster.pk)
@@ -96,7 +96,7 @@ class SavedApiTests(AnalysisFixtures, TestCase):
 
     def test_snapshot_detail_preserves_lineage_and_frozen_membership(self):
         old = self.cluster.current_snapshot
-        added = Supplier.objects.create(bin='000000000099', name='Synthetic lineage addition', address='Synthetic shared office')
+        added = Supplier.objects.create(bin='000000000099', name='Synthetic lineage addition', address='Synthetic shared office', phone='+77000000000')
         rebuild_clusters()
         self.cluster.refresh_from_db()
         current = self.cluster.current_snapshot
@@ -135,11 +135,11 @@ class SavedApiTests(AnalysisFixtures, TestCase):
         self.assertIsNone(self.get_json(self.base)['review_priority'])
         self.assertEqual(self.get_json('/api/v1/clusters/?minimum_review_priority=50')['count'], 0)
         prepare_analysis(self.cluster.pk)
-        self.assertEqual(self.get_json(self.base)['review_priority'], 2)
+        self.assertEqual(self.get_json(self.base)['review_priority'], 5)
         found = self.get_json('/api/v1/clusters/?search=Synthetic&minimum_review_priority=2')
         self.assertEqual(found['count'], 1)
         self.assertEqual(found['results'][0]['company_count'], 2)
-        self.assertEqual(self.get_json('/api/v1/clusters/?minimum_review_priority=3')['count'], 0)
+        self.assertEqual(self.get_json('/api/v1/clusters/?minimum_review_priority=6')['count'], 0)
         self.get_json('/api/v1/clusters/?ordering=metric__secret', 400)
 
     def test_invalid_and_repeated_queries_are_rejected_before_reading(self):
@@ -409,7 +409,7 @@ class PersonalGraphApiTests(AnalysisFixtures, TestCase):
 
     def test_replaced_graph_rejects_save_against_old_snapshot_without_writing(self):
         self.client.force_login(self.user)
-        Supplier.objects.create(bin='000000000099', name='Synthetic additional company', address='Synthetic shared office')
+        Supplier.objects.create(bin='000000000099', name='Synthetic additional company', address='Synthetic shared office', phone='+77000000000')
         rebuild_clusters()
         self.put(self.body, 409)
         self.assertEqual(GraphViewState.objects.count(), 0)

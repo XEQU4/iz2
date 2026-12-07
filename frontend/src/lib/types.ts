@@ -219,6 +219,65 @@ export interface Contract {
   source_observation_id: number | null;
   source_observed_at?: string | null;
   created_at: string;
+  /** Short subject from the contract card; empty until the card is read. */
+  subject?: string;
+  subject_kk?: string;
+  subject_type?: string;
+  /** The registry list's procurement method column. */
+  procurement_method?: string;
+  kind?: "main" | "amendment" | "";
+  version?: number;
+  family_number?: string;
+  details_loaded?: boolean;
+  /** Contract total after the latest saved amendment; never a sum of versions. */
+  family_amount?: string;
+  amendment_count?: number;
+}
+
+export interface ContractVersion {
+  id: number;
+  contract_number: string;
+  kind: "main" | "amendment" | "";
+  version: number;
+  contract_date: string | null;
+  amount: string;
+  is_current_version: boolean;
+  source_url: string | null;
+}
+
+export interface ContractItem {
+  position: number;
+  ktru: string;
+  name: string;
+  quantity: string | null;
+  unit: string;
+  unit_price: string | null;
+  amount: string | null;
+}
+
+export interface ContractDetail extends Contract {
+  versions: ContractVersion[];
+  items: ContractItem[];
+}
+
+export interface ReviewCandidate {
+  id: number;
+  contact_type: "address" | "phone" | "email";
+  value: string;
+  signal: "weak";
+  limitation: string;
+  companies: {
+    id: number;
+    name: string;
+    bin: string;
+    region: string;
+    city: string;
+  }[];
+  company_count: number;
+  is_active: boolean;
+  algorithm_version: string;
+  first_seen_at: string;
+  updated_at: string;
 }
 
 export interface GraphSnapshot {

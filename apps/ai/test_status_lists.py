@@ -40,7 +40,7 @@ class StatusListAnalysisTests(AnalysisFixtures, TestCase):
         self.assertEqual(finding['contribution'], 15)
         self.assertEqual(finding['dimension'], 'company_compliance')
         self.assertEqual(analysis.metrics['compliance_priority'], 15)
-        self.assertEqual(analysis.metrics['review_priority'], 17)  # shared address 2 + list 15
+        self.assertEqual(analysis.metrics['review_priority'], 20)  # shared phone 5 + list 15
         self.assertEqual(analysis.metrics['kgd_status_listed_companies'], [companies[0].pk])
         self.assertEqual(analysis.metrics['kgd_status_not_listed'], 1)
         text = document_text(build_document(analysis))
@@ -59,7 +59,7 @@ class StatusListAnalysisTests(AnalysisFixtures, TestCase):
         self.status(companies[0], 'inactive')
         analysis, _ = prepare_analysis(cluster.pk)
         self.assertEqual(self.finding(analysis)['contribution'], 10)
-        self.assertEqual(analysis.metrics['review_priority'], 12)
+        self.assertEqual(analysis.metrics['review_priority'], 15)
 
     def test_bankruptcy_is_context_without_points(self):
         cluster, companies = self.group()
@@ -80,7 +80,7 @@ class StatusListAnalysisTests(AnalysisFixtures, TestCase):
                        if item['code'] == 'kgd_status_list')
         self.assertEqual(found, [(10, 0), (15, 15)])
         self.assertEqual(analysis.metrics['compliance_priority'], 15)
-        self.assertEqual(analysis.metrics['review_priority'], 17)
+        self.assertEqual(analysis.metrics['review_priority'], 20)
 
     def test_failed_or_malformed_search_is_not_a_clean_result(self):
         cluster, companies = self.group()

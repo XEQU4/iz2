@@ -32,7 +32,7 @@ from .services import prepare_analysis, collect_inputs, input_hash, saved_analys
 class AnalysisFixtures:
     def group(self, count=2):
         companies = [Supplier.objects.create(bin=f'{i:012}', name=f'Synthetic company {i}',
-                                             address='Synthetic shared office') for i in range(1, count + 1)]
+                                             address='Synthetic shared office', phone='+77000000000') for i in range(1, count + 1)]
         rebuild_clusters()
         return RiskCluster.objects.get(is_active=True, suppliers=companies[0]), companies
 
@@ -70,11 +70,11 @@ class AnalysisTests(AnalysisFixtures, TestCase):
         cluster, _ = self.group()
         first, _ = prepare_analysis(cluster.pk)
         for number in range(3, 21):
-            Supplier.objects.create(bin=f'{number:012}', name='Synthetic extra company', address='Synthetic shared office')
+            Supplier.objects.create(bin=f'{number:012}', name='Synthetic extra company', address='Synthetic shared office', phone='+77000000000')
         rebuild_clusters()
         cluster.refresh_from_db()
         second, _ = prepare_analysis(cluster.pk)
-        self.assertEqual((first.metrics['review_priority'], second.metrics['review_priority']), (2, 2))
+        self.assertEqual((first.metrics['review_priority'], second.metrics['review_priority']), (5, 5))
         self.assertIsNone(second.metrics['behavioural_risk'])
         self.assertEqual(second.metrics['unknown_current_arrears'], 20)
 
@@ -87,8 +87,8 @@ class AnalysisTests(AnalysisFixtures, TestCase):
         rebuild_clusters()
         analysis, _ = prepare_analysis(cluster.pk)
         self.assertEqual(analysis.metrics['link_strength'], 95)
-        self.assertEqual(analysis.metrics['review_priority'], 27)
-        self.assertEqual(sum(f['contribution'] for f in analysis.findings), 27)
+        self.assertEqual(analysis.metrics['review_priority'], 30)
+        self.assertEqual(sum(f['contribution'] for f in analysis.findings), 30)
         self.assertIsNone(analysis.metrics['behavioural_risk'])
 
     def test_unknown_role_periods_lower_priority_without_losing_identity(self):
@@ -98,7 +98,7 @@ class AnalysisTests(AnalysisFixtures, TestCase):
             verified_role(company, director)
         rebuild_clusters()
         analysis, _ = prepare_analysis(cluster.pk)
-        self.assertEqual(analysis.metrics['review_priority'], 17)
+        self.assertEqual(analysis.metrics['review_priority'], 20)
         finding = next(item for item in analysis.findings if item['code'] == 'shared_director')
         self.assertIn('simultaneous roles require confirmation', finding['statements'][0])
 
@@ -110,8 +110,8 @@ class AnalysisTests(AnalysisFixtures, TestCase):
                 verified_role(company, director)
         rebuild_clusters()
         analysis, _ = prepare_analysis(cluster.pk)
-        self.assertEqual(analysis.metrics['review_priority'], 17)
-        self.assertEqual(sum(f['contribution'] for f in analysis.findings), 17)
+        self.assertEqual(analysis.metrics['review_priority'], 20)
+        self.assertEqual(sum(f['contribution'] for f in analysis.findings), 20)
 
     def test_verified_person_links_companies_across_different_roles(self):
         cluster, companies = self.group()
@@ -129,7 +129,7 @@ class AnalysisTests(AnalysisFixtures, TestCase):
             source_observation=obs, source='fixture', identity_status='verified')
         rebuild_clusters()
         analysis, _ = prepare_analysis(cluster.pk)
-        self.assertEqual(analysis.metrics['review_priority'], 12)
+        self.assertEqual(analysis.metrics['review_priority'], 15)
         self.assertEqual(analysis.metrics['link_strength'], 95)
         self.assertIn('mixed_person_roles', {item['code'] for item in analysis.findings})
 
@@ -151,8 +151,8 @@ class AnalysisTests(AnalysisFixtures, TestCase):
         analysis, _ = prepare_analysis(cluster.pk)
         self.assertEqual(analysis.metrics['financial_priority'], 20)
         self.assertEqual(analysis.metrics['companies_with_fresh_arrears'], [c.pk for c in companies])
-        self.assertEqual(analysis.metrics['review_priority'], 22)
-        self.assertEqual(sum(f['contribution'] for f in analysis.findings), 22)
+        self.assertEqual(analysis.metrics['review_priority'], 25)
+        self.assertEqual(sum(f['contribution'] for f in analysis.findings), 25)
         findings = [f for f in analysis.findings if f['code'] == 'company_arrears']
         self.assertTrue(all(len(item['company_ids']) == 1 for item in findings))
 
@@ -211,7 +211,7 @@ class AnalysisTests(AnalysisFixtures, TestCase):
         cluster, companies = self.group()
         refresh_graph_analysis(supplier_ids=[companies[0].pk])
         first = AnalysisState.objects.get(cluster=cluster)
-        Supplier.objects.create(bin='000000000003', name='Synthetic added company', address='Synthetic shared office')
+        Supplier.objects.create(bin='000000000003', name='Synthetic added company', address='Synthetic shared office', phone='+77000000000')
         with patch('requests.Session.post', side_effect=AssertionError('HTTP forbidden')):
             result = refresh_graph_analysis()
         second = AnalysisState.objects.get(cluster=cluster)
@@ -225,7 +225,7 @@ class AnalysisTests(AnalysisFixtures, TestCase):
     def test_graph_and_template_publication_roll_back_together_on_lease_loss(self):
         from apps.ingestion.leases import LeaseLost
         cluster, _ = self.group()
-        Supplier.objects.create(bin='000000000003', name='Synthetic added', address='Synthetic shared office')
+        Supplier.objects.create(bin='000000000003', name='Synthetic added', address='Synthetic shared office', phone='+77000000000')
         checks = []
 
         def guard():
@@ -338,7 +338,7 @@ class AnalysisTests(AnalysisFixtures, TestCase):
     def test_historical_graph_returns_its_own_analysis(self):
         cluster, _ = self.group()
         first, _ = prepare_analysis(cluster.pk)
-        Supplier.objects.create(bin='000000000003', name='Synthetic added', address='Synthetic shared office')
+        Supplier.objects.create(bin='000000000003', name='Synthetic added', address='Synthetic shared office', phone='+77000000000')
         rebuild_clusters()
         second, _ = prepare_analysis(cluster.pk)
         data = self.client.get(reverse('ai:data', args=[cluster.uuid]), {'version': 1}).json()
@@ -353,7 +353,7 @@ class AnalysisTests(AnalysisFixtures, TestCase):
         RiskCluster.objects.filter(pk=cluster.pk).update(risk_score=100)
         prepare_analysis(cluster.pk)
         response = self.client.get(reverse('graph:cluster_list'))
-        self.assertContains(response, 'Saved review priority 2/100')
+        self.assertContains(response, 'Saved review priority 5/100')
         filtered = self.client.get(reverse('graph:cluster_list'), {'risk': 50})
         self.assertEqual(list(filtered.context['clusters']), [])
         cluster.refresh_from_db()
@@ -392,7 +392,7 @@ class GenerationTests(AnalysisFixtures, TestCase):
         AnalysisJob.objects.create(graph_snapshot=job.graph_snapshot, analysis=job.analysis,
             explanation=late_text, input_hash=job.input_hash, dedup_key='synthetic-stale-history',
             as_of=job.as_of, status='stale', finished_at=timezone.now())
-        Supplier.objects.create(bin='000000000003', name='Synthetic added', address='Synthetic shared office')
+        Supplier.objects.create(bin='000000000003', name='Synthetic added', address='Synthetic shared office', phone='+77000000000')
         rebuild_clusters()
         prepare_analysis(cluster.pk)
         for selection in ({'version': 1}, {'version': 1, 'analysis_version': job.analysis.version}):
@@ -446,7 +446,7 @@ class GenerationTests(AnalysisFixtures, TestCase):
         job = self.request(cluster)
 
         def late(analysis, config):
-            Supplier.objects.create(bin='000000000003', name='Synthetic new member', address='Synthetic shared office')
+            Supplier.objects.create(bin='000000000003', name='Synthetic new member', address='Synthetic shared office', phone='+77000000000')
             rebuild_clusters()
             prepare_analysis(cluster.pk)
             return self.plan(analysis), {}
@@ -523,10 +523,10 @@ class GenerationTests(AnalysisFixtures, TestCase):
             analyse_cluster_task.run(job.pk)
         job.refresh_from_db()
         self.assertEqual(job.explanation.experimental_score, 99)
-        self.assertEqual(job.analysis.metrics['review_priority'], 2)
+        self.assertEqual(job.analysis.metrics['review_priority'], 5)
         data = self.client.get(reverse('ai:data', args=[cluster.uuid])).json()
         self.assertNotIn('experimental_score', data['explanation'])
-        self.assertEqual(data['metrics']['review_priority'], 2)
+        self.assertEqual(data['metrics']['review_priority'], 5)
 
     def test_validation_rejects_invention_duplicate_boolean_and_disabled_scoring(self):
         base = {'sections': [{'finding_id': 'known', 'variant': 0}], 'risk_estimate': None, 'risk_evidence': []}

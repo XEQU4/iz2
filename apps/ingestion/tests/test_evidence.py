@@ -65,7 +65,8 @@ class EvidenceRegressionTests(TestCase):
 
     def test_repeated_enrichment_without_fact_change_keeps_cluster_uuid_text_and_fingerprint(self):
         companies = [Supplier.objects.create(bin=f'{index:012}', name=f'Company {index}') for index in (1, 2)]
-        results = {('goszakup_supplier', company.bin): {'name': company.name, 'address': 'Same synthetic office'}
+        results = {('goszakup_supplier', company.bin): {'name': company.name, 'address': 'Same synthetic office',
+                                                          'phone': '+77000000000'}
                    for company in companies}
         run_pipeline(mode='enrich', force=True, providers=FakeProviders(results=results))
         cluster = RiskCluster.objects.get(is_active=True)
