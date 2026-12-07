@@ -25,7 +25,10 @@ All screenshots show fictional demonstration data from an isolated database. No 
 ## Features
 
 - **Find participants:** search companies, people and contracts, then inspect source records and dates.
-- **Follow connections:** review relationship groups, their supporting evidence and rule-based review priority.
+- **Follow connections:** review supplier groups built from strong evidence only: a verified shared director or owner, or at least two different contact types shared by the same pair. Retired groups keep their history.
+- **Check weak signals:** a separate *Candidates for review* list shows suppliers that share a single contact. It is labelled as a weak signal and has no review priority.
+- **Read contracts correctly:** amendments are linked to their main contract and counted once, by the latest version. Each contract shows its subject, versions and subject lines from the public card.
+- **See where companies are:** region and city come from the official KATO directory, with the address text as a labelled fallback.
 - **Explore the graph:** filter relationships, select nodes and inspect the evidence panel.
 - **Revisit saved versions:** compare graph snapshots, group lineage and saved analysis histories.
 - **Read explanations:** inspect evidence-bound templates or optional, validated local Qwen explanations.
@@ -75,6 +78,20 @@ docker compose --env-file .env.docker ps -a
 Open the [workspace](http://127.0.0.1:8000/app/) or [API reference](http://127.0.0.1:8000/api/v1/docs/).
 
 Template mode needs no model download. The database starts empty; collection and automatic AI jobs are off. Keep `.env.docker` private. The helper refuses to overwrite it; preserve the project name because it selects the Docker volumes. For existing native data, follow the [transfer procedure](DEPLOY.md#transfer-the-native-database-before-starting-the-application) before starting the application.
+
+## Run the local workspace on Windows
+
+If you already have the native setup from [local development](docs/DEVELOPMENT.md#native-development) (PostgreSQL service, a private `.env`, installed dependencies), one command starts everything:
+
+```powershell
+.\scripts\iz2.ps1                 # or double-click scripts\iz2.cmd
+.\scripts\iz2.ps1 -Collect        # also start opt-in background collection
+.\scripts\iz2.ps1 -Build          # rebuild the frontend and collect static files first
+.\scripts\iz2.ps1 -Action Status
+.\scripts\iz2.ps1 -Action Stop
+```
+
+The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service and runs Django on `0.0.0.0:8000` in the background. It prints a link for this computer and one for a phone on the same Wi-Fi. It never migrates or changes saved data. If PowerShell blocks scripts, use `scripts\iz2.cmd`, which passes `-ExecutionPolicy Bypass`.
 
 ## Documentation
 
