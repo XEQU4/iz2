@@ -195,7 +195,9 @@ group until the emailed single-use link (valid three days) is opened; nothing is
 blocked meanwhile, the profile only marks the address. A taken username or
 address gets one combined 400 answer that does not say which, and the owner of a
 taken address is told by email; the per-address register quota (5/hour) limits
-probing. "Forgot password" answers the same for every address and mails an
+probing. Created accounts are capped per address (2/day) and per IPv4 /24 or IPv6
+/64 network (10/day); the cap is checked before the form is read, so once reached
+every registration from there gets the same 429. "Forgot password" answers the same for every address and mails an
 active account a link that works once (it is bound to the password hash and last
 sign-in) and expires after an hour; using it ends the account's other sessions.
 Mail is English or Russian, following the interface language, with text and

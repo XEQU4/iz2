@@ -303,6 +303,8 @@ REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'apps.api.common.exception_handler',
     'DEFAULT_SCHEMA_CLASS': 'apps.api.schema.ApiAutoSchema',
     'DEFAULT_THROTTLE_RATES': {'api_login': '5/min', 'api_register': '5/hour', 'api_confirm': '10/min',
+        # Accounts created (not attempts) per client address and per /24 or /64 network.
+        'api_register_address': '2/day', 'api_register_network': '10/day',
         'api_confirm_mail': '3/hour', 'api_password_reset': '5/hour',
         'api_account': '60/min', 'api_password': '10/hour',
         # Per signed-in account: every API read, and the smaller search quota on top.

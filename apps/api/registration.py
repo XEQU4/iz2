@@ -5,8 +5,9 @@ one password, signs it in at once and emails a confirmation link. Until that
 link is opened the account sits in the "unconfirmed email" group; nothing is
 blocked, the profile only marks the address as unconfirmed. A taken username or
 address gets one combined answer (and the owner of a taken address is told by
-email), so the form does not say which of the two exists; the register quota
-limits how often anyone can ask.
+email), so the form does not say which of the two exists. Quotas limit attempts
+per address (api_register) and created accounts per address and per /24 or /64
+network (api_register_address, api_register_network).
 
 POST session/confirm/ marks the address confirmed (single use: confirming
 changes the token's hash input). POST account/email/confirm/ resends the link.
@@ -27,6 +28,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import base36_to_int, urlsafe_base64_decode, urlsafe_base64_encode
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
+from rest_framework.exceptions import Throttled
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
@@ -34,7 +36,8 @@ from . import mail
 from .accounts import password_value, username_value
 from .auth import LoginSessionAuthentication, SessionSerializer, session_result
 from .common import ApiError, ApiView, StrictSerializer
-from .throttling import AuthenticationThrottle, client_address
+from .throttling import (AuthenticationThrottle, ThrottleUnavailable, client_address, record_registration,
+                         registration_wait)
 
 security_log = logging.getLogger('iz2.security')
 UNCONFIRMED_GROUP = 'iz2-pending-email-confirmation'
@@ -148,6 +151,15 @@ class RegisterView(ApiView):
     def post(self, request):
         if request.user.is_authenticated:
             raise ApiError('already_authenticated', 'Sign out before creating another account.', 409)
+        # Checked before the form is read, so a reached limit answers alike for free and taken names.
+        try:
+            wait = registration_wait(request)
+        except ThrottleUnavailable:
+            raise ApiError('authentication_unavailable',
+                           'Account access is temporarily unavailable. Please try again shortly.', 503) from None
+        if wait:
+            security_log.warning('registration_limited address=%s', client_address(request))
+            raise Throttled(wait=wait)
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -163,6 +175,7 @@ class RegisterView(ApiView):
             except IntegrityError:
                 user = None  # a concurrent registration took the name or address
             if user is not None:
+                record_registration(request)
                 login(request._request, user, backend='apps.api.backends.UsernameOrEmailBackend')
                 request.user = user
                 send_confirmation(request, user, language)

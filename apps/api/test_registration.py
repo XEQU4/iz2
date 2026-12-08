@@ -72,7 +72,8 @@ class RegistrationTests(AccountMailTestCase):
         client = self.client_with_csrf(HTTP_ACCEPT_LANGUAGE='ru-RU,ru;q=0.9')
         self.register('browser-ru', 'browser@example.invalid', client)
         self.assertIn('Здравствуйте', mail.outbox[1].body)
-        self.register('english', 'en@example.invalid')
+        # A third account needs another address (two accounts per address a day).
+        self.register('english', 'en@example.invalid', self.client_with_csrf(REMOTE_ADDR='198.51.100.7'))
         self.assertEqual(mail.outbox[2].subject, 'Confirm your IZ2 email')
 
     def test_taken_username_and_taken_email_get_one_combined_answer(self):
@@ -113,11 +114,12 @@ class RegistrationTests(AccountMailTestCase):
         self.assertEqual(link(mail.outbox[1], 'confirm')['uid'], link(mail.outbox[0], 'confirm')['uid'])
 
     def test_registration_attempts_are_limited(self):
+        # Refused attempts count too: five an hour per address, whatever they ask for.
         codes = []
         for index in range(6):
-            codes.append(self.register(f'person{index}', f'p{index}@example.invalid',
+            codes.append(self.register(f'person{index}', 'taken@example.invalid',
                                        self.client_with_csrf()).status_code)
-        self.assertEqual(codes, [201] * 5 + [429])
+        self.assertEqual(codes, [400] * 5 + [429])
 
     def test_failed_sign_ins_are_limited_and_logged_without_the_name(self):
         client = self.client_with_csrf()
@@ -127,6 +129,52 @@ class RegistrationTests(AccountMailTestCase):
         self.assertEqual(codes, [403] * 5 + [429])
         self.assertTrue(all('existing' not in line and 'wrong-pass' not in line for line in logs.output))
         self.assertIn('login_failed', logs.output[0])
+
+
+class RegistrationLimitTests(AccountMailTestCase):
+    """Accounts created per address and per network are capped; a script cannot register in bulk."""
+
+    def register_from(self, address, number):
+        client = self.client_with_csrf(REMOTE_ADDR=address)
+        return self.register(f'bulk{number}', f'bulk{number}@example.invalid', client)
+
+    def test_one_address_creates_two_accounts_a_day(self):
+        self.assertEqual(self.register_from('203.0.113.5', 1).status_code, 201)
+        self.assertEqual(self.register_from('203.0.113.5', 2).status_code, 201)
+        refused = self.register_from('203.0.113.5', 3)
+        self.assertEqual(refused.status_code, 429, refused.content)
+        self.assertEqual(refused.json()['error']['code'], 'throttled')
+        self.assertTrue(int(refused['Retry-After']) > 0)
+        self.assertFalse(self.User.objects.filter(username='bulk3').exists())
+        # Another network is not affected.
+        self.assertEqual(self.register_from('198.51.100.7', 4).status_code, 201)
+
+    def test_a_reached_limit_answers_alike_for_free_and_taken_names(self):
+        for number in (1, 2):
+            self.register_from('203.0.113.5', number)
+        free = self.register_from('203.0.113.5', 3)
+        taken = self.register(self.existing.username, self.existing.email,
+                              self.client_with_csrf(REMOTE_ADDR='203.0.113.5'))
+        self.assertEqual((free.status_code, taken.status_code), (429, 429))
+        self.assertEqual(free.json()['error']['code'], taken.json()['error']['code'])
+        self.assertEqual(len([m for m in mail.outbox if 'taken@' in m.to[0]]), 0)
+
+    def test_refused_attempts_do_not_use_the_account_quota(self):
+        client = self.client_with_csrf(REMOTE_ADDR='203.0.113.5')
+        self.assertEqual(self.register(self.existing.username, 'other@example.invalid', client).status_code, 400)
+        self.assertEqual(self.register_from('203.0.113.5', 1).status_code, 201)
+        self.assertEqual(self.register_from('203.0.113.5', 2).status_code, 201)
+
+    def test_rotating_addresses_within_one_network_hits_the_network_limit(self):
+        created = [self.register_from(f'203.0.113.{10 + number}', number).status_code for number in range(10)]
+        self.assertEqual(created, [201] * 10)
+        self.assertEqual(self.register_from('203.0.113.99', 10).status_code, 429)
+        # IPv6 counts the /64 as one network.
+        for number in range(10):
+            self.register_from(f'2001:db8:1:2::{number + 1:x}', 20 + number)
+        self.assertEqual(self.register_from('2001:db8:1:2:ffff::1', 30).status_code, 429)
+        self.assertEqual(self.register_from('2001:db8:1:3::1', 31).status_code, 201)
+        self.assertEqual(self.User.objects.filter(username__startswith='bulk').count(), 21)
 
 
 class PasswordResetTests(AccountMailTestCase):

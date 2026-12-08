@@ -1,5 +1,6 @@
 """Atomic authentication quotas and an explicit single trusted-proxy policy."""
 import ipaddress
+import logging
 import math
 import threading
 import time
@@ -19,6 +20,8 @@ from redis.retry import Retry
 from rest_framework.throttling import BaseThrottle
 
 from . import common  # module reference: common itself builds views that use these throttles
+
+security_log = logging.getLogger('iz2.security')
 
 
 class ThrottleUnavailable(Exception):
@@ -130,6 +133,97 @@ def consume_auth_quota(request, scope, username=None, *, include_address=True, k
         salted_hmac('iz2-auth-throttle', identity, algorithm='sha256').hexdigest()
         for kind, identity in identities]
     return _consume(keys, int(count), duration)
+
+
+# Accounts created per client address and per network (IPv4 /24, IPv6 /64), so a
+# script cannot create accounts in bulk by rotating addresses within one network.
+# The limit is checked before the request is read and counted only when an account
+# is created: once reached, every registration from there gets the same 429, so it
+# never tells a free name from a taken one.
+_REGISTRATION_SCOPES = ('api_register_address', 'api_register_network')
+_PEEK = """
+local stamp = redis.call('TIME')
+local now = stamp[1] * 1000 + math.floor(stamp[2] / 1000)
+local wait = 0
+for index, key in ipairs(KEYS) do
+    local duration = tonumber(ARGV[index * 2 - 1])
+    local limit = tonumber(ARGV[index * 2])
+    redis.call('ZREMRANGEBYSCORE', key, '-inf', now - duration)
+    if redis.call('ZCARD', key) >= limit then
+        local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+        wait = math.max(wait, tonumber(oldest[2]) + duration - now)
+    end
+end
+return wait
+"""
+_RECORD = """
+local stamp = redis.call('TIME')
+local now = stamp[1] * 1000 + math.floor(stamp[2] / 1000)
+for index, key in ipairs(KEYS) do
+    redis.call('ZADD', key, now, ARGV[#KEYS + 1] .. index)
+    redis.call('PEXPIRE', key, tonumber(ARGV[index]))
+end
+return 0
+"""
+
+
+def client_network(request):
+    address = _address(client_address(request))
+    if address is None:
+        return 'unknown'
+    return str(ipaddress.ip_network(f'{address}/{24 if address.version == 4 else 64}', strict=False))
+
+
+def _registration_limits(request):
+    identities = {'api_register_address': client_address(request),
+                  'api_register_network': client_network(request)}
+    limits = []
+    for scope in _REGISTRATION_SCOPES:
+        count, period = settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'][scope].split('/')
+        duration = {'s': 1, 'm': 60, 'h': 3600, 'd': 86400}[period[0]]
+        key = f'{settings.AUTH_THROTTLE_KEY_PREFIX}:{scope}:' + salted_hmac(
+            'iz2-auth-throttle', identities[scope], algorithm='sha256').hexdigest()
+        limits.append((key, int(count), duration))
+    return limits
+
+
+def registration_wait(request):
+    """Seconds until this address and network may create another account (0: now)."""
+    limits = _registration_limits(request)
+    if settings.AUTH_THROTTLE_REDIS_URL:
+        args = [value for _, limit, duration in limits for value in (duration * 1000, limit)]
+        try:
+            wait_ms = _redis_client(settings.AUTH_THROTTLE_REDIS_URL).eval(
+                _PEEK, len(limits), *[key for key, _, _ in limits], *args)
+        except (redis.RedisError, ValueError, OSError) as error:
+            raise ThrottleUnavailable from error
+        return wait_ms / 1000
+    with _local_lock:
+        now = time.time()
+        waits = [0]
+        for key, limit, duration in limits:
+            stamps = [stamp for stamp in cache.get(key, []) if stamp > now - duration]
+            if len(stamps) >= limit:
+                waits.append(stamps[0] + duration - now)
+        return max(waits)
+
+
+def record_registration(request):
+    """Count one created account against its address and network."""
+    limits = _registration_limits(request)
+    if settings.AUTH_THROTTLE_REDIS_URL:
+        try:
+            _redis_client(settings.AUTH_THROTTLE_REDIS_URL).eval(
+                _RECORD, len(limits), *[key for key, _, _ in limits],
+                *[duration * 1000 for _, _, duration in limits], uuid.uuid4().hex)
+        except (redis.RedisError, ValueError, OSError):
+            security_log.warning('registration_quota_unrecorded')
+        return
+    with _local_lock:
+        now = time.time()
+        for key, _, duration in limits:
+            stamps = [stamp for stamp in cache.get(key, []) if stamp > now - duration]
+            cache.set(key, [*stamps, now], timeout=duration)
 
 
 class AuthenticationThrottle(BaseThrottle):
