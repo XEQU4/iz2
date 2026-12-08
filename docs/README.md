@@ -16,6 +16,7 @@ is dated; a previous successful check is not a fresh release gate.
 | [Recovery](RECOVERY.md) | Backup guarantees, restore acceptance and dated proof |
 | [Current audit](FINAL_AUDIT.md) | Fresh results, AUD-001–020, cleanup decisions and limitations |
 | [Roadmap](ROADMAP.md) | Readiness and ordered remaining tasks |
+| [Admin incident, 6–7 Dec 2026](INCIDENT_2026-12-07_ADMIN.md) | What was exposed, what was seen and how it was closed |
 | [Frontend](../frontend/README.md) | React source layout, CSS/build boundaries and local commands |
 | [Repository rules](../AGENTS.md) | Persistent instructions for agents |
 | [Screenshot provenance](assets/README.md) | Real UI captures using fictional records |
