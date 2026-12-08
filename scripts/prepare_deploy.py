@@ -72,6 +72,7 @@ def prepare(path: Path, project: str, *, ai="template", domain="", acme_email=""
             "ACME_EMAIL": acme_email,
             "ALLOWED_HOSTS": f"{domain},localhost,127.0.0.1",
             "CSRF_TRUSTED_ORIGINS": f"https://{domain}",
+            "SITE_URL": f"https://{domain}",
             "TRUST_PROXY_SSL_HEADER": "true",
             "SECURE_SSL_REDIRECT": "true",
             "SESSION_COOKIE_SECURE": "true",

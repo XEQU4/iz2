@@ -28,4 +28,7 @@ def email_checks(app_configs, **kwargs):
             hint='Set EMAIL_HOST, EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in .env '
                  '(Gmail: smtp.gmail.com, port 587, TLS, an app password).',
             id='iz2.W003')]
+    if not settings.DEBUG and not settings.SITE_URL:
+        return [Warning('SITE_URL is not set: email links use the host of each request.',
+                        hint='Set SITE_URL in .env (https://<domain> on a server).', id='iz2.W004')]
     return []

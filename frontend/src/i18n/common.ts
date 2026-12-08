@@ -451,6 +451,17 @@ export const commonMessages: Record<string, string> = {
   "Back to relationship groups": "К группам связей",
   ACCOUNT: "АККАУНТ",
   "Your email is confirmed.": "Почта подтверждена.",
+  "Your email is already confirmed.": "Почта уже подтверждена.",
+  "This confirmation link has expired.":
+    "Срок действия ссылки для подтверждения истёк.",
+  "You can open saved records.": "Сохранённые данные доступны.",
+  "Sign in to open saved records.":
+    "Войдите, чтобы открыть сохранённые данные.",
+  "We can send a new link to the address of the account.":
+    "Мы можем отправить новую ссылку на адрес аккаунта.",
+  "Sign in to ask for a new link on your profile page.":
+    "Войдите, чтобы запросить новую ссылку на странице профиля.",
+  "Send the link again": "Отправить ссылку ещё раз",
   "You are signed in right away. We also email a link to confirm the address.":
     "Вы войдёте сразу. Ссылку для подтверждения адреса мы пришлём на почту.",
   "Forgot your password?": "Забыли пароль?",

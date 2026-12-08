@@ -1,7 +1,15 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { ApiError } from "../lib/api";
 import {
+  ConfirmPage,
   LoginPage,
   RequireAuth,
   ResetPasswordPage,
@@ -11,15 +19,22 @@ import {
 
 const viewer = vi.hoisted(() => ({
   role: "anonymous",
+  emailConfirmed: null as boolean | null,
   requestPasswordReset: vi.fn(),
   resetPassword: vi.fn(),
+  confirm: vi.fn(),
+  resendConfirmation: vi.fn(),
+  resendFromLink: vi.fn(),
 }));
 vi.mock("../components/Session", () => ({
   useSession: () => ({
     session: {},
-    user: { role: viewer.role },
+    user: { role: viewer.role, email_confirmed: viewer.emailConfirmed },
     requestPasswordReset: viewer.requestPasswordReset,
     resetPassword: viewer.resetPassword,
+    confirm: viewer.confirm,
+    resendConfirmation: viewer.resendConfirmation,
+    resendFromLink: viewer.resendFromLink,
   }),
 }));
 
@@ -47,6 +62,8 @@ function renderAt(path: string) {
 afterEach(() => {
   cleanup();
   viewer.role = "anonymous";
+  viewer.emailConfirmed = null;
+  vi.clearAllMocks();
 });
 
 describe("signed-in data routes", () => {
@@ -113,6 +130,68 @@ describe("API docs after sign-in", () => {
     );
     expect(replace).toHaveBeenCalledWith("/api/v1/docs/");
     vi.unstubAllGlobals();
+  });
+});
+
+describe("confirmation link page", () => {
+  function openLink() {
+    render(
+      <MemoryRouter initialEntries={["/confirm?uid=MTM&token=abc-123"]}>
+        <ConfirmPage />
+      </MemoryRouter>,
+    );
+  }
+  const refused = (code: string) =>
+    new ApiError("refused", code === "already_confirmed" ? 409 : 400, code);
+
+  it("says an already confirmed address is confirmed and links to the profile", async () => {
+    viewer.confirm.mockRejectedValue(refused("already_confirmed"));
+    openLink();
+    expect(
+      await screen.findByText("Your email is already confirmed."),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /Open profile/ })).toHaveAttribute(
+      "href",
+      "/profile",
+    );
+    expect(screen.queryByText(/invalid or has expired/)).toBeNull();
+  });
+
+  it("offers a new link from an expired one to a visitor who is not signed in", async () => {
+    viewer.confirm.mockRejectedValue(refused("confirmation_expired"));
+    viewer.resendFromLink.mockResolvedValue(
+      "If your address still needs confirming, we have sent a new link.",
+    );
+    openLink();
+    expect(
+      await screen.findByText("This confirmation link has expired."),
+    ).toBeVisible();
+    expect(screen.queryByText(/Register again/)).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Send the link again" }),
+    );
+    expect(
+      await screen.findByText(
+        "If your address still needs confirming, we have sent a new link.",
+      ),
+    ).toBeVisible();
+    expect(viewer.resendFromLink).toHaveBeenCalledWith("MTM", "abc-123");
+    expect(viewer.resendConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("uses the account's own resend when signed in and unconfirmed", async () => {
+    viewer.role = "user";
+    viewer.emailConfirmed = false;
+    viewer.confirm.mockRejectedValue(refused("confirmation_invalid"));
+    viewer.resendConfirmation.mockResolvedValue(
+      "If your address still needs confirming, we have sent a new link.",
+    );
+    openLink();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Send the link again" }),
+    );
+    await waitFor(() => expect(viewer.resendConfirmation).toHaveBeenCalled());
+    expect(viewer.resendFromLink).not.toHaveBeenCalled();
   });
 });
 

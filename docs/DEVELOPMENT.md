@@ -81,7 +81,9 @@ uv run --frozen python manage.py runserver
 On Windows, `scripts/iz2.ps1` (or double-click `scripts/iz2.cmd`) starts the
 local workspace in one step: Docker Desktop and the `redis` container, a check
 of the PostgreSQL service, and `runserver --noreload` on 127.0.0.1:8000 in the
-background. `-Lan` binds 0.0.0.0:8000 instead, updates the LAN address in .env
+background. It passes `SITE_URL` (the start of email links) as the address it
+prints, so links follow a new Wi-Fi address at the next start. `-Lan` binds
+0.0.0.0:8000 instead, updates the LAN address in .env
 when the private `artifacts/local/update-lan-host.ps1` exists, and prints a
 phone link as well, but only when the default gateway's address and MAC match
 `artifacts/local/home-network.json` (written by `-TrustHomeNetwork` on the home

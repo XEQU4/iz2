@@ -516,8 +516,8 @@ describe("account registration and password rotation", () => {
     expect(fetcher.mock.calls[1][1].headers["X-CSRFToken"]).toBe(
       "anonymous-token",
     );
+    // No language was picked with the switch: none is sent (the email is EN+RU).
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({
-      language: "en",
       username: "new-reviewer",
       email: "reader@example.test",
       password: "strong-test-password",

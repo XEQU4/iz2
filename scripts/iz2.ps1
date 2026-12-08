@@ -217,11 +217,16 @@ if ($Build) {
 }
 
 $bind = if ($openLan) { '0.0.0.0' } else { '127.0.0.1' }
+# Links in account emails start with the address this run prints (SITE_URL); the
+# process value wins over .env, so a new Wi-Fi address applies at the next start.
+$siteHost = '127.0.0.1'
+if ($openLan) { $lanNow = Get-LanAddress; if ($lanNow) { $siteHost = $lanNow } }
+$siteUrl = "http://${siteHost}:$Port"
 Write-Step "Django server on ${bind}:$Port"
 Stop-Site
 # Created through WMI so the server inherits no handles from this script: a
 # caller that pipes this script's output is not held open by the server.
-$command = "cmd.exe /c `"`"$python`" manage.py runserver --noreload ${bind}:$Port > `"$log`" 2>&1`""
+$command = "cmd.exe /c `"set `"SITE_URL=$siteUrl`"&& `"$python`" manage.py runserver --noreload ${bind}:$Port > `"$log`" 2>&1`""
 $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create `
     -Arguments @{ CommandLine = $command; CurrentDirectory = $root }
 if ($created.ReturnValue -ne 0) { throw "Could not start the server (code $($created.ReturnValue))." }
@@ -242,6 +247,7 @@ if ($Collect) {
 Write-Output ''
 Write-Output "IZ2 is running. Logs: $log"
 Write-Output "  Listening on ${bind}:$Port - $bindReason"
+Write-Output "  Email links start with $siteUrl"
 Write-Output "  This computer: $local"
 if ($openLan) {
     # Not $lan: PowerShell names ignore case, and $Lan is the switch.

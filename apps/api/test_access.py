@@ -27,7 +27,7 @@ LONE_EMAIL = 'lonely.contact@leak-check.invalid'
 PUBLIC, SIGNED_IN, STAFF = 'public', 'signed-in', 'staff'
 # Route name -> audience. POST-only routes are exercised by their own tests.
 ACCESS = {
-    'session': PUBLIC, 'session-login': PUBLIC, 'session-register': PUBLIC, 'session-confirm': PUBLIC,
+    'session': PUBLIC, 'session-login': PUBLIC, 'session-register': PUBLIC, 'session-confirm': PUBLIC, 'session-confirm-resend': PUBLIC,
     'session-password-reset': PUBLIC, 'session-password-reset-confirm': PUBLIC, 'account-email-confirm': SIGNED_IN,
     'session-logout': SIGNED_IN, 'schema': SIGNED_IN, 'docs': SIGNED_IN,
     'overview': SIGNED_IN,
@@ -46,7 +46,7 @@ ACCESS = {
     'analysis-job-detail': STAFF, 'ingestion-run-list': STAFF, 'ingestion-run-detail': STAFF,
     'explanation-experimental-estimate': STAFF,
 }
-POST_ONLY = {'session-login', 'session-register', 'session-confirm', 'session-logout', 'session-password-reset',
+POST_ONLY = {'session-login', 'session-register', 'session-confirm', 'session-confirm-resend', 'session-logout', 'session-password-reset',
              'session-password-reset-confirm', 'account-email-confirm',
              'account-sessions-revoke-others', 'cluster-recalculate', 'cluster-explanation-start',
              'account-password'}

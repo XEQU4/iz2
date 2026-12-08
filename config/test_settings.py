@@ -39,3 +39,6 @@ REST_FRAMEWORK = {**REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": {  # noqa: F405
     **REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],  # noqa: F405
     "api_data": "100000/min", "api_search": "100000/min", "api_anon": "100000/min"}}
 
+
+# Email links start with the test client host, as request-built links did.
+SITE_URL = "http://testserver"

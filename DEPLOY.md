@@ -220,10 +220,17 @@ mail, so production needs working SMTP. Set in the environment:
   `iz2.W003` and mail is written to files. The Compose default
   `EMAIL_BACKEND` is the console backend (links appear in `docker compose logs
   web`); set `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` there.
+- `SITE_URL`: where links in account emails start, `https://<domain>` on a
+  server (`prepare_deploy.py --domain` sets it). Without it `check` reports
+  `iz2.W004` and links use the host of each request. On Windows the launcher
+  sets it per run to the address it prints.
 - `DJANGO_ADMIN_PATH`: the private admin path (12–64 letters, digits, `-` or
   `_`, never `admin`). `prepare_deploy.py` generates one; unset means no admin.
 - `ADMIN_ALLOWED_CIDRS`: client networks the admin answers (others get 404).
   The default is loopback only; behind Caddy add the operators' addresses.
+
+Emails go out in the interface language the visitor picked with the EN/RU
+switch; without a pick, one message carries English and then Russian.
 
 Use a superuser name other than `admin` and a long random password. Two-factor
 sign-in for the admin (django-otp with TOTP) is proposed, not installed: it

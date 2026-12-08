@@ -6,7 +6,7 @@ import {
   UserIcon,
   XIcon,
 } from "lucide-react";
-import { getLanguage, translate as t, useI18n } from "../i18n";
+import { chosenLanguage, translate as t, useI18n } from "../i18n";
 import {
   createContext,
   useCallback,
@@ -65,6 +65,8 @@ interface SessionContextValue {
     password: string,
   ) => Promise<void>;
   resendConfirmation: () => Promise<string>;
+  /** Signed out: asks for a new link from an old one; the same answer whatever it holds. */
+  resendFromLink: (uid: string, token: string) => Promise<string>;
   changePassword: (details: {
     current_password: string;
     new_password: string;
@@ -72,6 +74,12 @@ interface SessionContextValue {
   }) => Promise<void>;
   logout: () => Promise<void>;
 }
+
+const CONFIRM_OUTCOMES = new Set([
+  "already_confirmed",
+  "confirmation_expired",
+  "confirmation_invalid",
+]);
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
@@ -224,7 +232,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           sessionRef.current ?? (await getJson<Session>("session/"));
         const result = await apiFetch<Session>("session/register/", {
           method: "POST",
-          body: { language: getLanguage(), ...details },
+          body: { language: chosenLanguage(), ...details },
           csrfToken: current.csrf_token,
           csrfRetry: "any",
         });
@@ -247,7 +255,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       "session/password-reset/",
       {
         method: "POST",
-        body: { email, language: getLanguage() },
+        body: { email, language: chosenLanguage() },
         csrfToken: current.csrf_token,
         csrfRetry: "any",
       },
@@ -290,8 +298,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       "account/email/confirm/",
       {
         method: "POST",
-        body: { language: getLanguage() },
+        body: { language: chosenLanguage() },
         csrfToken: sessionRef.current?.csrf_token,
+      },
+    );
+    return result.detail;
+  }, []);
+
+  const resendFromLink = useCallback(async (uid: string, token: string) => {
+    const current = sessionRef.current ?? (await getJson<Session>("session/"));
+    const result = await apiFetch<{ detail: string }>(
+      "session/confirm/resend/",
+      {
+        method: "POST",
+        body: { uid, token, language: chosenLanguage() },
+        csrfToken: current.csrf_token,
+        csrfRetry: "any",
       },
     );
     return result.detail;
@@ -315,7 +337,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         });
         commit(result, request);
       } catch (value) {
-        failure(value, request);
+        // The confirm page explains its own outcomes; they are not session errors.
+        if (!(value instanceof ApiError && CONFIRM_OUTCOMES.has(value.code)))
+          failure(value, request);
         throw value;
       } finally {
         if (mounted.current && request === sequence.current) setLoading(false);
@@ -368,6 +392,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         requestPasswordReset,
         resetPassword,
         resendConfirmation,
+        resendFromLink,
         changePassword,
         logout,
       }}

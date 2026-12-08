@@ -10,7 +10,8 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from .registration import REGISTRATION_CONFLICT, RESET_MESSAGE, UNCONFIRMED_GROUP, ResetTokens
+from .registration import (REGISTRATION_CONFLICT, RESEND_MESSAGE, RESET_MESSAGE, UNCONFIRMED_GROUP,
+                           ConfirmationTokens, ResetTokens)
 
 PASSWORD = 'Synthetic-pass-8231'
 NEW_PASSWORD = 'Another-synthetic-9174'
@@ -66,15 +67,45 @@ class RegistrationTests(AccountMailTestCase):
         response = self.register('newcomer', 'new@example.invalid', password_confirm=PASSWORD)
         self.assertEqual(response.status_code, 400)
 
-    def test_mail_follows_the_interface_language(self):
+    def test_mail_follows_the_chosen_interface_language(self):
         self.register('russian', 'ru@example.invalid', language='ru')
         self.assertEqual(mail.outbox[0].subject, 'Подтвердите почту в IZ2')
+        self.assertNotIn('Hello', mail.outbox[0].body)
+        self.register('english', 'en@example.invalid', language='en')
+        self.assertEqual(mail.outbox[1].subject, 'Confirm your IZ2 email')
+        self.assertNotIn('Здравствуйте', mail.outbox[1].body)
+
+    def test_without_a_chosen_language_the_mail_is_in_english_and_russian(self):
+        # The browser's preference is not a choice: both languages, one message.
         client = self.client_with_csrf(HTTP_ACCEPT_LANGUAGE='ru-RU,ru;q=0.9')
-        self.register('browser-ru', 'browser@example.invalid', client)
-        self.assertIn('Здравствуйте', mail.outbox[1].body)
-        # A third account needs another address (two accounts per address a day).
-        self.register('english', 'en@example.invalid', self.client_with_csrf(REMOTE_ADDR='198.51.100.7'))
-        self.assertEqual(mail.outbox[2].subject, 'Confirm your IZ2 email')
+        self.register('newcomer', 'new@example.invalid', client)
+        message = mail.outbox[0]
+        self.assertEqual(message.subject, 'Confirm your IZ2 email / Подтвердите почту в IZ2')
+        self.assertLess(message.body.index('Hello newcomer'), message.body.index('Здравствуйте, newcomer'))
+        html = message.alternatives[0][0]
+        self.assertIn('Confirm email', html)
+        self.assertIn('Подтвердить почту', html)
+        self.assertEqual(html.count('href="http://testserver/app/confirm?uid='), 2)
+
+    def test_the_button_is_a_light_blue_with_dark_text(self):
+        self.register('newcomer', 'new@example.invalid', language='en')
+        html = mail.outbox[0].alternatives[0][0]
+        self.assertIn('bgcolor="#8aabd6"', html)
+        self.assertIn('color:#0b0d10', html)
+        self.assertNotIn('background:#101113', html)
+
+    @override_settings(SITE_URL='https://iz2.example', ALLOWED_HOSTS=['testserver', '192.168.0.3'])
+    def test_links_start_with_site_url_whatever_host_was_used(self):
+        client = self.client_with_csrf(HTTP_HOST='192.168.0.3:8000')
+        self.register('newcomer', 'new@example.invalid', client)
+        self.assertIn('https://iz2.example/app/confirm?uid=', mail.outbox[0].body)
+        self.assertNotIn('192.168.0.3', mail.outbox[0].body)
+        self.request_reset_from('new@example.invalid', HTTP_HOST='192.168.0.3:8000')
+        self.assertIn('https://iz2.example/app/reset-password?uid=', mail.outbox[1].body)
+
+    def request_reset_from(self, email, **headers):
+        return self.client_with_csrf(**headers).post('/api/v1/session/password-reset/', {'email': email},
+                                                     format='json')
 
     def test_taken_username_and_taken_email_get_one_combined_answer(self):
         by_email = self.register('newcomer1', 'TAKEN@example.invalid')
@@ -95,8 +126,49 @@ class RegistrationTests(AccountMailTestCase):
         self.assertEqual(response.json()['user']['role'], 'anonymous')
         user = self.User.objects.get(username='newcomer')
         self.assertFalse(user.groups.filter(name=UNCONFIRMED_GROUP).exists())
+        # The same genuine link again: the address is already confirmed.
         again = self.client_with_csrf().post('/api/v1/session/confirm/', confirm, format='json')
-        self.assertEqual((again.status_code, again.json()['error']['code']), (400, 'confirmation_invalid'))
+        self.assertEqual((again.status_code, again.json()['error']['code']), (409, 'already_confirmed'))
+        self.assertTrue(self.User.objects.get(username='newcomer').is_active)
+
+    def test_expired_genuine_link_says_so_and_a_new_one_can_be_sent_without_sign_in(self):
+        self.register('newcomer', 'new@example.invalid')
+        confirm = link(mail.outbox[0], 'confirm')
+        later = ConfirmationTokens._now(ConfirmationTokens()) + timedelta(days=4)
+        with patch.object(ConfirmationTokens, '_now', return_value=later):
+            response = self.client_with_csrf().post('/api/v1/session/confirm/', confirm, format='json')
+            self.assertEqual((response.status_code, response.json()['error']['code']), (400, 'confirmation_expired'))
+            resend = self.client_with_csrf().post('/api/v1/session/confirm/resend/', confirm, format='json')
+        self.assertEqual((resend.status_code, resend.json()['detail']), (202, RESEND_MESSAGE))
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[1].to, ['new@example.invalid'])
+        fresh = self.client_with_csrf().post('/api/v1/session/confirm/', link(mail.outbox[1], 'confirm'), format='json')
+        self.assertEqual(fresh.status_code, 200, fresh.content)
+
+    def test_resend_from_a_link_answers_alike_and_sends_only_for_a_genuine_unconfirmed_link(self):
+        self.register('newcomer', 'new@example.invalid')
+        genuine = link(mail.outbox[0], 'confirm')
+        forged = {'uid': genuine['uid'], 'token': genuine['token'][:-2] + 'aa'}
+        for body in (forged, {'uid': 'MQ', 'token': 'x-y'}, {'uid': '!!', 'token': 'x'}):
+            with self.subTest(body=body):
+                response = self.client_with_csrf().post('/api/v1/session/confirm/resend/', body, format='json')
+                self.assertEqual((response.status_code, response.json()['detail']), (202, RESEND_MESSAGE))
+        self.assertEqual(len(mail.outbox), 1)
+        # Once confirmed, the old link sends nothing more.
+        self.client_with_csrf().post('/api/v1/session/confirm/', genuine, format='json')
+        # (Another address: three resend requests an hour per address were used above.)
+        response = self.client_with_csrf(REMOTE_ADDR='198.51.100.7').post(
+            '/api/v1/session/confirm/resend/', genuine, format='json')
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_a_forged_token_for_a_real_account_learns_nothing(self):
+        self.register('newcomer', 'new@example.invalid')
+        genuine = link(mail.outbox[0], 'confirm')
+        self.client_with_csrf().post('/api/v1/session/confirm/', genuine, format='json')
+        forged = {'uid': genuine['uid'], 'token': genuine['token'][:-2] + 'aa'}
+        response = self.client_with_csrf().post('/api/v1/session/confirm/', forged, format='json')
+        self.assertEqual((response.status_code, response.json()['error']['code']), (400, 'confirmation_invalid'))
 
     def test_forged_confirmation_link_is_one_generic_error(self):
         for body in ({'uid': 'MQ', 'token': 'forged-token'}, {'uid': '!!', 'token': 'x'}):

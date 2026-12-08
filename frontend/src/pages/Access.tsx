@@ -20,6 +20,7 @@ import {
   PasswordStrength,
 } from "../components/forms/PasswordField";
 import { accountErrors, translateAccountMessage } from "../lib/accountForms";
+import { ApiError } from "../lib/api";
 
 const Profile = lazy(() => import("./Profile"));
 
@@ -93,47 +94,120 @@ export function LoginPage() {
 }
 
 /** Opens the emailed confirmation link: marks the address confirmed. */
+type ConfirmState = "working" | "done" | "already" | "expired" | "failed";
+
 export function ConfirmPage() {
   useI18n();
-  const { confirm } = useSession();
+  const { confirm, user, resendConfirmation, resendFromLink } = useSession();
   const [params] = useSearchParams();
   const uid = params.get("uid") ?? "";
   const token = params.get("token") ?? "";
-  const [state, setState] = useState<"working" | "done" | "failed">(
+  const [state, setState] = useState<ConfirmState>(
     uid && token ? "working" : "failed",
   );
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const started = useRef(false);
   useEffect(() => {
     if (started.current || !uid || !token) return;
     started.current = true;
     confirm(uid, token).then(
       () => setState("done"),
-      () => setState("failed"),
+      (error: unknown) => {
+        const code = error instanceof ApiError ? error.code : "";
+        setState(
+          code === "already_confirmed"
+            ? "already"
+            : code === "confirmation_expired"
+              ? "expired"
+              : "failed",
+        );
+      },
     );
   }, [confirm, uid, token]);
   if (state === "working") return <PageState loading />;
+  const signedIn = user.role !== "anonymous";
+  // A signed-in account whose address is confirmed has nothing left to do here.
+  const already =
+    state === "already" ||
+    (state !== "done" && signedIn && user.email_confirmed === true);
+  // Signed in: the account's own resend. Signed out: a new link from this one.
+  const canResend =
+    !already &&
+    state !== "done" &&
+    (signedIn ? user.email_confirmed === false : Boolean(uid && token));
+
+  async function resend() {
+    if (sending) return;
+    setSending(true);
+    try {
+      setNotice(
+        translateAccountMessage(
+          signedIn
+            ? await resendConfirmation()
+            : await resendFromLink(uid, token),
+        ),
+      );
+    } catch {
+      setNotice(t("Could not send. Try again."));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const title =
+    state === "done"
+      ? t("Your email is confirmed.")
+      : already
+        ? t("Your email is already confirmed.")
+        : state === "expired"
+          ? t("This confirmation link has expired.")
+          : t("This confirmation link is invalid or has expired.");
+  const hint =
+    state === "done" || already
+      ? signedIn
+        ? t("You can open saved records.")
+        : t("Sign in to open saved records.")
+      : canResend
+        ? t("We can send a new link to the address of the account.")
+        : t("Sign in to ask for a new link on your profile page.");
   return (
     <div className="not-found">
       <span className="eyebrow">{t("ACCOUNT")}</span>
-      <h1>
-        {state === "done"
-          ? t("Your email is confirmed.")
-          : t("This confirmation link is invalid or has expired.")}
-      </h1>
-      <p className="muted">
-        {state === "done"
-          ? t("You are signed in and can open saved records.")
-          : t(
-              "Register again to get a new link, or sign in if you already confirmed.",
-            )}
-      </p>
-      <Link
-        className="button button-primary"
-        to={state === "done" ? "/" : "/profile"}
-      >
-        {state === "done" ? t("Back to overview") : t("Open profile")}{" "}
-        <ArrowRightIcon />
-      </Link>
+      <h1>{title}</h1>
+      <p className="muted">{hint}</p>
+      {notice ? (
+        <p className="form-notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {canResend && !notice ? (
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={resend}
+          disabled={sending}
+        >
+          {sending ? t("Sending…") : t("Send the link again")}
+        </button>
+      ) : null}
+      {state === "done" || already ? (
+        <Link
+          className="button button-primary"
+          to={already ? "/profile" : signedIn ? "/" : "/login"}
+        >
+          {already
+            ? t("Open profile")
+            : signedIn
+              ? t("Back to overview")
+              : t("Sign in")}{" "}
+          <ArrowRightIcon />
+        </Link>
+      ) : !canResend ? (
+        <Link className="button button-primary" to="/login">
+          {t("Sign in")} <ArrowRightIcon />
+        </Link>
+      ) : null}
     </div>
   );
 }

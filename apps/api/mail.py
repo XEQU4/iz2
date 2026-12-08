@@ -69,36 +69,57 @@ FOOTER = {'en': 'IZ2 · relationship review for Kazakhstan public procurement',
 
 
 def request_language(request):
-    """The interface language sent with the form, else the browser's preference."""
+    """The interface language the visitor chose, sent with the form; None when not chosen.
+
+    Without an explicit choice the message goes out in English and Russian together.
+    """
     data = getattr(request, 'data', None)
     chosen = data.get('language') if hasattr(data, 'get') else None
-    if chosen in LANGUAGES:
-        return chosen
-    accept = request.META.get('HTTP_ACCEPT_LANGUAGE', '').lower()
-    return 'ru' if accept.startswith(('ru', 'kk')) else 'en'
+    return chosen if chosen in LANGUAGES else None
+
+
+# Site palette: graphite text, white card, the workspace's blue accent for the action.
+# The button is a light blue with dark text and a darker blue border: it stays readable
+# on a white card and when dark-mode clients (Gmail) darken the card around it.
+BUTTON = ('<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:22px 0">'
+          '<tr><td bgcolor="#8aabd6" style="background:#8aabd6;border:1px solid #4f78ad;border-radius:8px">'
+          '<a href="{link}" style="display:inline-block;padding:12px 20px;font-size:15px;font-weight:600;'
+          'color:#0b0d10;text-decoration:none;border-radius:8px">{label}</a></td></tr></table>')
+PARAGRAPH = '<p style="margin:0 0 14px;color:{color};font-size:15px;line-height:1.6">{text}</p>'
+
+
+def _section(text, link, values):
+    lines = [line.format(**values) for line in text['lines']]
+    after = [line.format(**values) for line in text['after']]
+    plain = '\n\n'.join([*lines, link, *after])
+    html = (''.join(PARAGRAPH.format(color='#2b2f36', text=escape(line)) for line in lines)
+            + BUTTON.format(link=escape(link), label=escape(text['button']))
+            + f'<p style="margin:0 0 14px;color:#4b515b;font-size:13px;line-height:1.6;word-break:break-all">'
+              f'{escape(link)}</p>'
+            + ''.join(PARAGRAPH.format(color='#4b515b', text=escape(line)) for line in after))
+    return plain, html
 
 
 def render(kind, language, link, **values):
-    text = MESSAGES[kind][language if language in LANGUAGES else 'en']
-    lines = [line.format(**values) for line in text['lines']]
-    after = [line.format(**values) for line in text['after']]
-    plain = '\n\n'.join([*lines, link, *after, '—\n' + FOOTER[language]]) + '\n'
-    paragraph = '<p style="margin:0 0 14px;color:#2b2f36;font-size:15px;line-height:1.6">{}</p>'
+    """Subject, plain text and HTML in one language, or English then Russian when None."""
+    languages = [language] if language in LANGUAGES else list(LANGUAGES)
+    parts = [_section(MESSAGES[kind][code], link, values) for code in languages]
+    subject = ' / '.join(MESSAGES[kind][code]['subject'] for code in languages)
+    footer = ' · '.join(FOOTER[code] for code in languages)
+    plain = '\n\n— — —\n\n'.join(plain for plain, _ in parts) + '\n\n—\n' + footer + '\n'
+    divider = '<hr style="border:0;border-top:1px solid #d9dbe0;margin:26px 0">'
     html = (
-        '<!doctype html><html><body style="margin:0;background:#f4f4f1;padding:32px 12px;'
+        '<!doctype html><html><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+        '<body style="margin:0;background:#f4f4f1;padding:32px 12px;'
         'font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">'
         '<table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;'
         'border:1px solid #d9dbe0;border-radius:14px"><tr><td style="padding:28px">'
-        '<p style="margin:0 0 20px;font-size:22px;font-weight:700;color:#101113">IZ<sup style="color:#2f5f9e">2</sup></p>'
-        + ''.join(paragraph.format(escape(line)) for line in lines)
-        + f'<p style="margin:22px 0"><a href="{escape(link)}" style="display:inline-block;background:#101113;'
-          f'color:#ffffff;text-decoration:none;padding:11px 18px;border-radius:8px;font-size:15px">'
-          f'{escape(text["button"])}</a></p>'
-        + f'<p style="margin:0 0 14px;color:#4b515b;font-size:13px;line-height:1.6;word-break:break-all">{escape(link)}</p>'
-        + ''.join(paragraph.format(escape(line)).replace('#2b2f36', '#4b515b') for line in after)
+        '<p style="margin:0 0 20px;font-size:22px;font-weight:700;color:#101113">IZ<sup style="color:#4f78ad">2</sup></p>'
+        + divider.join(html for _, html in parts)
         + f'</td></tr></table><p style="text-align:center;color:#6b717b;font-size:12px;margin:16px 0 0">'
-          f'{escape(FOOTER[language])}</p></body></html>')
-    return text['subject'], plain, html
+          f'{escape(footer)}</p></body></html>')
+    return subject, plain, html
 
 
 def send(kind, to, language, link, **values):

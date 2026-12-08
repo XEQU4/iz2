@@ -199,7 +199,12 @@ can still be a home address.
 Registration takes a username, an email and one password, creates an active
 account and signs it in. The account joins the `iz2-pending-email-confirmation`
 group until the emailed single-use link (valid three days) is opened; nothing is
-blocked meanwhile, the profile only marks the address. A taken username or
+blocked meanwhile, the profile only marks the address. Opening a genuine link
+again answers "already confirmed" (409); a genuine expired one says so, and a
+signed-out visitor can ask `session/confirm/resend/` for a new link from it
+(always the same 202 answer). A forged link gets the generic error. Email links
+start with `SITE_URL`; messages use the language picked in the interface, or
+English and Russian together when none was picked. A taken username or
 address gets one combined 400 answer that does not say which, and the owner of a
 taken address is told by email; the per-address register quota (5/hour) limits
 probing. Created accounts are capped per address (2/day) and per IPv4 /24 or IPv6

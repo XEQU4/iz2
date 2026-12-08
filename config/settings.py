@@ -45,6 +45,12 @@ EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").strip()
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_TIMEOUT = 10
 EMAIL_SMTP_CONFIGURED = bool(EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+# Address that links in account emails start with: https://<domain> on a server.
+# The Windows launcher sets it per run to the address it prints (127.0.0.1, or the
+# current Wi-Fi address with -Lan). Empty: the request's own host is used.
+SITE_URL = os.getenv("SITE_URL", "").strip().rstrip("/")
+if SITE_URL and not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:[0-9]{1,5})?", SITE_URL):
+    raise ImproperlyConfigured("SITE_URL must be http(s)://host[:port] without a path.")
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "").strip() or (
     "django.core.mail.backends.smtp.EmailBackend" if EMAIL_SMTP_CONFIGURED
     else "django.core.mail.backends.filebased.EmailBackend")

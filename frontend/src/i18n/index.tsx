@@ -31,6 +31,15 @@ let language: Language = readPreference();
 export function getLanguage(): Language {
   return language;
 }
+/** The language the visitor picked with the switch, or undefined if never picked. */
+export function chosenLanguage(): Language | undefined {
+  try {
+    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return stored === "en" || stored === "ru" ? stored : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export function setLanguage(next: Language): void {
   if (next !== "en" && next !== "ru") return;
   try {
