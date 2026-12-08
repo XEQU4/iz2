@@ -47,6 +47,7 @@ urlpatterns = [
     path('account/sessions/', AccountSessionsView.as_view(), name='account-sessions'),
     path('account/sessions/revoke-others/', RevokeOtherSessionsView.as_view(), name='account-sessions-revoke-others'),
     path('account/views/', AccountGraphViewList.as_view(), name='account-views'),
+    # Signed-in accounts only (SPECTACULAR_SETTINGS; apps.core.access sends guests to sign in).
     path('schema/', SpectacularAPIView.as_view(), name='schema'),
     path('docs/', SpectacularSwaggerView.as_view(url_name='api:schema', template_name='api/docs.html'), name='docs'),
     path('companies/', CompanyListView.as_view(), name='company-list'),

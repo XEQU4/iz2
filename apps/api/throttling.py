@@ -45,12 +45,23 @@ def trusted_proxy(request):
 
 
 def client_address(request):
-    # Caddy overwrites this one header. Arbitrary X-Forwarded-For chains are never
-    # parsed; direct clients cannot choose their own authentication quota.
+    """The client's address for quotas, the admin rule and security logs.
+
+    Forwarding headers count only when the direct peer is in
+    AUTH_TRUSTED_PROXY_CIDRS (set in .env; Caddy's fixed address in Compose).
+    From it: X-IZ2-Client-IP (Caddy overwrites it), else X-Real-IP, else the last
+    X-Forwarded-For entry (the one the proxy itself appended; earlier entries
+    are whatever the client sent). From any other peer, or with no usable
+    header, the peer address (REMOTE_ADDR) is used, so a direct client cannot
+    choose its own quota.
+    """
     if trusted_proxy(request):
-        forwarded = _address(request.META.get('HTTP_X_IZ2_CLIENT_IP'))
-        if forwarded is not None:
-            return str(forwarded)
+        forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR') or ''
+        for value in (request.META.get('HTTP_X_IZ2_CLIENT_IP'), request.META.get('HTTP_X_REAL_IP'),
+                      forwarded_for.rsplit(',', 1)[-1].strip()):
+            forwarded = _address(value)
+            if forwarded is not None:
+                return str(forwarded)
     return str(_address(request.META.get('REMOTE_ADDR')) or 'unknown')
 
 
@@ -62,8 +73,8 @@ class TrustedProxyMiddleware:
         if not trusted_proxy(request):
             # SecurityMiddleware otherwise trusts this header from every peer
             # whenever SECURE_PROXY_SSL_HEADER is enabled.
-            request.META.pop('HTTP_X_FORWARDED_PROTO', None)
-            request.META.pop('HTTP_X_IZ2_CLIENT_IP', None)
+            for header in ('HTTP_X_FORWARDED_PROTO', 'HTTP_X_IZ2_CLIENT_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR'):
+                request.META.pop(header, None)
         return self.get_response(request)
 
 

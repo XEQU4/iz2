@@ -206,7 +206,8 @@ under-counting issue; compare attempts, last success and backlog as described in
 ## Accounts, email and the admin
 
 Every saved record needs a signed-in account; only the session, sign-in,
-registration, confirmation, password reset and the API schema/docs are public.
+registration, confirmation and password reset are public. The API schema and
+Swagger page need an account; a guest's browser is sent to sign in first.
 Registration signs in at once; email confirmation and password reset arrive by
 mail, so production needs working SMTP. Set in the environment:
 
@@ -258,6 +259,11 @@ This single-host configuration has one
 web container with multiple Gunicorn processes; replica scaling needs a new
 address plan.
 This assumes one public edge; adding a CDN needs a new trust-policy review.
+Behind Caddy each client keeps its own sign-in and registration quota: Caddy
+sees the real peer on a Linux host (published ports use DNAT). Docker Desktop
+(Windows/macOS) shows every outside client to containers as its gateway
+address, so there all clients share one quota; this includes the lab, which
+publishes the web container directly.
 Enable HSTS only after verifying real HTTPS; preload/subdomains need separate
 readiness. Domain issuance/firewalls still require checks on the chosen server.
 
@@ -274,14 +280,16 @@ Use the same private environment file for later starts/stops/upgrades.
 docker compose --env-file .env.docker ps -a
 docker compose --env-file .env.docker logs --tail=100 web worker ai-worker beat
 curl -f http://127.0.0.1:8000/health/live/
-curl -f http://127.0.0.1:8000/health/ready/
+docker compose --env-file .env.docker exec web python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health/ready/').read().decode())"
 docker compose --env-file .env.docker stats --no-stream
 docker compose --env-file .env.docker stop
 docker compose --env-file .env.docker up -d --wait
 ```
 
-Use the HTTPS domain for health requests with the https profile. Readiness
-checks PostgreSQL/Redis; worker probes use targeted ping; beat probes a heartbeat
+Use the HTTPS domain for liveness requests with the https profile. Readiness
+answers only loopback peers (404 otherwise), so ask it from inside the web
+container as above; a request from the host arrives through Docker's gateway.
+It checks PostgreSQL/Redis; worker probes use targeted ping; beat probes a heartbeat
 written after scheduler progress. Health does not prove complete source coverage.
 Docker marks unhealthy services but does not restart them solely because a probe
 fails. Monitor that state. unless-stopped restarts crashed services and starts

@@ -32,6 +32,14 @@ export function safeNext(value: string | null): string {
   return value.startsWith("/app/") ? value.slice("/app".length) : value;
 }
 
+/** Server pages outside the React router that need an account (API docs). */
+const SERVER_PAGES = ["/api/v1/docs/", "/api/v1/schema/"];
+
+/** The server page to load after sign-in, or null for workspace routes. */
+export function serverNext(value: string | null): string | null {
+  return value && SERVER_PAGES.includes(value) ? value : null;
+}
+
 export function loginPath(next: string): string {
   return "/login?next=" + encodeURIComponent(next);
 }
@@ -68,9 +76,19 @@ export function RequireAuth({ staff = false }: { staff?: boolean }) {
 export function LoginPage() {
   const { session, user } = useSession();
   const [params] = useSearchParams();
+  const server = serverNext(params.get("next"));
+  const signedIn = Boolean(session) && user.role !== "anonymous";
+  useEffect(() => {
+    // The API docs are a server page: load it in full instead of routing.
+    if (signedIn && server) window.location.replace(server);
+  }, [signedIn, server]);
   if (!session) return <PageState loading />;
-  if (user.role !== "anonymous")
-    return <Navigate to={safeNext(params.get("next"))} replace />;
+  if (signedIn)
+    return server ? (
+      <PageState loading />
+    ) : (
+      <Navigate to={safeNext(params.get("next"))} replace />
+    );
   return <Profile />;
 }
 

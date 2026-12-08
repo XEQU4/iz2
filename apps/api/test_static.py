@@ -9,9 +9,11 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.management import call_command
-from django.test import Client, SimpleTestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve
 from whitenoise.storage import CompressedManifestStaticFilesStorage
+
+from .testing import sign_in
 
 
 class SwaggerAssetParser(HTMLParser):
@@ -46,7 +48,8 @@ class SwaggerAssetParser(HTMLParser):
             self._inline_script = None
 
 
-class SwaggerManifestTests(SimpleTestCase):
+class SwaggerManifestTests(TestCase):
+    # The docs and schema need a signed-in account.
     def setUp(self):
         static_root = tempfile.TemporaryDirectory(prefix="iz2-swagger-static-")
         self.addCleanup(static_root.cleanup)
@@ -71,13 +74,16 @@ class SwaggerManifestTests(SimpleTestCase):
         self.assertTrue(staticfiles_storage.manifest_strict)
         with self.assertRaisesRegex(ValueError, "Missing staticfiles manifest entry.*drf_spectacular_sidecar"):
             staticfiles_storage.url("drf_spectacular_sidecar/swagger-ui-dist/swagger-ui.css")
-        response = Client().get("/api/v1/docs/")
+        client = Client()
+        sign_in(client)
+        response = client.get("/api/v1/docs/")
         self.assertEqual(response.status_code, 500)
 
     def test_collected_swagger_schema_and_hashed_local_assets_are_served(self):
         call_command("collectstatic", interactive=False, verbosity=0)
         manifest = json.loads((self.static_root / "staticfiles.json").read_text(encoding="utf-8"))
         client = Client()
+        sign_in(client)
         with patch("apps.api.jobs.request_rebuild", side_effect=AssertionError("Docs started graph work")), patch(
             "apps.api.jobs.request_analysis", side_effect=AssertionError("Docs started analysis work")
         ):
@@ -141,8 +147,9 @@ class SwaggerManifestTests(SimpleTestCase):
                 asset = client.get(url)
                 self.assertEqual(asset.status_code, 200)
                 self.assertIn("immutable", asset["Cache-Control"])
+                # Reading the stream closes the response. A second close() would send
+                # request_finished again and close the test's PostgreSQL connection.
                 self.assertTrue(b"".join(asset.streaming_content))
-                asset.close()
         schema = client.get("/api/v1/schema/", HTTP_ACCEPT="application/vnd.oai.openapi+json")
         self.assertEqual(schema.status_code, 200)
         self.assertIn("/api/v1/companies/", json.loads(schema.content)["paths"])

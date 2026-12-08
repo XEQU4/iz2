@@ -96,6 +96,23 @@ class HealthTests(TestCase):
     def test_internal_health_is_exempt_from_https_redirect(self):
         self.assertEqual(self.client.get("/health/live/").status_code, 200)
 
+    def test_readiness_answers_only_this_machine(self):
+        with patch("apps.core.views.Redis.from_url") as broker:
+            broker.return_value.__enter__.return_value.ping.return_value = True
+            for address in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+                with self.subTest(address=address):
+                    self.assertEqual(self.client.get("/health/ready/", REMOTE_ADDR=address).status_code, 200)
+            # Another device, and Caddy's container (forwarded headers never count).
+            for address in ("192.168.0.7", "10.2.64.5", "fe80::1", "172.18.0.3"):
+                with self.subTest(address=address):
+                    response = self.client.get("/health/ready/", REMOTE_ADDR=address,
+                                               HTTP_X_IZ2_CLIENT_IP="127.0.0.1", HTTP_X_FORWARDED_FOR="127.0.0.1")
+                    self.assertEqual(response.status_code, 404)
+                    self.assertNotIn("database", response.content.decode())
+
+    def test_liveness_answers_any_address(self):
+        self.assertEqual(self.client.get("/health/live/", REMOTE_ADDR="192.168.0.7").status_code, 200)
+
     def test_health_endpoints_reject_mutating_methods(self):
         for url in ("/health/live/", "/health/ready/"):
             with self.subTest(url=url):

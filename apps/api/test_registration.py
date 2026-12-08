@@ -177,6 +177,34 @@ class RegistrationLimitTests(AccountMailTestCase):
         self.assertEqual(self.User.objects.filter(username__startswith='bulk').count(), 21)
 
 
+class RegistrationClientAddressTests(AccountMailTestCase):
+    """Which address the account cap counts: the peer, or the client a trusted proxy names."""
+
+    def register_via(self, number, peer, **headers):
+        client = self.client_with_csrf(REMOTE_ADDR=peer, **headers)
+        return self.register(f'client{number}', f'client{number}@example.invalid', client).status_code
+
+    @override_settings(AUTH_TRUSTED_PROXY_CIDRS=[])
+    def test_local_mode_ignores_forged_forwarding_headers(self):
+        codes = [self.register_via(number, '192.168.0.7', HTTP_X_FORWARDED_FOR=f'203.0.{number}.1',
+                                   HTTP_X_REAL_IP=f'198.51.{number}.1', HTTP_X_IZ2_CLIENT_IP=f'192.0.{number}.1')
+                 for number in range(3)]
+        self.assertEqual(codes, [201, 201, 429])
+
+    @override_settings(AUTH_TRUSTED_PROXY_CIDRS=['172.30.254.2/32'])
+    def test_behind_the_proxy_each_client_has_its_own_cap(self):
+        # Every request reaches Django from Caddy's one address; the header names the client.
+        codes = [self.register_via(number, '172.30.254.2', HTTP_X_IZ2_CLIENT_IP=f'203.0.{number}.1')
+                 for number in range(6)]
+        self.assertEqual(codes, [201] * 6)
+        self.assertEqual(self.register_via(6, '172.30.254.2', HTTP_X_IZ2_CLIENT_IP='203.0.0.1'), 201)
+        self.assertEqual(self.register_via(7, '172.30.254.2', HTTP_X_IZ2_CLIENT_IP='203.0.0.1'), 429)
+        # A forged header from a peer that is not the proxy still counts that peer.
+        self.assertEqual(self.register_via(8, '198.51.100.7', HTTP_X_IZ2_CLIENT_IP='203.0.9.1'), 201)
+        self.assertEqual(self.register_via(9, '198.51.100.7', HTTP_X_IZ2_CLIENT_IP='203.0.10.1'), 201)
+        self.assertEqual(self.register_via(10, '198.51.100.7', HTTP_X_IZ2_CLIENT_IP='203.0.11.1'), 429)
+
+
 class PasswordResetTests(AccountMailTestCase):
     def request_reset(self, email, client=None):
         client = client or self.client_with_csrf()

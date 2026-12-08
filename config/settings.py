@@ -335,8 +335,9 @@ SPECTACULAR_SETTINGS = {
         'persistAuthorization': False,
         'syntaxHighlight': {'activated': True, 'theme': 'nord'},
     },
-    'SERVE_AUTHENTICATION': [],
-    'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
+    # The schema and Swagger page are for signed-in accounts (guests are sent to sign in).
+    'SERVE_AUTHENTICATION': ['rest_framework.authentication.SessionAuthentication'],
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.IsAuthenticated'],
     'COMPONENT_SPLIT_REQUEST': True,
     'ENUM_NAME_OVERRIDES': {
         'AnalysisStatusEnum': ['not_calculated', 'ready', 'stale'],

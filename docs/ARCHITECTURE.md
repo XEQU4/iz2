@@ -164,6 +164,13 @@ legacy pages) to `/app/login?next=<path>`, and the React routes do the same.
 quota for searches (`api_search`) and per client address for guests
 (`api_anon`). Sign-in, registration and confirmation have their own quotas;
 failed sign-ins are logged with the address and a salted hash of the name.
+Every quota, the admin address rule and the security log take the client
+address from `client_address`: the direct peer (`REMOTE_ADDR`), or, only when
+that peer is in `AUTH_TRUSTED_PROXY_CIDRS`, the address the proxy names in
+`X-IZ2-Client-IP`, `X-Real-IP` or the last `X-Forwarded-For` entry. Headers
+from any other peer are removed. `/health/live/` answers everyone;
+`/health/ready/` (database and broker state) answers only a loopback peer and
+404 otherwise.
 `page_size` is capped at 100. `apps/api/test_access.py` fails when a new route is
 not classified below.
 
@@ -175,7 +182,7 @@ can still be a home address.
 | --- | --- | --- |
 | `session/`, `session/login/`, `session/logout/` | public (logout: signed in) | the caller's own username, email and role |
 | `session/register/`, `session/confirm/`, `session/password-reset/`, `session/password-reset/confirm/` | public | the new or reset account's own session; a reset request answers one fixed message |
-| `schema/`, `docs/` | public | none |
+| `schema/`, `docs/` | signed in (a guest's browser is sent to sign in and back) | none |
 | `overview/` | signed in | none: counts only |
 | `account/profile/`, `account/password/`, `account/email/confirm/`, `account/sessions/`, `account/sessions/revoke-others/`, `account/views/` | signed in, own account only | own username, email and its confirmation state; session device labels and times (no IPs) |
 | `companies/`, `companies/<id>/` | signed in | company addresses; no phone, email or IIN |

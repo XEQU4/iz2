@@ -117,6 +117,27 @@ class ProxySecurityTests(SimpleTestCase):
         self.assertTrue(request.is_secure())
         self.assertEqual(client_address(request), '203.0.113.9')
 
+    @override_settings(AUTH_TRUSTED_PROXY_CIDRS=[])
+    def test_direct_client_cannot_choose_its_address_with_any_forwarding_header(self):
+        request = RequestFactory().get('/', REMOTE_ADDR='198.51.100.7', HTTP_X_REAL_IP='203.0.113.9',
+            HTTP_X_FORWARDED_FOR='203.0.113.9, 203.0.113.10', HTTP_X_IZ2_CLIENT_IP='203.0.113.11')
+        self.assertEqual(client_address(request), '198.51.100.7')
+        TrustedProxyMiddleware(lambda current: current)(request)
+        for header in ('HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_IZ2_CLIENT_IP'):
+            self.assertNotIn(header, request.META)
+
+    @override_settings(AUTH_TRUSTED_PROXY_CIDRS=['172.30.0.2/32'])
+    def test_trusted_proxy_headers_in_order_and_only_the_last_forwarded_entry(self):
+        def address(**headers):
+            return client_address(RequestFactory().get('/', REMOTE_ADDR='172.30.0.2', **headers))
+        self.assertEqual(address(HTTP_X_IZ2_CLIENT_IP='203.0.113.1', HTTP_X_REAL_IP='203.0.113.2',
+                                 HTTP_X_FORWARDED_FOR='203.0.113.3'), '203.0.113.1')
+        self.assertEqual(address(HTTP_X_REAL_IP='203.0.113.2', HTTP_X_FORWARDED_FOR='203.0.113.3'), '203.0.113.2')
+        # Earlier entries are whatever the client sent; the proxy appends the real peer last.
+        self.assertEqual(address(HTTP_X_FORWARDED_FOR='10.9.9.9, 203.0.113.3'), '203.0.113.3')
+        self.assertEqual(address(HTTP_X_FORWARDED_FOR='203.0.113.3, not-an-address'), '172.30.0.2')
+        self.assertEqual(address(), '172.30.0.2')
+
 
 class AuthDeploymentCheckTests(SimpleTestCase):
     @override_settings(AUTH_THROTTLE_REDIS_URL='', AUTH_TRUSTED_PROXY_CIDRS=[],

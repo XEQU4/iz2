@@ -1,7 +1,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { RequireAuth, ResetPasswordPage, safeNext } from "./Access";
+import {
+  LoginPage,
+  RequireAuth,
+  ResetPasswordPage,
+  safeNext,
+  serverNext,
+} from "./Access";
 
 const viewer = vi.hoisted(() => ({
   role: "anonymous",
@@ -78,6 +84,35 @@ describe("signed-in data routes", () => {
       "javascript:alert(1)",
     ])
       expect(safeNext(value)).toBe("/");
+  });
+});
+
+describe("API docs after sign-in", () => {
+  it("accepts only the docs and schema as server pages", () => {
+    expect(serverNext("/api/v1/docs/")).toBe("/api/v1/docs/");
+    expect(serverNext("/api/v1/schema/")).toBe("/api/v1/schema/");
+    for (const value of [
+      null,
+      "/api/v1/companies/",
+      "/clusters",
+      "//evil.example/",
+    ])
+      expect(serverNext(value)).toBeNull();
+  });
+
+  it("loads the docs page in full once signed in", () => {
+    viewer.role = "user";
+    const replace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, replace });
+    render(
+      <MemoryRouter initialEntries={["/login?next=%2Fapi%2Fv1%2Fdocs%2F"]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(replace).toHaveBeenCalledWith("/api/v1/docs/");
+    vi.unstubAllGlobals();
   });
 });
 

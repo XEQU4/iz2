@@ -29,7 +29,7 @@ PUBLIC, SIGNED_IN, STAFF = 'public', 'signed-in', 'staff'
 ACCESS = {
     'session': PUBLIC, 'session-login': PUBLIC, 'session-register': PUBLIC, 'session-confirm': PUBLIC,
     'session-password-reset': PUBLIC, 'session-password-reset-confirm': PUBLIC, 'account-email-confirm': SIGNED_IN,
-    'session-logout': SIGNED_IN, 'schema': PUBLIC, 'docs': PUBLIC,
+    'session-logout': SIGNED_IN, 'schema': SIGNED_IN, 'docs': SIGNED_IN,
     'overview': SIGNED_IN,
     'account-profile': SIGNED_IN, 'account-password': SIGNED_IN, 'account-sessions': SIGNED_IN,
     'account-sessions-revoke-others': SIGNED_IN, 'account-views': SIGNED_IN,
@@ -125,6 +125,11 @@ class EndpointAccessTests(AccessFixture, TestCase):
                 continue
             with self.subTest(name=name):
                 response = self.get(name)
+                if name in ('schema', 'docs'):
+                    # Server pages: a guest is sent to sign in and brought back.
+                    self.assertEqual(response.status_code, 302)
+                    self.assertEqual(response['Location'], '/app/login?next=' + self.url(name))
+                    continue
                 self.assertIn(response.status_code, (401, 403), response.content[:200])
 
     def test_signed_in_user_reads_data_but_not_staff_routes(self):
@@ -152,7 +157,7 @@ class EndpointAccessTests(AccessFixture, TestCase):
         self.assertIn(f'user={self.staff.pk}', logs.output[0])
 
     def test_public_routes_answer_anonymous_requests(self):
-        for name in ('session', 'schema', 'docs'):
+        for name in ('session',):
             with self.subTest(name=name):
                 self.assertEqual(self.get(name).status_code, 200)
 
