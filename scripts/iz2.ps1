@@ -7,13 +7,15 @@
       1. Docker Desktop and the "redis" container (created if missing);
       2. a check that the PostgreSQL service is running (it is not started:
          that needs administrator rights);
-      3. with -Lan only: the LAN address in .env, when
-         artifacts/local/update-lan-host.ps1 exists;
+      3. with -Lan only, and only on the trusted home network (below): the
+         LAN address in .env, when artifacts/local/update-lan-host.ps1 exists;
       4. optionally a frontend build and collectstatic (-Build);
       5. the Django development server in the background, without the
          autoreloader (an edit in progress cannot take the site down). It
          listens on 127.0.0.1 only; -Lan opens it to the local network
-         (0.0.0.0) for a phone on the same Wi-Fi;
+         (0.0.0.0) for a phone on the same Wi-Fi, but only when the default
+         gateway matches artifacts/local/home-network.json (its address and
+         MAC). On any other network -Lan is refused and the site stays local;
       6. optionally background collection (-Collect), through scripts/background.ps1.
     It never applies migrations or changes saved data. Logs and the server PID
     go to artifacts/local/ (ignored by Git).
@@ -23,7 +25,8 @@
 
 .EXAMPLE
     .\scripts\iz2.ps1                  # start the site on 127.0.0.1 only
-    .\scripts\iz2.ps1 -Lan             # also reachable from the local network
+    .\scripts\iz2.ps1 -Lan             # also reachable from the home Wi-Fi only
+    .\scripts\iz2.ps1 -TrustHomeNetwork  # record the current network as home (run at home)
     .\scripts\iz2.ps1 -Collect         # start the site and background collection
     .\scripts\iz2.ps1 -Build           # rebuild the frontend first
     .\scripts\iz2.ps1 -Action Status
@@ -35,6 +38,7 @@ param(
     [switch]$Collect,
     [switch]$Build,
     [switch]$Lan,
+    [switch]$TrustHomeNetwork,
     [int]$Port = 8000
 )
 
@@ -91,9 +95,42 @@ function Get-LanAddress {
         Select-Object -First 1 -ExpandProperty IPAddress
 }
 
+function Get-Gateway {
+    $config = Get-NetIPConfiguration -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1
+    if (-not $config) { return $null }
+    $address = $config.IPv4DefaultGateway.NextHop
+    $neighbor = Get-NetNeighbor -IPAddress $address -ErrorAction SilentlyContinue | Select-Object -First 1
+    return [pscustomobject]@{ Address = $address; Mac = "$($neighbor.LinkLayerAddress)".ToUpperInvariant() }
+}
+
+# The home network is a gateway address plus that router's MAC, recorded locally
+# (artifacts/ is ignored by Git). The address alone is not enough: 192.168.0.1
+# is the default of many routers, a cafe's included.
+$homeFile = Join-Path $root 'artifacts/local/home-network.json'
+function Test-HomeNetwork {
+    $gateway = Get-Gateway
+    if (-not $gateway) { return 'no default gateway' }
+    if (-not (Test-Path $homeFile)) { return "no home network recorded (run -TrustHomeNetwork at home)" }
+    $homeNet = Get-Content $homeFile -Raw | ConvertFrom-Json
+    if ($gateway.Address -ne $homeNet.gateway) { return "gateway $($gateway.Address) is not the home gateway" }
+    if (-not $gateway.Mac -or $gateway.Mac -ne $homeNet.gateway_mac) { return 'the gateway is not the home router (MAC differs)' }
+    return $null
+}
+
 function Test-Url($url) {
     try { return (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5).StatusCode }
     catch { return $null }
+}
+
+if ($TrustHomeNetwork) {
+    $gateway = Get-Gateway
+    if (-not $gateway -or -not $gateway.Mac) { throw 'No default gateway with a known MAC address.' }
+    New-Item -ItemType Directory -Force (Split-Path $homeFile) | Out-Null
+    @{ gateway = $gateway.Address; gateway_mac = $gateway.Mac; recorded_utc = (Get-Date).ToUniversalTime().ToString('o') } |
+        ConvertTo-Json | Set-Content -Path $homeFile -Encoding utf8
+    Write-Output "Home network recorded: gateway $($gateway.Address)."
+    exit 0
 }
 
 if ($Action -eq 'Status') {
@@ -144,8 +181,23 @@ if ($service -and $service.Status -ne 'Running') {
     throw "PostgreSQL ($($service.Name)) is $($service.Status). Start it as administrator: Start-Service $($service.Name)"
 }
 
+
+# -Lan only on the home network; anywhere else the site stays on this computer.
+$openLan = $false
+$bindReason = 'local only (no -Lan)'
+if ($Lan) {
+    $refusal = Test-HomeNetwork
+    if ($refusal) {
+        Write-Warning "-Lan refused: $refusal. Serving on 127.0.0.1 only."
+        $bindReason = "local only: -Lan refused, $refusal"
+    } else {
+        $openLan = $true
+        $bindReason = 'home Wi-Fi (gateway and router MAC match the recorded home network)'
+    }
+}
+
 $lanScript = Join-Path $root 'artifacts/local/update-lan-host.ps1'
-if ($Lan -and (Test-Path $lanScript)) {
+if ($openLan -and (Test-Path $lanScript)) {
     Write-Step 'LAN address in .env'
     & powershell -NoProfile -ExecutionPolicy Bypass -File $lanScript
 }
@@ -164,7 +216,7 @@ if ($Build) {
     $ErrorActionPreference = 'Stop'
 }
 
-$bind = if ($Lan) { '0.0.0.0' } else { '127.0.0.1' }
+$bind = if ($openLan) { '0.0.0.0' } else { '127.0.0.1' }
 Write-Step "Django server on ${bind}:$Port"
 Stop-Site
 # Created through WMI so the server inherits no handles from this script: a
@@ -188,8 +240,9 @@ if ($Collect) {
 
 Write-Output ''
 Write-Output "IZ2 is running. Logs: $log"
+Write-Output "  Listening on ${bind}:$Port - $bindReason"
 Write-Output "  This computer: $local"
-if ($Lan) {
+if ($openLan) {
     # Not $lan: PowerShell names ignore case, and $Lan is the switch.
     $lanAddress = Get-LanAddress
     if ($lanAddress) { Write-Output "  Phone (same Wi-Fi): http://${lanAddress}:$Port/app/" }

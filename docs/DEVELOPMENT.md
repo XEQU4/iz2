@@ -83,7 +83,11 @@ local workspace in one step: Docker Desktop and the `redis` container, a check
 of the PostgreSQL service, and `runserver --noreload` on 127.0.0.1:8000 in the
 background. `-Lan` binds 0.0.0.0:8000 instead, updates the LAN address in .env
 when the private `artifacts/local/update-lan-host.ps1` exists, and prints a
-phone link as well. It never migrates or changes saved data.
+phone link as well, but only when the default gateway's address and MAC match
+`artifacts/local/home-network.json` (written by `-TrustHomeNetwork` on the home
+network); on any other network `-Lan` is refused and the server stays on
+127.0.0.1. The admin answers only `ADMIN_ALLOWED_CIDRS` (loopback by default),
+whatever the bind address. It never migrates or changes saved data.
 
 ```powershell
 .\scripts\iz2.ps1                 # site only
@@ -103,7 +107,8 @@ characters, not `admin`) and answers only `ADMIN_ALLOWED_CIDRS`.
 `scripts/lab.ps1` (or `scripts/lab.cmd`) runs a separate Compose project,
 `iz2-lab`, for security testing from another computer: its own database and
 volumes, the image rebuilt from the working tree on every start, fictional data
-from `scripts/lab_seed.py`, and the site on port 8800 of every interface. Its
+from `scripts/lab_seed.py`, and the site on port 8800: every interface only on the recorded home network
+(see `-TrustHomeNetwork` in `scripts/iz2.ps1`), otherwise 127.0.0.1 only. Its
 generated settings are in the ignored `artifacts/local/lab.env`. Actions:
 `Start` (default), `Stop`, `Status`, `Logs`, `Reset` (also removes its volumes).
 

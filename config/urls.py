@@ -19,5 +19,5 @@ urlpatterns = [
     path('owners/', include('apps.owners.urls')),
 ]
 if settings.ADMIN_PATH:
-    # Private path from DJANGO_ADMIN_PATH; client addresses are checked by AdminAccessMiddleware.
+    # Private path from DJANGO_ADMIN_PATH; AdminLoginThrottleMiddleware answers 404 outside ADMIN_ALLOWED_CIDRS.
     urlpatterns.append(path(f'{settings.ADMIN_PATH}/', admin.site.urls))

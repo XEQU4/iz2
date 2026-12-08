@@ -88,9 +88,24 @@ switch ($Action) {
     'Logs' { Invoke-Native "$compose logs --tail 200 web"; return }
 }
 
-$lan = Get-LanAddress
+# Other computers may reach the lab only on the home network recorded by
+# scripts\iz2.ps1 -TrustHomeNetwork (gateway address and router MAC); elsewhere
+# it listens on this computer only.
+function Test-HomeNetwork {
+    $config = Get-NetIPConfiguration -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1
+    $homeFile = Join-Path $root 'artifacts/local/home-network.json'
+    if (-not $config -or -not (Test-Path $homeFile)) { return $false }
+    $homeNet = Get-Content $homeFile -Raw | ConvertFrom-Json
+    $address = $config.IPv4DefaultGateway.NextHop
+    $mac = "$((Get-NetNeighbor -IPAddress $address -ErrorAction SilentlyContinue | Select-Object -First 1).LinkLayerAddress)"
+    return ($address -eq $homeNet.gateway -and $mac -and $mac.ToUpperInvariant() -eq $homeNet.gateway_mac)
+}
+$atHome = Test-HomeNetwork
+$lan = if ($atHome) { Get-LanAddress } else { $null }
 $hosts = @('localhost', '127.0.0.1') + @($lan | Where-Object { $_ })
-Write-Step "Lab settings (Wi-Fi address: $(if ($lan) { $lan } else { 'none' }))"
+Write-Step "Lab settings ($(if ($atHome) { "home network, Wi-Fi address: $lan" } else { 'not the home network: this computer only' }))"
+Set-EnvValue 'LAB_BIND' $(if ($atHome) { '0.0.0.0' } else { '127.0.0.1' })
 Set-EnvValue 'WEB_PORT' "$Port"
 # Its own edge subnet, so it can run beside the normal Compose project.
 Set-EnvValue 'PROXY_SUBNET' '172.30.253.0/28'

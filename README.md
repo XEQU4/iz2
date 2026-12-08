@@ -92,7 +92,7 @@ scripts\iz2.cmd -Action Stop       # stop the site and background collection
 scripts\iz2.cmd -Lan               # also open it to phones on the same Wi-Fi
 ```
 
-The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service and runs Django on `127.0.0.1:8000` in the background (log: `artifacts/local/runserver.log`). It never migrates or changes saved data. With `-Lan` it binds `0.0.0.0:8000` instead, refreshes the Wi-Fi address in `.env` if the private helper is present and also prints a phone link; anyone on that network can then reach the sign-in page. `scripts\iz2.ps1` takes the same options when PowerShell scripts are allowed.
+The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service and runs Django on `127.0.0.1:8000` in the background (log: `artifacts/local/runserver.log`). It never migrates or changes saved data. With `-Lan` it binds `0.0.0.0:8000` instead, refreshes the Wi-Fi address in `.env` if the private helper is present and also prints a phone link; anyone on that network can then reach the sign-in page. `-Lan` works only on the network recorded as home with `scripts\iz2.cmd -TrustHomeNetwork` (gateway address and router MAC in `artifacts/local/home-network.json`); elsewhere it is refused and the site stays on `127.0.0.1`. `scripts\iz2.ps1` takes the same options when PowerShell scripts are allowed.
 
 Saved records need an account. Registration asks for a username, an email and one password and signs you in at once; a link to confirm the address and "Forgot password?" links arrive by email (SMTP settings in `.env`; without them the messages are files under `artifacts/local/mail/`).
 
@@ -106,7 +106,7 @@ scripts\lab.cmd -Action Logs       # follow the web log (confirmation emails app
 scripts\lab.cmd -Action Stop       # stop it; -Action Reset also deletes its database
 ```
 
-It prints `http://<Wi-Fi address>:8800/app/`. Every start rebuilds the image, so the lab always runs the current code.
+On the recorded home network (see `scripts\iz2.cmd -TrustHomeNetwork`) it prints `http://<Wi-Fi address>:8800/app/`; on any other network it listens on 127.0.0.1 only. Every start rebuilds the image, so the lab always runs the current code.
 
 ### New installation with Docker
 

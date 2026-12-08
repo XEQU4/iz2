@@ -1,0 +1,114 @@
+"""The admin exists only at its private path and only for ADMIN_ALLOWED_CIDRS; password rules everywhere."""
+import importlib
+import os
+from io import StringIO
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase, override_settings
+from django.urls import clear_url_caches
+
+import config.urls
+
+PASSWORD = 'Synthetic-admin-4417'
+PRIVATE = 'private-admin-path-test'
+
+
+def reload_urls():
+    clear_url_caches()
+    importlib.reload(config.urls)
+
+
+class AdminAddressTests(TestCase):
+    """config.test_settings mounts the admin at /admin/ so these run against a real path."""
+
+    def setUp(self):
+        cache.clear()
+        self.staff = get_user_model().objects.create_superuser('synthetic-ops', 'ops@example.invalid', PASSWORD)
+
+    def test_loopback_reaches_the_admin_and_can_sign_in(self):
+        for address in ('127.0.0.1', '::1'):
+            with self.subTest(address=address):
+                self.client.logout()
+                page = self.client.get('/admin/login/', REMOTE_ADDR=address)
+                self.assertEqual(page.status_code, 200)
+                signed_in = self.client.post('/admin/login/?next=/admin/', {'username': 'synthetic-ops',
+                    'password': PASSWORD, 'next': '/admin/'}, REMOTE_ADDR=address)
+                self.assertEqual(signed_in.status_code, 302)
+                self.assertEqual(self.client.get('/admin/', REMOTE_ADDR=address).status_code, 200)
+
+    def test_other_addresses_get_404_for_every_admin_route(self):
+        for address in ('10.2.64.92', '192.168.0.3', '203.0.113.9', 'fe80::1'):
+            for path in ('/admin/', '/admin/login/', '/admin/auth/user/'):
+                with self.subTest(address=address, path=path):
+                    self.assertEqual(self.client.get(path, REMOTE_ADDR=address).status_code, 404)
+            with self.subTest(address=address, method='POST'):
+                response = self.client.post('/admin/login/', {'username': 'synthetic-ops', 'password': PASSWORD},
+                                            REMOTE_ADDR=address)
+                self.assertEqual(response.status_code, 404)
+                self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_a_signed_in_staff_session_from_another_address_still_gets_404(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get('/admin/', REMOTE_ADDR='10.2.64.92').status_code, 404)
+
+    @override_settings(DEBUG=True)
+    def test_local_debug_mode_keeps_the_restriction(self):
+        self.assertEqual(self.client.get('/admin/login/', REMOTE_ADDR='10.2.64.92').status_code, 404)
+
+
+class PrivateAdminPathTests(TestCase):
+    def tearDown(self):
+        reload_urls()
+
+    def test_private_path_replaces_admin_and_unset_path_means_no_admin(self):
+        with override_settings(ADMIN_PATH=PRIVATE):
+            reload_urls()
+            self.assertEqual(self.client.get('/admin/login/', REMOTE_ADDR='127.0.0.1').status_code, 404)
+            self.assertEqual(self.client.get(f'/{PRIVATE}/login/', REMOTE_ADDR='127.0.0.1').status_code, 200)
+            self.assertEqual(self.client.get(f'/{PRIVATE}/login/', REMOTE_ADDR='10.2.64.92').status_code, 404)
+        with override_settings(ADMIN_PATH=''):
+            reload_urls()
+            self.assertEqual(self.client.get('/admin/login/', REMOTE_ADDR='127.0.0.1').status_code, 404)
+
+
+class PasswordValidatorCommandTests(TestCase):
+    def test_noninteractive_createsuperuser_rejects_a_weak_password(self):
+        with patch.dict(os.environ, {'DJANGO_SUPERUSER_PASSWORD': 'admin'}), self.assertRaises(CommandError):
+            call_command('createsuperuser', '--noinput', '--username', 'admin', '--email', 'a@example.invalid',
+                         stdout=StringIO(), stderr=StringIO())
+        self.assertFalse(get_user_model().objects.filter(username='admin').exists())
+
+    def test_noninteractive_createsuperuser_accepts_a_strong_password(self):
+        with patch.dict(os.environ, {'DJANGO_SUPERUSER_PASSWORD': PASSWORD}):
+            call_command('createsuperuser', '--noinput', '--username', 'synthetic-root', '--email',
+                         'root@example.invalid', stdout=StringIO(), stderr=StringIO())
+        self.assertTrue(get_user_model().objects.get(username='synthetic-root').check_password(PASSWORD))
+
+    def test_interactive_bypass_is_refused_and_asks_again(self):
+        passwords = iter(['admin', 'admin', PASSWORD, PASSWORD])
+        prompts = []
+
+        def fake_input(prompt=''):
+            prompts.append(prompt)
+            return 'y'  # tries to bypass; must not be honoured
+
+        stderr = StringIO()
+        with patch('getpass.getpass', side_effect=lambda *a, **k: next(passwords)), \
+                patch('builtins.input', side_effect=fake_input), \
+\
+                patch('sys.stdin.isatty', return_value=True):
+            call_command('createsuperuser', '--username', 'synthetic-root', '--email', 'root@example.invalid',
+                         interactive=True, stdout=StringIO(), stderr=stderr)
+        self.assertIn('cannot be bypassed', stderr.getvalue())
+        self.assertTrue(get_user_model().objects.get(username='synthetic-root').check_password(PASSWORD))
+        self.assertEqual(prompts, [])
+
+    def test_validators_are_configured(self):
+        from django.conf import settings
+        names = {item['NAME'].rsplit('.', 1)[-1] for item in settings.AUTH_PASSWORD_VALIDATORS}
+        self.assertEqual(names, {'UserAttributeSimilarityValidator', 'MinimumLengthValidator',
+                                 'CommonPasswordValidator', 'NumericPasswordValidator'})

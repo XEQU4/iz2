@@ -96,6 +96,8 @@ X_FRAME_OPTIONS = "DENY"
 
 
 INSTALLED_APPS = [
+    # First, so its createsuperuser (no password-validation bypass) replaces Django's.
+    "apps.api.apps.ApiConfig",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -108,7 +110,6 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "drf_spectacular_sidecar",
-    "apps.api.apps.ApiConfig",
 
     "apps.companies.apps.CompaniesConfig",
     "apps.contracts.apps.ContractsConfig",

@@ -4,4 +4,5 @@
 services:
   web:
     ports: !override
-      - "0.0.0.0:${WEB_PORT:-8800}:8000"
+      # scripts/lab.ps1 sets LAB_BIND=0.0.0.0 only on the recorded home network.
+      - "${LAB_BIND:-127.0.0.1}:${WEB_PORT:-8800}:8000"
