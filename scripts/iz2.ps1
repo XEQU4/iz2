@@ -233,7 +233,8 @@ if ($status -ne 200) { throw "The site did not answer at $local. See $log" }
 
 if ($Collect) {
     Write-Step 'Background collection'
-    $running = (& (Join-Path $PSScriptRoot 'background.ps1') -Action Status) -match ': running'
+    # Only the worker lines count: a source stage can also read 'running'.
+    $running = (& (Join-Path $PSScriptRoot 'background.ps1') -Action Status) -match '^(worker|beat): running'
     if ($running) { Write-Output 'Background collection is already running.' }
     else { & (Join-Path $PSScriptRoot 'background.ps1') -Action Start }
 }

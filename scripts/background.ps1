@@ -59,6 +59,10 @@ if ($Action -eq 'Stop') {
 foreach ($record in $records) {
     if (Get-OwnedProcess $record) { throw 'A background process is already running. Use -Action Status or Stop first.' }
 }
+# No owned process runs, so a beat.pid left by a crash or reboot is stale; celery
+# beat refuses to start while it exists.
+$staleBeatPid = Join-Path $runtimeFolder 'beat.pid'
+if (Test-Path -LiteralPath $staleBeatPid) { Remove-Item -LiteralPath $staleBeatPid }
 & $python $helper ping
 if ($LASTEXITCODE -ne 0) { throw 'Redis is unavailable. Start your local Redis service or Docker Desktop first.' }
 New-Item -ItemType Directory -Path $runtimeFolder -Force | Out-Null
