@@ -649,6 +649,9 @@ export interface SnapshotEvidence {
   status?: string;
   parser_version?: string;
   company_id?: number | null;
+  /** Contract records: public number and subject (null until details load). */
+  contract_number?: string;
+  contract_subject?: string | null;
 }
 
 export interface ViewPayload {

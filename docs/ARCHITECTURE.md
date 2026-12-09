@@ -184,7 +184,12 @@ evidence. The public score is a review index, not a probability. Explanation
 stores immutable templates or model text. AnalysisState points to the current
 result. Jobs use deduplication, exact version binding and latest-request fencing;
 late output cannot replace a newer requested result. Personal GraphViewState is
-separate from analytical hashes and uses optimistic revision checks.
+separate from analytical hashes and uses optimistic revision checks. On restore the
+workspace reuses saved node positions, but opens graphs of up to 12 nodes fitted
+to the stage and refits larger ones when the saved camera shows fewer than half
+of the nodes below the legend. Snapshot evidence rows for contracts carry the
+public contract number and subject; masked contact values display as "number
+hidden" and similar, and amounts in saved prose are formatted only on display.
 
 The optional Qwen model selects and orders prepared English statements using a
 closed finding-ID/variant grammar. It cannot supply publishable prose. The server

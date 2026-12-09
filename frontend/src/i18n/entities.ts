@@ -551,4 +551,10 @@ export const entityMessages: Record<string, string> = {
   "About observation dates": "О датах наблюдения",
   "Collection dates, not an appointment date. “Since” is the first collection that showed the role, or an earlier update date of a registry card that already showed it. “To” is the latest collection that still showed it, or the first that no longer did.":
     "Даты сбора, а не дата назначения. «С» — первый сбор, в котором видна роль, или более ранняя дата обновления карточки реестра, где она уже была указана. «По» — последний сбор, где роль ещё видна, или первый, где её уже нет.",
+  "Observed {date}": "Наблюдалось {date}",
+  "Subject not loaded yet": "Предмет ещё не загружен",
+  "No related suppliers, shared customers or groups.":
+    "Нет связанных поставщиков, общих заказчиков и групп.",
+  "No saved group links these companies to other suppliers, and no customer bought from two or more of them. A name alone does not connect companies.":
+    "Ни одна сохранённая группа не связывает эти компании с другими поставщиками, и ни один заказчик не покупал у двух или более из них. Одно лишь имя не связывает компании.",
 };

@@ -34,10 +34,12 @@ import type {
 import { formatCount, formatDate, formatDateTime } from "../lib/utils";
 import { Badge, PageState, Pagination } from "../components/ui";
 import { clusterDisplayTitle } from "../lib/clusterDirectory";
+import { companyNameParts } from "../lib/names";
 import {
   EDGE_LABELS,
   ROUTINE_STATUSES,
   STATUS_LABELS,
+  edgeValueText,
   evidenceIcon,
   sourceLabel,
   strengthLabel,
@@ -234,18 +236,24 @@ function EvidenceIcon({ record }: { record: SnapshotEvidence }) {
   return <Icon aria-hidden="true" />;
 }
 
-/** "Shared address: …", "Adata · company profile", "Contract record #12". */
+/** "Shared address: …", "Adata · company profile", "Contract 123/00". */
 function EvidenceTitle({ record }: { record: SnapshotEvidence }) {
   const edge = record.graph_edge;
-  if (edge)
+  if (edge) {
+    const value = edgeValueText(edge.type, edge.value);
     return (
       <>
         {translate(EDGE_LABELS[edge.type] ?? edge.type)}
-        {edge.value ? `: ${edge.value}` : ""}
+        {value ? `: ${value}` : ""}
       </>
     );
+  }
   if (record.kind === "contract_record")
-    return (
+    return record.contract_number ? (
+      <>
+        {translate("Contract")} {record.contract_number}
+      </>
+    ) : (
       <>
         {translate("Contract record")}
         {record.contract_id ? ` #${record.contract_id}` : ""}
@@ -263,6 +271,8 @@ function EvidenceDetail({ record }: { record: SnapshotEvidence }) {
   const confidence = record.graph_edge?.confidence;
   const strength = confidence ? strengthLabel(confidence) : null;
   const parts: string[] = [];
+  if (record.kind === "contract_record" && "contract_subject" in record)
+    parts.push(record.contract_subject || translate("Subject not loaded yet"));
   if (!strength && record.quality) parts.push(translate(record.quality));
   else if (!strength && record.kind === "observation")
     parts.push(translate("Source observation"));
@@ -295,13 +305,49 @@ function EvidenceDetail({ record }: { record: SnapshotEvidence }) {
   );
 }
 
-function EvidenceRecords({ snapshot }: { snapshot: number }) {
+interface EvidenceRow {
+  key: string;
+  records: SnapshotEvidence[];
+  companies: number[];
+}
+
+/** One row per sign: the same director or contact behind several companies is listed once. */
+export function groupEvidence(records: SnapshotEvidence[]): EvidenceRow[] {
+  const rows = new Map<string, EvidenceRow>();
+  for (const record of records) {
+    const edge = record.graph_edge;
+    const shared = edge
+      ? [edge.source, edge.target].find((end) => !end.startsWith("company:"))
+      : undefined;
+    const key = edge && shared ? `${edge.type}|${shared}` : record.id;
+    const row = rows.get(key) ?? { key, records: [], companies: [] };
+    row.records.push(record);
+    const company = edge?.company_id ?? null;
+    if (edge && company !== null && !row.companies.includes(company))
+      row.companies.push(company);
+    rows.set(key, row);
+  }
+  return [...rows.values()];
+}
+
+const EVIDENCE_PAGE_SIZE = 100;
+
+function EvidenceRecords({
+  snapshot,
+  companyNames,
+}: {
+  snapshot: number;
+  companyNames: Map<number, string>;
+}) {
   useI18n();
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const records = useApi<Paginated<SnapshotEvidence>>(
-    queryPath(`snapshots/${snapshot}/evidence/`, { page, page_size: 20 }),
+    queryPath(`snapshots/${snapshot}/evidence/`, {
+      page,
+      page_size: EVIDENCE_PAGE_SIZE,
+    }),
   );
   const evidence = useApi<SnapshotEvidence>(
     selected
@@ -332,50 +378,70 @@ function EvidenceRecords({ snapshot }: { snapshot: number }) {
       {records.data && !records.error && (
         <>
           <div className="cluster-evidence-list">
-            {records.data.results.map((record) => (
-              <div className="cluster-evidence-row" key={record.id}>
-                <span className="cluster-evidence-icon" data-kind={record.kind}>
-                  <EvidenceIcon record={record} />
-                </span>
-                <div>
-                  <strong>
-                    <EvidenceTitle record={record} />
-                  </strong>
-                  <small>
-                    <EvidenceDetail record={record} />
-                  </small>
-                </div>
-                <span className="cluster-evidence-actions">
-                  {record.url && safeGraphLink(record.url) && (
-                    <a
-                      className="cluster-evidence-action"
-                      href={record.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {translate("Source")}
-                      <ArrowUpRightIcon aria-hidden="true" />
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    className="cluster-evidence-action"
-                    onClick={() => setSelected(record.id)}
-                    aria-label={translate("Inspect saved evidence {id}", {
-                      id: record.id,
-                    })}
+            {groupEvidence(records.data.results).map(
+              ({ key, records: [record, ...more], companies }) => (
+                <div className="cluster-evidence-row" key={key}>
+                  <span
+                    className="cluster-evidence-icon"
+                    data-kind={record.kind}
                   >
-                    {translate("Inspect")}
-                    <ArrowRightIcon aria-hidden="true" />
-                  </button>
-                </span>
-              </div>
-            ))}
+                    <EvidenceIcon record={record} />
+                  </span>
+                  <div>
+                    <strong>
+                      <EvidenceTitle record={record} />
+                    </strong>
+                    <small>
+                      <EvidenceDetail record={record} />
+                    </small>
+                    {companies.length > 0 &&
+                      (more.length > 0 || companies.length > 1) && (
+                        <small className="cluster-evidence-companies">
+                          {translate("Companies")}:{" "}
+                          {companies
+                            .map(
+                              (id) =>
+                                companyNameParts(
+                                  companyNames.get(id) ||
+                                    translate("Company #{id}", { id }),
+                                ).display,
+                            )
+                            .join(" · ")}
+                        </small>
+                      )}
+                  </div>
+                  <span className="cluster-evidence-actions">
+                    {record.url && safeGraphLink(record.url) && (
+                      <a
+                        className="cluster-evidence-action"
+                        href={record.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {translate("Source")}
+                        <ArrowUpRightIcon aria-hidden="true" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="cluster-evidence-action"
+                      onClick={() => setSelected(record.id)}
+                      aria-label={translate("Inspect saved evidence {id}", {
+                        id: record.id,
+                      })}
+                    >
+                      {translate("Inspect")}
+                      <ArrowRightIcon aria-hidden="true" />
+                    </button>
+                  </span>
+                </div>
+              ),
+            )}
           </div>
           <Pagination
             page={page}
             total={records.data.count}
-            pageSize={20}
+            pageSize={EVIDENCE_PAGE_SIZE}
             onPage={setPage}
           />
         </>
@@ -847,6 +913,7 @@ export function ClusterDetail() {
               companies={companies}
               loading={analysis.loading}
               unavailable={Boolean(analysis.error)}
+              strength={graph.data?.evidence_strength?.level}
             >
               <details className="cluster-technical">
                 <summary>{translate("Method and version history")}</summary>
@@ -1031,6 +1098,15 @@ export function ClusterDetail() {
             <EvidenceRecords
               key={graph.data.snapshot_id}
               snapshot={graph.data.snapshot_id}
+              companyNames={
+                new Map(
+                  graph.data.graph.nodes
+                    .filter(
+                      (node) => node.kind === "company" && node.company_id,
+                    )
+                    .map((node) => [node.company_id as number, node.name]),
+                )
+              }
             />
           )}
           <StaffActions

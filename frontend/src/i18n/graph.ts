@@ -641,4 +641,14 @@ export const graphMessages: Record<string, string> = {
   "Hide the contract layer": "Скрыть слой договоров",
   "Width by amount or number": "Толщина по сумме или числу",
   "Contract lines": "Линии договоров",
+  "Saved view restored and fitted to the screen.":
+    "Сохранённый вид восстановлен и вписан в экран.",
+  "number hidden": "номер скрыт",
+  "email hidden": "почта скрыта",
+  "address hidden": "адрес скрыт",
+  "Not established": "Не установлена",
+  "Review priority orders groups for manual review; evidence strength says how directly saved facts link the companies. They are different measures.":
+    "Приоритет проверки упорядочивает группы для ручного просмотра; сила признака показывает, насколько прямо сохранённые факты связывают компании. Это разные меры.",
+  "Shared contacts count once: only the strongest contact type adds points.":
+    "Общие контакты учитываются один раз: баллы даёт только самый сильный тип контакта.",
 };

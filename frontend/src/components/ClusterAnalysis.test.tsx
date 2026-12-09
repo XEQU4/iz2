@@ -505,6 +505,49 @@ describe("rule-priority presentation", () => {
     ).toHaveAttribute("href", "/companies/1");
   });
 
+  it("shows evidence strength in words and lists uncredited shared contacts", () => {
+    const withAddress: AnalysisSnapshot = {
+      ...analysis,
+      findings: [
+        ...analysis.findings,
+        {
+          id: "f-address",
+          code: "shared_address",
+          rule_version: "review-rules-5.0",
+          company_ids: [1, 2],
+          evidence: [],
+          statements: ["Saved shared address."],
+          candidate_contribution: 2,
+          contribution: 0,
+          dimension: "relationship",
+          limitations: [],
+        },
+      ],
+    };
+    const { container } = render(
+      <MemoryRouter>
+        <ReviewPriority
+          analysis={withAddress}
+          explanation={null}
+          companies={[]}
+          strength="strong"
+          loading={false}
+          unavailable={false}
+          children={null}
+        />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector(".priority-uncredited")).toHaveTextContent(
+      /Shared contacts count once/,
+    );
+    expect(container.querySelector(".priority-uncredited")).toHaveTextContent(
+      "+0",
+    );
+    expect(container.querySelector(".priority-difference")).toBeVisible();
+    expect(screen.getByText("Strong evidence")).toBeVisible();
+    expect(container.textContent).not.toContain("95/100");
+  });
+
   it("distinguishes an unavailable read from a missing saved calculation", () => {
     const { rerender } = render(
       <MemoryRouter>

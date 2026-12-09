@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { SnapshotEvidence } from "./types";
+import { translate } from "../i18n";
 
 /** English message keys (translated by the caller) for known source keys. */
 export const SOURCE_LABELS: Record<string, string> = {
@@ -88,6 +89,20 @@ export const LEVEL_LABELS: Record<"strong" | "medium" | "weak", string> = {
   medium: "Medium evidence",
   weak: "Weak evidence",
 };
+
+/** Contact values masked for privacy are saved as the generic label itself. */
+const HIDDEN_VALUES: Record<string, string> = {
+  phone: "number hidden",
+  email: "email hidden",
+  address: "address hidden",
+};
+export function edgeValueText(type: string, value: string): string {
+  if (!value) return "";
+  const masked =
+    value === EDGE_LABELS[type] ||
+    /^shared (phone|email|address)$/i.test(value.trim());
+  return masked && HIDDEN_VALUES[type] ? translate(HIDDEN_VALUES[type]) : value;
+}
 
 /** Kinds of shared evidence behind a pair's strength level. */
 export const SIGNAL_LABELS: Record<

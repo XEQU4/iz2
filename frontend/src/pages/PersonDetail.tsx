@@ -292,6 +292,13 @@ export function PersonDetail() {
   const companyNames = new Map(
     (companies ?? []).map((company) => [company.id, company.name]),
   );
+  // Nothing related at all: one quiet line instead of three empty sections.
+  const nothingRelated =
+    !!related &&
+    !!customers &&
+    !related.length &&
+    !customers.length &&
+    (person.related_group_count ?? -1) === 0;
   const sections = [
     ...(companies ? [{ id: "companies", title: t("Companies") }] : []),
     ...(related
@@ -411,7 +418,21 @@ export function PersonDetail() {
           )}
         </ProfileSection>
       )}
-      {related && (
+      {nothingRelated && (
+        <p className="profile-empty-related" id="related-suppliers">
+          {/* Anchors keep the section tabs working. */}
+          <span id="shared-customers" />
+          <span id="related-groups" />
+          {t("No related suppliers, shared customers or groups.")}
+          <InfoTip
+            label={t("About this section")}
+            text={t(
+              "No saved group links these companies to other suppliers, and no customer bought from two or more of them. A name alone does not connect companies.",
+            )}
+          />
+        </p>
+      )}
+      {related && !nothingRelated && (
         <ProfileSection
           id="related-suppliers"
           title={t("Related suppliers")}
@@ -448,13 +469,13 @@ export function PersonDetail() {
           )}
         </ProfileSection>
       )}
-      {customers && (
+      {customers && !nothingRelated && (
         <SharedCustomers
           customers={customers}
           count={person.shared_customer_count ?? customers.length}
         />
       )}
-      <RelatedGroups key={`person-${id}`} personId={id} />
+      {!nothingRelated && <RelatedGroups key={`person-${id}`} personId={id} />}
       <RoleSection kind="directorships" personId={id} />
       <RoleSection kind="ownerships" personId={id} />
       <details className="profile-meta">

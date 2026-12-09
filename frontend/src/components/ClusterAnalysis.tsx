@@ -16,14 +16,16 @@ import type {
   Explanation,
   ExplanationDocument,
   GraphNode,
+  StrengthLevel,
 } from "../lib/types";
-import { formatDate, formatDateTime } from "../lib/utils";
+import { formatDate, formatDateTime, formatTextAmounts } from "../lib/utils";
 import {
   composedByModel,
   displayedDocument,
   SAVED_EXPLANATION_ID,
 } from "../lib/explanations";
 import { Badge } from "./ui";
+import { LEVEL_LABELS } from "../lib/evidenceLabels";
 import "./ClusterAnalysis.css";
 
 const findingLabels: Record<string, string> = {
@@ -77,7 +79,7 @@ function SavedFacts({
             tabIndex={-1}
           >
             <h3>{finding.title}</h3>
-            <p>{finding.fact}</p>
+            <p>{formatTextAmounts(finding.fact)}</p>
             {finding.details?.length ? (
               <ul className="explanation-fact-details">
                 {finding.details.map((detail, index) => (
@@ -249,7 +251,7 @@ export function SavedExplanation({
             <div className="explanation-narrative">
               {narrative.paragraphs.map((paragraph, index) => (
                 <section key={index}>
-                  <p>{paragraph.text}</p>
+                  <p>{formatTextAmounts(paragraph.text)}</p>
                   {evidenceLinks(paragraph.finding_ids)}
                 </section>
               ))}
@@ -269,7 +271,7 @@ export function SavedExplanation({
               {narrative
                 ? narrative.checks.map((check, index) => (
                     <li key={index}>
-                      <p>{check.text}</p>
+                      <p>{formatTextAmounts(check.text)}</p>
                       {evidenceLinks(check.finding_ids)}
                     </li>
                   ))
@@ -377,6 +379,7 @@ export function ReviewPriority({
   companies,
   loading,
   unavailable,
+  strength,
   children,
 }: {
   analysis: AnalysisSnapshot | null | undefined;
@@ -384,10 +387,20 @@ export function ReviewPriority({
   companies: GraphNode[];
   loading: boolean;
   unavailable: boolean;
+  /** The group's evidence level from the saved graph, the same as the strength panel. */
+  strength?: StrengthLevel | null;
   children: ReactNode;
 }) {
   const { language } = useI18n();
   const breakdown = analysis?.metrics.score_breakdown ?? [];
+  // Contact findings share one category: only the strongest one earns points.
+  const credited = new Set(breakdown.map((item) => item.finding_id));
+  const uncredited = (analysis?.findings ?? []).filter(
+    (finding) =>
+      finding.dimension === "relationship" &&
+      finding.candidate_contribution > 0 &&
+      !credited.has(finding.id),
+  );
   const score = analysis?.metrics.review_priority;
   return (
     <aside className="panel cluster-analysis-summary">
@@ -425,6 +438,11 @@ export function ReviewPriority({
                 "Points come from saved facts and fixed rules. They are not a percentage chance of wrongdoing.",
               )}{" "}
             </span>
+          </p>
+          <p className="priority-difference">
+            {translate(
+              "Review priority orders groups for manual review; evidence strength says how directly saved facts link the companies. They are different measures.",
+            )}
           </p>
           <section className="priority-contributions">
             <h3>{translate("What adds points")}</h3>
@@ -469,6 +487,29 @@ export function ReviewPriority({
                 )}
               </p>
             )}
+            {!!uncredited.length && (
+              <ul className="priority-uncredited">
+                {uncredited.map((finding) => (
+                  <li key={finding.id}>
+                    <span>
+                      {translate(
+                        findingLabels[finding.code] ||
+                          finding.code.replaceAll("_", " "),
+                      )}
+                      <small>
+                        {translate(
+                          "Shared contacts count once: only the strongest contact type adds points.",
+                        )}
+                      </small>
+                    </span>
+                    <strong>
+                      +0
+                      <small> {translate("points")}</small>
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
           <dl className="analysis-metrics">
             <div>
@@ -479,9 +520,10 @@ export function ReviewPriority({
                   {translate("Strength of the saved connection evidence")}
                 </small>
               </dt>
-              <dd>
-                {analysis.metrics.link_strength}
-                <small>/100</small>
+              <dd className="is-text">
+                {strength
+                  ? translate(LEVEL_LABELS[strength])
+                  : translate("Not established")}
               </dd>
             </div>
             <div>

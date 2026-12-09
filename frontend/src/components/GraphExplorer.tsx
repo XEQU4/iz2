@@ -40,8 +40,13 @@ import type {
   ViewPayload,
 } from "../lib/types";
 import { useSession } from "./Session";
-import { strengthLabel } from "../lib/evidenceLabels";
-import { formatCompactMoney, formatCount, formatMoney } from "../lib/utils";
+import { edgeValueText, strengthLabel } from "../lib/evidenceLabels";
+import {
+  formatCompactMoney,
+  formatCount,
+  formatMoney,
+  formatTextAmounts,
+} from "../lib/utils";
 import { Badge } from "./ui";
 import { useDecorationActive } from "./motion/useDecorationActive";
 import "./graph.css";
@@ -476,6 +481,14 @@ export function shortName(name: string, limit = 30): string {
     : characters.join("");
 }
 
+/** A privacy-masked contact is saved under its generic English label; show it translated. */
+function nodeName(node: GraphNode): string {
+  return node.kind === "contact" &&
+    /^shared (phone|email|address)$/i.test(node.name.trim())
+    ? translate(node.name.trim())
+    : node.name;
+}
+
 function nodeMeta(node: GraphNode): string {
   if (node.kind === "customer")
     return `${translate("CUSTOMER")} · ${translate("BIN")} ${node.bin ?? translate("unknown")}`;
@@ -489,12 +502,12 @@ function nodeMeta(node: GraphNode): string {
 function labelCardWidth(name: string, meta: string): number {
   return Math.round(
     Math.min(
-      260,
+      290,
       Math.max(
-        Array.from(name).length * 6.7,
-        Array.from(meta).length * 5.9,
+        Array.from(name).length * 7.6,
+        Array.from(meta).length * 6.9,
         48,
-      ) + 22,
+      ) + 24,
     ),
   );
 }
@@ -506,7 +519,11 @@ export const GRAPH_CONTROLS_RESERVE = 56;
 /** Space kept around node shapes (and their glow) when fitting. */
 export const FIT_MARGIN = 36;
 /** Small groups stay at a readable size instead of filling the canvas. */
-export const FIT_MAX_SCALE = 1.25;
+export const FIT_MAX_SCALE = 1.6;
+/** A saved view showing the graph smaller than this share of Fit is refitted. */
+export const SAVED_VIEW_MIN_FIT_SHARE = 0.5;
+/** Small graphs always open fitted: a saved camera only hides them in a corner. */
+export const SAVED_VIEW_FIT_NODES = 12;
 /**
  * Above this size the graph drops decoration that costs more than it shows:
  * node halos and auras, glow filters, the intro and the quadratic label force
@@ -578,6 +595,12 @@ export function labelCollision<N extends d3.SimulationNodeDatum>(
 }
 
 /** Semantic zoom bands: far views hide edge labels and secondary node text. */
+/** Inverse label scale below this zoom keeps card text near 10px on screen. */
+export const LABEL_MIN_SCREEN_SCALE = 0.75;
+export function labelScaleFor(k: number): number {
+  if (k >= LABEL_MIN_SCREEN_SCALE) return 1;
+  return Math.round(Math.min(3, LABEL_MIN_SCREEN_SCALE / k) * 20) / 20;
+}
 export function zoomLevel(k: number): "far" | "mid" | "near" {
   return k < 0.45 ? "far" : k < 0.8 ? "mid" : "near";
 }
@@ -715,6 +738,9 @@ function mountGraph(
   let decorationAllowed = initialMotion;
   let motionMS = decorationAllowed && !motionQuery.matches ? 320 : 0;
   let cameraTarget: d3.ZoomTransform | null = null;
+  // Whether the person zoomed or panned since the last automatic placement.
+  let userCamera = false;
+  let refitted = false;
   let revealed = false;
   let saved = initial,
     selected: string | null = null,
@@ -745,7 +771,7 @@ function mountGraph(
     let meta = nodeMeta(node);
     if (listed(node)) meta += ` · ${translate("REGISTER")}`;
     if (kgdListed(node)) meta += ` · ${translate("KGD")}`;
-    return labelCardWidth(shortName(node.name), meta);
+    return labelCardWidth(shortName(nodeName(node)), meta);
   }
   let frozen = saved ? saved.frozen !== false : false;
   let filters: Relationship[] = saved?.filters
@@ -831,11 +857,29 @@ function mountGraph(
     ])
     .scaleExtent([0.05, 8])
     .on("zoom", (event) => {
-      if (event.sourceEvent) cameraTarget = null;
+      if (event.sourceEvent) {
+        cameraTarget = null;
+        userCamera = true;
+      }
       layer.attr("transform", event.transform);
       // Far views hide secondary text so dense graphs stay readable.
       container.dataset.zoomLevel = zoomLevel(event.transform.k);
+      scaleLabels(event.transform.k);
     });
+  // Shown labels keep a readable screen size when the graph is zoomed out.
+  let labelScale = 1;
+  function scaleLabels(k: number) {
+    const next = labelScaleFor(k);
+    if (next === labelScale || !groups) return;
+    labelScale = next;
+    groups
+      .select<SVGGElement>(".node-label")
+      .attr(
+        "transform",
+        (node) =>
+          `translate(${radius(node) + 10},0)${next === 1 ? "" : ` scale(${next})`}`,
+      );
+  }
   svg.call(zoom).on("dblclick.zoom", null);
   const line = layer
     .append("g")
@@ -852,7 +896,11 @@ function mountGraph(
     )
     .attr("tabindex", 0)
     .attr("role", "button")
-    .attr("aria-label", (edge) => `${translate(edge.type)}: ${edge.value}`)
+    .attr(
+      "aria-label",
+      (edge) =>
+        `${translate(edge.type)}: ${edgeValueText(edge.type, edge.value)}`,
+    )
     .on("click", (_, edge) => inspectEdge(edge))
     .on("keydown", (event: KeyboardEvent, edge) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -1014,33 +1062,33 @@ function mountGraph(
       .attr("d", "M-3,-6h6v5l3,3h-12l3,-3z M0,2v5")
       .attr("transform", `translate(${r * 0.9},${-r * 1.05})`)
       .attr("class", "node-pin");
-    group.append("title").text(node.name);
+    group.append("title").text(nodeName(node));
     // The node's aria-label already names it; the card is the visual copy.
     const card = group
       .append("g")
       .attr("class", "node-label")
       .attr("aria-hidden", "true")
       .attr("transform", `translate(${r + 10},0)`);
-    const name = shortName(node.name);
+    const name = shortName(nodeName(node));
     card
       .append("rect")
       .attr("class", "node-label-box")
       .attr("x", 0)
-      .attr("y", -17)
+      .attr("y", -20)
       .attr("width", cardWidth(node))
-      .attr("height", 34)
+      .attr("height", 40)
       .attr("rx", 7);
     card
       .append("text")
       .attr("class", "node-name")
-      .attr("x", 10)
-      .attr("y", -2)
+      .attr("x", 11)
+      .attr("y", -3)
       .text(name);
     const metaLine = card
       .append("text")
       .attr("class", "node-meta")
-      .attr("x", 10)
-      .attr("y", 11);
+      .attr("x", 11)
+      .attr("y", 13);
     metaLine
       .append("tspan")
       .attr("class", "node-meta-text")
@@ -1662,7 +1710,7 @@ function mountGraph(
         ),
       }),
     );
-    fact(translate("Recorded value"), edge.value);
+    fact(translate("Recorded value"), edgeValueText(edge.type, edge.value));
     fact(
       translate("Evidence strength"),
       `${edgeStrength(edge.confidence)} (${edge.confidence})`,
@@ -1716,7 +1764,7 @@ function mountGraph(
             ? translate("Verified person")
             : translate("Shared contact"),
     );
-    add("h3", node.name);
+    add("h3", nodeName(node));
     if (node.bin) fact(translate("BIN"), node.bin);
     if (listed(node))
       fact(
@@ -1833,10 +1881,22 @@ function mountGraph(
     updateHighlights();
     report("Selected {name}", { name: node.name });
   }
-  function fit() {
+  /** Top of the free stage: below the title and the legend as actually laid out. */
+  function overlayTop() {
+    const stage = container.parentElement;
+    const legend = stage?.querySelector<HTMLElement>(
+      ".graph-overlay-legend .graph-legend-card",
+    );
+    if (!stage || !legend || !legend.offsetParent) return GRAPH_OVERLAY_TOP;
+    const bottom =
+      legend.getBoundingClientRect().bottom -
+      container.getBoundingClientRect().top;
+    return Math.max(GRAPH_OVERLAY_TOP, Math.round(bottom) + 12);
+  }
+  function fitTransform() {
     const width = container.clientWidth,
       height = container.clientHeight;
-    if (!width || !height) return;
+    if (!width || !height || !nodes.length) return null;
     // Label cards sit to the right of each node.
     const minX =
         Math.min(...nodes.map((node) => nodeX(node) - radius(node))) -
@@ -1854,20 +1914,55 @@ function mountGraph(
         Math.max(...nodes.map((node) => nodeY(node) + radius(node))) +
         FIT_MARGIN;
     // The title and legend sit at the top, the view controls at the bottom.
-    const top = GRAPH_OVERLAY_TOP,
-      usable = height - top - GRAPH_CONTROLS_RESERVE;
+    const top = overlayTop(),
+      usable = Math.max(80, height - top - GRAPH_CONTROLS_RESERVE);
     const k = Math.max(
       0.05,
       Math.min(FIT_MAX_SCALE, width / (maxX - minX), usable / (maxY - minY)) *
         0.9,
     );
-    moveCamera(
-      d3.zoomIdentity
+    return {
+      transform: d3.zoomIdentity
         .translate(
           width / 2 - ((maxX + minX) / 2) * k,
           top + usable / 2 - ((maxY + minY) / 2) * k,
         )
         .scale(k),
+      bounds: { minX, maxX, minY, maxY },
+      top,
+      width,
+      height,
+    };
+  }
+  function fit() {
+    const target = fitTransform();
+    if (!target) return;
+    userCamera = false;
+    moveCamera(target.transform);
+  }
+  /** A saved camera that hides nodes or shrinks the graph into a corner is not reused. */
+  function savedViewShowsGraph(transform: d3.ZoomTransform) {
+    const target = fitTransform();
+    if (!target) return true;
+    if (nodes.length <= SAVED_VIEW_FIT_NODES) return false;
+    const { top, width, height } = target;
+    // A deliberate close-up may leave some nodes off the stage; a camera that
+    // shows fewer than half of them below the legend, or shrinks the graph,
+    // is not reused.
+    const screenX = (node: Node) => nodeX(node) * transform.k + transform.x,
+      screenY = (node: Node) => nodeY(node) * transform.k + transform.y;
+    const visible = nodes.filter((node) => {
+      const r = radius(node) * transform.k;
+      return (
+        screenX(node) - r >= 0 &&
+        screenX(node) + r <= width &&
+        screenY(node) - r >= top &&
+        screenY(node) + r <= height
+      );
+    }).length;
+    return (
+      visible * 2 >= nodes.length &&
+      transform.k >= target.transform.k * SAVED_VIEW_MIN_FIT_SHARE
     );
   }
   function moveCamera(transform: d3.ZoomTransform) {
@@ -1922,27 +2017,29 @@ function mountGraph(
       applyFrozen(false);
       updateHighlights();
       const transform = saved?.zoom;
-      if (
+      const savedCamera =
         transform &&
         [transform.x, transform.y, transform.k].every(Number.isFinite) &&
         transform.k >= 0.05 &&
         transform.k <= 8
-      ) {
-        svg
-          .interrupt()
-          .call(
-            zoom.transform,
-            d3.zoomIdentity
+          ? d3.zoomIdentity
               .translate(transform.x, transform.y)
-              .scale(transform.k),
-          );
+              .scale(transform.k)
+          : null;
+      refitted = !!savedCamera && !savedViewShowsGraph(savedCamera);
+      if (savedCamera && !refitted) {
+        svg.interrupt().call(zoom.transform, savedCamera);
+        // A kept saved camera is still the automatic placement for resizing.
+        userCamera = false;
       } else fit();
       if (saved?.selected && byId.has(saved.selected))
         selectNode(saved.selected);
       else emptyInspector();
       report(
         saved
-          ? "Saved view restored. New nodes were placed near saved neighbours."
+          ? refitted
+            ? "Saved view restored and fitted to the screen."
+            : "Saved view restored. New nodes were placed near saved neighbours."
           : "No saved view. Initial layout restored.",
       );
       if (!layoutReadyAt) layoutReadyAt = performance.now();
@@ -1958,6 +2055,7 @@ function mountGraph(
   }
   function zoomBy(factor: number) {
     cameraTarget = null;
+    userCamera = true;
     svg.interrupt().call(zoom.scaleBy, factor);
   }
   function clearSelection() {
@@ -1990,6 +2088,7 @@ function mountGraph(
     if (shifts[event.key]) {
       event.preventDefault();
       cameraTarget = null;
+      userCamera = true;
       svg.interrupt();
       const t = d3.zoomTransform(svg.node()!);
       svg.call(
@@ -2007,15 +2106,28 @@ function mountGraph(
   };
   container.addEventListener("pointerdown", skipIntro);
   container.addEventListener("keydown", skipIntro);
-  let previousWidth = container.clientWidth;
+  let previousWidth = container.clientWidth,
+    previousHeight = container.clientHeight;
   const observer = new ResizeObserver(() => {
     svg.attr(
       "viewBox",
       `0 0 ${container.clientWidth} ${container.clientHeight}`,
     );
-    // A desktop transform does not leave the graph off-screen after narrowing.
-    if (previousWidth && container.clientWidth < previousWidth * 0.8) fit();
-    previousWidth = container.clientWidth;
+    const width = container.clientWidth,
+      height = container.clientHeight;
+    const changed =
+      !previousWidth ||
+      Math.abs(width - previousWidth) > previousWidth * 0.1 ||
+      Math.abs(height - previousHeight) > previousHeight * 0.1;
+    // A desktop transform does not leave the graph off-screen after narrowing;
+    // an automatic placement follows the stage until the person moves it.
+    if (
+      (previousWidth && width < previousWidth * 0.8) ||
+      (changed && !userCamera && layoutReadyAt)
+    )
+      fit();
+    previousWidth = width;
+    previousHeight = height;
   });
   observer.observe(container);
   const updateMotion = () => {
@@ -2144,7 +2256,8 @@ function mountGraph(
       );
       line.attr(
         "aria-label",
-        (edge) => `${translate(edge.type)}: ${edge.value}`,
+        (edge) =>
+          `${translate(edge.type)}: ${edgeValueText(edge.type, edge.value)}`,
       );
       edgeLabel.select("text").text((edge) => translate(edge.type));
       edgeLabel
@@ -2219,8 +2332,9 @@ function OverviewPanel({
   const explanation = overview?.explanation ?? null;
   const shown = displayedDocument(explanation, language);
   const document = shown.document;
-  const opening =
-    document?.narrative?.paragraphs[0]?.text || document?.summary || "";
+  const opening = formatTextAmounts(
+    document?.narrative?.paragraphs[0]?.text || document?.summary || "",
+  );
   const credits = analysis
     ? [...analysis.metrics.score_breakdown]
         .sort((a, b) => b.points - a.points)

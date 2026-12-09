@@ -24,6 +24,18 @@ export function formatMoney(
   return `${sign}${groups}${russian ? "," : "."}${decimals} ${currency}`;
 }
 
+/**
+ * Saved text keeps raw amounts ("27536457.00 тенге"); show them as money is
+ * shown elsewhere. Only the display changes; the saved text is untouched.
+ */
+export function formatTextAmounts(text: string): string {
+  return text.replace(
+    /(?<![\d.,])(-?\d+(?:\.\d{1,2})?)\s*(?:тенге|тг\.?|KZT|₸|tenge)(?![\p{L}])/giu,
+    (match, amount: string) =>
+      /^-?\d+(?:\.\d+)?$/.test(amount) ? formatMoney(amount) : match,
+  );
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return t("Not recorded");
   const date = new Date(value.length === 10 ? value + "T00:00:00Z" : value);

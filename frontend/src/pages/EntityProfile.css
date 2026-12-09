@@ -682,6 +682,24 @@
   white-space: nowrap;
 }
 
+/* Nothing related: one compact line keeps the section tabs' anchors. */
+.app-shell .profile-page .profile-empty-related {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--dir-card-border);
+  border-bottom: 1px solid var(--dir-card-border);
+  color: var(--dir-muted);
+  font-size: 13px;
+  scroll-margin-top: 96px;
+}
+
+.app-shell .profile-page .profile-empty-related > span[id] {
+  scroll-margin-top: 96px;
+}
+
 /* Evidence strength: the same graphite dot as the group directory. */
 .app-shell .profile-page .profile-strength {
   display: inline-flex;

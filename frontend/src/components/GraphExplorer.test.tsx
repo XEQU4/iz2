@@ -16,6 +16,8 @@ import {
   safeGraphLink,
   sanitizeView,
   shortestPath,
+  SAVED_VIEW_FIT_NODES,
+  labelScaleFor,
   SYNC_SETTLE_NODES,
   LARGE_GRAPH_NODES,
   curvePoint,
@@ -784,7 +786,8 @@ describe("graph Save View contract", () => {
           "company:2": { x: 450, y: 80, pinned: false },
           "contact:1": { x: 280, y: -180, pinned: false },
         },
-        zoom: { x: 0, y: 0, k: 1 },
+        // A small graph opens fitted whatever camera was saved.
+        zoom: { x: 100, y: 330, k: 1 },
         filters: ["address"],
         selected: null,
         frozen: true,
@@ -825,8 +828,11 @@ describe("graph Save View contract", () => {
         first.container.querySelector(".graph-save-feedback"),
       ).toHaveAttribute("data-state", "success"),
     );
+    // Focus centres the node at the fitted scale.
+    const k = saved.payload!.zoom!.k;
+    expect(saved.payload!.zoom!.x).toBeCloseTo(450 - 100 * k, 6);
+    expect(saved.payload!.zoom!.y).toBeCloseTo(325 - 150 * k, 6);
     expect(saved.payload).toMatchObject({
-      zoom: { x: 350, y: 175, k: 1 },
       positions: { "company:1": { x: 100, y: 150, pinned: true } },
       filters: ["address"],
       selected: "company:1",
@@ -854,8 +860,8 @@ describe("graph Save View contract", () => {
     ).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("Director")).not.toBeChecked();
     expect(
-      second.container.querySelector(".graph-canvas > svg > g"),
-    ).toHaveAttribute("transform", "translate(350,175) scale(1)");
+      screen.getByText("Saved view restored and fitted to the screen."),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save view" }));
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4));
     expect(JSON.parse(String(fetcher.mock.calls[3][1].body)).revision).toBe(5);
@@ -947,6 +953,13 @@ describe("graph Save View contract", () => {
     const canvas = container.querySelector<HTMLDivElement>(".graph-canvas")!,
       svg = canvas.querySelector("svg")!;
     await waitFor(() => expect("__transition" in svg).toBe(false));
+    const focused = Number(
+      /scale\(([\d.]+)\)/.exec(
+        container
+          .querySelector(".graph-canvas > svg > g")!
+          .getAttribute("transform")!,
+      )![1],
+    );
     fireEvent.keyDown(canvas, { key: "ArrowRight" });
     fireEvent.keyDown(canvas, { key: "+" });
     const manual = container
@@ -964,7 +977,7 @@ describe("graph Save View contract", () => {
     );
     expect(
       JSON.parse(localStorage.getItem(graphStorageKey(graph.cluster))!).zoom.k,
-    ).toBe(1.25);
+    ).toBeCloseTo(focused * 1.25, 6);
   });
 
   it("collects API-valid minimum zoom after fitting an extremely wide saved layout", async () => {
@@ -1373,14 +1386,94 @@ describe("graph canvas controls", () => {
     expect(container.querySelectorAll(".graph-filter-count")).toHaveLength(5);
   });
 
+  it("keeps shown labels readable when zoomed out without enlarging close views", () => {
+    expect(labelScaleFor(1)).toBe(1);
+    expect(labelScaleFor(0.75)).toBe(1);
+    expect(labelScaleFor(0.5)).toBe(1.5);
+    expect(labelScaleFor(0.05)).toBe(3);
+  });
+
+  it("refits a saved camera that shrinks the graph into a corner", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(650);
+    localStorage.setItem(
+      graphStorageKey(graph.cluster),
+      JSON.stringify({ ...saved, zoom: { x: 0, y: 0, k: 0.2 } }),
+    );
+    const view = render(<GraphExplorer graph={graph} />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save view" })).toBeEnabled(),
+    );
+    const transform = view.container
+      .querySelector(".graph-canvas > svg > g")!
+      .getAttribute("transform")!;
+    expect(Number(/scale\(([\d.]+)\)/.exec(transform)![1])).toBeGreaterThan(
+      0.5,
+    );
+    expect(
+      screen.getByText("Saved view restored and fitted to the screen."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a saved camera that shows a larger graph below the legend", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(650);
+    const size = SAVED_VIEW_FIT_NODES + 4;
+    const companies: GraphNode[] = Array.from({ length: size }, (_, i) => ({
+      id: `company:${i + 1}`,
+      kind: "company",
+      name: `Synthetic Company ${i + 1}`,
+      bin: String(i + 1).padStart(12, "0"),
+      company_id: i + 1,
+    }));
+    const larger: GraphResponse = {
+      ...graph,
+      graph: {
+        nodes: [...companies, nodes[2]],
+        links: companies.map((node, i) =>
+          edge(`ring-${i}`, node.id, "contact:1"),
+        ),
+      },
+    };
+    const positions = Object.fromEntries(
+      [...companies, nodes[2]].map((node, i) => [
+        node.id,
+        {
+          x: i < size ? 220 * Math.cos((2 * Math.PI * i) / size) : 0,
+          y: i < size ? 160 * Math.sin((2 * Math.PI * i) / size) : 0,
+          pinned: true,
+        },
+      ]),
+    );
+    localStorage.setItem(
+      graphStorageKey(larger.cluster),
+      JSON.stringify({
+        positions,
+        zoom: { x: 450, y: 380, k: 1 },
+        frozen: true,
+      }),
+    );
+    const view = render(<GraphExplorer graph={larger} />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save view" })).toBeEnabled(),
+    );
+    expect(
+      view.container.querySelector(".graph-canvas > svg > g"),
+    ).toHaveAttribute("transform", "translate(450,380) scale(1)");
+  });
+
   it("zooms with the canvas buttons, records the zoom band and fits with F", async () => {
     const { canvas, layer } = await mount();
     expect(canvas.dataset.zoomLevel).toBe("near");
+    const start = Number(/scale\(([\d.]+)\)/.exec(layer()!)![1]);
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
-    expect(layer()).toMatch(/scale\(0\.4096\d*\)/);
+    expect(Number(/scale\(([\d.]+)\)/.exec(layer()!)![1])).toBeCloseTo(
+      start * 0.4096,
+      6,
+    );
     expect(canvas.dataset.zoomLevel).toBe("far");
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     expect(canvas.dataset.zoomLevel).toBe("mid");

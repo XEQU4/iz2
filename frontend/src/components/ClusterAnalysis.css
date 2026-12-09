@@ -153,6 +153,25 @@
   margin-top: 2px;
   color: #bcbcbc;
 }
+/* One line telling the two measures apart. */
+.cluster-detail-page .priority-difference {
+  margin: 10px 0 0 25px;
+  font-size: 10px;
+  color: #a9a9a9;
+  line-height: 1.7;
+}
+/* Contact findings that earn no points, with the reason. */
+.cluster-detail-page .priority-uncredited li {
+  color: #9a9a9a;
+}
+.cluster-detail-page .priority-uncredited li > span small {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.5;
+}
+.cluster-detail-page .priority-uncredited li > strong {
+  color: #9a9a9a;
+}
 .cluster-detail-page .priority-contributions {
   border-top: 1px solid #404040;
   margin-top: 23px;

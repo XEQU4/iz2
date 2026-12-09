@@ -1045,9 +1045,19 @@ export function ContractPreview({
                       className="entity-contract-title"
                       data-label={t("Contract")}
                     >
-                      <strong>
-                        {contract.title || t("Untitled contract")}
+                      {/* The registry list gives the method; the subject comes
+                          from the contract card once it has been read. */}
+                      <strong
+                        className={contract.subject ? undefined : "dir-missing"}
+                      >
+                        {contract.subject || t("Subject not loaded yet")}
                       </strong>
+                      {(contract.procurement_method ||
+                        (!contract.subject && contract.title)) && (
+                        <span className="entity-subline">
+                          {contract.procurement_method || contract.title}
+                        </span>
+                      )}
                       <span className="entity-subline entity-mono">
                         {contract.contract_number || t("Number not recorded")}{" "}
                         <ExternalSource

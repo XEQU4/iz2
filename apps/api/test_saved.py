@@ -1,6 +1,7 @@
 """Offline API history, privacy, GET purity and personal-view concurrency checks."""
 from copy import deepcopy
-from datetime import timedelta
+from datetime import date, timedelta
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -11,13 +12,15 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.contracts.models import Contract
 from apps.ai.models import AnalysisSnapshot, AnalysisState, Explanation, AnalysisJob
 from apps.ai.services import prepare_analysis
 from apps.ai.tests import AnalysisFixtures
 from apps.companies.models import Supplier
 from apps.graph.models import RiskCluster, GraphSnapshot, GraphViewState
 from apps.graph.services import rebuild_clusters
-from apps.ingestion.models import SourceObservation
+from apps.ingestion.models import IngestionRun, SourceObservation
+from apps.ingestion.services import save_contract
 from apps.ingestion.tests.helpers import verified_role
 from apps.owners.models import Director
 from .saved import SourceReferenceSerializer
@@ -298,9 +301,18 @@ class SavedApiTests(AnalysisFixtures, TestCase):
         rebuild_clusters()
         self.cluster.refresh_from_db()
         self.arrears(self.companies[0], '123.45')
+        run = IngestionRun.objects.create(mode='head')
+        for number, company in enumerate(self.companies[:2], start=1):
+            save_contract(run, {'contract_number': f'E-{number}/00', 'contract_gos_id': 700 + number,
+                                'supplier_bin': company.bin, 'customer_bin': '000000000990',
+                                'supplier_name': company.name, 'customer_name': 'Synthetic customer',
+                                'amount': Decimal('10.00'), 'sign_date': date(2026, 3, 1),
+                                'subject': 'Synthetic method'})
+        # The registry list gives the method; the real subject comes from the contract card.
+        Contract.objects.filter(contract_number='E-1/00').update(subject='Synthetic subject')
         analysis, _ = prepare_analysis(self.cluster.pk)
         snapshot_id = self.cluster.current_snapshot_id
-        items = self.get_json(f'/api/v1/snapshots/{snapshot_id}/evidence/')['results']
+        items = self.get_json(f'/api/v1/snapshots/{snapshot_id}/evidence/?page_size=100')['results']
         refs = {item['id'] for item in items}
         for finding in analysis.findings:
             for reference in finding['evidence']:
@@ -308,6 +320,14 @@ class SavedApiTests(AnalysisFixtures, TestCase):
                 self.assertIn(identifier, refs)
                 detail = self.get_json(f'/api/v1/snapshots/{snapshot_id}/evidence/{identifier}/')
                 self.assertEqual(detail['graph_snapshot_id'], snapshot_id)
+        contracts = [item for item in items if item['kind'] == 'contract_record']
+        self.assertTrue(contracts)
+        for item in contracts:
+            # Labelled by the public number and subject, never by the row id alone.
+            contract = Contract.objects.get(pk=item['contract_id'])
+            self.assertEqual(item['contract_number'], contract.contract_number)
+            self.assertEqual(item['contract_subject'], contract.subject or None)
+            self.assertEqual(item['company_id'], contract.supplier_id)
         observation_ref = self.get_json(f'/api/v1/snapshots/{snapshot_id}/evidence/observation:{role.source_observation_id}/')
         self.assertEqual(observation_ref['status'], 'success')
         self.assertNotIn('normalized_values', observation_ref)

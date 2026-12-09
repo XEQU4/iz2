@@ -379,6 +379,95 @@ it("shows role dates, group neighbours and shared customers for a verified ident
   expect(within(shared).getByText(/BIN 000000000901/)).toBeInTheDocument();
 });
 
+it("folds empty relationship sections into one line and shows a single observation date", async () => {
+  const lonely = {
+    ...director,
+    id: 25,
+    full_name: "Synthetic Lone Director",
+    companies: [
+      {
+        ...director.companies[0],
+        observed_since: "2026-12-01",
+        observed_last: "2026-12-01",
+      },
+    ],
+    company_count: 1,
+    related_suppliers: [],
+    related_supplier_count: 0,
+    shared_customers: [],
+    shared_customer_count: 0,
+    related_group_count: 0,
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input, "http://localhost");
+      const data = url.pathname.endsWith("/people/25/")
+        ? lonely
+        : { count: 0, results: [], next: null, previous: null };
+      return new Response(JSON.stringify(data), {
+        headers: { "content-type": "application/json" },
+      });
+    }),
+  );
+  open("/people/25");
+  await screen.findByRole("heading", { name: "Synthetic Lone Director" });
+  expect(screen.getByText("Observed 01 Dec 2026")).toBeInTheDocument();
+  expect(screen.queryByText(/Observed since 01 Dec 2026 to/)).toBeNull();
+  expect(
+    screen.getByText("No related suppliers, shared customers or groups."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("region", { name: "Related suppliers" }),
+  ).toBeNull();
+  expect(screen.queryByRole("region", { name: "Shared customers" })).toBeNull();
+});
+
+it("names a contract by its subject and keeps the method on a second line", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input, "http://localhost");
+      const empty = { count: 0, results: [], next: null, previous: null };
+      const data = url.pathname.endsWith("/companies/17/")
+        ? company
+        : url.pathname.endsWith("/contracts/")
+          ? {
+              ...empty,
+              count: 2,
+              results: [
+                {
+                  id: 1,
+                  contract_number: "S-1/00",
+                  title: "Synthetic single-source method",
+                  subject: "",
+                  procurement_method: "Synthetic single-source method",
+                  amount: "10.00",
+                },
+                {
+                  id: 2,
+                  contract_number: "S-2/00",
+                  title: "Synthetic tender method",
+                  subject: "Synthetic paper supply",
+                  procurement_method: "Synthetic tender method",
+                  amount: "20.00",
+                },
+              ],
+            }
+          : empty;
+      return new Response(JSON.stringify(data), {
+        headers: { "content-type": "application/json" },
+      });
+    }),
+  );
+  open("/companies/17");
+  expect(await screen.findByText("Synthetic paper supply")).toBeInTheDocument();
+  expect(screen.getByText("Subject not loaded yet")).toBeInTheDocument();
+  expect(screen.getAllByText("Synthetic single-source method")[0]).toHaveClass(
+    "entity-subline",
+  );
+});
+
 it("shows dated register entries and keeps a failed search unknown", async () => {
   const listed: typeof company & { register_check: RegisterCheck } = {
     ...company,

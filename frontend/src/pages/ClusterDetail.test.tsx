@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { ClusterDetail } from "./ClusterDetail";
+import { ClusterDetail, groupEvidence } from "./ClusterDetail";
 import type {
   AnalysisResponse,
   AnalysisSnapshot,
@@ -527,5 +527,46 @@ describe("directory context in saved group details", () => {
     expect(fetcher.mock.calls.every((call) => call[1].method === "GET")).toBe(
       true,
     );
+  });
+});
+
+describe("saved evidence grouping", () => {
+  const edge = (
+    id: string,
+    company: number,
+    target: string,
+    type = "phone",
+  ) => ({
+    id: `evidence-${id}`,
+    kind: "graph_edge",
+    graph_snapshot_id: 1,
+    graph_edge: {
+      id,
+      source: `company:${company}`,
+      target,
+      type,
+      value: "Shared phone",
+      company_id: company,
+      confidence: "0.700",
+      valid_from: null,
+      valid_until: null,
+      temporal_status: "current",
+      evidence: [],
+      limitations: [],
+    },
+  });
+  it("puts one shared fact on one row with every company it links", () => {
+    const rows = groupEvidence([
+      edge("a", 1, "phone:1"),
+      edge("b", 2, "phone:1"),
+      edge("c", 2, "phone:1"),
+      edge("d", 1, "address:9", "address"),
+      { id: "contract-5", kind: "contract", graph_snapshot_id: 1 },
+    ]);
+    expect(rows).toHaveLength(3);
+    expect(rows[0].companies).toEqual([1, 2]);
+    expect(rows[0].records).toHaveLength(3);
+    expect(rows[1].companies).toEqual([1]);
+    expect(rows[2].companies).toEqual([]);
   });
 });

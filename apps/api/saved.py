@@ -13,6 +13,7 @@ from drf_spectacular.utils import extend_schema, extend_schema_field
 
 from apps.ai.models import AnalysisSnapshot, AnalysisState, Explanation
 from apps.ai.services import saved_analysis, historical_explanation
+from apps.contracts.models import Contract
 from apps.graph.models import GraphSnapshot, RiskCluster
 from apps.graph.view_states import saved_view, save_view, remove_view, ViewConflict
 from apps.ingestion.models import SourceObservation
@@ -660,10 +661,14 @@ class SnapshotEvidenceSerializer(serializers.Serializer):
     status = serializers.CharField(required=False)
     parser_version = serializers.CharField(required=False, allow_blank=True)
     company_id = serializers.IntegerField(required=False, allow_null=True)
+    contract_number = serializers.CharField(required=False, allow_blank=True,
+        help_text='Public contract number of a contract record.')
+    contract_subject = serializers.CharField(required=False, allow_null=True,
+        help_text='Contract subject as saved now; null until the contract details are loaded.')
 
 
 def snapshot_evidence(snapshot):
-    records, observation_ids = {}, set()
+    records, observation_ids, contract_ids = {}, set(), set()
     for edge in snapshot.payload.get('links', []):
         key = 'graph_edge:' + str(edge['id'])
         records[key] = {'id': key, 'kind': 'graph_edge', 'graph_snapshot_id': snapshot.pk, 'graph_edge': edge}
@@ -687,6 +692,13 @@ def snapshot_evidence(snapshot):
                     'url': safe_source_url(ref.get('url')), 'observation_id' if kind == 'observation' else 'contract_id': pk})
                 if kind == 'observation':
                     observation_ids.add(pk)
+                else:
+                    contract_ids.add(pk)
+    # A contract record is labelled by its public number and subject, not its row id.
+    for contract in Contract.objects.filter(pk__in=contract_ids).only('pk', 'contract_number', 'subject', 'supplier_id'):
+        item = records['contract_record:' + str(contract.pk)]
+        item.update(contract_number=contract.contract_number or '', contract_subject=contract.subject or None,
+                    company_id=contract.supplier_id)
     # Only metadata for IDs already copied into this snapshot is navigable.
     for observation in SourceObservation.objects.filter(pk__in=observation_ids).only(
             'pk', 'supplier_id', 'status', 'parser_version', 'observed_at', 'source'):

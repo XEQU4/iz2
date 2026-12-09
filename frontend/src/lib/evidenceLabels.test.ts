@@ -5,7 +5,14 @@ import {
   ShieldAlertIcon,
   DatabaseIcon,
 } from "lucide-react";
-import { evidenceIcon, sourceLabel, strengthLabel } from "./evidenceLabels";
+import {
+  edgeValueText,
+  evidenceIcon,
+  sourceLabel,
+  strengthLabel,
+} from "./evidenceLabels";
+import { formatTextAmounts } from "./utils";
+import { setLanguage } from "../i18n";
 import type { SnapshotEvidence } from "./types";
 
 const record = (extra: Partial<SnapshotEvidence>): SnapshotEvidence => ({
@@ -48,5 +55,31 @@ describe("saved evidence labels", () => {
       ),
     ).toBe(MapPinIcon);
     expect(evidenceIcon(record({ source: "unknown" }))).toBe(DatabaseIcon);
+  });
+});
+
+describe("masked contact values", () => {
+  it("says the value is hidden instead of repeating the label", () => {
+    expect(edgeValueText("phone", "Shared phone")).toBe("number hidden");
+    expect(edgeValueText("email", "Shared email")).toBe("email hidden");
+    expect(edgeValueText("address", "Almaty, Abai 1")).toBe("Almaty, Abai 1");
+    setLanguage("ru");
+    try {
+      expect(edgeValueText("phone", "Shared phone")).toBe("номер скрыт");
+    } finally {
+      setLanguage("en");
+    }
+  });
+});
+
+describe("amounts in saved prose", () => {
+  it("formats tenge amounts for display without touching other numbers", () => {
+    const text = formatTextAmounts(
+      "Contract 12/00 for 345100.00 тенге, 3 companies.",
+    );
+    expect(text).not.toContain("345100.00");
+    expect(text).toMatch(/345[,\s\u00a0\u202f]100/);
+    expect(text).toContain("12/00");
+    expect(text).toContain("3 companies");
   });
 });

@@ -22,9 +22,12 @@ export function ObservedWindow({
     ? formatDate(window.observed_since)
     : t("unknown");
   const last = window.observed_last ? formatDate(window.observed_last) : "…";
-  const text = window.observed_ended
-    ? t("Observed from {since} to {last}", { since, last })
-    : t("Observed since {since} to {last}", { since, last });
+  const text =
+    window.observed_since && window.observed_since === window.observed_last
+      ? t("Observed {date}", { date: since })
+      : window.observed_ended
+        ? t("Observed from {since} to {last}", { since, last })
+        : t("Observed since {since} to {last}", { since, last });
   return (
     <span className="observed-window" title={tip ? undefined : t(WINDOW_NOTE)}>
       <span>{text}</span>
