@@ -114,8 +114,11 @@
   border-radius: var(--radius-sm, 6px);
   background: #141619e6;
 }
+/* Items never shrink: Firefox measures an item's minimum width without the
+   mark's size, so a shrinking item let its text run into the next mark. */
 .graph-workspace .graph-legend-item {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   color: #c9ccd2;
@@ -123,7 +126,8 @@
   font-size: 12px;
 }
 .graph-workspace .legend-mark {
-  flex: 0 0 18px;
+  flex: none;
+  width: 18px;
   height: 14px;
   display: inline-block;
 }
@@ -135,12 +139,12 @@
   clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
 }
 .graph-workspace .legend-person {
-  flex-basis: 14px;
+  width: 14px;
   border-radius: 50%;
   background: radial-gradient(circle, #ede9fe 0 30%, #a78bfa 32% 100%);
 }
 .graph-workspace .legend-contact {
-  flex-basis: 8px;
+  width: 8px;
   height: 8px;
   margin: 0 5px;
   border-radius: 50%;
@@ -156,7 +160,7 @@
 }
 /* Contract layer: neutral slate, so it never reads as a relationship colour. */
 .graph-workspace .legend-customer {
-  flex-basis: 12px;
+  width: 12px;
   height: 12px;
   margin: 0 3px;
   border-radius: 50%;
@@ -736,7 +740,7 @@ html[data-motion="off"] .graph-workspace .graph-particle {
   stroke: #f8717199;
 }
 .graph-workspace .legend-flag {
-  flex-basis: 14px;
+  width: 14px;
   border-radius: 50%;
   border: 2px solid #fbbf24;
   outline: 2px dashed #f87171;
