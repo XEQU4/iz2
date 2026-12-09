@@ -18,6 +18,21 @@
 
 IZ2 is a thesis prototype for researchers and procurement reviewers. It collects public records about suppliers, their directors and owners, and their contracts, keeps the source and date of every fact, and groups suppliers only where the evidence is strong. Everything on screen can be traced back to a saved source record.
 
+**Start and stop on Windows** (from the repository root):
+
+| Situation | Command |
+| --- | --- |
+| At home, phone on the same Wi-Fi, with collection | `scripts\iz2.cmd -Lan -Collect` |
+| Any other network, with collection | `scripts\iz2.cmd -Collect` |
+| Site only, no collection | `scripts\iz2.cmd` (add `-Lan` at home) |
+| After frontend changes | add `-Build` to any start command |
+| Restart the site, keep collection running | run the same start command again |
+| Status | `scripts\iz2.cmd -Action Status` |
+| Stop collection only | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\background.ps1 -Action Stop` |
+| Stop everything (site and collection) | `scripts\iz2.cmd -Action Stop` |
+
+`-Lan` works only on the network recorded as home (gateway and router MAC); elsewhere the site stays on `127.0.0.1`. Details are in [Windows launcher](#windows-workstation-one-command) below.
+
 <img src="docs/assets/overview.png" width="1100" alt="IZ2 Overview with the silver moon, star field and the connection sphere">
 
 All screenshots show fictional demonstration data from an isolated database. No working records or credentials are shown.
