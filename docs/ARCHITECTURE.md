@@ -123,7 +123,10 @@ debt, and company debt is not assigned to a director or owner.
 Groups use evidence graph 5 (`apps.graph.evidence_v5`). It indexes suppliers
 only and joins two suppliers when they share a verified person (current director
 or confirmed owner) or when the same pair shares at least two different contact
-types; membership is transitive. Every other shared contact below the common-
+types; membership is transitive. A contact value (address, phone or email) shared
+by more than 20 suppliers is a common contact (`COMMON_CONTACT_LIMIT` in
+`apps.graph.evidence`): it never joins suppliers or counts towards strength, and
+is shown only as excluded. Every other shared contact below the common-
 contact limit is saved as a `ReviewCandidate`: a weak signal with no review
 priority that never forms a group, kept inactive when it stops applying. Groups
 that no longer meet the rule retire with their snapshots, text and lineage.

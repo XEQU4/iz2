@@ -31,7 +31,7 @@ IZ2 is a thesis prototype for researchers and procurement reviewers. It collects
 | Stop collection only | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\background.ps1 -Action Stop` |
 | Stop everything (site and collection) | `scripts\iz2.cmd -Action Stop` |
 
-`-Lan` works only on the network recorded as home (gateway and router MAC); elsewhere the site stays on `127.0.0.1`. Details are in [Windows launcher](#windows-workstation-one-command) below.
+The commands are the same in Command Prompt (cmd) and PowerShell, typed from the repository root. `-Lan` works only on the network recorded as home (gateway and router MAC); elsewhere the site stays on `127.0.0.1`. Details are in [Windows launcher](#windows-workstation-one-command) below.
 
 <img src="docs/assets/overview.png" width="1100" alt="IZ2 Overview with the silver moon, star field and the connection sphere">
 
