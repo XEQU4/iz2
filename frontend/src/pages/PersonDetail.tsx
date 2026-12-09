@@ -2,9 +2,15 @@ import { ArrowLeftIcon, ArrowRightIcon, FileTextIcon } from "lucide-react";
 import { useI18n } from "../i18n";
 import { Link, useParams } from "react-router-dom";
 import { useApi } from "../lib/api";
-import { formatCount } from "../lib/utils";
+import { formatCount, formatDate, formatMoney } from "../lib/utils";
+import { LEVEL_LABELS, SIGNAL_LABELS } from "../lib/evidenceLabels";
 import { companyNameParts, shortRegion, titleCase } from "../lib/names";
-import type { PersonCompanyCard, PersonDetail as Person } from "../lib/types";
+import type {
+  PersonCompanyCard,
+  PersonDetail as Person,
+  RelatedSupplier,
+  SharedCustomer,
+} from "../lib/types";
 import { EntityState } from "./Companies";
 import { RoleSection } from "./CompanyDetail";
 import { RelatedGroups } from "./EntityEvidence";
@@ -62,6 +68,18 @@ function CompanyCard({ company }: { company: PersonCompanyCard }) {
           {roleName(company.roles, t)}
           {company.is_current ? "" : ` · ${t("earlier")}`}
         </span>
+        {(company.start_date || company.end_date) && (
+          <span
+            className="profile-company-dates"
+            title={t("Role dates from the source")}
+          >
+            {company.start_date && company.end_date
+              ? `${formatDate(company.start_date)} – ${formatDate(company.end_date)}`
+              : company.start_date
+                ? t("since {date}", { date: formatDate(company.start_date) })
+                : t("until {date}", { date: formatDate(company.end_date) })}
+          </span>
+        )}
         {company.region && (
           <span className="profile-region" title={company.region}>
             {shortRegion(company.region)}
@@ -76,6 +94,151 @@ function CompanyCard({ company }: { company: PersonCompanyCard }) {
       </span>
       <ArrowRightIcon className="profile-company-arrow" aria-hidden="true" />
     </BorderGlowLink>
+  );
+}
+
+/** Another member of a saved group: its strongest direct evidence to this person's companies. */
+function RelatedSupplierCard({
+  supplier,
+  companies,
+}: {
+  supplier: RelatedSupplier;
+  companies: Map<number, string>;
+}) {
+  const { t } = useI18n();
+  const { form, display } = companyNameParts(
+    supplier.name || t("Company #{id}", { id: supplier.id }),
+  );
+  const via = supplier.via_company_id
+    ? companies.get(supplier.via_company_id)
+    : undefined;
+  return (
+    <BorderGlowLink
+      className="profile-company-card"
+      to={`/companies/${supplier.id}`}
+    >
+      <span className="profile-company-top">
+        <Monogram name={display} organisation={supplier.name} />
+        <span className="profile-company-name">
+          <strong className="dir-clamp" title={supplier.name}>
+            {display}
+          </strong>
+          <span className="profile-tags">
+            {form && <span className="dir-form">{form}</span>}
+            {supplier.bin && (
+              <span className="dir-mono">
+                {t("BIN")} {supplier.bin}
+              </span>
+            )}
+          </span>
+        </span>
+      </span>
+      <span className="profile-company-facts">
+        {supplier.strength ? (
+          <span className="profile-strength" data-strength={supplier.strength}>
+            {t(LEVEL_LABELS[supplier.strength])}
+          </span>
+        ) : (
+          <span className="profile-strength">
+            {t("Through other group members")}
+          </span>
+        )}
+        {!!supplier.signals.length && (
+          <span className="profile-company-contracts">
+            {supplier.signals
+              .map((signal) => t(SIGNAL_LABELS[signal]))
+              .join(" · ")}
+          </span>
+        )}
+      </span>
+      {(via || supplier.groups.length > 1) && (
+        <span className="profile-company-via">
+          {via &&
+            t("with {company}", { company: companyNameParts(via).display })}
+          {via && supplier.groups.length > 1 ? " · " : ""}
+          {supplier.groups.length > 1 &&
+            t("{count} groups", { count: supplier.groups.length })}
+        </span>
+      )}
+      <ArrowRightIcon className="profile-company-arrow" aria-hidden="true" />
+    </BorderGlowLink>
+  );
+}
+
+function SharedCustomers({
+  customers,
+  count,
+}: {
+  customers: SharedCustomer[];
+  count: number;
+}) {
+  const { t } = useI18n();
+  return (
+    <ProfileSection
+      id="shared-customers"
+      title={t("Shared customers")}
+      label={t("Shared customers")}
+      count={formatCount(count)}
+      tip={t(
+        "Customers that signed contracts with at least two of this person’s companies. Each contract is counted once by its current version. Buying from several suppliers is ordinary procurement and is not evidence of a relationship.",
+      )}
+    >
+      {customers.length ? (
+        <div className="table-scroll profile-table">
+          <table className="data-table entity-table profile-customer-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("Customer")}</th>
+                <th scope="col">{t("Companies")}</th>
+                <th scope="col">{t("Contracts")}</th>
+                <th scope="col">{t("Amount")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {customers.map((customer) => (
+                <tr key={customer.id}>
+                  <td data-label={t("Customer")}>
+                    <Link
+                      className="entity-inline-link"
+                      to={`/companies/${customer.id}`}
+                      title={customer.name}
+                    >
+                      {companyNameParts(customer.name).display}
+                    </Link>
+                    {customer.bin && (
+                      <span className="entity-subline">
+                        {t("BIN")} {customer.bin}
+                      </span>
+                    )}
+                  </td>
+                  <td className="entity-mono" data-label={t("Companies")}>
+                    {formatCount(customer.supplier_count)}
+                  </td>
+                  <td className="entity-mono" data-label={t("Contracts")}>
+                    {formatCount(customer.contracts)}
+                  </td>
+                  <td className="entity-mono" data-label={t("Amount")}>
+                    {formatMoney(customer.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyLine>
+          {t("No customer bought from two or more of these companies.")}
+        </EmptyLine>
+      )}
+      {count > customers.length && (
+        <EmptyLine>
+          {t("Showing {shown} of {count}, largest first.", {
+            shown: customers.length,
+            count,
+          })}
+        </EmptyLine>
+      )}
+    </ProfileSection>
   );
 }
 
@@ -122,8 +285,19 @@ export function PersonDetail() {
     shownChips.length;
   const namesakes = person.same_name_count ?? 0;
   const pending = person.pending_match_count ?? 0;
+  const related = person.related_suppliers;
+  const customers = person.shared_customers;
+  const companyNames = new Map(
+    (companies ?? []).map((company) => [company.id, company.name]),
+  );
   const sections = [
     ...(companies ? [{ id: "companies", title: t("Companies") }] : []),
+    ...(related
+      ? [{ id: "related-suppliers", title: t("Related suppliers") }]
+      : []),
+    ...(customers
+      ? [{ id: "shared-customers", title: t("Shared customers") }]
+      : []),
     { id: "related-groups", title: t("Groups") },
     { id: "directorships", title: t("Role records") },
   ];
@@ -234,6 +408,49 @@ export function PersonDetail() {
             </EmptyLine>
           )}
         </ProfileSection>
+      )}
+      {related && (
+        <ProfileSection
+          id="related-suppliers"
+          title={t("Related suppliers")}
+          label={t("Related suppliers")}
+          count={formatCount(person.related_supplier_count ?? related.length)}
+          tip={t(
+            "Other companies in active saved groups with this person’s companies, strongest evidence first. The level comes from saved evidence between the pair; it is not a score or a finding.",
+          )}
+        >
+          {related.length ? (
+            <div className="profile-company-grid">
+              {related.map((supplier) => (
+                <RelatedSupplierCard
+                  key={supplier.id}
+                  supplier={supplier}
+                  companies={companyNames}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyLine>
+              {t(
+                "No saved group links these companies to other suppliers. A name alone does not connect companies.",
+              )}
+            </EmptyLine>
+          )}
+          {(person.related_supplier_count ?? 0) > related.length && (
+            <EmptyLine>
+              {t("Showing {shown} of {count}; see the groups below.", {
+                shown: related.length,
+                count: person.related_supplier_count ?? 0,
+              })}
+            </EmptyLine>
+          )}
+        </ProfileSection>
+      )}
+      {customers && (
+        <SharedCustomers
+          customers={customers}
+          count={person.shared_customer_count ?? customers.length}
+        />
       )}
       <RelatedGroups key={`person-${id}`} personId={id} />
       <RoleSection kind="directorships" personId={id} />

@@ -1,14 +1,9 @@
 import { useState } from "react";
 import { translate, useI18n } from "../i18n";
 import { formatCount } from "../lib/utils";
-import { LEVEL_LABELS } from "../lib/evidenceLabels";
+import { LEVEL_LABELS, SIGNAL_LABELS } from "../lib/evidenceLabels";
 import { Badge } from "./ui";
-import type {
-  EvidenceStrength,
-  GraphNode,
-  StrengthLevel,
-  StrengthSignal,
-} from "../lib/types";
+import type { EvidenceStrength, GraphNode, StrengthLevel } from "../lib/types";
 import "./EvidenceStrength.css";
 
 const LEVEL_MEANINGS: Record<StrengthLevel, string> = {
@@ -24,14 +19,6 @@ const GROUP_MEANINGS: Record<StrengthLevel | "none", string> = {
     "Every company is linked to the group through at least medium evidence.",
   weak: "Some companies are linked to the group only through weak evidence.",
   none: "The saved graph does not link every company in this group.",
-};
-
-const SIGNAL_LABELS: Record<StrengthSignal, string> = {
-  director: "Director",
-  owner: "Owner",
-  address: "Address",
-  phone: "Phone",
-  email: "Email",
 };
 
 const VISIBLE_PAIRS = 8;

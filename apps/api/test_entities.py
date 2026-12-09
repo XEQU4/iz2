@@ -128,7 +128,8 @@ class EntityApiTests(TestCase):
         self.assertEqual(body['related_group_count'], 0)
         self.assertEqual(body['companies'], [{
             'id': self.company.pk, 'name': self.company.name, 'bin': self.company.bin, 'region': '',
-            'roles': ['director'], 'is_current': True, 'supplier_contract_count': 1}])
+            'roles': ['director'], 'is_current': True, 'supplier_contract_count': 1,
+            'start_date': None, 'end_date': None}])
         self.assertNotIn(person.iin, str(body))
 
     def test_current_people_filter_keeps_history_and_does_not_duplicate_roles(self):

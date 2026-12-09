@@ -89,6 +89,18 @@ export const LEVEL_LABELS: Record<"strong" | "medium" | "weak", string> = {
   weak: "Weak evidence",
 };
 
+/** Kinds of shared evidence behind a pair's strength level. */
+export const SIGNAL_LABELS: Record<
+  "director" | "owner" | "address" | "phone" | "email",
+  string
+> = {
+  director: "Director",
+  owner: "Owner",
+  address: "Address",
+  phone: "Phone",
+  email: "Email",
+};
+
 /** Statuses of a normal retrieval: the row shows no status for them. */
 export const ROUTINE_STATUSES = new Set(["success", "succeeded", "completed"]);
 

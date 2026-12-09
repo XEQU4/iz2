@@ -22,6 +22,7 @@ from apps.owners.querysets import is_confirmed_role
 
 from .common import ApiDetailView, ApiListView, EmptyQuerySerializer, ListQuerySerializer, safe_source_url
 from .catalogue import company_profile_scope, person_role_scope
+from .person_profile import related_suppliers, shared_customers
 
 
 class CompanyQuerySerializer(ListQuerySerializer):
@@ -443,6 +444,36 @@ class PersonCompanyCardSerializer(serializers.Serializer):
         help_text='Saved role kinds at this company; a director is not an owner.')
     is_current = serializers.BooleanField(help_text='At least one role is observed as current.')
     supplier_contract_count = serializers.IntegerField()
+    start_date = serializers.DateField(allow_null=True,
+        help_text='Earliest role start the source gives; null when no source gives one.')
+    end_date = serializers.DateField(allow_null=True,
+        help_text='Latest role end when every role has ended with a known date; otherwise null.')
+
+
+class RelatedGroupLevelSerializer(serializers.Serializer):
+    uuid = serializers.UUIDField()
+    level = serializers.ChoiceField(choices=['strong', 'medium', 'weak'], allow_null=True)
+
+
+class RelatedSupplierSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(allow_blank=True)
+    bin = serializers.CharField(allow_blank=True)
+    groups = RelatedGroupLevelSerializer(many=True, help_text='Active saved groups shared with this person\'s companies.')
+    strength = serializers.ChoiceField(choices=['strong', 'medium', 'weak'], allow_null=True,
+        help_text='Strongest direct evidence to one of this person\'s companies; null when linked only through others.')
+    signals = serializers.ListField(child=serializers.ChoiceField(
+        choices=['director', 'owner', 'address', 'phone', 'email']))
+    via_company_id = serializers.IntegerField(allow_null=True)
+
+
+class SharedCustomerSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    bin = serializers.CharField(allow_blank=True)
+    supplier_count = serializers.IntegerField(help_text='How many of this person\'s companies supplied it.')
+    contracts = serializers.IntegerField(help_text='Contracts, each family counted once by its current version.')
+    amount = serializers.DecimalField(max_digits=22, decimal_places=2)
 
 
 class PersonDetailSerializer(PersonSerializer):
@@ -451,10 +482,16 @@ class PersonDetailSerializer(PersonSerializer):
     companies = serializers.SerializerMethodField()
     company_count = serializers.SerializerMethodField()
     related_group_count = serializers.SerializerMethodField()
+    related_suppliers = serializers.SerializerMethodField()
+    related_supplier_count = serializers.SerializerMethodField()
+    shared_customers = serializers.SerializerMethodField()
+    shared_customer_count = serializers.SerializerMethodField()
 
     class Meta(PersonSerializer.Meta):
         fields = PersonSerializer.Meta.fields + ['same_name_count', 'pending_match_count', 'companies',
-                                                 'company_count', 'related_group_count']
+                                                 'company_count', 'related_group_count', 'related_suppliers',
+                                                 'related_supplier_count', 'shared_customers',
+                                                 'shared_customer_count']
 
     COMPANY_LIMIT = 24
 
@@ -468,15 +505,45 @@ class PersonDetailSerializer(PersonSerializer):
                 company = role.supplier
                 card = cards.setdefault(company.pk, {
                     'id': company.pk, 'name': company.name, 'bin': company.bin, 'region': company.region or '',
-                    'roles': set(), 'is_current': False})
+                    'roles': set(), 'is_current': False, 'starts': [], 'ends': []})
                 card['roles'].add(kind)
                 card['is_current'] = card['is_current'] or role.is_current
+                card['starts'].append(role.start_date)
+                card['ends'].append(role.end_date)
         counts = dict(Contract.objects.current().filter(supplier_id__in=cards).values('supplier_id').annotate(
             total=Count('pk')).values_list('supplier_id', 'total'))
         ordered = sorted(cards.values(), key=lambda card: (not card['is_current'], card['name'], card['id']))
-        person._api_company_cards = [{**card, 'roles': sorted(card['roles']),
-                                      'supplier_contract_count': counts.get(card['id'], 0)} for card in ordered]
+        person._api_company_cards = [{
+            **{key: value for key, value in card.items() if key not in ('starts', 'ends')},
+            'roles': sorted(card['roles']), 'supplier_contract_count': counts.get(card['id'], 0),
+            # Dates only as the source gives them; retrieval time is not an appointment date.
+            'start_date': min((day for day in card['starts'] if day), default=None),
+            'end_date': (max(card['ends']) if not card['is_current'] and card['ends']
+                         and all(card['ends']) else None)} for card in ordered]
         return person._api_company_cards
+
+    def _network(self, person):
+        cached = getattr(person, '_api_network', None)
+        if cached is None:
+            ids = [card['id'] for card in self._companies(person)]
+            cached = person._api_network = (related_suppliers(ids), shared_customers(ids))
+        return cached
+
+    @extend_schema_field(RelatedSupplierSerializer(many=True))
+    def get_related_suppliers(self, person):
+        return RelatedSupplierSerializer(self._network(person)[0][0], many=True).data
+
+    @extend_schema_field(serializers.IntegerField(help_text='All related suppliers; the list is capped.'))
+    def get_related_supplier_count(self, person):
+        return self._network(person)[0][1]
+
+    @extend_schema_field(SharedCustomerSerializer(many=True))
+    def get_shared_customers(self, person):
+        return SharedCustomerSerializer(self._network(person)[1][0], many=True).data
+
+    @extend_schema_field(serializers.IntegerField(help_text='All shared customers; the list is capped.'))
+    def get_shared_customer_count(self, person):
+        return self._network(person)[1][1]
 
     @extend_schema_field(PersonCompanyCardSerializer(many=True))
     def get_companies(self, person):

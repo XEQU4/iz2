@@ -941,12 +941,14 @@
 }
 @media (max-width: 760px) {
   .entity-role-table,
+  .profile-customer-table,
   .entity-contract-preview .entity-contract-table {
     display: block;
     min-width: 0;
     width: 100%;
   }
   .entity-role-table thead,
+  .profile-customer-table thead,
   .entity-contract-preview thead {
     position: absolute;
     width: 1px;
@@ -955,11 +957,13 @@
     clip-path: inset(50%);
   }
   .entity-role-table tbody,
+  .profile-customer-table tbody,
   .entity-contract-preview tbody {
     display: block;
     padding: 0 16px;
   }
   .entity-role-table tr,
+  .profile-customer-table tr,
   .entity-contract-preview tr {
     display: block;
     padding: 12px 0;
@@ -969,6 +973,7 @@
     border-radius: 14px;
   }
   .entity-role-table td,
+  .profile-customer-table td,
   .entity-contract-preview .entity-contract-table td {
     display: block;
     min-width: 0;
@@ -980,6 +985,7 @@
     overflow-wrap: anywhere;
   }
   .entity-role-table td::before,
+  .profile-customer-table td::before,
   .entity-contract-preview td::before {
     content: attr(data-label);
     display: block;

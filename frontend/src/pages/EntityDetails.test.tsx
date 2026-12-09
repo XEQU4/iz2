@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
@@ -71,6 +72,64 @@ const company = {
     },
   ],
 };
+const director = {
+  id: 24,
+  full_name: "Synthetic Director",
+  identity_status: "identifier_verified",
+  is_verified: true,
+  same_name_count: 0,
+  pending_match_count: 0,
+  companies: [
+    {
+      id: 31,
+      name: "Synthetic First",
+      bin: "000000000201",
+      region: "",
+      roles: ["director"],
+      is_current: true,
+      supplier_contract_count: 3,
+      start_date: "2019-05-01",
+      end_date: null,
+    },
+    {
+      id: 32,
+      name: "Synthetic Second",
+      bin: "000000000202",
+      region: "",
+      roles: ["director"],
+      is_current: true,
+      supplier_contract_count: 1,
+      start_date: null,
+      end_date: null,
+    },
+  ],
+  company_count: 2,
+  related_suppliers: [
+    {
+      id: 33,
+      name: "Synthetic Neighbour",
+      bin: "000000000203",
+      groups: [
+        { uuid: "00000000-0000-4000-8000-000000000001", level: "medium" },
+      ],
+      strength: "medium",
+      signals: ["address", "phone"],
+      via_company_id: 31,
+    },
+  ],
+  related_supplier_count: 1,
+  shared_customers: [
+    {
+      id: 40,
+      name: "Synthetic Buyer",
+      bin: "000000000901",
+      supplier_count: 2,
+      contracts: 2,
+      amount: "150.00",
+    },
+  ],
+  shared_customer_count: 1,
+};
 beforeEach(() => {
   // Another test file may leave Russian selected in this worker.
   act(() => setLanguage("en"));
@@ -83,15 +142,17 @@ beforeEach(() => {
       reads.push(url);
       const data = url.pathname.endsWith("/companies/17/")
         ? company
-        : url.pathname.endsWith("/people/23/")
-          ? {
-              id: 23,
-              full_name: "Synthetic Namesake",
-              identity_status: "unverified",
-              same_name_count: 2,
-              pending_match_count: 1,
-            }
-          : { count: 0, results: [], next: null, previous: null };
+        : url.pathname.endsWith("/people/24/")
+          ? director
+          : url.pathname.endsWith("/people/23/")
+            ? {
+                id: 23,
+                full_name: "Synthetic Namesake",
+                identity_status: "unverified",
+                same_name_count: 2,
+                pending_match_count: 1,
+              }
+            : { count: 0, results: [], next: null, previous: null };
       return new Response(JSON.stringify(data), {
         headers: { "content-type": "application/json" },
       });
@@ -290,6 +351,24 @@ it("explains separate identities and links search without merging names", async 
     await screen.findByText(/No saved group includes this identity/),
   ).toBeInTheDocument();
 });
+it("shows role dates, group neighbours and shared customers for a verified identity", async () => {
+  open("/people/24");
+  await screen.findByRole("heading", { name: "Synthetic Director" });
+  expect(screen.getByText("since 01 May 2019")).toBeInTheDocument();
+  const related = screen.getByRole("region", { name: "Related suppliers" });
+  expect(within(related).getByText("Medium evidence")).toBeInTheDocument();
+  expect(within(related).getByText("Address · Phone")).toBeInTheDocument();
+  expect(within(related).getByText(/with Synthetic First/)).toBeInTheDocument();
+  expect(
+    within(related).getByRole("link", { name: /Synthetic Neighbour/ }),
+  ).toHaveAttribute("href", "/companies/33");
+  const shared = screen.getByRole("region", { name: "Shared customers" });
+  expect(
+    within(shared).getByRole("link", { name: "Synthetic Buyer" }),
+  ).toHaveAttribute("href", "/companies/40");
+  expect(within(shared).getByText(/BIN 000000000901/)).toBeInTheDocument();
+});
+
 it("shows dated register entries and keeps a failed search unknown", async () => {
   const listed: typeof company & { register_check: RegisterCheck } = {
     ...company,

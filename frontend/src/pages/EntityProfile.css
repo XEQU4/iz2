@@ -669,6 +669,53 @@
   color: var(--accent-blue);
 }
 
+/* Role dates and related-supplier evidence: quiet lines under the card facts. */
+.app-shell .profile-page :is(.profile-company-dates, .profile-company-via) {
+  color: var(--dir-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .profile-page .profile-company-via {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Evidence strength: the same graphite dot as the group directory. */
+.app-shell .profile-page .profile-strength {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #c3c8cf;
+  font-size: 12.5px;
+}
+
+.app-shell .profile-page .profile-strength::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.app-shell .profile-page .profile-strength[data-strength="strong"] {
+  color: #f0f0ee;
+}
+
+.app-shell .profile-page .profile-strength[data-strength="strong"]::before {
+  background: currentColor;
+}
+
+.app-shell .profile-page .profile-strength[data-strength="medium"]::before {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+
+.app-shell .profile-page .profile-strength:not([data-strength]),
+.app-shell .profile-page .profile-strength[data-strength="weak"] {
+  color: #8f959e;
+}
+
 /* Name collisions: one quiet line. */
 .app-shell .profile-page .profile-namesakes {
   display: flex;

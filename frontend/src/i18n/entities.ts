@@ -522,4 +522,25 @@ export const entityMessages: Record<string, string> = {
     "В каждом допсоглашении указана полная сумма договора после него; суммы не складываются.",
   "Subject lines": "Предметы договора",
   "and {count} more lines": "и ещё строк: {count}",
+  "Role dates from the source": "Даты роли из источника",
+  "since {date}": "с {date}",
+  "until {date}": "до {date}",
+  "Related suppliers": "Связанные поставщики",
+  "Shared customers": "Общие заказчики",
+  "Through other group members": "Через других участников группы",
+  "with {company}": "с {company}",
+  "{count} groups": "групп: {count}",
+  Amount: "Сумма",
+  "Customers that signed contracts with at least two of this person’s companies. Each contract is counted once by its current version. Buying from several suppliers is ordinary procurement and is not evidence of a relationship.":
+    "Заказчики, заключившие договоры хотя бы с двумя компаниями этого человека. Каждый договор учитывается один раз по текущей редакции. Закупки у нескольких поставщиков — обычная практика и не доказывают связь между ними.",
+  "No customer bought from two or more of these companies.":
+    "Ни один заказчик не покупал у двух и более из этих компаний.",
+  "Showing {shown} of {count}, largest first.":
+    "Показано {shown} из {count}, сначала крупнейшие.",
+  "Other companies in active saved groups with this person’s companies, strongest evidence first. The level comes from saved evidence between the pair; it is not a score or a finding.":
+    "Другие компании из активных сохранённых групп с компаниями этого человека, сначала с самыми сильными основаниями. Уровень берётся из сохранённых оснований для пары; это не оценка и не вывод.",
+  "No saved group links these companies to other suppliers. A name alone does not connect companies.":
+    "Ни одна сохранённая группа не связывает эти компании с другими поставщиками. Одно лишь имя не связывает компании.",
+  "Showing {shown} of {count}; see the groups below.":
+    "Показано {shown} из {count}; см. группы ниже.",
 };

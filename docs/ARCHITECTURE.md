@@ -152,6 +152,17 @@ contract lines never enter the saved graph, groups, evidence strength, paths,
 neighbourhoods or the saved personal view; the figures are the contracts saved
 now, not frozen with the graph version.
 
+The person profile (`people/<id>/`, `apps.api.person_profile`) starts only from
+the companies behind that saved identity's own role records; people are never
+joined by name. Company cards carry role dates only when the source gives them
+(earliest known start; an end only when no role is current and every end is
+known). Related suppliers are the other members of active saved groups with
+those companies, with the strongest direct pair level and its signals, or none
+when they are linked only through other members (24 shown, total counted).
+Shared customers signed contracts with at least two of those companies, each
+family counted once by its current version (20 largest shown); buying from
+several suppliers is ordinary procurement, not evidence of a relationship.
+
 RiskCluster has a stable UUID; GraphSnapshot and ClusterLineage preserve
 membership/evidence history through changes, splits and merges. Feature indexes
 avoid production all-pairs comparison, but rebuild inputs still traverse the

@@ -143,6 +143,32 @@ export interface PersonDetail extends Person {
   companies?: PersonCompanyCard[];
   company_count?: number;
   related_group_count?: number;
+  /** Other members of active saved groups with these companies; absent from older servers. */
+  related_suppliers?: RelatedSupplier[];
+  related_supplier_count?: number;
+  /** Customers of at least two of these companies; ordinary procurement, not evidence. */
+  shared_customers?: SharedCustomer[];
+  shared_customer_count?: number;
+}
+
+export interface RelatedSupplier {
+  id: number;
+  name: string;
+  bin: string;
+  groups: { uuid: string; level: StrengthLevel | null }[];
+  /** Strongest direct evidence to one of the person's companies; null when linked only through others. */
+  strength: StrengthLevel | null;
+  signals: StrengthSignal[];
+  via_company_id: number | null;
+}
+
+export interface SharedCustomer {
+  id: number;
+  name: string;
+  bin: string;
+  supplier_count: number;
+  contracts: number;
+  amount: string;
 }
 
 export interface PersonCompanyCard {
@@ -153,6 +179,9 @@ export interface PersonCompanyCard {
   roles: ("director" | "owner")[];
   is_current: boolean;
   supplier_contract_count: number;
+  /** Role dates only when the source gives them. */
+  start_date?: string | null;
+  end_date?: string | null;
 }
 
 export interface Person {
