@@ -9,15 +9,14 @@ server yet. Pre-launch findings are in [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
 
 | Item | Notes |
 | --- | --- |
-| VPS in Kazakhstan | Ubuntu 24.04 LTS, public IPv4. Size depends on the AI mode: **template mode** needs at least 2 vCPU, 4 GB RAM and a 40 GB SSD; **local CPU Qwen** (`--ai cpu`) needs 4+ vCPU, 8–16 GB RAM and 60+ GB. Root SSH access with a key. |
+| VPS in Kazakhstan | Ubuntu 24.04 LTS, public IPv4, 2 vCPU, 4 GB RAM, 40 GB SSD. The server runs without a model (template mode); model explanations are generated at home and moved with the database (step 12). Root SSH access with a key. |
 | Domain | `iz2.kz` from a .kz registrar. .kz names must point to servers located in Kazakhstan, which this VPS satisfies. Temporary option: `<ip-with-dashes>.sslip.io`, which works with Let's Encrypt without buying a name. |
 | DNS | An `A` record for the domain pointing to the VPS IPv4. Add `AAAA` only if the VPS has working IPv6. Wait until `dig +short <domain>` returns the IP. |
 | Certificate contact | One email address for Let's Encrypt notices (`ACME_EMAIL`). |
 | SMTP | Host, port, user and password, for example a Gmail app password. Required before opening registration (see SECURITY_REVIEW §3). |
-| Admin address | The fixed public IP you will open the admin from (`ADMIN_ALLOWED_CIDRS=<ip>/32`), or the SSH-tunnel route in step 8. |
+| Admin access | Nothing beyond the SSH key: the admin opens only through an SSH tunnel (step 8). |
 | Database to move | A fresh native backup from the Windows machine (step 5), if the server should start with today's data. |
 | Off-server backup target | Any storage outside this VPS for encrypted copies of dumps. |
-| Approval | Whether to apply the dependency update listed in SECURITY_REVIEW §5 before launch. Recommended: yes, for the DRF advisories. |
 
 Values generated on the server (never typed into chat or committed):
 `SECRET_KEY`, `DB_PASSWORD` and `DJANGO_ADMIN_PATH`, by `prepare_deploy.py`,
@@ -72,16 +71,17 @@ chmod 600 .env.docker
 nano .env.docker
 ```
 
-The first command uses `--ai cpu` instead of `template` for local Qwen.
-
 In `.env.docker` set:
 
 - `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`
 - `EMAIL_HOST`, `EMAIL_PORT=587`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
   `EMAIL_USE_TLS=true`, optionally `DEFAULT_FROM_EMAIL`
-- `ADMIN_ALLOWED_CIDRS=<your fixed public IP>/32`
-- Leave the generated secrets, `COMPOSE_PROJECT_NAME`, the HTTPS flags and
-  `AUTH_TRUSTED_PROXY_CIDRS` as generated.
+- Leave the generated secrets, `COMPOSE_PROJECT_NAME`, the HTTPS flags,
+  `AUTH_TRUSTED_PROXY_CIDRS`, `ADMIN_TUNNEL_ONLY=true` and
+  `ADMIN_ALLOWED_CIDRS=172.30.254.1/32` as generated (step 8 explains the last
+  two).
+- Leave `AI_PROVIDER=template` and `COMPOSE_PROFILES=https`: no Ollama
+  container is started.
 - Leave `ENABLE_SCHEDULED_IMPORT` and `ENABLE_SCHEDULED_KGD` false until
   collection on the server is decided separately. Live collection keeps its
   existing pauses and limits.
@@ -144,20 +144,52 @@ docker compose --env-file .env.docker exec web python manage.py createsuperuser
 - Register one ordinary account through the site and confirm that the
   confirmation email arrives.
 
-## 8. Admin access
+## 8. Admin access (SSH tunnel only)
 
-- With a fixed IP in `ADMIN_ALLOWED_CIDRS`, open
-  `https://iz2.kz/<DJANGO_ADMIN_PATH>/`. Every other address gets 404.
-- Without a fixed IP, use an SSH tunnel:
-  1. Run `ssh -L 8000:127.0.0.1:8000 deploy@<server>`.
-  2. Open `http://127.0.0.1:8000/<DJANGO_ADMIN_PATH>/` once. It gets 404.
-  3. Read the peer address with
-     `docker compose --env-file .env.docker logs --tail=5 web`. It is the
-     first field of the access line.
-  4. Add that address as `/32` to `ADMIN_ALLOWED_CIDRS` and run
-     `docker compose --env-file .env.docker up -d --wait`.
-  5. Only use an address that belongs to Docker's gateway, never the proxy
-     address `172.30.254.2`.
+The admin never answers through Caddy: with `ADMIN_TUNNEL_ONLY=true` every
+relayed request gets 404, whatever address it names. It answers only a direct
+connection from `ADMIN_ALLOWED_CIDRS=172.30.254.1/32`. That is the gateway of
+the fixed `edge` network (`PROXY_SUBNET=172.30.254.0/28`), which is where an
+SSH tunnel to the web container (`172.30.254.3:8000`) arrives from. The
+tunnel does not use the published `127.0.0.1:8000` port, because Docker may
+relay that port from the gateway of the other network.
+
+On the server, once, check the gateway and that the admin answers locally:
+
+```sh
+cd /opt/iz2
+ip -4 -o addr show | grep -F 172.30.254.1/
+ADMIN_PATH="$(grep '^DJANGO_ADMIN_PATH=' .env.docker | cut -d= -f2)"
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: localhost' "http://172.30.254.3:8000/$ADMIN_PATH/login/"
+```
+
+Expected results: the first command prints one line, and `curl` prints `200`.
+
+On Windows, in PowerShell (OpenSSH is built in):
+
+```powershell
+ssh -N -L 18000:172.30.254.3:8000 deploy@<server>
+```
+
+- Leave that window open and open `http://localhost:18000/<DJANGO_ADMIN_PATH>/`.
+- Use `localhost`, not `127.0.0.1`: browsers accept the secure session cookie
+  over plain HTTP only on `localhost`.
+- Local port 18000 avoids the home site on 8000.
+- Stop the tunnel with `Ctrl+C`.
+
+Check from Windows that the outside gets 404, including with forged headers
+(`curl.exe`, not the PowerShell alias):
+
+```powershell
+curl.exe -s -o NUL -w "%{http_code}`n" https://iz2.kz/<DJANGO_ADMIN_PATH>/login/
+curl.exe -s -o NUL -w "%{http_code}`n" -H "X-IZ2-Client-IP: 172.30.254.1" -H "X-Forwarded-For: 172.30.254.1" https://iz2.kz/<DJANGO_ADMIN_PATH>/login/
+curl.exe -s -o NUL -w "%{http_code}`n" --connect-timeout 5 http://<server-ip>:8000/
+```
+
+Expected results:
+
+- the first two print `404`;
+- the third prints `000`, because the web port is not public.
 
 ## 9. HSTS after HTTPS works
 
@@ -202,6 +234,58 @@ docker compose --env-file .env.docker exec web python manage.py check --deploy
 
 Start with a fresh backup, then open a few saved group pages to check them.
 Never use `down --volumes`.
+
+## 12. Explanations without a model on the server
+
+The server runs `AI_PROVIDER=template`:
+
+- Saved explanations, including model explanations made at home, are read
+  from the database and shown as saved. Reading never calls a model.
+- `ai-worker` still starts. With the template provider it skips the model
+  check and only serves explicit staff jobs, which save labelled template
+  texts. Background generation stays off (`local_provider_required`).
+- Do not start model jobs on the server; generate them at home with Qwen.
+
+New model explanations reach the server with the whole database. A selective
+explanation import does not exist yet, because explanations are bound to the
+exact snapshots and evidence they were made from.
+
+The refresh **replaces the server database** with the home copy. Accounts,
+saved views and jobs created on the server since the last refresh are lost,
+although the server backup in the procedure keeps them. Refresh rarely (for
+example before a demo), and ask testers to register after the last refresh.
+
+1. On Windows, from the repository root, after the explanations are
+   generated. This stops collection for a consistent copy:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/background.ps1 -Action Stop
+   .\.venv\Scripts\python.exe scripts/backup_database.py --verify-restore --deployment-manifest
+   scp artifacts\phase0\<DATABASE>.dump artifacts\phase0\<DATABASE>.deployment.json deploy@<server>:/opt/iz2/artifacts/transfer/
+   scripts\iz2.cmd -Collect
+   ```
+
+   The last line restarts collection at home.
+
+2. On the server:
+
+   ```sh
+   cd /opt/iz2
+   PYTHON="$PYTHON" sh deploy/backup.sh
+   docker compose --env-file .env.docker down
+   docker volume rm iz2_postgres17_data
+   docker compose --env-file .env.docker up -d --wait db redis
+   "$PYTHON" scripts/deploy_database.py --env-file .env.docker --project iz2 restore --dump artifacts/transfer/<DATABASE>.dump --manifest artifacts/transfer/<DATABASE>.deployment.json --output-dir artifacts/recovery
+   docker compose --env-file .env.docker up -d --wait
+   ```
+
+   - `down` without `--volumes` keeps the certificates and Redis.
+   - Only the database volume is removed, after the backup succeeds.
+   - Restore refuses a populated database and checks rows, sequences, indexes
+     and constraints.
+
+3. Open a group page whose explanation was generated at home and check the
+   saved text and model label.
 
 ## Not covered here
 

@@ -30,6 +30,17 @@ class SettingsSafetyTests(SimpleTestCase):
         self.assertEqual(configured["STORAGES"]["staticfiles"]["BACKEND"],
                          "whitenoise.storage.CompressedManifestStaticFilesStorage")
 
+    def test_tunnel_only_admin_is_exempt_from_the_https_redirect_only_when_enabled(self):
+        base = {"DJANGO_ADMIN_PATH": "manage-0123456789ab", "SECURE_SSL_REDIRECT": "true"}
+        self.assertFalse(self.load_settings(**base)["ADMIN_TUNNEL_ONLY"])
+        self.assertEqual(self.load_settings(**base)["SECURE_REDIRECT_EXEMPT"], [r"^health/(live|ready)/$"])
+        tunnel = self.load_settings(**base, ADMIN_TUNNEL_ONLY="true")
+        self.assertTrue(tunnel["ADMIN_TUNNEL_ONLY"])
+        self.assertIn(r"^manage\-0123456789ab/", tunnel["SECURE_REDIRECT_EXEMPT"])
+        # No admin path: nothing to exempt.
+        self.assertEqual(self.load_settings(ADMIN_TUNNEL_ONLY="true")["SECURE_REDIRECT_EXEMPT"],
+                         [r"^health/(live|ready)/$"])
+
     def test_secret_is_required_and_example_placeholder_is_rejected(self):
         for key in ("", "replace-with-a-generated-secret"):
             with self.subTest(key=key), self.assertRaises(ImproperlyConfigured):

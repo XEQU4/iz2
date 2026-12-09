@@ -1,3 +1,4 @@
+import ipaddress
 import os
 from pathlib import Path
 import stat
@@ -88,6 +89,11 @@ class DeploymentEnvironmentTests(TestCase):
         for flag in ("TRUST_PROXY_SSL_HEADER", "SECURE_SSL_REDIRECT", "SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE"):
             self.assertEqual(values[flag], "true")
         self.assertEqual(values["SECURE_HSTS_SECONDS"], "0")
+        # The admin is reachable only through an SSH tunnel, which arrives from the edge gateway.
+        self.assertEqual(values["ADMIN_TUNNEL_ONLY"], "true")
+        gateway = next(ipaddress.ip_network(values["PROXY_SUBNET"]).hosts())
+        self.assertEqual(values["ADMIN_ALLOWED_CIDRS"], f"{gateway}/32")
+        self.assertNotEqual(values["ADMIN_ALLOWED_CIDRS"], values["AUTH_TRUSTED_PROXY_CIDRS"])
 
     def test_invalid_runtime_and_https_configuration_do_not_create_an_environment(self):
         path = self.root / ".env.invalid"

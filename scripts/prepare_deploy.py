@@ -78,6 +78,10 @@ def prepare(path: Path, project: str, *, ai="template", domain="", acme_email=""
             "SESSION_COOKIE_SECURE": "true",
             "CSRF_COOKIE_SECURE": "true",
             "AUTH_TRUSTED_PROXY_CIDRS": "172.30.254.2/32",
+            # Admin only through an SSH tunnel to the web container, which arrives
+            # from the edge network gateway; nothing relayed by Caddy qualifies.
+            "ADMIN_TUNNEL_ONLY": "true",
+            "ADMIN_ALLOWED_CIDRS": "172.30.254.1/32",
         })
     for key, value in replacements.items():
         content = re.sub(rf"(?m)^{key}=.*$", f"{key}={value}", content)

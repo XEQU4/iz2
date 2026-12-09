@@ -120,3 +120,21 @@ configured; bankruptcy here is the tax authority's list, not a court register.
 Court and enforcement registers are not connected.
 A missing check, an unavailable source or an ambiguous registry record
 (`supplier_registry_ambiguous`) never establishes a clean finding.
+
+## Deferred until after the first deployment
+
+These are known security and operations gaps, accepted for launch
+(9 December 2026):
+
+- **Full enforced CSP.** Only a minimal policy is enforced. The full policy
+  runs in report-only mode until the inline scripts and styles of the legacy
+  pages and API docs are moved to files. See
+  [security review](SECURITY_REVIEW.md#2-production-settings-and-headers).
+- **Two-factor admin sign-in.** Not installed. Until then the admin is
+  reachable only through an SSH tunnel. See
+  [security review](SECURITY_REVIEW.md#6-admin-in-production).
+- **Model explanations on the server.** The server has no local model.
+  Explanations generated at home reach it only with a full database
+  replacement, which also replaces server accounts and saved views. A
+  selective import does not exist. See
+  [VPS checklist](VPS_CHECKLIST.md#12-explanations-without-a-model-on-the-server).

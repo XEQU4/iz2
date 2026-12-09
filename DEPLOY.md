@@ -227,7 +227,11 @@ mail, so production needs working SMTP. Set in the environment:
 - `DJANGO_ADMIN_PATH`: the private admin path (12–64 letters, digits, `-` or
   `_`, never `admin`). `prepare_deploy.py` generates one; unset means no admin.
 - `ADMIN_ALLOWED_CIDRS`: client networks the admin answers (others get 404).
-  The default is loopback only; behind Caddy add the operators' addresses.
+  The default is loopback only.
+- `ADMIN_TUNNEL_ONLY`: `true` on servers (`prepare_deploy.py --domain` sets it
+  with `ADMIN_ALLOWED_CIDRS=172.30.254.1/32`). Nothing relayed by Caddy
+  reaches the admin; open it through an SSH tunnel to the web container, as
+  shown in the [VPS checklist](docs/VPS_CHECKLIST.md#8-admin-access-ssh-tunnel-only).
 
 Emails go out in the interface language the visitor picked with the EN/RU
 switch; without a pick, one message carries English and then Russian.

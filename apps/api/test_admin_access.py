@@ -67,6 +67,32 @@ class AdminAddressTests(TestCase):
                                          HTTP_X_FORWARDED_FOR='203.0.113.7',
                                          REMOTE_ADDR='198.51.100.4').status_code, 404)
 
+    @override_settings(ADMIN_TUNNEL_ONLY=True, AUTH_TRUSTED_PROXY_CIDRS=['172.30.254.2/32'],
+                       ADMIN_ALLOWED_CIDRS=['172.30.254.1/32'], SECURE_SSL_REDIRECT=True,
+                       SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https'),
+                       SECURE_REDIRECT_EXEMPT=[r'^health/(live|ready)/$', r'^admin/'])
+    def test_tunnel_only_admin_answers_the_gateway_peer_and_nothing_relayed(self):
+        tunnel = {'REMOTE_ADDR': '172.30.254.1'}
+        # Plain HTTP through the SSH tunnel: no HTTPS redirect, and the operator can sign in.
+        self.assertEqual(self.client.get('/admin/login/', **tunnel).status_code, 200)
+        signed_in = self.client.post('/admin/login/?next=/admin/', {'username': 'synthetic-ops',
+            'password': PASSWORD, 'next': '/admin/'}, **tunnel)
+        self.assertEqual(signed_in.status_code, 302)
+        self.assertEqual(self.client.get('/admin/', **tunnel).status_code, 200)
+        # Everything relayed by the proxy gets 404, even when it names the gateway address
+        # (Docker's IPv6 relay can make a public client look like the gateway to Caddy).
+        relayed = {'REMOTE_ADDR': '172.30.254.2', 'HTTP_X_FORWARDED_PROTO': 'https'}
+        for named in ('172.30.254.1', '203.0.113.7', None):
+            headers = {'HTTP_X_IZ2_CLIENT_IP': named} if named else {}
+            with self.subTest(named=named):
+                self.assertEqual(self.client.get('/admin/', **relayed, **headers).status_code, 404)
+                self.assertEqual(self.client.get('/admin/login/', **relayed, **headers).status_code, 404)
+        # Another direct peer, even a spoofing one, gets 404 as well.
+        self.assertEqual(self.client.get('/admin/', REMOTE_ADDR='172.30.254.4',
+                                         HTTP_X_IZ2_CLIENT_IP='172.30.254.1').status_code, 404)
+        # Only the admin is exempt from the HTTPS redirect.
+        self.assertEqual(self.client.get('/api/v1/session/', **tunnel).status_code, 301)
+
     @override_settings(DEBUG=True)
     def test_local_debug_mode_keeps_the_restriction(self):
         self.assertEqual(self.client.get('/admin/login/', REMOTE_ADDR='10.2.64.92').status_code, 404)

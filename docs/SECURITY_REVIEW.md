@@ -15,8 +15,8 @@ nothing was checked on a real VPS yet.
 | Proxy headers (Caddy) | Added Permissions-Policy and a minimal enforced CSP; full CSP in report-only mode. |
 | Secrets, IIN and IP in logs/responses | Checked; one risk found (console mail) and now flagged by a deploy check. |
 | Git and image contents | Checked; `.env`, dumps and `artifacts/` are excluded. |
-| Dependencies | Triaged only; nothing upgraded. Two DRF advisories need an upgrade before public launch. |
-| Admin in production | Checked; works behind Caddy with the operator's address. |
+| Dependencies | Triaged. DRF upgraded to 3.18.2 for two applicable advisories (approved); the rest are triaged and not applied. |
+| Admin in production | Servers use tunnel-only mode: nothing relayed by Caddy reaches the admin; operators use an SSH tunnel. |
 | Server backups | Command existed without a schedule; added `deploy/backup.sh` for cron. |
 
 ## 1. API permissions and object access
@@ -84,7 +84,7 @@ Fixed in this change:
 
 Remaining:
 
-- **Full enforced CSP.** The legacy Django pages use inline `style`
+- **Full enforced CSP (after launch).** The legacy Django pages use inline `style`
   attributes, and the Swagger page has one inline script. Enforcing
   `script-src 'self'` needs those reviewed or moved to files first. The
   report-only header shows violations in the browser console without breaking
@@ -127,15 +127,15 @@ Found:
   `*.backup`, `.git/`, logs and local build output, so the image never
   receives them.
 
-## 5. Dependencies (triage only, nothing upgraded)
+## 5. Dependencies (triage; one approved upgrade)
 
 `pip-audit` ran on the runtime export of `uv.lock`, and `npm audit` on the
 frontend.
 
 | Package | Advisory | Applies here? | Action |
 | --- | --- | --- | --- |
-| djangorestframework 3.17.2 | CVE-2026-114136: memory blow-up via a compression codec named in the Content-Type charset, unauthenticated | **Yes**: public sign-in and registration parse JSON | Upgrade to 3.18.2 before public launch (needs approval) |
-| djangorestframework 3.17.2 | CVE-2026-114138: quadratic Accept-header parsing, unauthenticated | **Yes**: every API request | Same upgrade |
+| djangorestframework 3.17.2 | CVE-2026-114136: memory blow-up via a compression codec named in the Content-Type charset, unauthenticated | **Yes**: public sign-in and registration parse JSON | **Upgraded to 3.18.2** (approved 9 December) |
+| djangorestframework 3.17.2 | CVE-2026-114138: quadratic Accept-header parsing, unauthenticated | **Yes**: every API request | Fixed by the same upgrade |
 | djangorestframework 3.17.2 | CVE-2026-114137: TokenProxy deletion | No: token authentication is not installed | Covered by the same upgrade |
 | django 6.0.6 | PYSEC-2026-2090: cache middleware with cookies | No: no cache middleware or `cache_page` | Patch release 6.0.8 recommended |
 | django 6.0.6 | PYSEC-2026-2091, -3717, -4035: GeoDjango | No: GIS is not installed | Same |
@@ -146,9 +146,14 @@ frontend.
 | sqlparse 0.5.5 | ReDoS and formatting | No: used by Django tooling, not on request input | Next update |
 | undici (npm, via jsdom) | Several | No: test-only dependency, not in the built bundle | None; `npm audit --omit=dev` is clean |
 
-Recommended single update after approval: `djangorestframework 3.18.2`,
-`django 6.0.8`, `certifi`, `urllib3 2.8.0`, `soupsieve`, `sqlparse 0.6.0`,
-then the full test gate.
+Applied: only `djangorestframework 3.18.2`. The constraint in
+`pyproject.toml` is now `>=3.18.2,<3.19`, and `uv.lock` changed for that one
+package. The full gate ran afterwards (see the checks below), and sign-in and
+registration were tried on the running site.
+
+Not applied, each needs its own approval: `django 6.0.8`, `certifi`,
+`urllib3 2.8.0`, `soupsieve`, `sqlparse 0.6.0`. None of them is exploitable
+here as triaged above.
 
 ## 6. Admin in production
 
@@ -162,13 +167,38 @@ then the full test gate.
   - other forwarded addresses get 404;
   - the proxy's own address is not treated as an operator;
   - a direct client sending the header gets 404.
-- The default `ADMIN_ALLOWED_CIDRS` is loopback, which is unreachable through
-  Caddy. Set it to the operator's fixed public address (`/32`). An SSH tunnel
-  to `127.0.0.1:8000` reaches the web container from Docker's gateway address.
-  Read that address in `docker compose logs web` (first field of the access
-  line) before allowing it.
-- Remaining: two-factor admin sign-in (django-otp) is proposed and not
-  installed; it needs a dependency and a migration.
+- Servers use **tunnel-only mode** (`ADMIN_TUNNEL_ONLY=true`, set by
+  `prepare_deploy.py --domain`):
+  - any request relayed by Caddy gets 404 from the admin, whatever client
+    address it names;
+  - only a direct peer in `ADMIN_ALLOWED_CIDRS` is allowed. Here that is the
+    edge network gateway `172.30.254.1/32`: an SSH tunnel to the web container
+    (`172.30.254.3:8000`) arrives from that address, and only processes on the
+    server itself can use it;
+  - the admin path is exempt from Django's HTTPS redirect, because the tunnel
+    is plain HTTP inside SSH. Public HTTP is still redirected by Caddy, and the
+    rest of the site is still redirected by Django.
+- **Why not loopback or the operator IP.**
+  - A container never sees `127.0.0.1` for a connection from the host.
+    Docker's relay presents the gateway of one of the container's networks,
+    and which one is not fixed when the container has two networks.
+  - The forwarded address cannot be trusted for the admin either. On a host
+    with IPv6, Docker's userland relay can present a public IPv6 client to
+    Caddy as the edge gateway, so an allowlisted gateway would otherwise open
+    the admin to that client. Tunnel-only mode ignores forwarded addresses for
+    the admin altogether.
+- Tests cover tunnel-only mode:
+  - the gateway peer signs in over plain HTTP;
+  - relayed requests naming the gateway, another address or none get 404;
+  - another direct peer gets 404;
+  - other paths are still redirected to HTTPS.
+
+  Exact tunnel commands are in [VPS_CHECKLIST.md](VPS_CHECKLIST.md#8-admin-access-ssh-tunnel-only).
+  Not yet tried on a real server.
+- Remaining, **after launch**: two-factor admin sign-in (django-otp). It needs
+  a new dependency and a migration. Until then the admin is reachable only to
+  holders of the server's SSH key, and the private path, password rules and
+  limiter still apply.
 
 ## 7. Backups on the server
 
@@ -198,3 +228,29 @@ then the full test gate.
 - `caddy validate`: valid. `scripts/check_compose.py`: 8 configurations
   passed. ShellCheck on `deploy/*.sh`: clean.
 - `pip-audit` and `npm audit`: results in section 5.
+
+### After the approved DRF upgrade and tunnel-only admin (9 December 2026)
+
+- SQLite suite: 926 tests, OK (6 PostgreSQL-only skips). PostgreSQL gate
+  (`scripts/test_postgresql.py`): 926 tests, OK.
+- Frontend: `npm test`, 258 tests in 30 files, passed. `format:check`, both
+  Node regression scripts, `check`, `makemigrations --check`,
+  `spectacular --validate --fail-on-warn` and `check_compose.py`: clean.
+- `check --deploy` with tunnel-only production values: only `security.W004`
+  (HSTS, intentional) and `iz2.W004` (`SITE_URL`, which the check omitted;
+  `prepare_deploy.py` sets it).
+- Live, on the development site with DRF 3.18.2:
+  - the session cookie is HttpOnly with `SameSite=Lax`;
+  - a wrong password gives `invalid_credentials`, and malformed JSON gives
+    400;
+  - a 300-entry `Accept` header answers normally.
+- Live, on a temporary second instance against the same database with mail
+  written to files:
+  - registration answers 201, and a confirmation mail is written;
+  - logout and a new sign-in work.
+
+  The synthetic account was then deleted.
+- Template mode, with network calls blocked:
+  - a saved `qwen3:4b` explanation is served in EN and RU;
+  - `ai-worker` starts its queue without contacting a model;
+  - background generation reports `local_provider_required`.

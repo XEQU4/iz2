@@ -290,7 +290,14 @@ class DataThrottle(BaseThrottle):
 
 
 def admin_address_allowed(request):
-    address = _address(client_address(request))
+    if settings.ADMIN_TUNNEL_ONLY:
+        # Relayed requests never qualify: the proxy may see a masked peer (for
+        # example Docker's IPv6 relay), so only the direct peer counts.
+        if trusted_proxy(request):
+            return False
+        address = _address(request.META.get('REMOTE_ADDR'))
+    else:
+        address = _address(client_address(request))
     return address is not None and any(address in ipaddress.ip_network(network, strict=False)
                                        for network in settings.ADMIN_ALLOWED_CIDRS)
 

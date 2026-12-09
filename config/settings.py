@@ -33,6 +33,10 @@ ADMIN_PATH = os.getenv("DJANGO_ADMIN_PATH", "").strip().strip("/")
 if ADMIN_PATH and (not re.fullmatch(r"[A-Za-z0-9_-]{12,64}", ADMIN_PATH) or ADMIN_PATH.lower() == "admin"):
     raise ImproperlyConfigured("DJANGO_ADMIN_PATH must be 12-64 letters, digits, - or _, and not 'admin'.")
 ADMIN_ALLOWED_CIDRS = env_list("ADMIN_ALLOWED_CIDRS", "127.0.0.1/32,::1/128")
+# Servers: the admin is reached only through an SSH tunnel. Requests relayed by the
+# trusted proxy never qualify, whatever address they name; the direct peer must be in
+# ADMIN_ALLOWED_CIDRS (in Compose, the edge network gateway the tunnel arrives from).
+ADMIN_TUNNEL_ONLY = env_bool("ADMIN_TUNNEL_ONLY")
 # Account email: confirmation links and password resets. SMTP is used when the
 # host, user and password are all set (Gmail: smtp.gmail.com, 587, TLS and an app
 # password). Without them mail is written as files under artifacts/local/mail and
@@ -77,6 +81,10 @@ USE_TZ = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if env_bool("TRUST_PROXY_SSL_HEADER") else None
 SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT")
 SECURE_REDIRECT_EXEMPT = [r"^health/(live|ready)/$"]
+if ADMIN_TUNNEL_ONLY and ADMIN_PATH:
+    # The tunnel speaks plain HTTP to the container; public HTTP is redirected by Caddy
+    # before it reaches Django, and relayed requests never reach the admin here.
+    SECURE_REDIRECT_EXEMPT.append(rf"^{re.escape(ADMIN_PATH)}/")
 SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", SECURE_SSL_REDIRECT)
 CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", SECURE_SSL_REDIRECT)
 # The React workspace takes the CSRF token from /api/v1/session/, never from
