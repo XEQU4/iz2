@@ -130,6 +130,18 @@ that no longer meet the rule retire with their snapshots, text and lineage.
 `apps.graph.evidence` (version 4, one shared contact joins) stays unchanged as the
 research baseline.
 
+Evidence strength (`apps.graph.strength`) is read from a saved graph payload, so
+GET recalculates nothing and an old version always reads the same. Each pair of
+companies gets its shared evidence types (director, owner, address, phone, email),
+the number of different types and a level: strong (the same verified person, or
+three different contact types), medium (two) or weak (one). High-frequency
+contacts are listed as excluded and never count. A group's level is the weakest
+link it needs: the strongest level at which all members are still connected. The
+group graph response carries the pairs (`evidence_strength`, strongest 200 first)
+and the directory carries the group level and pair counts; the interface shows the
+levels as strong, medium and weak evidence, with the exact saved edge value only in
+the inspector. A level is a reason to review, not affiliation or a violation.
+
 RiskCluster has a stable UUID; GraphSnapshot and ClusterLineage preserve
 membership/evidence history through changes, splits and merges. Feature indexes
 avoid production all-pairs comparison, but rebuild inputs still traverse the

@@ -334,6 +334,30 @@ export interface ClusterDirectory {
     total: number;
     as_of: string | null;
   };
+  /** Absent in responses from before evidence strength existed. */
+  strength?: { level: StrengthLevel | null; counts: StrengthCounts };
+}
+
+export type StrengthLevel = "strong" | "medium" | "weak";
+export type StrengthSignal =
+  "director" | "owner" | "address" | "phone" | "email";
+export type StrengthCounts = Record<StrengthLevel, number>;
+
+export interface PairEvidence {
+  company_ids: [number, number];
+  strength: StrengthLevel;
+  signals: StrengthSignal[];
+  signal_count: number;
+  shared_values: number;
+  excluded_values: number;
+}
+
+export interface EvidenceStrength {
+  level: StrengthLevel | null;
+  counts: StrengthCounts;
+  total_pairs: number;
+  pairs: PairEvidence[];
+  limitation: string;
 }
 
 export interface Cluster {
@@ -399,6 +423,7 @@ export interface GraphResponse {
   state: string;
   historical: boolean;
   graph: GraphPayload;
+  evidence_strength?: EvidenceStrength;
 }
 
 export interface Lineage {

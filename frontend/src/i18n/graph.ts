@@ -581,4 +581,31 @@ export const graphMessages: Record<string, string> = {
   "Weak signal": "Слабый признак",
   "No longer applies": "Больше не действует",
   "Listed since {date}": "В списке с {date}",
+  // Evidence strength (apps.graph.strength).
+  "Medium evidence": "Средний признак",
+  "Evidence strength": "Сила признаков",
+  "{type}: {value} · {strength}": "{type}: {value} · {strength}",
+  "Every company is linked to the group through strong evidence.":
+    "Каждая компания связана с группой сильным признаком.",
+  "Every company is linked to the group through at least medium evidence.":
+    "Каждая компания связана с группой как минимум средним признаком.",
+  "Some companies are linked to the group only through weak evidence.":
+    "Некоторые компании связаны с группой только слабым признаком.",
+  "The saved graph does not link every company in this group.":
+    "Сохранённый граф связывает не все компании этой группы.",
+  "The same verified director or owner, or three different shared contacts.":
+    "Один и тот же подтверждённый руководитель или владелец либо три разных общих контакта.",
+  "Two different shared contacts, for example an address and a phone.":
+    "Два разных общих контакта, например адрес и телефон.",
+  "One shared contact type only.": "Только один общий тип контакта.",
+  "Company pairs by evidence strength": "Пары компаний по силе признаков",
+  and: "и",
+  "{count} type of evidence": "{count} тип признака",
+  "{count} different types of evidence": "разных типов признаков: {count}",
+  "Show fewer pairs": "Показать меньше пар",
+  "Show all {count} pairs": "Показать все пары ({count})",
+  "The {shown} strongest of {total} pairs are listed.":
+    "Показаны {shown} самых сильных из {total} пар.",
+  "A link is a reason to review, not evidence of affiliation or a violation.":
+    "Связь — повод для проверки, а не доказательство аффилированности или нарушения.",
 };

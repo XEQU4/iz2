@@ -45,6 +45,7 @@ import {
 import "./ClusterDetailHeader.css";
 import { useSession } from "../components/Session";
 import { GraphExplorer, safeGraphLink } from "../components/GraphExplorer";
+import { EvidenceStrengthPanel } from "../components/EvidenceStrength";
 import {
   SavedExplanation,
   ReviewPriority,
@@ -1019,6 +1020,13 @@ export function ClusterDetail() {
                 )}
             </div>
           </div>
+          {graph.data.evidence_strength &&
+            graph.data.evidence_strength.total_pairs > 0 && (
+              <EvidenceStrengthPanel
+                strength={graph.data.evidence_strength}
+                nodes={graph.data.graph.nodes}
+              />
+            )}
           {graph.data.snapshot_id && (
             <EvidenceRecords
               key={graph.data.snapshot_id}

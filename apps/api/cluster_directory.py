@@ -4,6 +4,8 @@ from collections import defaultdict
 from django.db.models import BooleanField, F, Func, IntegerField
 from rest_framework import serializers
 
+from apps.graph.strength import LEVELS, pair_evidence
+
 REASONS = {
     'owner': 'Shared owner',
     'director': 'Shared director',
@@ -34,6 +36,18 @@ class DirectoryCoverageSerializer(serializers.Serializer):
     as_of = serializers.DateField(allow_null=True)
 
 
+class StrengthCountsSerializer(serializers.Serializer):
+    strong = serializers.IntegerField()
+    medium = serializers.IntegerField()
+    weak = serializers.IntegerField()
+
+
+class DirectoryStrengthSerializer(serializers.Serializer):
+    level = serializers.ChoiceField(choices=list(LEVELS), allow_null=True,
+        help_text='Weakest link the group needs: the strongest level at which all members are connected.')
+    counts = StrengthCountsSerializer(help_text='Company pairs by evidence strength.')
+
+
 class ClusterDirectorySerializer(serializers.Serializer):
     title = serializers.CharField()
     companies = DirectoryCompanySerializer(many=True)
@@ -44,6 +58,7 @@ class ClusterDirectorySerializer(serializers.Serializer):
     analysis_as_of = serializers.DateField(allow_null=True)
     review_priority = serializers.IntegerField(allow_null=True)
     coverage = DirectoryCoverageSerializer()
+    strength = DirectoryStrengthSerializer()
 
 
 def snapshot_companies(snapshot):
@@ -120,7 +135,13 @@ def directory_projection(cluster):
             'reasons': reasons, 'primary_reason': primary, 'analysis_status': status,
             'analysis_as_of': date, 'review_priority': cluster.saved_review_priority,
             'coverage': {'status': coverage_status, 'checked': checked if valid_coverage else None,
-                         'total': total, 'as_of': date if valid_coverage else None}}
+                         'total': total, 'as_of': date if valid_coverage else None},
+            'strength': strength_summary(snapshot)}
+
+
+def strength_summary(snapshot):
+    evidence = pair_evidence(snapshot.payload if snapshot else {}, limit=0)
+    return {'level': evidence['level'], 'counts': evidence['counts']}
 
 
 class SnapshotJSONPredicate(Func):

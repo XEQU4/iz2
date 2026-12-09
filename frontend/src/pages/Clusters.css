@@ -446,6 +446,40 @@
   overflow-wrap: anywhere;
 }
 
+/* Evidence strength: a graphite label whose dot fills from weak to strong. */
+.group-directory .group-card-strength {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  color: #c3c8cf;
+  font-size: 12.5px;
+}
+
+.group-directory .group-card-strength::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.group-directory .group-card-strength[data-strength="strong"] {
+  color: #f0f0ee;
+}
+
+.group-directory .group-card-strength[data-strength="strong"]::before {
+  background: currentColor;
+}
+
+.group-directory .group-card-strength[data-strength="medium"]::before {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+
+.group-directory .group-card-strength[data-strength="weak"] {
+  color: #8f959e;
+}
+
 .group-directory .group-card-reason {
   margin: 0;
   color: var(--gd-muted);

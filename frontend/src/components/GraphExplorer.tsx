@@ -39,10 +39,16 @@ import type {
   ViewPayload,
 } from "../lib/types";
 import { useSession } from "./Session";
+import { strengthLabel } from "../lib/evidenceLabels";
 import { Badge } from "./ui";
 import { useDecorationActive } from "./motion/useDecorationActive";
 import "./graph.css";
 import "./graph-visuals.css";
+
+/** A plain strength label for one saved edge; the exact value stays in the inspector. */
+function edgeStrength(confidence: string) {
+  return translate(strengthLabel(confidence) ?? "Evidence");
+}
 
 export const RELATIONSHIPS = [
   "director",
@@ -765,10 +771,10 @@ function mountGraph(
     .on("mouseover", (event: MouseEvent, edge) =>
       showTooltip(
         event,
-        translate("{type}: {value} · confidence {confidence}", {
+        translate("{type}: {value} · {strength}", {
           type: translate(edge.type),
           value: edge.value,
-          confidence: edge.confidence,
+          strength: edgeStrength(edge.confidence),
         }),
       ),
     )
@@ -785,10 +791,10 @@ function mountGraph(
     .on("mouseover", (event: MouseEvent, edge) =>
       showTooltip(
         event,
-        translate("{type}: {value} · confidence {confidence}", {
+        translate("{type}: {value} · {strength}", {
           type: translate(edge.type),
           value: edge.value,
-          confidence: edge.confidence,
+          strength: edgeStrength(edge.confidence),
         }),
       ),
     )
@@ -1563,7 +1569,10 @@ function mountGraph(
       }),
     );
     fact(translate("Recorded value"), edge.value);
-    fact(translate("Evidence confidence"), edge.confidence);
+    fact(
+      translate("Evidence strength"),
+      `${edgeStrength(edge.confidence)} (${edge.confidence})`,
+    );
     fact(
       translate("Legal interval"),
       translate("{from} to {until} (exclusive end)", {

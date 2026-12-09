@@ -23,6 +23,7 @@ import { useSession } from "../components/Session";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { queryPath, useApi } from "../lib/api";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
+import { LEVEL_LABELS } from "../lib/evidenceLabels";
 import type { Cluster, Paginated, ClusterConnectionType } from "../lib/types";
 import { formatDate, formatCount } from "../lib/utils";
 import { Badge, PageState, Pagination } from "../components/ui";
@@ -189,6 +190,14 @@ function GroupCard({
         <div className="group-card-heading">
           <h2 title={title}>{title}</h2>
           {!reasons.length && <ConnectionSummary cluster={cluster} />}
+          {directory?.strength?.level && (
+            <p
+              className="group-card-strength"
+              data-strength={directory.strength.level}
+            >
+              {translate(LEVEL_LABELS[directory.strength.level])}
+            </p>
+          )}
         </div>
         <div className="gd-card-graph">
           <GroupMiniGraph

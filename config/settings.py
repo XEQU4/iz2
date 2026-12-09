@@ -351,6 +351,9 @@ SPECTACULAR_SETTINGS = {
         # Shared by the register and KGD list checks: one search outcome vocabulary.
         'ListCheckStatusEnum': ['listed', 'not_listed', 'not_checked', 'unavailable', 'invalid'],
         'ContractKindEnum': 'apps.contracts.models.Contract.Kind',
+        # Evidence strength levels and signal types (apps.graph.strength).
+        'EvidenceStrengthEnum': ['strong', 'medium', 'weak'],
+        'EvidenceSignalEnum': ['director', 'owner', 'address', 'phone', 'email'],
     },
 }
 

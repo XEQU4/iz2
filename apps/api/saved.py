@@ -19,7 +19,8 @@ from apps.ingestion.models import SourceObservation
 from .common import (ApiListView, ApiView, EmptyQuerySerializer, ListQuerySerializer,
                      PaginationQuerySerializer, safe_source_url as _safe_source_url)
 from .schema import ErrorEnvelopeSerializer
-from .cluster_directory import (COVERAGE, REASONS, ClusterDirectorySerializer,
+from apps.graph.strength import LEVELS, PERSON_TYPES, CONTACT_TYPES, pair_evidence
+from .cluster_directory import (COVERAGE, REASONS, ClusterDirectorySerializer, StrengthCountsSerializer,
     SnapshotJSONPredicate, SnapshotMemberCount, SavedMetricInteger, directory_projection)
 
 
@@ -350,6 +351,25 @@ class SnapshotDetailView(ApiView):
         return Response(SnapshotDetailSerializer(snapshot).data)
 
 
+class PairEvidenceSerializer(serializers.Serializer):
+    company_ids = serializers.ListField(child=serializers.IntegerField(), min_length=2, max_length=2)
+    strength = serializers.ChoiceField(choices=list(LEVELS))
+    signals = serializers.ListField(child=serializers.ChoiceField(choices=list(PERSON_TYPES + CONTACT_TYPES)),
+        help_text='Different evidence types the pair shares.')
+    signal_count = serializers.IntegerField(help_text='Number of different evidence types.')
+    shared_values = serializers.IntegerField(help_text='Shared persons and contact values counted.')
+    excluded_values = serializers.IntegerField(help_text='Shared high-frequency contacts, not counted.')
+
+
+class EvidenceStrengthSerializer(serializers.Serializer):
+    level = serializers.ChoiceField(choices=list(LEVELS), allow_null=True,
+        help_text='Weakest link the group needs: the strongest level at which all members are connected.')
+    counts = StrengthCountsSerializer()
+    total_pairs = serializers.IntegerField()
+    pairs = PairEvidenceSerializer(many=True, help_text='Strongest pairs first, at most 200.')
+    limitation = serializers.CharField()
+
+
 class GraphReadSerializer(serializers.Serializer):
     cluster = serializers.UUIDField()
     version = serializers.IntegerField(allow_null=True)
@@ -358,6 +378,9 @@ class GraphReadSerializer(serializers.Serializer):
     state = serializers.CharField()
     historical = serializers.BooleanField()
     graph = GraphPayloadSerializer()
+    evidence_strength = EvidenceStrengthSerializer(
+        help_text='Read from the saved graph: strong (same verified person or three contact types), medium '
+                  '(two contact types), weak (one). A link does not establish affiliation or a violation.')
 
 
 class GraphReadView(ApiView):
@@ -371,7 +394,8 @@ class GraphReadView(ApiView):
             'snapshot_id': graph.pk if graph else None, 'graph_hash': graph.graph_hash if graph else None,
             'state': graph.state if graph else 'not_calculated',
             'historical': bool(graph and graph.pk != cluster.current_snapshot_id),
-            'graph': graph.payload if graph else {'nodes': [], 'links': []}}, context={'request': request}).data)
+            'graph': graph.payload if graph else {'nodes': [], 'links': []},
+            'evidence_strength': pair_evidence(graph.payload if graph else {})}, context={'request': request}).data)
 
 
 class FindingEvidenceSerializer(serializers.Serializer):

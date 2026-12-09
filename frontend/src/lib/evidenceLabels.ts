@@ -82,6 +82,13 @@ export function strengthLabel(confidence: string): string | null {
   return "Very weak evidence";
 }
 
+/** Labels for a pair's or group's evidence strength (apps.graph.strength). */
+export const LEVEL_LABELS: Record<"strong" | "medium" | "weak", string> = {
+  strong: "Strong evidence",
+  medium: "Medium evidence",
+  weak: "Weak evidence",
+};
+
 /** Statuses of a normal retrieval: the row shows no status for them. */
 export const ROUTINE_STATUSES = new Set(["success", "succeeded", "completed"]);
 
