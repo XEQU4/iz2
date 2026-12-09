@@ -14,6 +14,7 @@ import type {
 import { EntityState } from "./Companies";
 import { RoleSection } from "./CompanyDetail";
 import { RelatedGroups } from "./EntityEvidence";
+import { ObservedWindow } from "../components/ObservedWindow";
 import "./entities.css";
 import { InfoTip, Monogram } from "../components/design/DirectoryKit";
 import { BorderGlowLink } from "../components/design/BorderGlowLink";
@@ -80,6 +81,7 @@ function CompanyCard({ company }: { company: PersonCompanyCard }) {
                 : t("until {date}", { date: formatDate(company.end_date) })}
           </span>
         )}
+        <ObservedWindow window={company} tip={false} />
         {company.region && (
           <span className="profile-region" title={company.region}>
             {shortRegion(company.region)}

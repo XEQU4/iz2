@@ -23,6 +23,7 @@ from apps.owners.querysets import is_confirmed_role
 from .common import ApiDetailView, ApiListView, EmptyQuerySerializer, ListQuerySerializer, safe_source_url
 from .catalogue import company_profile_scope, person_role_scope
 from .person_profile import related_suppliers, shared_customers
+from .role_window import merge_windows, role_window
 
 
 class CompanyQuerySerializer(ListQuerySerializer):
@@ -435,7 +436,18 @@ class PersonSerializer(serializers.ModelSerializer):
         return 'verified_history_not_integrated'
 
 
-class PersonCompanyCardSerializer(serializers.Serializer):
+class ObservedWindowMixin(serializers.Serializer):
+    observed_since = serializers.DateField(allow_null=True, read_only=True, help_text=(
+        'First collection date showing the role, or an earlier update date of a source record that already '
+        'showed it. A collection date, not an appointment date.'))
+    observed_since_basis = serializers.ChoiceField(choices=['collection', 'source_record'], allow_null=True,
+                                                   read_only=True)
+    observed_last = serializers.DateField(allow_null=True, read_only=True, help_text=(
+        'Latest collection still showing a current role, or the collection that no longer showed it.'))
+    observed_ended = serializers.BooleanField(read_only=True, help_text='The sources no longer show the role.')
+
+
+class PersonCompanyCardSerializer(ObservedWindowMixin, serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     bin = serializers.CharField()
@@ -501,12 +513,13 @@ class PersonDetailSerializer(PersonSerializer):
             return cached
         cards = {}
         for model, kind in ((Directorship, 'director'), (Ownership, 'owner')):
-            for role in model.objects.filter(person_identity=person).select_related('supplier'):
+            for role in model.objects.filter(person_identity=person).select_related('supplier', 'source_observation'):
                 company = role.supplier
                 card = cards.setdefault(company.pk, {
                     'id': company.pk, 'name': company.name, 'bin': company.bin, 'region': company.region or '',
-                    'roles': set(), 'is_current': False, 'starts': [], 'ends': []})
+                    'roles': set(), 'is_current': False, 'starts': [], 'ends': [], 'windows': []})
                 card['roles'].add(kind)
+                card['windows'].append(role_window(role))
                 card['is_current'] = card['is_current'] or role.is_current
                 card['starts'].append(role.start_date)
                 card['ends'].append(role.end_date)
@@ -514,7 +527,8 @@ class PersonDetailSerializer(PersonSerializer):
             total=Count('pk')).values_list('supplier_id', 'total'))
         ordered = sorted(cards.values(), key=lambda card: (not card['is_current'], card['name'], card['id']))
         person._api_company_cards = [{
-            **{key: value for key, value in card.items() if key not in ('starts', 'ends')},
+            **{key: value for key, value in card.items() if key not in ('starts', 'ends', 'windows')},
+            **merge_windows(card['windows']),
             'roles': sorted(card['roles']), 'supplier_contract_count': counts.get(card['id'], 0),
             # Dates only as the source gives them; retrieval time is not an appointment date.
             'start_date': min((day for day in card['starts'] if day), default=None),
@@ -695,6 +709,32 @@ def observation_reference(observation, company_id):
 
 class DirectorshipSerializer(serializers.ModelSerializer):
     company = CompanySerializer(source='supplier', read_only=True)
+    observed_since = serializers.SerializerMethodField(help_text=ObservedWindowMixin().fields['observed_since'].help_text)
+    observed_since_basis = serializers.SerializerMethodField()
+    observed_last = serializers.SerializerMethodField(help_text=ObservedWindowMixin().fields['observed_last'].help_text)
+    observed_ended = serializers.SerializerMethodField()
+
+    def _window(self, role):
+        cached = getattr(role, '_api_window', None)
+        if cached is None:
+            cached = role._api_window = role_window(role)
+        return cached
+
+    @extend_schema_field(serializers.DateField(allow_null=True))
+    def get_observed_since(self, role):
+        return self._window(role)['observed_since']
+
+    @extend_schema_field(serializers.ChoiceField(choices=['collection', 'source_record'], allow_null=True))
+    def get_observed_since_basis(self, role):
+        return self._window(role)['observed_since_basis']
+
+    @extend_schema_field(serializers.DateField(allow_null=True))
+    def get_observed_last(self, role):
+        return self._window(role)['observed_last']
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_observed_ended(self, role):
+        return self._window(role)['observed_ended']
     person = PersonSerializer(source='person_identity', read_only=True, allow_null=True)
     observed_name = serializers.CharField(source='director.full_name', read_only=True)
     identity_verified = serializers.SerializerMethodField()
@@ -706,6 +746,7 @@ class DirectorshipSerializer(serializers.ModelSerializer):
         model = Directorship
         fields = ['id', 'company', 'person', 'observed_name', 'identity_status', 'identity_verified',
                   'is_current', 'currently_applicable', 'temporal_status', 'start_date', 'end_date', 'observed_from', 'observed_until',
+                  'observed_since', 'observed_since_basis', 'observed_last', 'observed_ended',
                   'source', 'source_reference']
         read_only_fields = fields
 

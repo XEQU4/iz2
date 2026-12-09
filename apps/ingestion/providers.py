@@ -29,7 +29,7 @@ class SourceProviders:
     SOURCE_VERSIONS = {KGD_STATUS_SOURCE: KgdStatusParser.VERSION}
     # Revisions of one HTML adapter on top of the shared version; a provider with
     # its own VERSION (a replacement adapter) keeps that version.
-    HTML_REVISIONS = {'goszakup_supplier': '2.6'}
+    HTML_REVISIONS = {'goszakup_supplier': '2.7'}
 
     @classmethod
     def version_of(cls, source, default=None):

@@ -159,7 +159,12 @@ The person profile (`people/<id>/`, `apps.api.person_profile`) starts only from
 the companies behind that saved identity's own role records; people are never
 joined by name. Company cards carry role dates only when the source gives them
 (earliest known start; an end only when no role is current and every end is
-known). Related suppliers are the other members of active saved groups with
+known). Role records and company cards also carry an observation window
+(`apps.api.role_window`): observed since the first collection or an earlier
+registry-card update date, observed to the latest confirmation or the collection
+that no longer showed the role. The interface labels it as collection dates, not
+an appointment date ([limitations](LIMITATIONS.md#no-appointment-dates-or-founder-history)).
+Related suppliers are the other members of active saved groups with
 those companies, with the strongest direct pair level and its signals, or none
 when they are linked only through other members (24 shown, total counted).
 Shared customers signed contracts with at least two of those companies, each

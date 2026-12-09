@@ -33,6 +33,7 @@ import {
 } from "../components/design/DirectoryKit";
 import { RelatedGroups, sourceName } from "./EntityEvidence";
 import { useSession } from "../components/Session";
+import { ObservedWindow } from "../components/ObservedWindow";
 import {
   EmptyLine,
   KeyFigure,
@@ -860,6 +861,7 @@ export function RoleSection({
                           {t("Dates not recorded")}
                         </span>
                       )}
+                      <ObservedWindow window={role} />
                     </td>
                     <td data-label={t("Source")}>
                       <RoleSource role={role} />

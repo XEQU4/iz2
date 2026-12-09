@@ -2,6 +2,7 @@ from decimal import Decimal
 import hashlib
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.owners.models import Director, Directorship, Owner, Ownership, PersonIdentity
 from .models import IdentityCandidate, PersonSourceIdentity
@@ -41,6 +42,17 @@ def ensure_role_order(current, observation):
         latest = latest_role_observed_at(role)
         if latest is not None and observation.observed_at < latest:
             raise ValueError('out_of_order_role_observation')
+
+
+def record_updated_on(data, observation):
+    """The source record's own update date, when it precedes the retrieval; else none."""
+    try:
+        value = normalize_date(data.get('registry_updated_on'))
+    except ValueError:
+        return None
+    if value is None or value > timezone.localdate(observation.observed_at):
+        return None
+    return value
 
 
 def validate_role_interval(dates):
@@ -161,11 +173,12 @@ def synchronize_director(supplier, observation):
         return
     dates = {key: normalize_date(data.get('director_' + key)) for key in ('start_date', 'end_date')}
     validate_role_interval(dates)
+    updated = record_updated_on(data, observation)
     if role is None:
         Directorship.objects.create(
             supplier=supplier, director=person.director, person_identity=person, source=observation.source,
             source_observation=observation, identity_status='verified' if person.is_verified else 'source_scoped',
-            observed_from=observation.observed_at, **dates,
+            observed_from=observation.observed_at, source_updated_on=updated, **dates,
         )
     else:
         validate_role_interval({key: value if value is not None else getattr(role, key) for key, value in dates.items()})
@@ -174,10 +187,13 @@ def synchronize_director(supplier, observation):
             if value is not None and getattr(role, key) != value:
                 setattr(role, key, value)
                 changed = True
+        if updated and (role.source_updated_on is None or updated < role.source_updated_on):
+            role.source_updated_on = updated
+            changed = True
         if changed:
             role.source_observation = observation
             role.source = observation.source
-            role.save(update_fields=['start_date', 'end_date', 'source', 'source_observation'])
+            role.save(update_fields=['start_date', 'end_date', 'source', 'source_observation', 'source_updated_on'])
 
 
 @transaction.atomic

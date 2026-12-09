@@ -87,6 +87,9 @@ class Directorship(models.Model):
     is_current = models.BooleanField(default=True)
     observed_from = models.DateTimeField(null=True, blank=True)
     observed_until = models.DateTimeField(null=True, blank=True)
+    # Earliest "last updated" date of a source record that showed this director:
+    # the record held the role from that date at the latest. Not an appointment date.
+    source_updated_on = models.DateField(null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['supplier', 'director'], condition=models.Q(is_current=True),

@@ -171,7 +171,7 @@ export interface SharedCustomer {
   amount: string;
 }
 
-export interface PersonCompanyCard {
+export interface PersonCompanyCard extends ObservedWindowFields {
   id: number;
   name: string;
   bin: string;
@@ -213,7 +213,15 @@ export interface EntitySourceReference {
   url: string | null;
 }
 
-export interface Directorship {
+/** When the sources showed a role: collection dates, not appointment dates. */
+export interface ObservedWindowFields {
+  observed_since?: string | null;
+  observed_since_basis?: "collection" | "source_record" | null;
+  observed_last?: string | null;
+  observed_ended?: boolean;
+}
+
+export interface Directorship extends ObservedWindowFields {
   id: number;
   company: Company;
   person: Person | null;

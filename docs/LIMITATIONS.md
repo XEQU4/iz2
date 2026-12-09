@@ -29,6 +29,43 @@ Consequences: a director is not an owner, and an unknown owner is not a
 confirmed absence of shared ownership. Groups built from directors and shared
 contacts can miss ownership links entirely.
 
+## No appointment dates or founder history
+
+**Checked:** 9 December 2026, offline, from saved observations and saved private
+copies of public pages; nothing new was collected.
+
+No connected free source gives the date a director was appointed or a history of
+directors or founders. On 9 December 2026 every saved directorship (about 5,700)
+had no start or end date.
+
+| Source | What it gives | Appointment date / history |
+| --- | --- | --- |
+| goszakup participant card | Current head: name, IIN, RNN; the card's "last updated" date | No |
+| Adata public page | Current director (structured data); a plain founder string without dates | Shown as available only on a paid tariff |
+| KGD taxpayer service | The company's own registration start, end and end reason | No |
+| goszakup OWS v3 | No head of organisation in the participant card; the register of unscrupulous participants has a `founders` field | No dates; unverified until a token arrives |
+
+Paid Adata tariffs and official extracts from the state register of legal
+entities are not used (decided 9 December 2026).
+
+What the interface shows instead, labelled "collection dates, not an appointment
+date" with an explanatory tooltip:
+
+- **Observed since:** the first collection that showed the role, or, when
+  earlier, the "last updated" date of a goszakup participant card that already
+  listed this director (`Directorship.source_updated_on`, the earliest such date).
+  The card held the director from that date at the latest; the director may have
+  been appointed long before.
+- **Observed to:** the latest collection that still showed a current role, or the
+  first collection that no longer showed an inactive one. Absence from a later
+  card is not a proven legal end date.
+- Legal start and end dates appear only when a source gives them; legacy imports
+  have no observation window.
+
+Consequences: tenure, overlap between roles and "who directed the company when a
+contract was signed" cannot be established from these dates. Observation windows
+are bounded by when IZ2 started collecting each company.
+
 ## Contract period and coverage
 
 Saved contracts span contract dates from 18 June to 4 December 2026. The head

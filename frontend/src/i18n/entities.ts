@@ -543,4 +543,12 @@ export const entityMessages: Record<string, string> = {
     "Ни одна сохранённая группа не связывает эти компании с другими поставщиками. Одно лишь имя не связывает компании.",
   "Showing {shown} of {count}; see the groups below.":
     "Показано {shown} из {count}; см. группы ниже.",
+  "Observed since {since} to {last}": "Наблюдается с {since} по {last}",
+  "Observed from {since} to {last}": "Наблюдалась с {since} по {last}",
+  "collection dates, not appointment": "даты сбора, не дата назначения",
+  "collection dates, start from the registry card":
+    "даты сбора, не дата назначения; начало — по карточке реестра",
+  "About observation dates": "О датах наблюдения",
+  "Collection dates, not an appointment date. “Since” is the first collection that showed the role, or an earlier update date of a registry card that already showed it. “To” is the latest collection that still showed it, or the first that no longer did.":
+    "Даты сбора, а не дата назначения. «С» — первый сбор, в котором видна роль, или более ранняя дата обновления карточки реестра, где она уже была указана. «По» — последний сбор, где роль ещё видна, или первый, где её уже нет.",
 };

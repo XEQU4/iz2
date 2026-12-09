@@ -33,7 +33,7 @@ COMPANY_FIELDS = (
     'kato', 'location_source',
 )
 PERSON_FIELDS = ('director_iin', 'director_iin_verified', 'director_start_date', 'director_end_date',
-                 'director_absent', 'owners', 'owners_complete')
+                 'director_absent', 'owners', 'owners_complete', 'registry_updated_on')
 CONTRACT_FIELDS = ('contract_number', 'contract_gos_id', 'supplier_bin', 'customer_bin', 'supplier_name',
                    'customer_name', 'amount', 'sign_date', 'subject', 'purchase_number')
 ALLOWED_FIELDS = set(COMPANY_FIELDS + PERSON_FIELDS + CONTRACT_FIELDS + ('bin', 'supplier_id'))

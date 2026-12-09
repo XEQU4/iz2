@@ -90,6 +90,10 @@ const director = {
       supplier_contract_count: 3,
       start_date: "2019-05-01",
       end_date: null,
+      observed_since: "2025-03-01",
+      observed_since_basis: "source_record",
+      observed_last: "2026-12-01",
+      observed_ended: false,
     },
     {
       id: 32,
@@ -355,6 +359,12 @@ it("shows role dates, group neighbours and shared customers for a verified ident
   open("/people/24");
   await screen.findByRole("heading", { name: "Synthetic Director" });
   expect(screen.getByText("since 01 May 2019")).toBeInTheDocument();
+  expect(
+    screen.getByText("Observed since 01 Mar 2025 to 01 Dec 2026"),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("collection dates, start from the registry card"),
+  ).toBeInTheDocument();
   const related = screen.getByRole("region", { name: "Related suppliers" });
   expect(within(related).getByText("Medium evidence")).toBeInTheDocument();
   expect(within(related).getByText("Address · Phone")).toBeInTheDocument();

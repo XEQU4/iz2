@@ -191,6 +191,7 @@ class SupplierRegistryParser:
             "resident_status": None,
             "participant_roles": None,
             "registration_date": None,
+            "registry_updated_on": None,
             "company_size": None,
             "kopf": None,
             "economic_sector": None,
@@ -269,6 +270,9 @@ class SupplierRegistryParser:
 
                 elif "Дата свидетельства" in key:
                     result["registration_date"] = value
+
+                elif key == "Дата последнего обновления":
+                    result["registry_updated_on"] = value
 
                 elif key == "КОПФ":
                     result["kopf"] = value
@@ -356,6 +360,11 @@ class SupplierRegistryParser:
             result["registration_date"] = real_date(normalize_date(result["registration_date"]))
         except ValueError as error:
             raise SourceError("supplier_fields_invalid") from error
+        try:
+            # An auxiliary bound: an unreadable value is left out, not a card failure.
+            result["registry_updated_on"] = real_date(normalize_date(result["registry_updated_on"]))
+        except ValueError:
+            result["registry_updated_on"] = None
         result["email"] = normalize_email(result["email"])
         result["phone"] = normalize_phone(result["phone"])
         result["website"] = normalize_website(result["website"])
