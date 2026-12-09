@@ -5,7 +5,16 @@
 
 {$SITE_DOMAIN} {
 	encode zstd gzip
-	header -Server
+	header {
+		-Server
+		# Django sets nosniff, Referrer-Policy, COOP and X-Frame-Options; keep them.
+		?X-Content-Type-Options nosniff
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		# Enforced: directives that no page of the site needs to break.
+		Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		# Observed only until the inline legacy and API-docs scripts are reviewed.
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+	}
 	reverse_proxy web:8000 {
 		# This deployment has one public edge, without a CDN/load balancer.
 		# Discard client-supplied identity and forwarding assertions.

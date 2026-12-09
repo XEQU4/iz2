@@ -308,7 +308,9 @@ Redis has a 192-MiB data budget inside a 512-MiB cap; monitor queue/memory growt
 Workers have warm-shutdown windows; do not force short timeouts during collection.
 Backends are non-root, read-only, without capabilities and have a writable /tmp.
 Gunicorn recycles workers and omits query strings/headers from access logs.
-Backup disk retention is an operator decision.
+Backup disk retention is an operator decision; `deploy/backup.sh` runs the
+stop → backup → start sequence from cron and keeps 14 days by default
+(see the [VPS checklist](docs/VPS_CHECKLIST.md#10-backups)).
 
 Before upgrading, verify a backup, stop writers, build, run startup/migrations,
 then inspect health and representative saved pages. Do not use live parsing or

@@ -55,6 +55,18 @@ class AdminAddressTests(TestCase):
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get('/admin/', REMOTE_ADDR='10.2.64.92').status_code, 404)
 
+    @override_settings(AUTH_TRUSTED_PROXY_CIDRS=['172.30.254.2/32'], ADMIN_ALLOWED_CIDRS=['203.0.113.7/32'])
+    def test_behind_the_proxy_only_the_forwarded_operator_address_counts(self):
+        proxy = {'REMOTE_ADDR': '172.30.254.2'}
+        self.assertEqual(self.client.get('/admin/login/', HTTP_X_IZ2_CLIENT_IP='203.0.113.7', **proxy).status_code, 200)
+        self.assertEqual(self.client.get('/admin/login/', HTTP_X_IZ2_CLIENT_IP='203.0.113.8', **proxy).status_code, 404)
+        # The proxy's own address is not an operator address.
+        self.assertEqual(self.client.get('/admin/login/', **proxy).status_code, 404)
+        # A direct client cannot claim the operator address with the proxy header.
+        self.assertEqual(self.client.get('/admin/login/', HTTP_X_IZ2_CLIENT_IP='203.0.113.7',
+                                         HTTP_X_FORWARDED_FOR='203.0.113.7',
+                                         REMOTE_ADDR='198.51.100.4').status_code, 404)
+
     @override_settings(DEBUG=True)
     def test_local_debug_mode_keeps_the_restriction(self):
         self.assertEqual(self.client.get('/admin/login/', REMOTE_ADDR='10.2.64.92').status_code, 404)

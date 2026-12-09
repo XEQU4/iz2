@@ -15,6 +15,12 @@ def authentication_deployment_checks(app_configs, **kwargs):
             'Forwarded TLS headers are ignored without AUTH_TRUSTED_PROXY_CIDRS.',
             hint='Allow only the address of the reverse proxy that overwrites the forwarding headers.',
             id='iz2.W002'))
+    if settings.EMAIL_BACKEND.endswith('console.EmailBackend'):
+        messages.append(Warning(
+            'Account email goes to the process log: confirmation and password-reset links '
+            'would be readable by anyone with log access.',
+            hint='Set EMAIL_HOST, EMAIL_HOST_USER and EMAIL_HOST_PASSWORD before opening registration.',
+            id='iz2.W005'))
     return messages
 
 
