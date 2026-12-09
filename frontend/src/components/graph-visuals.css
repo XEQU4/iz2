@@ -151,6 +151,29 @@
 .graph-workspace .legend-weak {
   border-top: 2px dashed #fbbf24;
 }
+/* Contract layer: neutral slate, so it never reads as a relationship colour. */
+.graph-workspace .legend-customer {
+  flex-basis: 12px;
+  height: 12px;
+  margin: 0 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #eceef1 0 30%, #9aa3ae 32% 100%);
+}
+.graph-workspace .legend-contract {
+  height: 0;
+  border-top: 4px solid #9aa3ae;
+  border-radius: 2px;
+}
+.graph-workspace .node-customer {
+  --node: #9aa3ae;
+  --node-core: #eceef1;
+}
+.graph-workspace .node-customer .node-meta {
+  fill: #b4bac2;
+}
+.graph-workspace .graph-link.edge-contract {
+  opacity: 0.5;
+}
 /* Nodes */
 .graph-workspace .graph-node {
   cursor: pointer;

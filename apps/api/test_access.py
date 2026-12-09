@@ -39,7 +39,7 @@ ACCESS = {
     'directorship-list': SIGNED_IN, 'ownership-list': SIGNED_IN,
     'cluster-list': SIGNED_IN, 'review-candidate-list': STAFF, 'cluster-detail': SIGNED_IN,
     'snapshot-list': SIGNED_IN, 'snapshot-detail': SIGNED_IN, 'snapshot-evidence-list': SIGNED_IN,
-    'snapshot-evidence-detail': SIGNED_IN, 'cluster-graph': SIGNED_IN, 'cluster-analysis': SIGNED_IN,
+    'snapshot-evidence-detail': SIGNED_IN, 'cluster-graph': SIGNED_IN, 'cluster-contract-layer': SIGNED_IN, 'cluster-analysis': SIGNED_IN,
     'analysis-list': SIGNED_IN, 'analysis-detail': SIGNED_IN, 'explanation-list': SIGNED_IN,
     'explanation-detail': SIGNED_IN, 'cluster-view': SIGNED_IN,
     'cluster-recalculate': STAFF, 'cluster-explanation-start': STAFF, 'graph-job-detail': STAFF,

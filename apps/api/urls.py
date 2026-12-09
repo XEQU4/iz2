@@ -7,6 +7,7 @@ from .accounts import ProfileView, PasswordView, AccountGraphViewList
 from .registration import (ConfirmView, PasswordResetConfirmView, PasswordResetRequestView, RegisterView,
                            ResendConfirmationView, ResendFromLinkView)
 from .candidates import ReviewCandidateListView
+from .contract_layer import ContractLayerView
 from .overview import OverviewView
 from .sessions import AccountSessionsView, RevokeOtherSessionsView
 from .auth import SessionView, LoginView, LogoutView
@@ -68,6 +69,7 @@ urlpatterns = [
     path('snapshots/<int:pk>/evidence/', SnapshotEvidenceView.as_view(), name='snapshot-evidence-list'),
     path('snapshots/<int:pk>/evidence/<str:identifier>/', SnapshotEvidenceDetailView.as_view(), name='snapshot-evidence-detail'),
     path('clusters/<uuid:uuid>/graph/', GraphReadView.as_view(), name='cluster-graph'),
+    path('clusters/<uuid:uuid>/contracts/', ContractLayerView.as_view(), name='cluster-contract-layer'),
     path('clusters/<uuid:uuid>/analysis/', AnalysisReadView.as_view(), name='cluster-analysis'),
     path('clusters/<uuid:uuid>/analyses/', AnalysisHistoryView.as_view(), name='analysis-list'),
     path('clusters/<uuid:uuid>/analyses/<int:version>/', AnalysisDetailView.as_view(), name='analysis-detail'),

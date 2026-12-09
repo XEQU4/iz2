@@ -142,6 +142,16 @@ and the directory carries the group level and pair counts; the interface shows t
 levels as strong, medium and weak evidence, with the exact saved edge value only in
 the inspector. A level is a reason to review, not affiliation or a violation.
 
+The contract layer (`apps.api.contract_layer`, `clusters/<uuid>/contracts/`) is a
+separate, optional view of the group page's graph, off by default and read only
+when switched on. It lists the members' customers (the 40 largest by amount, with
+totals for all) and one supplier-customer line per pair with its number of
+contracts and total, each family counted once by its current version. Line width
+follows amount or number of contracts (square-root scale). Customer nodes and
+contract lines never enter the saved graph, groups, evidence strength, paths,
+neighbourhoods or the saved personal view; the figures are the contracts saved
+now, not frozen with the graph version.
+
 RiskCluster has a stable UUID; GraphSnapshot and ClusterLineage preserve
 membership/evidence history through changes, splits and merges. Feature indexes
 avoid production all-pairs comparison, but rebuild inputs still traverse the

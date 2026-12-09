@@ -608,4 +608,37 @@ export const graphMessages: Record<string, string> = {
     "Показаны {shown} самых сильных из {total} пар.",
   "A link is a reason to review, not evidence of affiliation or a violation.":
     "Связь — повод для проверки, а не доказательство аффилированности или нарушения.",
+  // Contract layer (supplier — customer).
+  customer: "заказчик",
+  contract: "договоры",
+  "Contracts: {count} · {amount}": "Договоры: {count} · {amount}",
+  "{count} contracts · {amount}": "договоров: {count} · {amount}",
+  CUSTOMER: "ЗАКАЗЧИК",
+  "Contract layer": "Слой договоров",
+  "Total amount": "Общая сумма",
+  "A shared customer is ordinary procurement. Contract links are not relationships between suppliers and do not form groups.":
+    "Общий заказчик — обычная закупка. Линии договоров не являются связями между поставщиками и не образуют групп.",
+  "Contracts saved now, each counted once with its amendments; not part of the saved graph version.":
+    "Договоры, сохранённые на сейчас; каждый учтён один раз вместе с допсоглашениями. Не входят в сохранённую версию графа.",
+  "Selected contracts between a supplier and a customer.":
+    "Выбраны договоры между поставщиком и заказчиком.",
+  "Customer (contract layer)": "Заказчик (слой договоров)",
+  "Contracts in the layer": "Договоры в слое",
+  "{name} · contracts: {count}": "{name} · договоров: {count}",
+  "Contract layer hidden.": "Слой договоров скрыт.",
+  "Contract layer shown. It is not part of the saved graph.":
+    "Слой договоров показан. Он не входит в сохранённый граф.",
+  "Contracts: supplier — customer": "Договоры: поставщик — заказчик",
+  "Line width: amount": "Толщина: сумма",
+  "Line width: number of contracts": "Толщина: число договоров",
+  "Reading contracts…": "Загрузка договоров…",
+  "Contracts could not be read. Try again.":
+    "Не удалось загрузить договоры. Попробуйте ещё раз.",
+  "No saved contracts for these companies.":
+    "Для этих компаний нет сохранённых договоров.",
+  "{shown} of {total} customers · {contracts} contracts · {amount}. Not relationships between suppliers.":
+    "Заказчиков: {shown} из {total} · договоров: {contracts} · {amount}. Это не связи между поставщиками.",
+  "Hide the contract layer": "Скрыть слой договоров",
+  "Width by amount or number": "Толщина по сумме или числу",
+  "Contract lines": "Линии договоров",
 };

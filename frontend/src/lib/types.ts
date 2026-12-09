@@ -383,7 +383,8 @@ export interface SourceReference {
 
 export interface GraphNode {
   id: string;
-  kind: "company" | "person" | "contact";
+  /** "customer" appears only in the optional contract layer, never in a saved graph. */
+  kind: "company" | "person" | "contact" | "customer";
   name: string;
   bin?: string;
   company_id?: number;
@@ -408,6 +409,41 @@ export interface GraphEdge {
   common_contact?: boolean;
   evidence: SourceReference[];
   limitations: string[];
+  /** Contract layer only: contracts, their total and the drawn line width. */
+  contracts?: number;
+  amount?: string;
+  weight?: number;
+}
+
+/** Supplier-customer contracts of a group (clusters/<uuid>/contracts/). */
+export interface ContractLayer {
+  cluster: string;
+  version: number | null;
+  customers: {
+    id: string;
+    customer_id: number;
+    name: string;
+    bin: string;
+    member: boolean;
+    contracts: number;
+    amount: string;
+  }[];
+  links: {
+    id: string;
+    source: string;
+    target: string;
+    supplier_id: number;
+    customer_id: number;
+    contracts: number;
+    amount: string;
+  }[];
+  totals: {
+    customers: number;
+    shown_customers: number;
+    contracts: number;
+    amount: string;
+  };
+  limitation: string;
 }
 
 export interface GraphPayload {

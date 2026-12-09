@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { SpotlightSurface } from "./design/SpotlightSurface";
 import { useI18n, translate, type MessageValues } from "../i18n";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
 import {
@@ -30,6 +30,7 @@ import {
   SAVED_EXPLANATION_ID,
 } from "../lib/explanations";
 import type {
+  ContractLayer,
   AnalysisSnapshot,
   Explanation,
   GraphEdge,
@@ -40,6 +41,7 @@ import type {
 } from "../lib/types";
 import { useSession } from "./Session";
 import { strengthLabel } from "../lib/evidenceLabels";
+import { formatCompactMoney, formatCount, formatMoney } from "../lib/utils";
 import { Badge } from "./ui";
 import { useDecorationActive } from "./motion/useDecorationActive";
 import "./graph.css";
@@ -48,6 +50,85 @@ import "./graph-visuals.css";
 /** A plain strength label for one saved edge; the exact value stays in the inspector. */
 function edgeStrength(confidence: string) {
   return translate(strengthLabel(confidence) ?? "Evidence");
+}
+
+/** Tooltip for a line: evidence strength, or the contract layer's totals. */
+function edgeTooltip(edge: {
+  type: string;
+  value: string;
+  confidence: string;
+  contracts?: number;
+  amount?: string;
+}) {
+  if (edge.type === "contract")
+    return translate("Contracts: {count} · {amount}", {
+      count: formatCount(edge.contracts ?? 0),
+      amount: formatCompactMoney(edge.amount ?? null),
+    });
+  return translate("{type}: {value} · {strength}", {
+    type: translate(edge.type),
+    value: edge.value,
+    strength: edgeStrength(edge.confidence),
+  });
+}
+
+export type ContractLayerMode = "off" | "amount" | "count";
+
+/**
+ * The saved graph plus the optional contract layer: customer nodes and one
+ * supplier-customer line per pair, its width by amount or by number of
+ * contracts. The layer is never part of the saved graph, its paths or its
+ * relationships between suppliers.
+ */
+export function withContractLayer(
+  response: GraphResponse,
+  layer: ContractLayer | null,
+  mode: ContractLayerMode,
+): GraphResponse {
+  if (mode === "off" || !layer || !layer.links.length) return response;
+  const known = new Set(response.graph.nodes.map((node) => node.id));
+  const measure = (row: { contracts: number; amount: string }) =>
+    mode === "amount" ? Math.max(0, Number(row.amount) || 0) : row.contracts;
+  const largest = Math.max(1e-9, ...layer.links.map(measure));
+  const customers: GraphNode[] = layer.customers
+    .filter((customer) => !known.has(customer.id))
+    .map((customer) => ({
+      id: customer.id,
+      kind: "customer",
+      name: customer.name,
+      bin: customer.bin,
+    }));
+  const ids = new Set([...known, ...customers.map((node) => node.id)]);
+  const links: GraphEdge[] = layer.links
+    .filter((row) => ids.has(row.source) && ids.has(row.target))
+    .map((row) => ({
+      id: row.id,
+      source: row.source,
+      target: row.target,
+      type: "contract",
+      value: translate("{count} contracts · {amount}", {
+        count: formatCount(row.contracts),
+        amount: formatCompactMoney(row.amount),
+      }),
+      company_id: row.supplier_id,
+      confidence: "",
+      valid_from: null,
+      valid_until: null,
+      temporal_status: "",
+      evidence: [],
+      limitations: [layer.limitation],
+      contracts: row.contracts,
+      amount: row.amount,
+      // Square-root scale: area-like, so one large contract does not hide the rest.
+      weight: 1.5 + 6.5 * Math.sqrt(measure(row) / largest),
+    }));
+  return {
+    ...response,
+    graph: {
+      nodes: [...response.graph.nodes, ...customers],
+      links: [...response.graph.links, ...links],
+    },
+  };
 }
 
 export const RELATIONSHIPS = [
@@ -369,6 +450,7 @@ const HALO_COLOURS = [
   ["phone", "#2dd4bf"],
   ["email", "#f472b6"],
   ["contact", "#38bdf8"],
+  ["customer", "#9aa3ae"],
 ] as const;
 
 function hexagon(r: number): string {
@@ -395,6 +477,8 @@ export function shortName(name: string, limit = 30): string {
 }
 
 function nodeMeta(node: GraphNode): string {
+  if (node.kind === "customer")
+    return `${translate("CUSTOMER")} · ${translate("BIN")} ${node.bin ?? translate("unknown")}`;
   return node.kind === "company"
     ? `${translate("BIN")} ${node.bin ?? translate("unknown")}`
     : node.kind === "person"
@@ -622,6 +706,10 @@ function mountGraph(
     .filter((edge) => byId.has(edge.source) && byId.has(edge.target))
     .map((edge) => ({ ...edge }));
   const large = nodes.length > LARGE_GRAPH_NODES;
+  // Contract-layer lines are shown whenever the layer is on; relationship
+  // filters, paths and neighbourhoods never include them.
+  const shown = (edge: Edge) =>
+    edge.type === "contract" || filters.includes(edge.type as Relationship);
   container.dataset.graphScale = large ? "large" : "normal";
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let decorationAllowed = initialMotion;
@@ -697,7 +785,7 @@ function mountGraph(
   }
   // Size follows the number of saved relationships; the busiest node is the hub.
   const degree = new Map<string, number>();
-  for (const edge of links)
+  for (const edge of links.filter((item) => item.type !== "contract"))
     for (const end of [idOf(edge.source), idOf(edge.target)])
       degree.set(end, (degree.get(end) ?? 0) + 1);
   // Hubs: companies or people holding at least three relationships and at
@@ -722,6 +810,7 @@ function mountGraph(
   );
   const radius = (node: Node) => {
     const links = degree.get(node.id) ?? 0;
+    if (node.kind === "customer") return 14;
     return node.kind === "contact"
       ? 8 + Math.min(4, Math.sqrt(links) * 1.5)
       : (node.kind === "company" ? 20 : 16) +
@@ -758,6 +847,9 @@ function mountGraph(
       (edge) =>
         `graph-link edge-${edge.type}${["address", "phone", "email"].includes(edge.type) ? " weak" : ""}`,
     )
+    .style("stroke-width", (edge) =>
+      edge.type === "contract" ? `${(edge.weight ?? 2).toFixed(1)}px` : null,
+    )
     .attr("tabindex", 0)
     .attr("role", "button")
     .attr("aria-label", (edge) => `${translate(edge.type)}: ${edge.value}`)
@@ -769,14 +861,7 @@ function mountGraph(
       }
     })
     .on("mouseover", (event: MouseEvent, edge) =>
-      showTooltip(
-        event,
-        translate("{type}: {value} · {strength}", {
-          type: translate(edge.type),
-          value: edge.value,
-          strength: edgeStrength(edge.confidence),
-        }),
-      ),
+      showTooltip(event, edgeTooltip(edge)),
     )
     .on("mouseout", () => tooltip.style("display", "none"));
   // Wider transparent targets make thin evidence lines easier to inspect.
@@ -789,14 +874,7 @@ function mountGraph(
     .attr("class", "graph-link-hit")
     .on("click", (_, edge) => inspectEdge(edge))
     .on("mouseover", (event: MouseEvent, edge) =>
-      showTooltip(
-        event,
-        translate("{type}: {value} · {strength}", {
-          type: translate(edge.type),
-          value: edge.value,
-          strength: edgeStrength(edge.confidence),
-        }),
-      ),
+      showTooltip(event, edgeTooltip(edge)),
     )
     .on("mouseout", () => tooltip.style("display", "none"));
   const glowLine = layer
@@ -990,7 +1068,11 @@ function mountGraph(
         .forceLink<Node, Edge>(links)
         .id((node) => node.id)
         .distance((edge) =>
-          ["address", "phone", "email"].includes(edge.type) ? 120 : 150,
+          edge.type === "contract"
+            ? 210
+            : ["address", "phone", "email"].includes(edge.type)
+              ? 120
+              : 150,
         ),
     )
     .force("charge", d3.forceManyBody().strength(-480))
@@ -1192,7 +1274,7 @@ function mountGraph(
     // Node shapes and their name cards outrank every edge label.
     const active = new Set(
       links
-        .filter((edge) => filters.includes(edge.type as Relationship))
+        .filter((edge) => shown(edge))
         .flatMap((edge) => [idOf(edge.source), idOf(edge.target)]),
     );
     const obstacles = nodes
@@ -1226,7 +1308,7 @@ function mountGraph(
     const hidden = overlappingLabels([
       ...obstacles,
       ...links
-        .filter((edge) => filters.includes(edge.type as Relationship))
+        .filter((edge) => shown(edge))
         .map((edge) => {
           const [x, y] = labelPoint(edge);
           return {
@@ -1261,7 +1343,7 @@ function mountGraph(
     neighbourMap = neighbours;
     const active = new Set(
       links
-        .filter((edge) => filters.includes(edge.type as Relationship))
+        .filter((edge) => shown(edge))
         .flatMap((edge) => [idOf(edge.source), idOf(edge.target)]),
     );
     const visible = (node: Node) =>
@@ -1292,23 +1374,17 @@ function mountGraph(
       idOf(edge.target) !== selected &&
       !highlighted(edge);
     line
-      .style("display", (edge) =>
-        filters.includes(edge.type as Relationship) ? null : "none",
-      )
-      .attr("tabindex", (edge) =>
-        filters.includes(edge.type as Relationship) ? 0 : -1,
-      )
+      .style("display", (edge) => (shown(edge) ? null : "none"))
+      .attr("tabindex", (edge) => (shown(edge) ? 0 : -1))
       .classed("selected", highlighted)
       .classed("graph-dimmed", dimmed);
-    hitLine.style("display", (edge) =>
-      filters.includes(edge.type as Relationship) ? null : "none",
-    );
+    hitLine.style("display", (edge) => (shown(edge) ? null : "none"));
     // A small number of accents shows selection, not direction or new evidence.
     const accents = new Set(
       links
         .filter(
           (edge) =>
-            filters.includes(edge.type as Relationship) &&
+            shown(edge) &&
             (highlighted(edge) ||
               (selected !== null &&
                 (idOf(edge.source) === selected ||
@@ -1326,9 +1402,7 @@ function mountGraph(
           (selected !== null &&
             (idOf(edge.source) === selected || idOf(edge.target) === selected)),
       )
-      .style("display", (edge) =>
-        filters.includes(edge.type as Relationship) ? null : "none",
-      )
+      .style("display", (edge) => (shown(edge) ? null : "none"))
       .classed("graph-dimmed", dimmed);
     declutter();
     applyHover();
@@ -1372,7 +1446,7 @@ function mountGraph(
   let moving: { element: SVGCircleElement; edge: Edge; phase: number }[] = [];
   const particleNodes = particles.nodes();
   function particleEdges(): Set<string> {
-    const visible = (edge: Edge) => filters.includes(edge.type as Relationship);
+    const visible = (edge: Edge) => shown(edge);
     const focus = hovered ?? selected;
     const chosen = links.filter((edge) =>
       large
@@ -1551,6 +1625,26 @@ function mountGraph(
     path = null;
     onIdle(false);
     inspector.replaceChildren();
+    if (edge.type === "contract") {
+      category(translate("Contract layer"));
+      add("h3", translate("Contracts"));
+      add(
+        "p",
+        `${byId.get(idOf(edge.source))!.name} → ${byId.get(idOf(edge.target))!.name}`,
+      );
+      fact(translate("Contracts"), formatCount(edge.contracts ?? 0));
+      fact(translate("Total amount"), formatMoney(edge.amount ?? null));
+      for (const text of edge.limitations) add("p", translate(text));
+      add(
+        "p",
+        translate(
+          "Contracts saved now, each counted once with its amendments; not part of the saved graph version.",
+        ),
+      );
+      updateHighlights();
+      report("Selected contracts between a supplier and a customer.");
+      return;
+    }
     category(translate("Saved relationship"));
     add("h3", translate(edge.type[0].toUpperCase() + edge.type.slice(1)));
     add(
@@ -1614,11 +1708,13 @@ function mountGraph(
     onIdle(false);
     inspector.replaceChildren();
     category(
-      node.kind === "company"
-        ? translate("Company record")
-        : node.kind === "person"
-          ? translate("Verified person")
-          : translate("Shared contact"),
+      node.kind === "customer"
+        ? translate("Customer (contract layer)")
+        : node.kind === "company"
+          ? translate("Company record")
+          : node.kind === "person"
+            ? translate("Verified person")
+            : translate("Shared contact"),
     );
     add("h3", node.name);
     if (node.bin) fact(translate("BIN"), node.bin);
@@ -1713,6 +1809,26 @@ function mountGraph(
           selectNode(key);
           focusNode(byId.get(key)!);
         });
+    }
+    const contracts = links.filter(
+      (edge) =>
+        edge.type === "contract" &&
+        (idOf(edge.source) === id || idOf(edge.target) === id),
+    );
+    if (contracts.length) {
+      const heading = add("h4", translate("Contracts in the layer"));
+      heading.className = "graph-inspector-section";
+      for (const edge of contracts) {
+        const other =
+          idOf(edge.source) === id ? idOf(edge.target) : idOf(edge.source);
+        button(
+          translate("{name} · contracts: {count}", {
+            name: byId.get(other)!.name,
+            count: formatCount(edge.contracts ?? 0),
+          }),
+          () => inspectEdge(edge),
+        );
+      }
     }
     updateHighlights();
     report("Selected {name}", { name: node.name });
@@ -2001,11 +2117,14 @@ function mountGraph(
       }
       const t = d3.zoomTransform(svg.node()!);
       return {
+        // Customer nodes belong to the optional contract layer, not the saved view.
         positions: Object.fromEntries(
-          nodes.map((node) => [
-            node.id,
-            { x: nodeX(node), y: nodeY(node), pinned: !!node.pinned },
-          ]),
+          nodes
+            .filter((node) => node.kind !== "customer")
+            .map((node) => [
+              node.id,
+              { x: nodeX(node), y: nodeY(node), pinned: !!node.pinned },
+            ]),
         ),
         zoom: { x: t.x, y: t.y, k: t.k },
         filters,
@@ -2292,6 +2411,63 @@ export function GraphExplorer({
     [query, setQuery] = useState(""),
     [matches, setMatches] = useState<Node[]>([]),
     [expanded, setExpanded] = useState(false);
+  // Optional supplier-customer contract layer: off by default, read on demand,
+  // never mixed with the saved relationships between suppliers.
+  const [contractLayer, setContractLayer] = useState<ContractLayerMode>("off"),
+    [layerData, setLayerData] = useState<ContractLayer | null>(null),
+    [layerState, setLayerState] = useState<"idle" | "loading" | "error">(
+      "idle",
+    );
+  // The current arrangement and view state survive switching the layer.
+  const carry = useRef<{
+    view: ViewPayload;
+    revision: number;
+    hasSavedView: boolean;
+    privateViewReady: boolean;
+  } | null>(null);
+  const layerSnapshot = graph.snapshot_id;
+  useEffect(() => {
+    setContractLayer("off");
+    setLayerData(null);
+    setLayerState("idle");
+  }, [layerSnapshot]);
+  useEffect(() => {
+    if (contractLayer === "off" || layerData) return;
+    const abort = new AbortController();
+    setLayerState("loading");
+    getJson<ContractLayer>(
+      queryPath(`clusters/${graph.cluster}/contracts/`, {
+        version: graph.version,
+      }),
+      abort.signal,
+    )
+      .then((data) => {
+        setLayerData(data);
+        setLayerState("idle");
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setLayerState("error");
+      });
+    return () => abort.abort();
+  }, [contractLayer, layerData, graph.cluster, graph.version]);
+  const layered = useMemo(
+    () => withContractLayer(graph, layerData, contractLayer),
+    [graph, layerData, contractLayer],
+  );
+  const chooseLayer = (mode: ContractLayerMode) => {
+    if (mode === contractLayer) return;
+    const view = controller.current?.collect();
+    if (view)
+      carry.current = {
+        // With the layer on, drop the camera: the graph settles and fits, so
+        // customers placed around their suppliers are all in view.
+        view: mode === "off" ? view : { ...view, zoom: undefined },
+        revision: revision.current,
+        hasSavedView,
+        privateViewReady,
+      };
+    setContractLayer(mode);
+  };
   const relationshipCounts = new Map<string, number>();
   for (const edge of graph.graph.links)
     relationshipCounts.set(
@@ -2420,7 +2596,12 @@ export function GraphExplorer({
         browserViewLoaded = false,
         loadError = "",
         fetchedRevision = 0;
-      if (authenticated) {
+      const carried = carry.current;
+      carry.current = null;
+      if (carried) {
+        payload = carried.view;
+        fetchedRevision = carried.revision;
+      } else if (authenticated) {
         try {
           const view = await getJson<GraphView>(
             queryPath(`clusters/${graph.cluster}/view/`, {
@@ -2479,11 +2660,13 @@ export function GraphExplorer({
       )
         return;
       revision.current = fetchedRevision;
-      setHasSavedView(!!payload && !browserViewLoaded);
+      setHasSavedView(
+        carried ? carried.hasSavedView : !!payload && !browserViewLoaded,
+      );
       controller.current = mountGraph(
         canvas.current,
         inspector.current,
-        graph,
+        layered,
         payload,
         setStatus,
         setFilters,
@@ -2493,7 +2676,17 @@ export function GraphExplorer({
       );
       setReady(true);
       setReadingView(false);
-      setPrivateViewReady(authenticated && !loadError);
+      setPrivateViewReady(
+        carried ? carried.privateViewReady : authenticated && !loadError,
+      );
+      if (carried) {
+        setStatus(
+          layered === graph
+            ? "Contract layer hidden."
+            : "Contract layer shown. It is not part of the saved graph.",
+        );
+        return;
+      }
       if (browserViewLoaded) {
         const message =
           "Browser view loaded. Save view to copy it to your account.";
@@ -2516,7 +2709,7 @@ export function GraphExplorer({
       controller.current?.destroy();
       controller.current = null;
     };
-  }, [graph, authenticated, user.id, sessionLoading]);
+  }, [layered, authenticated, user.id, sessionLoading]);
 
   useEffect(() => {
     controller.current?.setMotion(decorationActive);
@@ -2899,6 +3092,75 @@ export function GraphExplorer({
           </label>
         ))}
       </fieldset>
+      <fieldset className="graph-filters graph-layer">
+        <legend className="sr-only">{translate("Contract layer")}</legend>
+        <label className="filter-contract">
+          <input
+            type="checkbox"
+            checked={contractLayer !== "off"}
+            disabled={!ready}
+            onChange={(event) =>
+              chooseLayer(event.target.checked ? "amount" : "off")
+            }
+          />
+          <span className="graph-dot" />
+          {translate("Contracts: supplier — customer")}
+        </label>
+        {contractLayer !== "off" && (
+          <>
+            {(["amount", "count"] as const).map((mode) => (
+              <label className="filter-contract graph-layer-mode" key={mode}>
+                <input
+                  type="radio"
+                  name={`${helpId}-contract-width`}
+                  checked={contractLayer === mode}
+                  disabled={!ready}
+                  onChange={() => chooseLayer(mode)}
+                />
+                {translate(
+                  mode === "amount"
+                    ? "Line width: amount"
+                    : "Line width: number of contracts",
+                )}
+              </label>
+            ))}
+            <span className="graph-layer-note" role="status">
+              {layerState === "loading"
+                ? translate("Reading contracts…")
+                : layerState === "error"
+                  ? translate("Contracts could not be read. Try again.")
+                  : layerData && !layerData.links.length
+                    ? translate("No saved contracts for these companies.")
+                    : layerData
+                      ? translate(
+                          "{shown} of {total} customers · {contracts} contracts · {amount}. Not relationships between suppliers.",
+                          {
+                            shown: formatCount(
+                              layerData.totals.shown_customers,
+                            ),
+                            total: formatCount(layerData.totals.customers),
+                            contracts: formatCount(layerData.totals.contracts),
+                            amount: formatCompactMoney(layerData.totals.amount),
+                          },
+                        )
+                      : ""}
+            </span>
+            {layerState === "error" && (
+              <button
+                type="button"
+                className="button button-quiet"
+                onClick={() => {
+                  setLayerState("idle");
+                  setLayerData(null);
+                  setContractLayer("off");
+                }}
+              >
+                {translate("Hide the contract layer")}
+              </button>
+            )}
+          </>
+        )}
+      </fieldset>
       {graph.graph.nodes.length ? (
         <div className="graph-panels">
           <div className="graph-stage">
@@ -2949,6 +3211,16 @@ export function GraphExplorer({
                     ["contact", "Shared contact", "Weak evidence"],
                     ["role", "Role", "Director or owner"],
                     ["weak", "Weak contact", "Shared address, phone or email"],
+                    ...(layered !== graph
+                      ? ([
+                          ["customer", "Customer", "Contract layer"],
+                          [
+                            "contract",
+                            "Contract lines",
+                            "Width by amount or number",
+                          ],
+                        ] as const)
+                      : []),
                     ...(companyFlags?.registerListed.length ||
                     companyFlags?.kgdListed?.length
                       ? ([

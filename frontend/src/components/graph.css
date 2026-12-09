@@ -514,6 +514,7 @@
   --address: #fbbf24;
   --phone: #2dd4bf;
   --email: #f472b6;
+  --contract: #9aa3ae;
   padding: 18px;
 }
 .graph-workspace .graph-heading {
@@ -631,6 +632,21 @@
   background: var(--relationship-colour);
   border-radius: 50%;
   flex-shrink: 0;
+}
+.graph-workspace .filter-contract,
+.graph-workspace .edge-contract {
+  --relationship-colour: var(--contract);
+}
+.graph-workspace .graph-layer {
+  margin-top: 0;
+}
+.graph-workspace .graph-layer .graph-layer-mode input {
+  accent-color: var(--contract);
+}
+.graph-workspace .graph-layer-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
 }
 .graph-workspace .filter-director,
 .graph-workspace .edge-director {

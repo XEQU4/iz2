@@ -22,10 +22,12 @@ import {
   labelCollision,
   overlappingLabels,
   shortName,
+  withContractLayer,
   wrappedLabel,
   zoomLevel,
 } from "./GraphExplorer";
 import type {
+  ContractLayer,
   AnalysisSnapshot,
   Explanation,
   ExplanationDocument,
@@ -1909,5 +1911,142 @@ describe("evidence panel overview", () => {
         container.querySelector(".graph-inspector") as HTMLElement,
       ).getByText("Follow the connections"),
     ).toBeInTheDocument();
+  });
+});
+
+const layer: ContractLayer = {
+  cluster: "synthetic-cluster",
+  version: 1,
+  customers: [
+    {
+      id: "customer:9",
+      customer_id: 9,
+      name: "Synthetic Akimat",
+      bin: "000000000009",
+      member: false,
+      contracts: 3,
+      amount: "400.00",
+    },
+    {
+      id: "company:2",
+      customer_id: 2,
+      name: "Synthetic Company Two",
+      bin: "000000000002",
+      member: true,
+      contracts: 1,
+      amount: "100.00",
+    },
+  ],
+  links: [
+    {
+      id: "contract:1:9",
+      source: "company:1",
+      target: "customer:9",
+      supplier_id: 1,
+      customer_id: 9,
+      contracts: 1,
+      amount: "400.00",
+    },
+    {
+      id: "contract:1:2",
+      source: "company:1",
+      target: "company:2",
+      supplier_id: 1,
+      customer_id: 2,
+      contracts: 4,
+      amount: "100.00",
+    },
+  ],
+  totals: { customers: 2, shown_customers: 2, contracts: 5, amount: "500.00" },
+  limitation:
+    "A shared customer is ordinary procurement. Contract links are not relationships between suppliers and do not form groups.",
+};
+
+describe("contract layer", () => {
+  it("adds customers and width-scaled contract lines without touching the saved graph", () => {
+    expect(withContractLayer(graph, layer, "off")).toBe(graph);
+    const byAmount = withContractLayer(graph, layer, "amount");
+    expect(byAmount.graph.nodes.map((node) => node.id)).toEqual([
+      "company:1",
+      "company:2",
+      "contact:1",
+      "customer:9",
+    ]);
+    const width = (response: GraphResponse, id: string) =>
+      response.graph.links.find((item) => item.id === id)!.weight!;
+    expect(width(byAmount, "contract:1:9")).toBeCloseTo(8);
+    expect(width(byAmount, "contract:1:2")).toBeCloseTo(1.5 + 6.5 * 0.5);
+    const byCount = withContractLayer(graph, layer, "count");
+    expect(width(byCount, "contract:1:2")).toBeCloseTo(8);
+    expect(width(byCount, "contract:1:9")).toBeLessThan(
+      width(byCount, "contract:1:2"),
+    );
+    expect(graph.graph.links).toHaveLength(2);
+    // Contract lines never connect suppliers in paths or neighbourhoods.
+    const contractLinks = byAmount.graph.links.filter(
+      (item) => item.type === "contract",
+    );
+    expect(contractLinks).toHaveLength(2);
+    expect(
+      adjacency(byAmount.graph.nodes as never, byAmount.graph.links as never, [
+        "director",
+        "owner",
+        "address",
+        "phone",
+        "email",
+      ])
+        .get("company:1")
+        ?.some((item) => item.edge.type === "contract"),
+    ).toBe(false);
+  });
+
+  it("is off by default, reads the layer on demand and keeps the arrangement", async () => {
+    const payload = {
+      positions: { "company:1": { x: 123, y: 456, pinned: true } },
+      frozen: true,
+    };
+    localStorage.setItem(
+      graphStorageKey(graph.cluster),
+      JSON.stringify(payload),
+    );
+    const fetcher = vi.fn(async (_url: RequestInfo | URL) => json(layer));
+    vi.stubGlobal("fetch", fetcher);
+    const { container } = render(<GraphExplorer graph={graph} />);
+    const toggle = await screen.findByLabelText(
+      "Contracts: supplier — customer",
+    );
+    await waitFor(() => expect(toggle).toBeEnabled());
+    expect(toggle).not.toBeChecked();
+    expect(container.querySelector(".edge-contract")).toBeNull();
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(
+        container.querySelectorAll("path.graph-link.edge-contract"),
+      ).toHaveLength(2),
+    );
+    expect(String(fetcher.mock.calls[0][0])).toContain(
+      "clusters/synthetic-cluster/contracts/",
+    );
+    expect(container.querySelector(".node-customer")).not.toBeNull();
+    expect(
+      container
+        .querySelector('[data-node-id="company:1"]')
+        ?.getAttribute("transform"),
+    ).toBe("translate(123,456)");
+    expect(
+      screen.getByText(/2 of 2 customers · 5 contracts/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Line width: number of contracts"));
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Line width: number of contracts"),
+      ).toBeChecked(),
+    );
+    fireEvent.click(screen.getByLabelText("Contracts: supplier — customer"));
+    await waitFor(() =>
+      expect(container.querySelector(".edge-contract.graph-link")).toBeNull(),
+    );
+    expect(container.querySelector(".node-customer")).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
