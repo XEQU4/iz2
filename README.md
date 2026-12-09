@@ -11,12 +11,21 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.13+">
   <img src="https://img.shields.io/badge/Django-6.0-092E20?logo=django&amp;logoColor=white" alt="Django 6.0">
+  <img src="https://img.shields.io/badge/DRF-3.18-A30000?logo=django&amp;logoColor=white" alt="Django REST Framework 3.18">
   <img src="https://img.shields.io/badge/React-19.3-149ECA?logo=react&amp;logoColor=white" alt="React 19.3">
+  <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript 7.0">
+  <img src="https://img.shields.io/badge/D3-7-F9A03C?logo=d3dotjs&amp;logoColor=white" alt="D3 7">
   <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&amp;logoColor=white" alt="PostgreSQL 17">
+  <img src="https://img.shields.io/badge/Celery-5.6-37814A?logo=celery&amp;logoColor=white" alt="Celery 5.6">
+  <img src="https://img.shields.io/badge/Docker_Compose-Caddy-2496ED?logo=docker&amp;logoColor=white" alt="Docker Compose and Caddy">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Original_code-MIT-64748B" alt="Original project code: MIT"></a>
 </p>
 
-IZ2 is a thesis prototype for researchers and procurement reviewers. It collects public records about suppliers, their directors and owners, and their contracts, keeps the source and date of every fact, and groups suppliers only where the evidence is strong. Everything on screen can be traced back to a saved source record.
+IZ2 is a thesis prototype for researchers and procurement reviewers. It collects public records about Kazakhstan's public procurement: suppliers, their directors, contact details and contracts. Owners are recorded only when a source provides them; the sources connected today do not. Every fact keeps its source and the date it was observed.
+
+From those records IZ2 builds **relationship groups**: suppliers linked by a shared verified director (or owner, where a source lists one), or by at least two different shared contacts. Each group has a graph, the evidence behind every link, a deterministic review priority and a saved explanation. A single shared contact appears separately as a weak signal, a *candidate for review*.
+
+IZ2 helps a person decide **where to look closer**. A group is a reason to review, not a finding. It does not establish legal affiliation, collusion or wrongdoing, and an unchecked source never counts as a clean result. See [Limitations](docs/LIMITATIONS.md).
 
 **Start and stop on Windows** (from the repository root):
 
@@ -31,27 +40,95 @@ IZ2 is a thesis prototype for researchers and procurement reviewers. It collects
 | Stop collection only | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\background.ps1 -Action Stop` |
 | Stop everything (site and collection) | `scripts\iz2.cmd -Action Stop` |
 
-The commands are the same in Command Prompt (cmd) and PowerShell, typed from the repository root. `-Lan` works only on the network recorded as home (gateway and router MAC); elsewhere the site stays on `127.0.0.1`. Details are in [Windows launcher](#windows-workstation-one-command) below.
+The commands are the same in Command Prompt and PowerShell. `-Lan` works only on the network recorded as home (gateway and router MAC). Elsewhere the site stays on `127.0.0.1`. Details are in [Run it](#run-it).
 
-<img src="docs/assets/overview.png" width="1100" alt="IZ2 Overview with the silver moon, star field and the connection sphere">
+## Demo
 
-All screenshots show fictional demonstration data from an isolated database. No working records or credentials are shown.
+<img src="docs/demo/iz2-graph.gif" width="880" alt="Animated walk through a relationship group: the graph of three fictional suppliers and one verified director, with the group summary">
+
+A 60-second walkthrough: overview → relationship groups → a group → its graph and saved explanation → company and person profiles. [Watch the video (MP4, 2.7 MB)](docs/demo/iz2-demo.mp4).
+
+Every screenshot and the video show **fictional data** from the isolated lab database (`scripts\lab.cmd`). No working records, personal data or credentials appear. See [screenshot provenance](docs/screenshots/README.md).
+
+## Screenshots
+
+<img src="docs/screenshots/overview-en.webp" width="1100" alt="Overview: hero with the connection sphere, moon and star field">
+
+**Relationship group and graph.** Three fictional suppliers share one verified director. The group summary shows the review priority, what adds points and the saved explanation.
+
+<img src="docs/screenshots/group-graph-en.webp" width="1100" alt="Group page: network evidence with filters, the graph and the group summary">
+
+**Saved explanation.** A local model chose and ordered prepared, evidence-bound statements; it adds no facts. This one was composed by `qwen3:4b` on the fictional lab data, as an example.
+
+<img src="docs/screenshots/group-explanation-en.webp" width="1100" alt="Review priority and an AI-assisted explanation composed by a local model, with references to the evidence">
+
+**Candidates for review.** A single shared address or email is a weak signal. It has no review priority and does not form a group.
+
+<img src="docs/screenshots/candidates-en.webp" width="1100" alt="Candidates for review: two weak-signal cards, a shared address and a shared email">
+
+**Contracts with amendments.** A main contract and its two amendments are one row at the current total, with the full history and subject lines.
+
+<img src="docs/screenshots/contracts-en.webp" width="1100" alt="Contract list with one record expanded: main contract, two amendments, current total and subject lines">
+
+<details>
+<summary>More: groups, profiles, sign-up, API reference, Russian interface, phone</summary>
+
+**Relationship groups** with search and filters.
+
+<img src="docs/screenshots/groups-en.webp" width="1100" alt="Relationship groups list with filters and two group cards">
+
+**Company profile**: contracts, check statuses and KATO-based location.
+
+<img src="docs/screenshots/company-en.webp" width="1100" alt="Company profile with contract totals, checks and the contract list">
+
+**Person profile**: roles, related suppliers and shared customers. The role start dates here are part of the fictional data; real sources give none.
+
+<img src="docs/screenshots/person-en.webp" width="1100" alt="Person profile: director roles in three fictional companies">
+
+**Sign up**: username, email and one password. Sign-in accepts a username or an email.
+
+<img src="docs/screenshots/register-en.webp" width="1100" alt="Sign-up form with username, email and password">
+
+**API reference** for `/api/v1/`, in English.
+
+<img src="docs/screenshots/api-docs-en.webp" width="1100" alt="API reference grouped by resource">
+
+**Russian interface.**
+
+<img src="docs/screenshots/group-graph-ru.webp" width="1100" alt="Group page in Russian">
+<img src="docs/screenshots/overview-ru.webp" width="1100" alt="Overview in Russian">
+<img src="docs/screenshots/login-ru.webp" width="1100" alt="Sign-in page in Russian">
+
+**Phone.**
+
+<p>
+  <img src="docs/screenshots/mobile-overview-en.webp" width="260" alt="Overview on a phone">
+  <img src="docs/screenshots/mobile-group-en.webp" width="260" alt="Group graph on a phone after Fit">
+  <img src="docs/screenshots/mobile-graph-ru.webp" width="260" alt="Graph of a shared-contact group on a phone, in Russian">
+  <img src="docs/screenshots/mobile-company-ru.webp" width="260" alt="Company profile on a phone, in Russian">
+</p>
+
+</details>
 
 ## What it does
 
-**Supplier groups built on strong evidence.** Groups contain suppliers only. Two suppliers are linked when they share a verified director or owner, or when the same pair shares at least two different contact types (address, phone, email). Links are transitive, so a group can span several companies. When new evidence no longer supports a group, it is retired with its full history rather than deleted.
+**Supplier groups built on strong evidence.** Groups contain suppliers only. Two suppliers are linked when they share a verified director (or an owner, where a source lists one), or when the same pair shares at least two different contact types (address, phone, email). Links are transitive, so a group can span several companies. When new evidence no longer supports a group, it is retired with its full history rather than deleted.
 
-**Candidates for review.** A single shared contact is a weak signal: a shared office, registration agent or accountant often explains it. Such pairs do not form groups. They appear on a separate *Candidates for review* page, labelled as weak signals, with no review priority.
+**Evidence strength.** Every company pair and every group shows whether its evidence is strong, medium or weak, and why.
 
-**Contracts counted once.** The registry numbers a main contract `…/00` and its amendments `…/01`, `…/02`, and lists each amendment with the full amount after the change. IZ2 links amendments to their main contract and counts each contract once, at its latest amount. The contract card adds the subject in Russian and Kazakh, the main or amendment type, and the subject lines (KTRU code, quantity, unit price, amount).
+**Candidates for review.** A single shared contact is a weak signal: a shared office, registration agent or accountant often explains it. Such pairs do not form groups. They appear on a separate page, labelled as weak signals, with no review priority.
 
-**Companies placed by KATO.** Region and settlement come from the official KATO classifier, using the code on the supplier's card. When the code is missing, the address text is used and marked as such.
+**Contracts counted once.** The registry numbers a main contract `…/00` and its amendments `…/01`, `…/02`, and lists each amendment with the full amount after the change. IZ2 links amendments to their main contract and counts each contract once, at its latest amount. Contract cards add the subject in Russian and Kazakh and the subject lines (KTRU code, quantity, unit price, amount).
 
-**Review priority and explanations.** Each group gets a deterministic rule-based review priority, not a trained probability. Explanations are evidence-bound templates or, optionally, statements chosen by a local Qwen model from a prepared catalogue. The model cannot add facts, people or links. Saved explanations show in English or Russian.
+**Companies placed by KATO.** Region and settlement come from the official KATO classifier code on the supplier's card. When the code is missing, the address text is used and marked as such.
+
+**Company and person profiles.** Companies show contracts, people, groups, saved facts and check statuses: the RNU register, KGD registration, KGD lists and tax arrears. People show their roles with observation windows (collection dates, not appointment dates; a role date appears only where a source gives one), related suppliers and shared customers. A name alone never links two people.
+
+**Review priority and explanations.** Each group gets a deterministic, rule-based review priority, not a trained probability. Explanations are evidence-bound templates or, optionally, statements chosen by a local Qwen model from a prepared catalogue. The model cannot add facts, people or links. Saved explanations show in English or Russian.
 
 **History you can return to.** Graph snapshots, group lineage (merges and splits) and analysis versions are immutable. Opening a page only reads saved results; recalculation runs as explicit staff jobs.
 
-**Your workspace.** An interactive graph with filters and an evidence panel, personal saved layouts, and an English/Russian interface.
+**Your workspace.** Accounts with sign-in by username or email, confirmation and password reset by mail, and a list of signed-in devices. The graph has filters, an evidence panel, export, fullscreen and personal saved layouts. The interface is in English and Russian.
 
 ## How data flows
 
@@ -59,85 +136,44 @@ All screenshots show fictional demonstration data from an isolated database. No 
 goszakup registry, supplier cards, contract cards · Adata · KGD
   → parsers (fetch and normalise) → observations with source, date and version
   → companies, people, roles, contract families
-  → evidence graph 5 → supplier groups + candidates for review → snapshots and lineage
+  → evidence graph → supplier groups + candidates for review → snapshots and lineage
   → rules and explanations → REST API /api/v1/ → React workspace /app/
 ```
 
-Collection runs in the background in small, independent stages, with request budgets, pauses, per-host cooldowns and checkpoints. It resumes after failures. A failed check is never treated as a clean result: missing data, source failure and confirmed absence stay distinct.
-
-## Screenshots
-
-**Relationship graph and evidence panel**: a group formed by one verified director of three fictional suppliers; the director is selected.
-
-<img src="docs/assets/graph.png" width="1100" alt="Interactive relationship graph with a selected verified director and evidence panel">
-
-**Candidates for review**: a shared address and a shared email, each between two suppliers. Labelled as weak signals, with no review priority.
-
-<img src="docs/assets/candidates.png" width="1100" alt="Candidates for review page with two weak-signal cards: a shared address and a shared email">
-
-**Contracts**: a main contract with two amendments is listed once, at its current total, with its version history and subject lines.
-
-<img src="docs/assets/contracts.png" width="1100" alt="Contract list with an expanded record showing the main contract, two amendments, the current total and subject lines">
-
-<details>
-<summary>Company directory and API reference</summary>
-
-**Company directory**: search, filters, group links and locations resolved from KATO.
-
-<img src="docs/assets/catalog.png" width="1100" alt="Company directory with nine fictional companies and KATO-based locations">
-
-**API reference**: the locally served reference for `/api/v1/`, grouped by resource. API docs stay in English.
-
-<img src="docs/assets/api.png" width="1100" alt="English API reference with resource groups and the shared cosmic background">
-
-</details>
+Collection runs in the background in small, independent stages, with request budgets, pauses, per-host cooldowns and checkpoints, and resumes after failures. Missing data, source failure and confirmed absence stay distinct.
 
 ## Run it
 
-### Windows workstation (one command)
+### Windows workstation
 
-Once the native setup from [local development](docs/DEVELOPMENT.md#native-development) is done (PostgreSQL 17 service, a private `.env` based on [.env.example](.env.example), `uv sync --frozen`, `npm ci` in `frontend/`, migrations), start everything with:
+Once the native setup from [local development](docs/DEVELOPMENT.md#native-development) is done (PostgreSQL 17 service, a private `.env` based on [.env.example](.env.example), `uv sync --frozen`, `npm ci` in `frontend/`, migrations), use the commands in the table at the top.
 
-```powershell
-scripts\iz2.cmd                    # or double-click it in Explorer
-scripts\iz2.cmd -Collect           # also start background collection
-scripts\iz2.cmd -Build             # rebuild the frontend and static files first
-scripts\iz2.cmd -Action Status     # what is running, collection progress
-scripts\iz2.cmd -Action Stop       # stop the site and background collection
-scripts\iz2.cmd -Lan               # also open it to phones on the same Wi-Fi
-```
+- The launcher starts Docker Desktop and the `redis` container and checks the PostgreSQL service.
+- It runs Django on `127.0.0.1:8000` in the background (log: `artifacts/local/runserver.log`).
+- It never migrates or changes saved data.
+- With `-Lan` it binds `0.0.0.0:8000` and prints a phone link, but only on the network recorded with `scripts\iz2.cmd -TrustHomeNetwork`.
 
-The launcher starts Docker Desktop and the `redis` container, checks the PostgreSQL service and runs Django on `127.0.0.1:8000` in the background (log: `artifacts/local/runserver.log`). It never migrates or changes saved data. With `-Lan` it binds `0.0.0.0:8000` instead, refreshes the Wi-Fi address in `.env` if the private helper is present and also prints a phone link; anyone on that network can then reach the sign-in page. `-Lan` works only on the network recorded as home with `scripts\iz2.cmd -TrustHomeNetwork` (gateway address and router MAC in `artifacts/local/home-network.json`); elsewhere it is refused and the site stays on `127.0.0.1`. `scripts\iz2.ps1` takes the same options when PowerShell scripts are allowed.
+Saved records need an account. Mail goes through SMTP when it is set in `.env`; otherwise messages are written as files under `artifacts/local/mail/`.
 
-Saved records need an account. Registration asks for a username, an email and one password and signs you in at once; a link to confirm the address and "Forgot password?" links arrive by email (SMTP settings in `.env`; without them the messages are files under `artifacts/local/mail/`).
-
-### Security lab (fictional data, rebuilt each start)
-
-To let someone test the site from another computer on the same Wi-Fi without exposing real records, run a separate Compose project with its own database and fictional data:
+### Lab with fictional data
 
 ```powershell
 scripts\lab.cmd                    # rebuild the image from this working tree, start, seed
-scripts\lab.cmd -Action Logs       # follow the web log (confirmation emails appear here)
+scripts\lab.cmd -Action Logs       # recent web log lines
 scripts\lab.cmd -Action Stop       # stop it; -Action Reset also deletes its database
 ```
 
-On the recorded home network (see `scripts\iz2.cmd -TrustHomeNetwork`) it prints `http://<Wi-Fi address>:8800/app/`; on any other network it listens on 127.0.0.1 only. Every start rebuilds the image, so the lab always runs the current code.
+The lab is a separate Compose project with its own database and fictional records, on port 8800. Use it to show the site to testers without real records.
 
-### New installation with Docker
-
-Install Git, Python 3.13+ and Docker with Compose 2.24.4+. Node and application dependencies are built inside the image. On Windows, use `python` instead of `python3`.
+### Server (Docker Compose and Caddy)
 
 ```sh
-git clone https://github.com/XEQU4/iz2.git
-cd iz2
-python3 scripts/prepare_deploy.py --project iz2 --output .env.docker --ai template
+git clone https://github.com/XEQU4/iz2.git && cd iz2
+python3 scripts/prepare_deploy.py --project iz2 --output .env.docker --ai template --domain <your-domain> --acme-email <you@example.org>
 docker compose --env-file .env.docker up --build -d --wait
-docker compose --env-file .env.docker ps -a
 ```
 
-The database starts empty; collection and automatic AI jobs are off, and template mode needs no model download. Keep `.env.docker` private and keep the project name, because it selects the Docker volumes. To move an existing native database, follow the [transfer procedure](DEPLOY.md#transfer-the-native-database-before-starting-the-application) first.
-
-Open the [workspace](http://127.0.0.1:8000/app/) or the [API reference](http://127.0.0.1:8000/api/v1/docs/).
+The full first-server procedure covers DNS, firewall, SMTP, the admin through an SSH tunnel, HSTS and backups. Follow the [VPS checklist](docs/VPS_CHECKLIST.md) and [DEPLOY.md](DEPLOY.md). Without `--domain`, the site runs on `127.0.0.1:8000` only.
 
 ### Checks
 
@@ -149,27 +185,49 @@ cd frontend && npm test -- --maxWorkers=2 && npm run build
 
 The full list is in [local development](docs/DEVELOPMENT.md#install-and-verify).
 
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `apps/ingestion/` | Source parsers, transport, collection stages, observations and provenance |
+| `apps/companies/`, `apps/contracts/` | Companies, KATO placement, contracts, amendments and subject lines |
+| `apps/owners/` | People, identity and role history |
+| `apps/graph/` | Evidence index, supplier groups, candidates, snapshots and lineage |
+| `apps/ai/` | Review rules, prepared statements, explanation jobs and templates |
+| `apps/api/` | REST API `/api/v1/`, accounts, permissions, rate limits |
+| `config/` | Django settings, URLs, Celery, Gunicorn |
+| `frontend/` | React workspace (TypeScript, Vite, D3) served at `/app/` |
+| `templates/`, `static/` | Django pages, API reference, shared background, fonts |
+| `scripts/` | Windows launcher, lab, deploy preparation, backups, test runners |
+| `deploy/` | Caddy configuration, proxy start script, backup script, lab overrides |
+| `docs/` | Architecture, deployment, security, limitations, screenshots |
+| `research/` | Separate research workspace for the article (stdlib only) |
+| `tests/` | Cross-cutting regression tests and synthetic fixtures |
+
 ## Tech stack
 
 | Layer | Technologies |
 | --- | --- |
 | Workspace | React 19.3, TypeScript 7, Vite 8, D3 7 |
-| Application / API | Python 3.13+, Django 6.0, Django REST Framework 3.17 |
+| Application / API | Python 3.13+, Django 6.0, Django REST Framework 3.18, drf-spectacular |
 | Data / jobs | PostgreSQL 17, Redis 7, Celery 5.6 / Celery beat |
-| Runtime / optional AI | Docker Compose, Gunicorn / WhiteNoise, Ollama / Qwen3:4b |
+| Runtime / optional AI | Docker Compose, Caddy, Gunicorn / WhiteNoise, Ollama / Qwen3:4b |
 
 ## Documentation
 
-- [Deployment, collection and backups](DEPLOY.md) · [Local development](docs/DEVELOPMENT.md) · [Recovery](docs/RECOVERY.md)
-- [Architecture](docs/ARCHITECTURE.md) · [Sources and coverage](docs/DATA_READINESS.md)
-- [AI explanations](docs/AI_GROUNDING.md) · [Current audit](docs/FINAL_AUDIT.md) · [Documentation index](docs/README.md)
+- [Changelog](CHANGELOG.md) · [Documentation index](docs/README.md)
+- [Deployment](DEPLOY.md) · [VPS checklist](docs/VPS_CHECKLIST.md) · [Security review](docs/SECURITY_REVIEW.md) · [Recovery](docs/RECOVERY.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Local development](docs/DEVELOPMENT.md) · [Sources and coverage](docs/DATA_READINESS.md)
+- [AI explanations](docs/AI_GROUNDING.md) · [Limitations](docs/LIMITATIONS.md) · [Current audit](docs/FINAL_AUDIT.md)
 
 ## Limitations
 
-- A group or a shared contact does not establish legal affiliation or collusion. Review priority is a deterministic index, not a calibrated probability or a validated ML detector.
-- Source coverage is incomplete and grows with background collection. Missing or failed checks do not establish a clean finding; source dates and gaps stay visible.
-- Some contract cards are not published by the portal; they are recorded as such and checked again later.
-- This is a supervised thesis prototype, not an unattended public service. Open issues are in the [current audit](docs/FINAL_AUDIT.md).
+- A group or a shared contact does not establish legal affiliation or collusion. Review priority is a deterministic index, not a calibrated probability or a trained detector.
+- The connected sources publish no founders or owners and no appointment dates, so real groups rest on directors and shared contacts, and roles show when they were observed, not when they began. Court and enforcement registers are not connected. Coverage is incomplete and grows with background collection.
+- An unavailable or failed check never establishes a clean finding.
+- This is a supervised thesis prototype, not an unattended public service.
+
+Details: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## License and author
 

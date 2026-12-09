@@ -260,11 +260,15 @@
     height: 6px;
   }
 }
-/* Phones have a two-row top bar: keep the small moon below it, beside the label row. */
+/* Phones: the small moon sits just under the one-row top bar, at the right
+   edge of the short back-link or section-label row, and leaves with the page
+   as it scrolls, so headings never pass behind it. */
 @media (max-width: 600px) {
   .iz2-moon-wrap {
-    width: 40px;
-    top: 126px;
+    width: 36px;
+    top: 72px;
+    right: 10px;
+    transform: translate3d(0, calc(var(--cosmos-scroll) * -1.2px), 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {

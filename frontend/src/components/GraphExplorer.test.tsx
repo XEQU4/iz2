@@ -23,6 +23,7 @@ import {
   curvePoint,
   labelCollision,
   overlappingLabels,
+  placeLabels,
   shortName,
   withContractLayer,
   wrappedLabel,
@@ -1304,6 +1305,33 @@ describe("graph canvas controls", () => {
         .getAttribute("transform");
     return { ...view, canvas, layer };
   };
+
+  it("moves an edge label to a free point on its edge before hiding it", () => {
+    const card = { id: "card", x: 0, y: 0, w: 120, h: 40, priority: 0 };
+    const label = (id: string, priority: number, xs: number[]) => ({
+      id,
+      x: xs[0],
+      y: 0,
+      w: 60,
+      h: 20,
+      priority,
+      candidates: xs.map((x) => [x, 0] as [number, number]),
+    });
+    // The midpoint covers the card; the second stop along the edge is free.
+    const moved = placeLabels([card], [label("role", 1, [10, 200])]);
+    expect(moved.hidden.size).toBe(0);
+    expect(moved.chosen.get("role")).toBe(1);
+    // Every stop covered: the label is hidden rather than drawn over the card.
+    const blocked = placeLabels([card], [label("role", 1, [0, 20, -20])]);
+    expect([...blocked.hidden]).toEqual(["role"]);
+    // A placed label is an obstacle too: the higher priority keeps the spot.
+    const both = placeLabels(
+      [],
+      [label("contact", 0, [300]), label("role", 1, [300, 500])],
+    );
+    expect([...both.hidden]).toEqual(["contact"]);
+    expect(both.chosen.get("role")).toBe(0);
+  });
 
   it("hides only the lower-priority label of an overlapping pair, independent of order", () => {
     const box = (id: string, x: number, priority: number) => ({

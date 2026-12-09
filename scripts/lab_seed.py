@@ -43,17 +43,18 @@ def seed():
     run = IngestionRun.objects.create(mode='enrich', status='succeeded', finished_at=observed,
         options={'synthetic_only': True, 'purpose': 'security lab'})
     companies = []
-    # name, KATO, address, phone, email. Codes are real classifier entries; everything else is fictional.
+    # name, KATO, address, phone, email. Codes are real classifier entries; names, addresses and
+    # contacts are invented and say so ("Демо", "Пример", "Образец", example.invalid).
     rows = [
-        ('Altair Supply', '710000000', 'Synthetic Research Avenue, 12', '', 'altair@example.invalid'),
-        ('Vega Logistics', '750000000', 'Synthetic Market Street, 3', '', 'vega@example.invalid'),
-        ('Orion Systems', '351010000', 'Synthetic Technology Street, 8', '', 'orion@example.invalid'),
-        ('Lyra Engineering', '151010000', 'Synthetic Workshop Street, 4', '+7 000 000 00 42', 'lyra@example.invalid'),
-        ('Atlas Services', '391010000', 'Synthetic Workshop Street, 4', '+7 000 000 00 42', 'atlas@example.invalid'),
-        ('Nova Trade', '231010000', 'Synthetic Harbour Street, 21', '', 'office@nova.example.invalid'),
-        ('Polaris Print', '271010000', 'Synthetic River Street, 7', '', 'office@nova.example.invalid'),
-        ('Sirius Office', '', 'Synthetic Technology Street, 8', '', 'sirius@example.invalid'),
-        ('Meridian Research', '431010000', 'Synthetic University Street, 6', '', 'meridian@example.invalid'),
+        ('ТОО «Демо Строй»', '710000000', 'ул. Демонстрационная, 12', '', 'stroy@demo.example.invalid'),
+        ('ТОО «Пример Логистик»', '750000000', 'ул. Примерная, 3', '', 'logistic@demo.example.invalid'),
+        ('ТОО «Образец Системс»', '351010000', 'ул. Тестовая, 8', '', 'systems@demo.example.invalid'),
+        ('ТОО «Демо Инжиниринг»', '151010000', 'ул. Макетная, 4', '+7 000 000 00 42', 'eng@demo.example.invalid'),
+        ('ИП «Пример»', '391010000', 'ул. Макетная, 4', '+7 000 000 00 42', 'ip@demo.example.invalid'),
+        ('ТОО «Демо Трейд»', '231010000', 'ул. Портовая (демо), 21', '', 'office@trade.demo.example.invalid'),
+        ('ТОО «Пример Принт»', '271010000', 'ул. Речная (демо), 7', '', 'office@trade.demo.example.invalid'),
+        ('ТОО «Образец Офис»', '', 'ул. Тестовая, 8', '', 'office@demo.example.invalid'),
+        ('ГУ «Демо Заказчик»', '431010000', 'ул. Университетская (демо), 6', '', 'zakazchik@demo.example.invalid'),
     ]
     customer_index = len(rows) - 1
     for index, (name, kato, address, phone, email) in enumerate(rows):
@@ -63,12 +64,12 @@ def seed():
         else:
             region, city, source = 'Карагандинская область', 'г.Караганда', 'address'
         company = Supplier.objects.create(
-            bin=f'{88001 + index:012}', name='Synthetic ' + name,
+            bin=f'{88001 + index:012}', name=name,
             city=city, region=region, address=address, phone=phone, email=email,
             kato=kato, location_source=source,
             company_status='Active', registration_date=date(2014 + index, 3, 14),
             is_supplier=index != customer_index, is_customer=index == customer_index,
-            description='Fictional company created only for project screenshots.',
+            description='Вымышленная организация для демонстрационного стенда (fictional demo record).',
         )
         values = {field: getattr(company, field) for field in
             ('bin', 'name', 'city', 'region', 'address', 'phone', 'email', 'kato', 'location_source',
@@ -83,7 +84,7 @@ def seed():
         for field in values:
             SelectedFact.objects.create(supplier=company, field=field, observation=obs)
         companies.append(company)
-    names = ('Synthetic Alex Rowan', 'Synthetic Dana Ellis', 'Synthetic Robin Hale')
+    names = ('Иванов Демо Иванович', 'Петрова Пример Сергеевна', 'Сидоров Тест Ахметович')
     directors = [Director.objects.create(full_name=name) for name in names]
     # Group 1: one verified director for three suppliers. Group 2: two contact types shared.
     for index, company in enumerate(companies[:5]):
@@ -93,14 +94,14 @@ def seed():
         company.save(update_fields=['director_name'])
     customer = companies[customer_index]
     subjects = [
-        ('Research laboratory equipment', 'Зертханалық жабдық', 'Goods', 'Tender'),
-        ('Campus network maintenance', 'Желіге қызмет көрсету', 'Services', 'Price quotes'),
-        ('Technical equipment delivery', 'Техникалық жабдық', 'Goods', 'E-shop'),
-        ('Building inspection services', 'Ғимаратты тексеру', 'Services', 'Single source'),
-        ('Digital archive maintenance', 'Цифрлық мұрағат', 'Services', 'Tender'),
-        ('Training room equipment', 'Оқу бөлмесінің жабдығы', 'Goods', 'Price quotes'),
-        ('Workstation support services', 'Жұмыс орындарына қолдау', 'Services', 'Single source'),
-        ('Library equipment supply', 'Кітапхана жабдығы', 'Goods', 'E-shop'),
+        ('Поставка лабораторного оборудования', 'Зертханалық жабдық', 'Goods', 'Tender'),
+        ('Обслуживание сети кампуса', 'Желіге қызмет көрсету', 'Services', 'Price quotes'),
+        ('Поставка технического оборудования', 'Техникалық жабдық', 'Goods', 'E-shop'),
+        ('Техническое обследование зданий', 'Ғимаратты тексеру', 'Services', 'Single source'),
+        ('Сопровождение цифрового архива', 'Цифрлық мұрағат', 'Services', 'Tender'),
+        ('Оснащение учебных аудиторий', 'Оқу бөлмесінің жабдығы', 'Goods', 'Price quotes'),
+        ('Поддержка рабочих мест', 'Жұмыс орындарына қолдау', 'Services', 'Single source'),
+        ('Поставка библиотечного оборудования', 'Кітапхана жабдығы', 'Goods', 'E-shop'),
     ]
     amended = {0: 2, 4: 1, 9: 1}
     for index in range(24):
@@ -108,13 +109,13 @@ def seed():
         title, title_kk, kind_of, method = subjects[index % len(subjects)]
         base = Decimal('420000.00') + Decimal(index % 7) * Decimal('185750.00')
         for version in range(amended.get(index, 0) + 1):
-            number = f'SYN-2026-{index + 1:03}/{version:02}'
+            number = f'ДЕМО-2026-{index + 1:03}/{version:02}'
             family, _ = number_family(number)
             amount = base + Decimal(version) * Decimal('64500.00')
             contract = Contract.objects.create(
                 supplier=supplier, customer=customer, contract_number=number,
-                contract_gos_id=None, tender_id=f'SYN-LOT-{index + 1:03}',
-                title='Synthetic ' + title, subject='Synthetic ' + title, subject_kk=title_kk,
+                contract_gos_id=None, tender_id=f'ДЕМО-ЛОТ-{index + 1:03}',
+                title=title, subject=title, subject_kk=title_kk,
                 subject_type=kind_of, procurement_method=method, amount=amount,
                 kind=Contract.Kind.MAIN if version == 0 else Contract.Kind.AMENDMENT, version=version,
                 family_number=family,
@@ -139,8 +140,8 @@ def seed():
             )
             contract.details_observation = card
             contract.save(update_fields=['details_observation'])
-            lines = [('Synthetic ' + title, Decimal('3.000'), 'pcs', (amount * Decimal('0.8') / 3).quantize(Decimal('0.01'))),
-                     ('Synthetic delivery and setup', Decimal('1.000'), 'service', None)]
+            lines = [(title, Decimal('3.000'), 'шт', (amount * Decimal('0.8') / 3).quantize(Decimal('0.01'))),
+                     ('Доставка и монтаж', Decimal('1.000'), 'услуга', None)]
             spent = Decimal('0')
             for position, (name, quantity, unit, price) in enumerate(lines, start=1):
                 price = price if price is not None else amount - spent

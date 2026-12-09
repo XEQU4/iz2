@@ -11,8 +11,8 @@ export const shellMessages: Record<string, string> = {
     "Найдите компанию по названию или БИН. Откройте сохранённый профиль и проверьте доступные записи источников.",
   "Check the context": "Изучите контекст",
   "Review suppliers, customers and contracts. Read source dates and coverage before comparing records.":
-    "Изучите поставщиков, заказчиков и контракты. Перед сравнением записей обратите внимание на даты и полноту источников.",
-  "Browse contracts": "Посмотреть контракты",
+    "Изучите поставщиков, заказчиков и договоры. Перед сравнением записей обратите внимание на даты и полноту источников.",
+  "Browse contracts": "Посмотреть договоры",
   "Follow the evidence": "Проследите основания связи",
   "Open a relationship group. Filter connections, highlight neighbours and inspect the evidence behind each link.":
     "Откройте группу связей. Применяйте фильтры, выделяйте соседние узлы и изучайте основания каждой связи.",
@@ -30,7 +30,7 @@ export const shellMessages: Record<string, string> = {
   "A working thesis prototype that makes procurement data, graph analysis and explanations easier to explore.":
     "Работающий дипломный прототип для изучения данных о закупках, анализа графов и объяснений.",
   "Source records": "Записи источников",
-  "Companies and contracts": "Компании и контракты",
+  "Companies and contracts": "Компании и договоры",
   "Relationship evidence": "Основания связей",
   "Identifiers, contacts and provenance":
     "Идентификаторы, контакты и происхождение сведений",

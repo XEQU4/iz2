@@ -34,7 +34,7 @@ describe("hero network illustration", () => {
     ];
     expect(
       cards.map((card) => card.querySelector("strong")?.textContent),
-    ).toEqual(["Компании", "Люди", "Контракты"]);
+    ).toEqual(["Компании", "Люди", "Договоры"]);
     expect(new Set(cards.map((card) => card.style.left)).size).toBe(1);
     expect(new Set(cards.map((card) => card.style.width)).size).toBe(1);
   });

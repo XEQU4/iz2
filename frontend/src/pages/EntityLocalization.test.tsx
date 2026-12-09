@@ -226,11 +226,11 @@ it("submits Russian contract date controls using unchanged ISO query values", as
       <Contracts />
     </MemoryRouter>,
   );
-  await screen.findByText("По этим фильтрам контрактов нет");
-  fireEvent.change(screen.getByLabelText("Дата контракта с"), {
+  await screen.findByText("По этим фильтрам договоров нет");
+  fireEvent.change(screen.getByLabelText("Дата договора с"), {
     target: { value: "2026-10-01" },
   });
-  fireEvent.change(screen.getByLabelText("Дата контракта по"), {
+  fireEvent.change(screen.getByLabelText("Дата договора по"), {
     target: { value: "2026-10-10" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Применить даты" }));

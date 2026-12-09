@@ -448,6 +448,75 @@ export function overlappingLabels(items: LabelBox[], cell = 96): Set<string> {
   return hidden;
 }
 
+/**
+ * Places edge labels among fixed obstacles (node shapes and name cards). Each
+ * label tries its candidate points in order (the curve's middle first, then
+ * points further along it) and takes the first one that touches nothing already
+ * placed; a label with no free candidate is hidden. Higher priority goes first.
+ */
+export function placeLabels(
+  fixed: LabelBox[],
+  labels: (LabelBox & { candidates: [number, number][] })[],
+  cell = 96,
+): { hidden: Set<string>; chosen: Map<string, number> } {
+  const grid = new Map<string, LabelBox[]>();
+  const keysFor = (item: LabelBox) => {
+    const keys: string[] = [];
+    for (
+      let gx = Math.floor((item.x - item.w / 2) / cell);
+      gx <= Math.floor((item.x + item.w / 2) / cell);
+      gx++
+    )
+      for (
+        let gy = Math.floor((item.y - item.h / 2) / cell);
+        gy <= Math.floor((item.y + item.h / 2) / cell);
+        gy++
+      )
+        keys.push(`${gx}:${gy}`);
+    return keys;
+  };
+  const add = (item: LabelBox) => {
+    for (const key of keysFor(item)) {
+      const bucket = grid.get(key);
+      if (bucket) bucket.push(item);
+      else grid.set(key, [item]);
+    }
+  };
+  const clashes = (item: LabelBox) =>
+    keysFor(item).some((key) =>
+      (grid.get(key) ?? []).some(
+        (other) =>
+          Math.abs(other.x - item.x) * 2 < other.w + item.w &&
+          Math.abs(other.y - item.y) * 2 < other.h + item.h,
+      ),
+    );
+  fixed.forEach(add);
+  const hidden = new Set<string>();
+  const chosen = new Map<string, number>();
+  const order = [...labels].sort((a, b) => b.priority - a.priority);
+  for (const label of order) {
+    const index = label.candidates.findIndex(
+      ([x, y]) => !clashes({ ...label, x, y }),
+    );
+    if (index < 0) {
+      hidden.add(label.id);
+      continue;
+    }
+    const [x, y] = label.candidates[index];
+    chosen.set(label.id, index);
+    add({ ...label, x, y });
+  }
+  return { hidden, chosen };
+}
+
+/** Points along a relationship line tried for its label, middle first. */
+export const EDGE_LABEL_STOPS = [0.5, 0.38, 0.62, 0.28, 0.72] as const;
+/** Clear space kept around name cards and node rings in the layout. */
+export const CARD_GAP = 6;
+/** Stages narrower than this shorten node names to NARROW_NAME_LIMIT characters. */
+export const NARROW_STAGE = 520;
+export const NARROW_NAME_LIMIT = 20;
+
 const HALO_COLOURS = [
   ["company", "#3b82f6"],
   ["person", "#a78bfa"],
@@ -767,12 +836,30 @@ function mountGraph(
         : "")
     );
   }
+  // Narrow stages (phones) shorten names; the full name stays in the node's
+  // title, tooltip, accessible label and inspector.
+  const nameLimit =
+    container.clientWidth > 0 && container.clientWidth < NARROW_STAGE
+      ? NARROW_NAME_LIMIT
+      : 30;
+  const cardName = (node: Node) => shortName(nodeName(node), nameLimit);
+  // Rendered name widths, where the browser can measure text: the character
+  // estimate is short for wide letters such as bold Cyrillic capitals.
+  const nameWidths = new Map<string, number>();
   function cardWidth(node: Node) {
     let meta = nodeMeta(node);
     if (listed(node)) meta += ` · ${translate("REGISTER")}`;
     if (kgdListed(node)) meta += ` · ${translate("KGD")}`;
-    return labelCardWidth(shortName(nodeName(node)), meta);
+    const estimate = labelCardWidth(cardName(node), meta);
+    const measured = nameWidths.get(node.id);
+    return measured ? Math.max(estimate, Math.ceil(measured) + 24) : estimate;
   }
+  // Name cards are drawn this many times larger when the camera zooms out
+  // (labelScaleFor); the layout and Fit keep room for that size.
+  let cardScale = 1;
+  // Whether the current positions came from the automatic layout (true) or a
+  // saved view, which keeps its positions.
+  let automaticLayout = !saved;
   let frozen = saved ? saved.frozen !== false : false;
   let filters: Relationship[] = saved?.filters
     ? (saved.filters.filter((value) =>
@@ -872,6 +959,7 @@ function mountGraph(
     const next = labelScaleFor(k);
     if (next === labelScale || !groups) return;
     labelScale = next;
+    scheduleDeclutter();
     groups
       .select<SVGGElement>(".node-label")
       .attr(
@@ -1069,7 +1157,7 @@ function mountGraph(
       .attr("class", "node-label")
       .attr("aria-hidden", "true")
       .attr("transform", `translate(${r + 10},0)`);
-    const name = shortName(nodeName(node));
+    const name = cardName(node);
     card
       .append("rect")
       .attr("class", "node-label-box")
@@ -1107,6 +1195,17 @@ function mountGraph(
         .text(` · ${translate("KGD")}`);
     }
   });
+  function measureNames() {
+    groups.select<SVGTextElement>(".node-name").each(function (node) {
+      const width =
+        typeof this.getComputedTextLength === "function"
+          ? this.getComputedTextLength()
+          : 0;
+      if (width > 0) nameWidths.set(node.id, width);
+    });
+    groups.select(".node-label-box").attr("width", cardWidth);
+  }
+  measureNames();
   const simulation = d3
     .forceSimulation(nodes)
     .randomSource(d3.randomLcg(LAYOUT_SEED))
@@ -1135,8 +1234,15 @@ function mountGraph(
       large
         ? null
         : labelCollision(nodes, (node) => {
-            const r = radius(node);
-            return [r, r + 10 + cardWidth(node), Math.max(r, 18)];
+            // The node's flag rings reach r + 9; the card starts at r + 10 and
+            // is drawn at cardScale. CARD_GAP keeps them visibly apart.
+            const r = radius(node),
+              ring = r + 9;
+            return [
+              ring + CARD_GAP,
+              Math.max(ring, r + 10 + cardWidth(node) * cardScale) + CARD_GAP,
+              Math.max(ring, 20 * cardScale) + CARD_GAP,
+            ];
           }),
     )
     .on("tick", render)
@@ -1159,6 +1265,82 @@ function mountGraph(
       ((alpha: number) => void) | undefined;
     if (!force || nodes.length > LABEL_FORCE_NODES) return;
     for (let pass = 0; pass < 40; pass++) force(1);
+  }
+  /**
+   * On a narrow stage Fit zooms out, and name cards are then drawn larger to
+   * stay readable. Re-separate the automatic layout for that card size so cards
+   * do not cover each other or neighbouring nodes. Saved and frozen layouts keep
+   * their positions.
+   */
+  /**
+   * A small automatic layout is spread for a wide stage. On a narrow one Fit
+   * would zoom out until the names are unreadable, so draw the nodes closer
+   * together along each axis that does not fit (a portrait phone mostly
+   * narrows the width), then separate the cards again at their normal size.
+   * Pinned nodes keep their positions.
+   */
+  function compactForStage() {
+    const width = container.clientWidth,
+      height = container.clientHeight;
+    if (!width || !height || nodes.length < 2 || width >= NARROW_STAGE) return;
+    const usable = Math.max(80, height - overlayTop() - GRAPH_CONTROLS_RESERVE);
+    if (cardScale !== 1) {
+      cardScale = 1;
+      const force = simulation.force("labels") as unknown as {
+        initialize?: (items: Node[]) => void;
+      } | null;
+      force?.initialize?.(nodes);
+    }
+    let best = 0,
+      stalled = 0;
+    for (let round = 0; round < 8 && stalled < 2; round++) {
+      const { minX, maxX, minY, maxY } = boundsAt(1);
+      const kx = (width * 0.9) / (maxX - minX),
+        ky = (usable * 0.9) / (maxY - minY),
+        k = Math.min(kx, ky);
+      if (k >= LABEL_MIN_SCREEN_SCALE) break;
+      stalled = k > best * 1.01 ? 0 : stalled + 1;
+      best = Math.max(best, k);
+      // Squeeze the axis that limits the zoom towards the stage's proportions;
+      // the card separation then spreads the nodes along the other axis.
+      const ratio = kx / ky,
+        sx = ratio < 1 ? Math.max(0.5, ratio) : 1,
+        sy = ratio > 1 ? Math.max(0.5, 1 / ratio) : 1;
+      const cx = d3.mean(nodes, nodeX) ?? 0,
+        cy = d3.mean(nodes, nodeY) ?? 0;
+      for (const node of nodes) {
+        if (node.fx != null || node.fy != null) continue;
+        node.x = cx + (nodeX(node) - cx) * sx;
+        node.y = cy + (nodeY(node) - cy) * sy;
+      }
+      separateCards();
+    }
+    render();
+  }
+  // Stage width the automatic layout was last sized for: a repeated Fit only
+  // moves the camera and never rearranges the nodes again.
+  let sizedWidth = 0;
+  function sizeCardsForStage() {
+    if (large || frozen || !automaticLayout) return;
+    const width = container.clientWidth;
+    if (!width || width === sizedWidth) return;
+    sizedWidth = width;
+    compactForStage();
+    // Larger cards spread the layout, which zooms the camera out further; the
+    // card scale only grows and is capped (labelScaleFor), so this settles.
+    for (let round = 0; round < 8; round++) {
+      const target = fitTransform();
+      if (!target) return;
+      const next = labelScaleFor(target.transform.k);
+      if (next <= cardScale + 0.05) return;
+      cardScale = next;
+      const force = simulation.force("labels") as unknown as {
+        initialize?: (items: Node[]) => void;
+      } | null;
+      force?.initialize?.(nodes);
+      separateCards();
+      render();
+    }
   }
   function settle(done: () => void) {
     cancelSettle();
@@ -1301,12 +1483,11 @@ function mountGraph(
         DECLUTTER_MS - (now - declutteredAt),
       );
   }
-  function labelPoint(edge: Edge): [number, number] {
-    const shift = edge.type === "owner" ? 18 : 0;
-    return [
-      (nodeX(edge.source as Node) + nodeX(edge.target as Node)) / 2 + shift,
-      (nodeY(edge.source as Node) + nodeY(edge.target as Node)) / 2 - shift,
-    ];
+  // Where along its line each edge label sits (an EDGE_LABEL_STOPS index),
+  // chosen by declutter so labels avoid node shapes and name cards.
+  const labelStop = new Map<string, number>();
+  function labelPoint(edge: Edge, stop = labelStop.get(edge.id) ?? 0) {
+    return curvePoint(curve(edge), EDGE_LABEL_STOPS[stop]);
   }
   function declutter() {
     declutteredAt = performance.now();
@@ -1328,8 +1509,10 @@ function mountGraph(
     const obstacles = nodes
       .filter((node) => node.kind === "company" || active.has(node.id))
       .flatMap((node) => {
-        const r = radius(node),
-          w = cardWidth(node),
+        // Shapes with their rings, and cards at their drawn size, plus a gap
+        // so a label never touches them.
+        const r = radius(node) + 9,
+          w = cardWidth(node) * labelScale,
           x = nodeX(node),
           y = nodeY(node);
         return [
@@ -1337,40 +1520,51 @@ function mountGraph(
             id: `node:${node.id}`,
             x,
             y,
-            w: 2 * r,
-            h: 2 * r,
+            w: 2 * r + CARD_GAP,
+            h: 2 * r + CARD_GAP,
             priority: 0,
             fixed: true,
           },
           {
             id: `card:${node.id}`,
-            x: x + r + 10 + w / 2,
+            x: x + radius(node) + 10 + w / 2,
             y,
-            w,
-            h: 34,
+            w: w + CARD_GAP,
+            h: 40 * labelScale + CARD_GAP,
             priority: 0,
             fixed: true,
           },
         ];
       });
-    const hidden = overlappingLabels([
-      ...obstacles,
-      ...links
+    const { hidden, chosen } = placeLabels(
+      obstacles,
+      links
         .filter((edge) => shown(edge))
-        .map((edge) => {
+        .map((edge) => ({
+          id: edge.id,
+          x: 0,
+          y: 0,
+          w: labelWidth(edge),
+          h: 22,
+          priority:
+            (emphasised(edge) ? 2 : 0) +
+            (edge.type === "director" || edge.type === "owner" ? 1 : 0),
+          candidates: EDGE_LABEL_STOPS.map((_, stop) => labelPoint(edge, stop)),
+        })),
+    );
+    const moved = new Set<string>();
+    for (const [id, stop] of chosen)
+      if ((labelStop.get(id) ?? 0) !== stop) {
+        labelStop.set(id, stop);
+        moved.add(id);
+      }
+    if (moved.size)
+      edgeLabel
+        .filter((edge) => moved.has(edge.id))
+        .attr("transform", (edge) => {
           const [x, y] = labelPoint(edge);
-          return {
-            id: edge.id,
-            x,
-            y,
-            w: labelWidth(edge),
-            h: 22,
-            priority:
-              (emphasised(edge) ? 2 : 0) +
-              (edge.type === "director" || edge.type === "owner" ? 1 : 0),
-          };
-        }),
-    ]);
+          return `translate(${x},${y})`;
+        });
     edgeLabel.classed("graph-label-overlap", (edge) => hidden.has(edge.id));
   }
   function applyFrozen(restart = true) {
@@ -1893,34 +2087,59 @@ function mountGraph(
       container.getBoundingClientRect().top;
     return Math.max(GRAPH_OVERLAY_TOP, Math.round(bottom) + 12);
   }
+  /** World bounds of the nodes and their name cards drawn at `scale`. */
+  function boundsAt(scale: number) {
+    return {
+      minX:
+        Math.min(...nodes.map((node) => nodeX(node) - radius(node))) -
+        FIT_MARGIN,
+      maxX:
+        Math.max(
+          ...nodes.map(
+            (node) => nodeX(node) + radius(node) + 10 + cardWidth(node) * scale,
+          ),
+        ) + 20,
+      minY:
+        Math.min(
+          ...nodes.map(
+            (node) => nodeY(node) - Math.max(radius(node), 20 * scale),
+          ),
+        ) - FIT_MARGIN,
+      maxY:
+        Math.max(
+          ...nodes.map(
+            (node) => nodeY(node) + Math.max(radius(node), 20 * scale),
+          ),
+        ) + FIT_MARGIN,
+    };
+  }
   function fitTransform() {
     const width = container.clientWidth,
       height = container.clientHeight;
     if (!width || !height || !nodes.length) return null;
-    // Label cards sit to the right of each node.
-    const minX =
-        Math.min(...nodes.map((node) => nodeX(node) - radius(node))) -
-        FIT_MARGIN,
-      maxX =
-        Math.max(
-          ...nodes.map(
-            (node) => nodeX(node) + radius(node) + 10 + cardWidth(node),
-          ),
-        ) + 20,
-      minY =
-        Math.min(...nodes.map((node) => nodeY(node) - radius(node))) -
-        FIT_MARGIN,
-      maxY =
-        Math.max(...nodes.map((node) => nodeY(node) + radius(node))) +
-        FIT_MARGIN;
     // The title and legend sit at the top, the view controls at the bottom.
     const top = overlayTop(),
       usable = Math.max(80, height - top - GRAPH_CONTROLS_RESERVE);
-    const k = Math.max(
-      0.05,
-      Math.min(FIT_MAX_SCALE, width / (maxX - minX), usable / (maxY - minY)) *
-        0.9,
-    );
+    // Label cards sit to the right of each node. Zoomed out, they are drawn
+    // larger (labelScaleFor), so the bounds are recomputed for that size until
+    // the scale they imply is covered.
+    let scale = 1,
+      minX = 0,
+      maxX = 0,
+      minY = 0,
+      maxY = 0,
+      k = 1;
+    for (let round = 0; round < 4; round++) {
+      ({ minX, maxX, minY, maxY } = boundsAt(scale));
+      k = Math.max(
+        0.05,
+        Math.min(FIT_MAX_SCALE, width / (maxX - minX), usable / (maxY - minY)) *
+          0.9,
+      );
+      const needed = labelScaleFor(k);
+      if (needed <= scale + 0.001) break;
+      scale = needed;
+    }
     return {
       transform: d3.zoomIdentity
         .translate(
@@ -1935,6 +2154,7 @@ function mountGraph(
     };
   }
   function fit() {
+    sizeCardsForStage();
     const target = fitTransform();
     if (!target) return;
     userCamera = false;
@@ -2045,6 +2265,8 @@ function mountGraph(
       if (!layoutReadyAt) layoutReadyAt = performance.now();
       playIntro();
     };
+    automaticLayout = !saved;
+    sizedWidth = 0;
     if (saved) finish();
     else settle(finish);
   }
@@ -2165,6 +2387,8 @@ function mountGraph(
         node.fy = null;
       });
       frozen = false;
+      automaticLayout = true;
+      sizedWidth = 0;
       settle(() => {
         applyFrozen(false);
         fit();

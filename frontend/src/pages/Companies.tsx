@@ -566,7 +566,7 @@ export function Companies() {
       className="entity-page directory-page companies-directory-page"
       kicker={t("Company directory")}
       title={t("Know who is behind the contract.")}
-      accent={locale === "ru-RU" ? "контрактом" : "contract"}
+      accent={locale === "ru-RU" ? "договором" : "contract"}
       lede={t(
         "Search saved company records, inspect their roles, and follow the evidence.",
       )}

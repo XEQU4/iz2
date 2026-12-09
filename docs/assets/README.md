@@ -1,4 +1,10 @@
-# README screenshots
+# Logo and earlier screenshots
+
+The current README screenshots and demo are in [../screenshots](../screenshots/README.md).
+The PNG captures below are from 7 December 2026 and are kept for the
+[archived README](../archive/2026-10-11/README-before.md).
+
+## Earlier screenshots (7 December 2026)
 
 Captured from the running IZ2 React workspace and API reference on 7 December
 2026, with the current graphite design, shared cosmic background and IZ² logo.
