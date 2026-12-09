@@ -72,7 +72,8 @@ These are separate tasks, not actions started by this audit.
    research contribution, rehearse recovery, review public fields/source terms,
    then verify TLS/proxy/cookies, monitoring, resource bounds and off-host restore.
    Public rollout is a separate decision with a named operator and host.
-9. **Load main contracts for amendments saved alone (P1, agreed 8 Dec 2026).**
+9. **Load main contracts for amendments saved alone (P1, agreed 8 Dec 2026;
+   implemented 9 Dec 2026 as the `main_contracts` stage, loading in background).**
    Many saved amendments have no main-contract record (551 on 8 Dec, of which 276
    already name the main contract's registry number after enrichment). Read the
    main contract's card by that number, with the existing pauses, budgets and

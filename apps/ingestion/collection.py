@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.ai.services import refresh_graph_analysis
 from .background import CycleLease, due_companies, read_state, registered_subject_type, save_state
 from .contract_details import collect_contract_details
+from .main_contracts import collect_main_contracts
 from .crawl import collect_contract_slice, crawl_state
 from .leases import IngestionBusy, RunLease
 from .models import IngestionRun, SourceObservation
@@ -22,7 +23,7 @@ from .services import IngestionFailure, run_pipeline
 from .transport import HttpTransport
 
 STAGES = ('goszakup_supplier', 'adata', 'goszakup_rnu', KGD_STATUS_SOURCE, 'kgd', 'kgd_debt', 'goszakup_contracts',
-          'contract_history', 'contract_repair', 'contract_details')
+          'contract_history', 'contract_repair', 'contract_details', 'main_contracts')
 
 
 # Each run mode keeps its own attempt counter; stage summaries must read the
@@ -43,6 +44,8 @@ DRAIN_CONTRACTS = 5
 STAGE_BUDGET = {'goszakup_supplier': 30, 'adata': 20}
 # Two requests (card and units) per saved contract record.
 DETAILS_PER_CYCLE = 14
+# Three requests (card, parties, units) per missing main contract.
+MAINS_PER_CYCLE = 6
 DRAIN_STAGE_BUDGET = {'goszakup_supplier': 45, 'adata': 30}
 # The KGD list check is useful context but must not crowd out profile draining
 # or the small contract slice when the cycle cap is reached.
@@ -186,12 +189,18 @@ def run_cycle(*, providers=None):
                 stage_budget = min(stage_budget, 2 * DETAILS_PER_CYCLE)
                 provider.transport.max_requests = min(total_budget, provider.transport.requests_made + stage_budget)
                 interval = settings.BACKGROUND_INTERVAL_SECONDS
+            if stage == 'main_contracts':
+                stage_budget = min(stage_budget, 3 * MAINS_PER_CYCLE)
+                provider.transport.max_requests = min(total_budget, provider.transport.requests_made + stage_budget)
+                interval = settings.BACKGROUND_INTERVAL_SECONDS
             next_state = {'started_at': now.isoformat(), 'status': 'running'}
             save_state(stage, next_state)
             runs = []
             try:
                 if stage == 'contract_details':
                     runs.append(remember(collect_contract_details(provider, limit=DETAILS_PER_CYCLE)))
+                elif stage == 'main_contracts':
+                    runs.append(remember(collect_main_contracts(provider, limit=MAINS_PER_CYCLE)))
                 elif stage in ('goszakup_contracts', 'contract_history', 'contract_repair'):
                     stream = {'goszakup_contracts': 'head', 'contract_history': 'history', 'contract_repair': 'repair'}[stage]
                     runs.append(remember(collect_contract_slice(stream, provider, limit=contract_limit)))

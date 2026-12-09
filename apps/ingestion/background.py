@@ -102,9 +102,11 @@ def collection_status():
     finally:
         provider.close()
     from .contract_details import progress as details_progress
+    from .main_contracts import progress as mains_progress
     return {'latest_cycle': read_state('latest'),
-            'sources': {stage: read_state(stage) for stage in ('goszakup_contracts', 'contract_history', 'contract_repair', 'contract_details', *SourceProviders.COMPANY_SOURCES, 'kgd', 'kgd_debt', 'ai')},
+            'sources': {stage: read_state(stage) for stage in ('goszakup_contracts', 'contract_history', 'contract_repair', 'contract_details', 'main_contracts', *SourceProviders.COMPANY_SOURCES, 'kgd', 'kgd_debt', 'ai')},
             'contract_details': details_progress(),
+            'main_contracts': mains_progress(),
             'contract_repair': {'unresolved': ContractRetry.objects.filter(resolved_at=None).count()},
             'enrichment_backlog': enrichment_backlog(), 'kgd_coverage': kgd_counts,
             'source_health': source_health(),

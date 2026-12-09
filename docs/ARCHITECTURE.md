@@ -86,6 +86,16 @@ requests) for the subject in Russian and Kazakh, main/amendment kind, the main
 contract's number and the subject lines (`ContractItem`). The card's main number
 replaces the number pattern once read. Failures are observations with a growing
 retry delay; a host refusal pauses the stage without marking the record.
+The `main_contracts` stage (`apps.ingestion.main_contracts`) loads a main contract
+known only through a read amendment, by the main contract's registry ID from the
+amendment's card: card (amount from "Общая итоговая сумма договора", signing date,
+kind), party page, then units, three requests each, six per cycle. It saves the
+record only when the number has no version suffix, the kind is main, it was signed
+no later than the amendment and both supplier and customer identifiers match the
+amendment; the save is rolled back if it would change the family's current version,
+so totals are unchanged and the main contract becomes the family head (history).
+Refusals of a match are settled until the refresh period; other failures retry with
+the growing delay.
 
 Supplier cards carry a 9-digit KATO code. `apps.companies.kato` resolves it against
 the versioned classifier in `apps/companies/data/kato.json` (built by

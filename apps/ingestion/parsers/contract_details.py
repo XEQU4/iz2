@@ -41,6 +41,9 @@ LABELS = {
     'Фактический способ осуществления закупки': 'actual_method',
     'Валюта договора': 'currency',
     'Финансовый год': 'financial_year',
+    # The contract's amount after the procurement and every amendment; the
+    # registry list shows the same value for a main contract.
+    'Общая итоговая сумма договора': 'total_amount',
 }
 NOT_FOUND = 'contract_details_not_found'
 NOT_FOUND_MARKER = 'Договор не найден'
@@ -113,6 +116,10 @@ def parse_card(html, contract_gos_id, contract_number):
         sign_date = normalize_date(values.get('sign_date') or None)
     except ValueError as error:
         raise SourceError('contract_details_date_invalid') from error
+    try:
+        total_amount = normalize_amount(values['total_amount']) if values.get('total_amount') else None
+    except ValueError as error:
+        raise SourceError('contract_details_amount_invalid') from error
     year = values.get('financial_year') or ''
     return {
         'contract_gos_id': contract_gos_id, 'contract_number': contract_number, 'kind': kind,
@@ -126,6 +133,8 @@ def parse_card(html, contract_gos_id, contract_number):
         'announcement_date': announcement_date, 'sign_date': sign_date,
         'status': _text(values.get('status'), 100), 'currency': _text(values.get('currency'), 10),
         'financial_year': int(year) if re.fullmatch(r'(19|20)[0-9]{2}', year) else None,
+        # Not a saved detail field: only the main-contract loader uses it.
+        'total_amount': total_amount,
     }
 
 
@@ -193,11 +202,19 @@ class ContractDetailsParser:
         require_html_response(response)
         return response.content if hasattr(response, 'content') and isinstance(response.content, bytes) else response.text
 
-    def fetch(self, contract_gos_id, contract_number):
-        """Card plus units for one registry record (two requests)."""
+    def card(self, contract_gos_id, contract_number):
+        """The card alone (one request)."""
         if type(contract_gos_id) is not int or contract_gos_id <= 0 or not contract_number:
             raise SourceError('contract_external_id_missing')
-        details = parse_card(self._html(card_url(contract_gos_id)), contract_gos_id, contract_number)
-        details['items'] = parse_units(self._html(units_url(contract_gos_id)))
+        return parse_card(self._html(card_url(contract_gos_id)), contract_gos_id, contract_number)
+
+    def units(self, contract_gos_id):
+        """The units tab alone (one request)."""
+        return parse_units(self._html(units_url(contract_gos_id)))
+
+    def fetch(self, contract_gos_id, contract_number):
+        """Card plus units for one registry record (two requests)."""
+        details = self.card(contract_gos_id, contract_number)
+        details['items'] = self.units(contract_gos_id)
         details['items_complete'] = True
         return details

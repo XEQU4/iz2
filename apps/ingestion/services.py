@@ -47,7 +47,9 @@ def issue(run, source, subject, stage, code, *, supplier=None, page=None, resolv
     row.save(update_fields=['error_code', 'resolved', 'attempts', 'last_seen_at'])
 
 
-def save_contract(run, item):
+def save_contract(run, item, *, source='goszakup_contracts', parser_version=None, company_names=True):
+    """Save one registry record. Another source (the main-contract loader) records its
+    own provenance and, when its names were not read from the source, no name facts."""
     supplier_bin = normalize_bin(item.get('supplier_bin'))
     customer_bin = normalize_bin(item.get('customer_bin'))
     signed, amount = normalize_date(item.get('sign_date')), normalize_amount(item.get('amount'))
@@ -97,14 +99,16 @@ def save_contract(run, item):
     refresh_families([contract.family_number])
     data = {key: item.get(key) for key in CONTRACT_FIELDS}
     data['amount'], data['sign_date'] = amount, signed
+    if not company_names:
+        data.pop('supplier_name'), data.pop('customer_name')
     result = SourceResult(
-        'goszakup_contracts', f'contract:{identifier}', ResultStatus.SUCCESS,
+        source, f'contract:{identifier}', ResultStatus.SUCCESS,
         data=data, raw=item.get('_raw') or data,
-        parser_version=SourceProviders.VERSION,
+        parser_version=parser_version or SourceProviders.VERSION,
         source_url=f'{ContractRegistryParser.BASE_URL}/ru/egzcontract/cpublic/show/{identifier}',
     )
     record_observation(run, result, supplier, contract)
-    for company, label in ((supplier, 'supplier_name'), (customer, 'customer_name')):
+    for company, label in ((supplier, 'supplier_name'), (customer, 'customer_name')) if company_names else ():
         company_result = SourceResult('goszakup_contracts', f'company:{company.bin}', ResultStatus.SUCCESS,
                                       data={'bin': company.bin, 'name': item.get(label) or company.bin},
                                       raw={'bin': company.bin, 'name': (item.get('_raw') or item).get(label)},
