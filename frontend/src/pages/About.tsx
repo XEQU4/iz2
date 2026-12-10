@@ -131,6 +131,15 @@ const ACCENTS = {
     read: "с фактами",
     project: "изучения",
   },
+  kk: {
+    hero: "Негіздерін",
+    purpose: "контекст",
+    audience: "Мұқият",
+    how: "Фактілерге",
+    scope: "Қазірдің өзінде",
+    read: "Фактілермен",
+    project: "Зерттеу",
+  },
 } as const;
 
 function EvidenceFlow() {
@@ -259,7 +268,7 @@ export function About() {
   const { enabled } = useMotionPreferences();
   // Phones: the hero letter effect starts after the first paint.
   const headingStart = useHeroStart(HERO_SLOT.heading);
-  const accent = ACCENTS[language === "ru" ? "ru" : "en"];
+  const accent = ACCENTS[language];
   return (
     <div className="ov about-page">
       <section className="ov-section ov-hero" aria-labelledby="about-title">

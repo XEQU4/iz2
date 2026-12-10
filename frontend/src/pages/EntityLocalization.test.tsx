@@ -109,7 +109,7 @@ it("switches a directory in place without translating source names or changing i
     { target: { value: "Несохранённый запрос" } },
   );
   const countBeforeSwitch = requests.length;
-  fireEvent.click(screen.getByRole("button", { name: "Switch to Russian" }));
+  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
   expect(
     screen.getByRole("searchbox", {
       name: "Поиск компаний по названию или БИН",
@@ -130,9 +130,7 @@ it("switches a directory in place without translating source names or changing i
     ),
   );
   expect(requests.at(-1)?.searchParams.get("is_supplier")).toBe("true");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Переключить на английский" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(
     screen.getByRole("searchbox", { name: "Search companies by name or BIN" }),
   ).toHaveValue("Несохранённый запрос");
@@ -249,7 +247,7 @@ it("updates localized pagination without losing page actions", () => {
     </>,
   );
   expect(screen.getByText("26–50 of 1,200 records")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Switch to Russian" }));
+  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
   expect(screen.getByText(/26–50 из 1\s200 записей/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Далее" }));
   expect(onPage).toHaveBeenCalledWith(3);

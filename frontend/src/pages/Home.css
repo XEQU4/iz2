@@ -65,7 +65,7 @@ a.ov-card:focus-visible {
 }
 
 /* Space Grotesk has no Cyrillic glyphs: Russian headings use Onest. */
-html[lang="ru"] .ov {
+html:is([lang="ru"], [lang="kk"]) .ov {
   --ov-display: "Onest Variable", sans-serif;
 }
 

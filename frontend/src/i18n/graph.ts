@@ -447,6 +447,7 @@ export const graphMessages: Record<string, string> = {
   "Read evidence for {title}": "Открыть сведения: {title}",
   "Saved {date}": "Сохранено {date}",
   "Available only in English": "Доступно только на английском",
+  "Explanation in Russian": "Объяснение на русском",
   "Group summary": "Сводка группы",
   "Rule points out of 100, not a probability of wrongdoing":
     "Баллы правил из 100, а не вероятность нарушения",

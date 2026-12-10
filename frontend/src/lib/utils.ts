@@ -1,4 +1,4 @@
-import { getLanguage, translate as t } from "../i18n";
+import { formatLocale, getLanguage, translate as t } from "../i18n";
 
 export const BUSINESS_TIME_ZONE = "Asia/Qyzylorda";
 
@@ -14,14 +14,15 @@ export function formatMoney(
     ".",
   );
   const integer = rawInteger.replace(/^0+(?=\d)/, "");
-  const russian = getLanguage() === "ru";
+  // Russian and Kazakh group with a no-break space and use a decimal comma.
+  const commaDecimal = getLanguage() !== "en";
   const groups = integer.replace(
     /\B(?=(\d{3})+(?!\d))/g,
-    russian ? "\u00a0" : ",",
+    commaDecimal ? "\u00a0" : ",",
   );
   const decimals = fraction.padEnd(2, "0");
   const sign = negative && /[1-9]/.test(integer + fraction) ? "-" : "";
-  return `${sign}${groups}${russian ? "," : "."}${decimals} ${currency}`;
+  return `${sign}${groups}${commaDecimal ? "," : "."}${decimals} ${currency}`;
 }
 
 /**
@@ -44,13 +45,62 @@ export function formatDate(value: string | null | undefined): string {
     (value.length === 10 && date.toISOString().slice(0, 10) !== value)
   )
     return t("Not recorded");
-  return new Intl.DateTimeFormat(getLanguage() === "ru" ? "ru-RU" : "en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    // A source calendar date is not an instant and must never shift day.
-    timeZone: value.length === 10 ? "UTC" : BUSINESS_TIME_ZONE,
-  }).format(date);
+  // A source calendar date is not an instant and must never shift day.
+  return formatDayMonthYear(
+    date,
+    value.length === 10 ? "UTC" : BUSINESS_TIME_ZONE,
+  );
+}
+
+/** CLDR abbreviated month names for Kazakh (format context). */
+const KAZAKH_MONTHS = [
+  "қаң.",
+  "ақп.",
+  "нау.",
+  "сәу.",
+  "мам.",
+  "мау.",
+  "шіл.",
+  "там.",
+  "қыр.",
+  "қаз.",
+  "қар.",
+  "жел.",
+];
+
+/**
+ * "09 Dec 2026", "09 дек. 2026 г.", "2026 ж. 09 жел.". Browsers' ICU data often
+ * lacks Kazakh (Chromium prints "2026 M12 09"), so the Kazakh form follows the
+ * CLDR pattern here, from numeric parts every browser formats.
+ */
+export function formatDayMonthYear(
+  date: Date,
+  timeZone: string,
+  withTime = false,
+): string {
+  if (getLanguage() !== "kk")
+    return new Intl.DateTimeFormat(formatLocale(), {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+      timeZone,
+    }).format(date);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone,
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  const day = `${parts.year} ж. ${parts.day} ${KAZAKH_MONTHS[Number(parts.month) - 1]}`;
+  return withTime ? `${day}, ${parts.hour}:${parts.minute}` : day;
 }
 
 /** "04.12.2026": the compact numeric form for dense lists. */
@@ -62,7 +112,7 @@ export function formatShortDate(value: string | null | undefined): string {
     date.toISOString().slice(0, 10) !== value
   )
     return t("Not recorded");
-  return new Intl.DateTimeFormat(getLanguage() === "ru" ? "ru-RU" : "en-GB", {
+  return new Intl.DateTimeFormat(formatLocale(), {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -74,14 +124,7 @@ export function formatDateTime(value: string | null | undefined): string {
   if (!value) return t("Not recorded");
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return t("Not recorded");
-  return new Intl.DateTimeFormat(getLanguage() === "ru" ? "ru-RU" : "en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: BUSINESS_TIME_ZONE,
-  }).format(date);
+  return formatDayMonthYear(date, BUSINESS_TIME_ZONE, true);
 }
 
 /** Only explicit HTTP(S) references are navigable; source values are never HTML. */
@@ -110,18 +153,18 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
 export function formatCount(value: number | null | undefined): string {
   return value == null || !Number.isFinite(value)
     ? "—"
-    : new Intl.NumberFormat(getLanguage() === "ru" ? "ru-RU" : "en-GB").format(
-        value,
-      );
+    : new Intl.NumberFormat(formatLocale()).format(value);
 }
 
 /** A short amount for lists ("10.3 bn"); the exact value belongs in a tooltip. */
 export function formatCompactMoney(value: string | null | undefined): string {
   if (value == null || !/^-?\d+(?:\.\d+)?$/.test(value)) return "—";
-  return new Intl.NumberFormat(getLanguage() === "ru" ? "ru-RU" : "en-GB", {
+  const compact = new Intl.NumberFormat(formatLocale(), {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(Number(value));
+  // Kazakh shares млн/млрд/трлн with Russian; thousands are "мың".
+  return getLanguage() === "kk" ? compact.replace("тыс.", "мың") : compact;
 }
 
 export function cx(...values: (string | false | null | undefined)[]): string {

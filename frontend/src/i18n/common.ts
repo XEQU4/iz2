@@ -117,6 +117,7 @@ export const commonMessages: Record<string, string> = {
   "Search companies": "Поиск компаний",
   "API connected": "API подключён",
   Connecting: "Подключение",
+  "Connecting…": "Подключение…",
   "API unavailable": "API недоступен",
   "Pause decorative animations": "Приостановить декоративную анимацию",
   "Enable decorative animations": "Включить декоративную анимацию",

@@ -37,6 +37,13 @@ import { useDecorationActive } from "../components/motion/useDecorationActive";
 import "./entities.css";
 import "./directory.css";
 
+/** The title's accent word in each interface language. */
+const ACCENT = {
+  "en-US": "people",
+  "ru-RU": "людей",
+  "kk-KZ": "адамдарды",
+} as const;
+
 export function People() {
   const { t, locale } = useI18n();
   const decoration = useDecorationActive<HTMLDivElement>();
@@ -127,7 +134,7 @@ export function People() {
       className="entity-page directory-page people-directory-page"
       kicker={t("People and roles")}
       title={t("Follow the people behind the companies.")}
-      accent={locale === "ru-RU" ? "людей" : "people"}
+      accent={ACCENT[locale]}
       lede={t(
         "Inspect people named in company records and the evidence behind their roles.",
       )}
@@ -400,6 +407,7 @@ const verified = (person: Person) =>
 const ROLE_LABELS = {
   en: { director: "Director", owner: "Founder" },
   ru: { director: "Директор", owner: "Учредитель" },
+  kk: { director: "Басшы", owner: "Құрылтайшы" },
 } as const;
 
 /**
@@ -416,8 +424,8 @@ function PersonIdentity({
   /** Cards show the company in full below, so the line keeps only the role. */
   card?: boolean;
 }) {
-  const { t, locale } = useI18n();
-  const labels = ROLE_LABELS[locale === "ru-RU" ? "ru" : "en"];
+  const { t, language } = useI18n();
+  const labels = ROLE_LABELS[language];
   const saved = person.full_name || t("Unnamed identity");
   const name = titleCase(saved);
   const context = person.role_context;

@@ -74,7 +74,7 @@ Swagger `/api/v1/docs/`) -> React workspace.
 | `apps/api/` | Versioned projections, accounts, permissions, staff jobs, shared throttling |
 | `apps/core/` | Shared models, task entry points; `apps/dashboard`, `apps/frontend` are compat/entry glue |
 | `config/` | Settings (`test_settings.py` for tests), URLs, Celery, beat, Gunicorn, AI worker |
-| `frontend/src/` | React pages, components, hooks, API bindings, `i18n/` (EN/RU), `styles/` |
+| `frontend/src/` | React pages, components, hooks, API bindings, `i18n/` (EN/RU/KZ), `styles/` |
 | `templates/`, `static/` | Django/legacy/API pages, shared cosmic background JS/CSS, fonts, licences |
 | `scripts/` | Host tools: PostgreSQL test runner, backup/restore, deploy prep, compose/docs checks |
 | `tests/` | Cross-cutting regressions and synthetic fixtures; app tests sit beside their app |

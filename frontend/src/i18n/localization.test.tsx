@@ -20,7 +20,9 @@ import {
   formatCount,
   formatDate,
   formatDateTime,
+  formatCompactMoney,
   formatMoney,
+  formatShortDate,
 } from "../lib/utils";
 import { LoginDialog, SessionProvider } from "../components/Session";
 import { translateAccountMessage } from "../lib/accountForms";
@@ -43,8 +45,20 @@ describe("Language preference", () => {
         <LanguageSwitch />
       </LanguageProvider>,
     );
-    const switcher = screen.getByRole("button", { name: "Switch to Russian" });
-    expect(switcher).toHaveAttribute("title", "English / Русский");
+    expect(
+      screen.getByRole("group", { name: "Language · Язык · Тіл" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const switcher = screen.getByRole("button", { name: "Русский" });
+    expect(switcher).toHaveAttribute("title", "Русский (RU)");
+    expect(screen.getByRole("button", { name: "Қазақша" })).toHaveAttribute(
+      "title",
+      "Қазақша (KZ)",
+    );
+    await user.tab();
     await user.tab();
     expect(switcher).toHaveFocus();
     await user.keyboard("{Enter}");
@@ -64,11 +78,27 @@ describe("Language preference", () => {
       );
     });
     expect(document.documentElement.lang).toBe("en");
-    expect(
-      screen.getByRole("button", { name: "Switch to Russian" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Русский" })).toBeVisible();
     await user.keyboard(" ");
     expect(getLanguage()).toBe("ru");
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("kk");
+    expect(document.documentElement.lang).toBe("kk");
+    expect(screen.getByRole("button", { name: "Қазақша" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(translate("Sign in")).toBe("Кіру");
+  });
+  it("ignores an unknown stored language", () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, "de");
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: LANGUAGE_STORAGE_KEY }),
+      );
+    });
+    expect(getLanguage()).toBe("en");
   });
   it("keeps the switch usable when preference storage is unavailable", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
@@ -79,18 +109,16 @@ describe("Language preference", () => {
         <LanguageSwitch />
       </LanguageProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Switch to Russian" }));
+    fireEvent.click(screen.getByRole("button", { name: "Русский" }));
     expect(getLanguage()).toBe("ru");
     expect(document.documentElement.lang).toBe("ru");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Переключить на английский" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
     expect(getLanguage()).toBe("en");
   });
 });
 
 describe("Business dates and exact amounts", () => {
-  it.each(["en", "ru"] as const)(
+  it.each(["en", "ru", "kk"] as const)(
     "keeps calendar dates and local midnight boundaries in %s",
     (language) => {
       setLanguage(language);
@@ -116,6 +144,21 @@ describe("Business dates and exact amounts", () => {
     expect(formatMoney("-0.00")).toBe("0,00 KZT");
     expect(formatMoney(null)).toBe(translate("Not available"));
     expect(formatCount(12345)).toBe("12\u00a0345");
+    setLanguage("kk");
+    expect(formatMoney("1234567.5")).toBe("1\u00a0234\u00a0567,50 KZT");
+    expect(formatCount(12345)).toBe("12\u00a0345");
+    expect(formatShortDate("2026-12-09")).toBe("09.12.2026");
+    // Built here, not from the browser's Kazakh ICU data, which is often missing.
+    expect(formatDate("2026-12-09")).toBe("2026 ж. 09 жел.");
+    expect(formatDate("2026-01-31")).toBe("2026 ж. 31 қаң.");
+    expect(formatDateTime("2026-10-10T04:10:00Z")).toBe(
+      "2026 ж. 10 қаз., 09:10",
+    );
+    expect(formatDateTime("2026-12-31T19:30:00Z")).toBe(
+      "2027 ж. 01 қаң., 00:30",
+    );
+    expect(formatCompactMoney("53000")).toBe("53 мың");
+    expect(formatCompactMoney("10300000000")).toBe("10,3 млрд");
   });
 });
 

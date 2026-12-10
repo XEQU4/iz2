@@ -468,6 +468,8 @@ it("names a contract by its subject and keeps the method on a second line", asyn
   );
 });
 
+// Two full company pages with role-name queries: about 1-2 s alone, but past
+// the 5 s default when the whole suite runs in parallel on a loaded machine.
 it("shows dated register entries and keeps a failed search unknown", async () => {
   const listed: typeof company & { register_check: RegisterCheck } = {
     ...company,
@@ -528,7 +530,7 @@ it("shows dated register entries and keeps a failed search unknown", async () =>
     await screen.findByText(/not confirmed absent from the register/),
   ).toBeInTheDocument();
   expect(screen.queryByText("Not listed at the check")).toBeNull();
-});
+}, 15_000);
 it("shows KGD list categories and keeps a failed list search unknown", async () => {
   const listed: typeof company & { status_list_check: StatusListCheck } = {
     ...company,

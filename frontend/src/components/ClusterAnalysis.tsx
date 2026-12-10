@@ -22,6 +22,7 @@ import { formatDate, formatDateTime, formatTextAmounts } from "../lib/utils";
 import {
   composedByModel,
   displayedDocument,
+  explanationLanguageNote,
   SAVED_EXPLANATION_ID,
 } from "../lib/explanations";
 import { Badge } from "./ui";
@@ -158,6 +159,7 @@ export function SavedExplanation({
       </article>
     );
   const shown = displayedDocument(explanation, language);
+  const languageNote = explanationLanguageNote(language, shown.language);
   const document = shown.document;
   const narrative = document?.narrative?.paragraphs.length
     ? document.narrative
@@ -239,10 +241,9 @@ export function SavedExplanation({
           )}
         </p>
       )}
-      {language === "ru" && shown.language.toLowerCase().startsWith("en") && (
+      {languageNote && (
         <p className="explanation-language-note">
-          <InfoIcon aria-hidden="true" />{" "}
-          {translate("Available only in English")}
+          <InfoIcon aria-hidden="true" /> {translate(languageNote)}
         </p>
       )}
       {document ? (
@@ -466,7 +467,7 @@ export function ReviewPriority({
                   return (
                     <li key={item.finding_id}>
                       <span>
-                        {language === "ru" &&
+                        {language !== "en" &&
                         finding &&
                         findingLabels[finding.code]
                           ? translate(findingLabels[finding.code])

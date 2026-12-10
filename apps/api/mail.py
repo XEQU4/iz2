@@ -1,4 +1,4 @@
-"""Account email in English or Russian: a plain-text body and a matching simple HTML part.
+"""Account email in English, Russian or Kazakh: a plain-text body and a matching simple HTML part.
 
 Sending never raises into a request: a failure (or missing SMTP settings) is logged
 with a clear reason and no address, link or secret, and the caller answers as usual.
@@ -10,7 +10,9 @@ from django.core.mail import EmailMultiAlternatives
 from django.utils.html import escape
 
 log = logging.getLogger('iz2.mail')
-LANGUAGES = ('en', 'ru')
+# Languages a visitor can choose; without a choice a message goes out in DEFAULT_LANGUAGES.
+LANGUAGES = ('en', 'ru', 'kk')
+DEFAULT_LANGUAGES = ('en', 'ru')
 
 MESSAGES = {
     'confirm': {
@@ -28,6 +30,13 @@ MESSAGES = {
             'button': 'Подтвердить почту',
             'after': ['Ссылка действует {days} дн. Если вы не создавали аккаунт в IZ2, просто проигнорируйте письмо.'],
         },
+        'kk': {
+            'subject': 'IZ2 поштаңызды растаңыз',
+            'lines': ['Сәлеметсіз бе, {username}!', 'IZ2 аккаунтыңыз дайын, сіз жүйеге кірдіңіз. '
+                      'Бұл электрондық пошта мекенжайы сізге тиесілі екенін растаңыз:'],
+            'button': 'Поштаны растау',
+            'after': ['Сілтеме {days} күн жарамды. Егер сіз IZ2 аккаунтын жасамаған болсаңыз, бұл хатты елемеңіз.'],
+        },
     },
     'address_in_use': {
         'en': {
@@ -43,6 +52,14 @@ MESSAGES = {
                       'Если это были вы, войдите в существующий аккаунт или сбросьте пароль:'],
             'button': 'Сбросить пароль',
             'after': ['Если это были не вы, просто проигнорируйте письмо.'],
+        },
+        'kk': {
+            'subject': 'Біреу сіздің поштаңызбен тіркелуге әрекет жасады',
+            'lines': ['Біреу осы электрондық пошта мекенжайымен жаңа IZ2 аккаунтын жасауға әрекет жасады. '
+                      'Аккаунт жасалмады.',
+                      'Егер бұл сіз болсаңыз, бұрыннан бар аккаунтыңызбен кіріңіз немесе құпиясөзді қалпына келтіріңіз:'],
+            'button': 'Құпиясөзді қалпына келтіру',
+            'after': ['Егер бұл сіз болмасаңыз, бұл хатты елемеңіз.'],
         },
     },
     'reset': {
@@ -62,16 +79,25 @@ MESSAGES = {
             'after': ['Ссылка одноразовая и действует {minutes} мин. '
                       'Если вы не запрашивали сброс, проигнорируйте письмо: пароль не изменится.'],
         },
+        'kk': {
+            'subject': 'IZ2 құпиясөзін қалпына келтіру',
+            'lines': ['Сәлеметсіз бе, {username}!', 'IZ2 аккаунтыңыздың құпиясөзін қалпына келтіру сұралды. '
+                      'Жаңа құпиясөз орнату үшін мына сілтемені ашыңыз:'],
+            'button': 'Жаңа құпиясөз орнату',
+            'after': ['Сілтеме бір рет қана жарамды және {minutes} минуттан кейін күшін жояды. '
+                      'Егер сіз мұны сұрамаған болсаңыз, хатты елемеңіз: құпиясөзіңіз өзгермейді.'],
+        },
     },
 }
 FOOTER = {'en': 'IZ2 · relationship review for Kazakhstan public procurement',
-          'ru': 'IZ2 · анализ связей в госзакупках Казахстана'}
+          'ru': 'IZ2 · анализ связей в госзакупках Казахстана',
+          'kk': 'IZ2 · Қазақстанның мемлекеттік сатып алуларындағы байланыстарды талдау'}
 
 
 def request_language(request):
     """The interface language the visitor chose, sent with the form; None when not chosen.
 
-    Without an explicit choice the message goes out in English and Russian together.
+    Without an explicit choice the message goes out in English and Russian together, as before.
     """
     data = getattr(request, 'data', None)
     chosen = data.get('language') if hasattr(data, 'get') else None
@@ -102,7 +128,7 @@ def _section(text, link, values):
 
 def render(kind, language, link, **values):
     """Subject, plain text and HTML in one language, or English then Russian when None."""
-    languages = [language] if language in LANGUAGES else list(LANGUAGES)
+    languages = [language] if language in LANGUAGES else list(DEFAULT_LANGUAGES)
     parts = [_section(MESSAGES[kind][code], link, values) for code in languages]
     subject = ' / '.join(MESSAGES[kind][code]['subject'] for code in languages)
     footer = ' · '.join(FOOTER[code] for code in languages)

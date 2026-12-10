@@ -137,6 +137,10 @@ describe("saved explanation presentation", () => {
     expect(
       screen.queryByText("Available only in English"),
     ).not.toBeInTheDocument();
+    // An English-only saved text keeps its note in Kazakh too.
+    act(() => setLanguage("kk"));
+    expect(screen.getByText("Тек ағылшын тілінде қолжетімді")).toBeVisible();
+    expect(screen.getByText("Generic saved summary.")).toBeVisible();
   });
   it("shows the saved Russian rendering of the same choice in the Russian interface", () => {
     const fetcher = vi.fn();
@@ -198,10 +202,23 @@ describe("saved explanation presentation", () => {
     expect(
       screen.queryByText("Доступно только на английском"),
     ).not.toBeInTheDocument();
+    // Kazakh: the saved Russian rendering, labelled; never the English one.
+    act(() => setLanguage("kk"));
+    expect(
+      screen.getByText(russian.narrative.paragraphs[0].text),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(english.narrative.paragraphs[0].text),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("RU")).toBeVisible();
+    expect(screen.getByText("Түсіндірме орыс тілінде")).toBeVisible();
     act(() => setLanguage("en"));
     expect(
       screen.getByText(english.narrative.paragraphs[0].text),
     ).toBeVisible();
+    expect(
+      screen.queryByText("Түсіндірме орыс тілінде"),
+    ).not.toBeInTheDocument();
     expect(saved).toEqual(original);
     expect(fetcher).not.toHaveBeenCalled();
   });

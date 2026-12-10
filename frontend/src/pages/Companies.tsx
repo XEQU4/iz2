@@ -51,6 +51,13 @@ import { SearchField } from "../components/forms/SearchField";
 import "./entities.css";
 import "./directory.css";
 
+/** The title's accent word in each interface language. */
+const ACCENT = {
+  "en-US": "contract",
+  "ru-RU": "договором",
+  "kk-KZ": "Шарттың",
+} as const;
+
 export function validPage(value: string | null): number {
   return value && /^[1-9]\d*$/.test(value)
     ? Math.min(Number(value), 1_000_000)
@@ -153,7 +160,7 @@ export function EntityPagination({
   pageSize: number;
   onPage: (page: number) => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const pages = Math.max(1, Math.ceil(count / pageSize));
   const start = count ? (page - 1) * pageSize + 1 : 0;
   const end = Math.min(page * pageSize, count);
@@ -161,9 +168,9 @@ export function EntityPagination({
     <nav className="entity-pagination" aria-label={t("Results pagination")}>
       <span className="muted">
         {t("{start}–{end} of {count} records", {
-          start: start.toLocaleString(locale),
-          end: end.toLocaleString(locale),
-          count: count.toLocaleString(locale),
+          start: formatCount(start),
+          end: formatCount(end),
+          count: formatCount(count),
         })}
       </span>
       <div>
@@ -566,7 +573,7 @@ export function Companies() {
       className="entity-page directory-page companies-directory-page"
       kicker={t("Company directory")}
       title={t("Know who is behind the contract.")}
-      accent={locale === "ru-RU" ? "договором" : "contract"}
+      accent={ACCENT[locale]}
       lede={t(
         "Search saved company records, inspect their roles, and follow the evidence.",
       )}

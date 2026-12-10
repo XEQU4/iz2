@@ -710,7 +710,7 @@ export interface AccountRegistration {
   username: string;
   email: string;
   password: string;
-  language?: "en" | "ru";
+  language?: "en" | "ru" | "kk";
 }
 
 export interface Capabilities {

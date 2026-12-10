@@ -703,7 +703,7 @@ export function RoleSection({
   companyId?: string;
   personId?: string;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const owner = kind === "ownerships";
   const pageKey = owner ? "owners_page" : "directors_page";
@@ -744,7 +744,7 @@ export function RoleSection({
       id={kind}
       label={owner ? t("Ownership records") : t("Directorship records")}
       title={title}
-      count={data?.count.toLocaleString(locale) ?? "—"}
+      count={formatCount(data?.count)}
       tip={t(
         "Recorded roles and their evidence. Identity verification and legal role applicability are separate; an observed current role may still have unknown legal dates.",
       )}
@@ -962,7 +962,7 @@ export function ContractPreview({
   /** Offer the customer view; hidden when the company never buys. */
   roles?: boolean;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [role, setRole] = useState("supplier");
   const { data, loading, error, reload } = useApi<Paginated<Contract>>(
     `contracts/?${role}_id=${encodeURIComponent(companyId)}&page_size=5`,
@@ -971,7 +971,7 @@ export function ContractPreview({
     <ProfileSection
       id="contracts"
       title={t("Contracts")}
-      count={data?.count.toLocaleString(locale) ?? "—"}
+      count={formatCount(data?.count)}
       tip={t(
         "Latest saved contracts by signing date. The catalogue may be incomplete; missing contracts do not establish that the company has never participated.",
       )}

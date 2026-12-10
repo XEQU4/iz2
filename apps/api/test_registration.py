@@ -75,6 +75,24 @@ class RegistrationTests(AccountMailTestCase):
         self.assertEqual(mail.outbox[1].subject, 'Confirm your IZ2 email')
         self.assertNotIn('Здравствуйте', mail.outbox[1].body)
 
+    def test_kazakh_interface_gets_kazakh_mail_only(self):
+        self.register('kazakh', 'kk@example.invalid', language='kk')
+        message = mail.outbox[0]
+        self.assertEqual(message.subject, 'IZ2 поштаңызды растаңыз')
+        self.assertIn('Сәлеметсіз бе, kazakh!', message.body)
+        self.assertIn('Поштаны растау', message.alternatives[0][0])
+        self.assertNotIn('Hello', message.body)
+        self.assertNotIn('Здравствуйте', message.body)
+        # A taken address is told in the chosen language too, still without an account.
+        self.register('other', 'taken@example.invalid', language='kk')
+        self.assertEqual(mail.outbox[1].to, ['taken@example.invalid'])
+        self.assertEqual(mail.outbox[1].subject, 'Біреу сіздің поштаңызбен тіркелуге әрекет жасады')
+
+    def test_an_unknown_language_is_refused(self):
+        response = self.register('newcomer', 'new@example.invalid', language='de')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(mail.outbox, [])
+
     def test_without_a_chosen_language_the_mail_is_in_english_and_russian(self):
         # The browser's preference is not a choice: both languages, one message.
         client = self.client_with_csrf(HTTP_ACCEPT_LANGUAGE='ru-RU,ru;q=0.9')
@@ -289,6 +307,16 @@ class PasswordResetTests(AccountMailTestCase):
         self.assertEqual(known.json(), unknown.json())
         self.assertEqual(known.json(), {'detail': RESET_MESSAGE})
         self.assertEqual([message.to for message in mail.outbox], [['taken@example.invalid']])
+
+    def test_reset_mail_follows_the_chosen_language(self):
+        client = self.client_with_csrf()
+        client.post('/api/v1/session/password-reset/', {'email': 'taken@example.invalid', 'language': 'kk'},
+                    format='json')
+        message = mail.outbox[0]
+        self.assertEqual(message.subject, 'IZ2 құпиясөзін қалпына келтіру')
+        self.assertIn('Жаңа құпиясөз орнату', message.alternatives[0][0])
+        self.assertIn('/app/reset-password?uid=', message.body)
+        self.assertNotIn('Hello', message.body)
 
     def test_disabled_account_gets_no_link(self):
         self.existing.is_active = False

@@ -8,21 +8,55 @@ import { commonMessages } from "./common";
 import { entityMessages } from "./entities";
 import { graphMessages } from "./graph";
 import { shellMessages } from "./shell";
+import { commonMessagesKk } from "./kk/common";
+import { entityMessagesKk } from "./kk/entities";
+import { graphMessagesKk } from "./kk/graph";
+import { shellMessagesKk } from "./kk/shell";
 
-export type Language = "en" | "ru";
+export type Language = "en" | "ru" | "kk";
 export type MessageValues = Record<string, string | number>;
 export const LANGUAGE_STORAGE_KEY = "iz2-language";
-const messages: Record<string, string> = {
-  ...commonMessages,
-  ...entityMessages,
-  ...graphMessages,
-  ...shellMessages,
+/** Interface languages in switch order. English messages are the catalogue keys. */
+export const LANGUAGES: readonly Language[] = ["en", "ru", "kk"];
+/** Russian and Kazakh catalogues, keyed by the English message. */
+export const catalogues: Record<
+  Exclude<Language, "en">,
+  Record<string, string>
+> = {
+  ru: {
+    ...commonMessages,
+    ...entityMessages,
+    ...graphMessages,
+    ...shellMessages,
+  },
+  kk: {
+    ...commonMessagesKk,
+    ...entityMessagesKk,
+    ...graphMessagesKk,
+    ...shellMessagesKk,
+  },
 };
+const LOCALES = { en: "en-US", ru: "ru-RU", kk: "kk-KZ" } as const;
+/** Intl locale for dates and numbers; English keeps day-month order (en-GB). */
+/**
+ * The Intl locale for numbers and dates. Kazakh writes numbers like Russian (a
+ * no-break space between thousands, a decimal comma), and many browsers ship no
+ * Kazakh ICU data, so Kazakh numbers use the Russian rules; Kazakh dates are
+ * built in lib/utils.
+ */
+export function formatLocale(selected: Language = language): string {
+  return { en: "en-GB", ru: "ru-RU", kk: "ru-RU" }[selected];
+}
 const listeners = new Set<() => void>();
+const has = (object: object, key: string) =>
+  Object.prototype.hasOwnProperty.call(object, key);
+export const isLanguage = (value: unknown): value is Language =>
+  value === "en" || value === "ru" || value === "kk";
 
 function readPreference(): Language {
   try {
-    return localStorage.getItem(LANGUAGE_STORAGE_KEY) === "ru" ? "ru" : "en";
+    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return isLanguage(stored) ? stored : "en";
   } catch {
     return "en";
   }
@@ -35,13 +69,13 @@ export function getLanguage(): Language {
 export function chosenLanguage(): Language | undefined {
   try {
     const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return stored === "en" || stored === "ru" ? stored : undefined;
+    return isLanguage(stored) ? stored : undefined;
   } catch {
     return undefined;
   }
 }
 export function setLanguage(next: Language): void {
-  if (next !== "en" && next !== "ru") return;
+  if (!isLanguage(next)) return;
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
   } catch {
@@ -68,9 +102,9 @@ function subscribe(notify: () => void): () => void {
   };
 }
 
-/** Whether the interface catalogue has this message (and so a Russian rendering). */
+/** Whether the interface catalogue has this message (and so translated renderings). */
 export function isKnownMessage(message: string): boolean {
-  return Object.prototype.hasOwnProperty.call(messages, message);
+  return has(catalogues.ru, message);
 }
 
 /** Translate application messages only. Source values and saved prose remain original. */
@@ -80,8 +114,8 @@ export function translate(
   selected: Language = language,
 ): string {
   const pattern =
-    selected === "ru" && Object.prototype.hasOwnProperty.call(messages, message)
-      ? messages[message]
+    selected !== "en" && has(catalogues[selected], message)
+      ? catalogues[selected][message]
       : message;
   return pattern.replace(/\{(\w+)\}/g, (placeholder, key: string) =>
     values && Object.prototype.hasOwnProperty.call(values, key)
@@ -102,7 +136,7 @@ export function useI18n() {
   );
   return {
     language: selected,
-    locale: selected === "ru" ? ("ru-RU" as const) : ("en-US" as const),
+    locale: LOCALES[selected],
     t,
     setLanguage,
   };
@@ -116,43 +150,79 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   return children;
 }
 
+const LANGUAGE_NAMES: Record<Language, string> = {
+  en: "English",
+  ru: "Русский",
+  kk: "Қазақша",
+};
+const FLAGS: Record<Language, ReactNode> = {
+  en: (
+    <svg viewBox="0 0 60 40" focusable="false">
+      <path fill="#334261" d="M0 0h60v40H0z" />
+      <path stroke="#f4f3ef" strokeWidth="9" d="m0 0 60 40m0-40L0 40" />
+      <path stroke="#b7535a" strokeWidth="3" d="m0 0 60 40m0-40L0 40" />
+      <path stroke="#f4f3ef" strokeWidth="13" d="M30 0v40M0 20h60" />
+      <path stroke="#b7535a" strokeWidth="7" d="M30 0v40M0 20h60" />
+    </svg>
+  ),
+  ru: (
+    <svg viewBox="0 0 60 40" focusable="false">
+      <path fill="#f4f3ef" d="M0 0h60v14H0z" />
+      <path fill="#51699c" d="M0 14h60v13H0z" />
+      <path fill="#b7535a" d="M0 27h60v13H0z" />
+    </svg>
+  ),
+  // Sky-blue field, sun with rays, steppe eagle as an arc and the hoist ornament
+  // as a stripe: simplified to read at 20 px in the same muted palette.
+  kk: (
+    <svg viewBox="0 0 60 40" focusable="false">
+      <path fill="#4a9cb0" d="M0 0h60v40H0z" />
+      <path fill="#d6b04e" d="M4 3h3.5v34H4z" />
+      <circle cx="33" cy="16" r="6" fill="#d6b04e" />
+      <circle
+        cx="33"
+        cy="16"
+        r="9.5"
+        fill="none"
+        stroke="#d6b04e"
+        strokeWidth="2"
+        strokeDasharray="2.2 1.8"
+      />
+      <path
+        fill="none"
+        stroke="#d6b04e"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        d="M22 29q11 6 22 0"
+      />
+    </svg>
+  ),
+};
+
+/** EN / RU / KZ: one button per language, the current one pressed. */
 export function LanguageSwitch() {
   const { language: selected } = useI18n();
   return (
-    <button
-      type="button"
+    <div
       className="language-switch"
-      onClick={() => setLanguage(selected === "en" ? "ru" : "en")}
-      aria-label={
-        selected === "en" ? "Switch to Russian" : "Переключить на английский"
-      }
-      title="English / Русский"
+      role="group"
+      aria-label="Language · Язык · Тіл"
       data-language={selected}
     >
-      <span
-        className={`language-flag${selected === "en" ? " active" : ""}`}
-        title="English"
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 60 40" focusable="false">
-          <path fill="#334261" d="M0 0h60v40H0z" />
-          <path stroke="#f4f3ef" strokeWidth="9" d="m0 0 60 40m0-40L0 40" />
-          <path stroke="#b7535a" strokeWidth="3" d="m0 0 60 40m0-40L0 40" />
-          <path stroke="#f4f3ef" strokeWidth="13" d="M30 0v40M0 20h60" />
-          <path stroke="#b7535a" strokeWidth="7" d="M30 0v40M0 20h60" />
-        </svg>
-      </span>
-      <span
-        className={`language-flag${selected === "ru" ? " active" : ""}`}
-        title="Русский"
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 60 40" focusable="false">
-          <path fill="#f4f3ef" d="M0 0h60v14H0z" />
-          <path fill="#51699c" d="M0 14h60v13H0z" />
-          <path fill="#b7535a" d="M0 27h60v13H0z" />
-        </svg>
-      </span>
-    </button>
+      {LANGUAGES.map((code) => (
+        <button
+          key={code}
+          type="button"
+          className={`language-flag${selected === code ? " active" : ""}`}
+          aria-pressed={selected === code}
+          aria-label={LANGUAGE_NAMES[code]}
+          title={`${LANGUAGE_NAMES[code]} (${code === "kk" ? "KZ" : code.toUpperCase()})`}
+          lang={code}
+          onClick={() => setLanguage(code)}
+        >
+          {FLAGS[code]}
+        </button>
+      ))}
+    </div>
   );
 }

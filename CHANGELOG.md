@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Kazakh interface: EN/RU/KZ switch; dates and numbers in the Kazakh format,
+  business dates still in Asia/Qyzylorda.
+- Saved explanations are not translated into Kazakh: the KZ interface shows the
+  Russian text with a «Түсіндірме орыс тілінде» note.
+- Account email in Kazakh when KZ is chosen; without a choice, English and
+  Russian as before.
+- [Kazakh glossary](docs/I18N_KK_GLOSSARY.md) for review by a native speaker.
+
 ## 1.0.0 — 9 December 2026
 
 Changes since `v0.1.0` (11 October 2026). This version is a thesis prototype for

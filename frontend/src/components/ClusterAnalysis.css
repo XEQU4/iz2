@@ -698,8 +698,16 @@
   color: #f0f0ee;
 }
 
-html[lang="ru"] .app-shell .cluster-detail-page .cluster-review-card-heading h2,
-html[lang="ru"] .app-shell .cluster-detail-page .cluster-evidence h2 {
+html:is([lang="ru"], [lang="kk"])
+  .app-shell
+  .cluster-detail-page
+  .cluster-review-card-heading
+  h2,
+html:is([lang="ru"], [lang="kk"])
+  .app-shell
+  .cluster-detail-page
+  .cluster-evidence
+  h2 {
   font-family: "Onest Variable", sans-serif;
 }
 

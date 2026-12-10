@@ -27,6 +27,7 @@ import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
 import {
   composedByModel,
   displayedDocument,
+  explanationLanguageNote,
   SAVED_EXPLANATION_ID,
 } from "../lib/explanations";
 import type {
@@ -2555,6 +2556,7 @@ function OverviewPanel({
   const analysis = overview?.analysis ?? null;
   const explanation = overview?.explanation ?? null;
   const shown = displayedDocument(explanation, language);
+  const languageNote = explanationLanguageNote(language, shown.language);
   const document = shown.document;
   const opening = formatTextAmounts(
     document?.narrative?.paragraphs[0]?.text || document?.summary || "",
@@ -2682,12 +2684,9 @@ function OverviewPanel({
           <p className="graph-overview-opening" lang={shown.language}>
             {opening}
           </p>
-          {language === "ru" &&
-            shown.language.toLowerCase().startsWith("en") && (
-              <p className="graph-overview-note">
-                {translate("Available only in English")}
-              </p>
-            )}
+          {languageNote && (
+            <p className="graph-overview-note">{translate(languageNote)}</p>
+          )}
           <button
             type="button"
             className="button button-quiet graph-inspector-action"

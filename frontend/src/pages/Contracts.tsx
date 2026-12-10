@@ -47,6 +47,13 @@ function dateValue(value: string | null): string {
 }
 
 /** The contract total after its latest saved amendment (never a sum of versions). */
+/** The title's accent word in each interface language. */
+const ACCENT = {
+  "en-US": "trail",
+  "ru-RU": "история",
+  "kk-KZ": "тарихы",
+} as const;
+
 export function contractTotal(contract: Contract): string {
   return contract.family_amount ?? contract.amount;
 }
@@ -175,7 +182,7 @@ export function Contracts() {
       className="entity-page directory-page contracts-directory-page"
       kicker={t("Procurement records")}
       title={t("Every contract leaves a trail.")}
-      accent={locale === "ru-RU" ? "история" : "trail"}
+      accent={ACCENT[locale]}
       lede={t(
         "Explore saved procurement records, their counterparties, amounts, and sources.",
       )}

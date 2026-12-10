@@ -55,7 +55,7 @@ it("changes shell titles and navigation without resetting the search or scrollin
   const search = screen.getByRole("textbox", { name: "Search companies" });
   fireEvent.change(search, { target: { value: "Исходное имя" } });
   vi.mocked(window.scrollTo).mockClear();
-  fireEvent.click(screen.getByRole("button", { name: "Switch to Russian" }));
+  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
   expect(document.title).toBe("Профиль · IZ2");
   expect(screen.getByRole("textbox", { name: "Поиск компаний" })).toHaveValue(
     "Исходное имя",
@@ -103,15 +103,13 @@ it("opens the phone search from its icon, closes it with Escape and keeps settin
     name: "Settings",
   });
   expect(
-    within(settings).getByRole("button", { name: "Switch to Russian" }),
+    within(settings).getByRole("button", { name: "Русский" }),
   ).toBeInTheDocument();
   // Reduced motion (mocked) keeps the animation switch off and disabled.
   const motion = within(settings).getByRole("switch", { name: "Animations" });
   expect(motion).toHaveAttribute("aria-checked", "false");
   expect(motion).toBeDisabled();
-  fireEvent.click(
-    within(settings).getByRole("button", { name: "Switch to Russian" }),
-  );
+  fireEvent.click(within(settings).getByRole("button", { name: "Русский" }));
   expect(
     within(screen.getByRole("dialog")).getByRole("group", {
       name: "Настройки",
@@ -195,7 +193,7 @@ it("localizes shared pagination as a full phrase and keeps actions intact", () =
     </>,
   );
   expect(screen.getByText("26–50 of 1,200")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Switch to Russian" }));
+  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
   expect(screen.getByText(/26–50 из 1[\s,]200/)).toBeInTheDocument();
   expect(screen.getByText("Страница 2 из 48")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Следующая страница" }));

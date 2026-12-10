@@ -15,7 +15,12 @@ import { motion, useScroll, useSpring } from "motion/react";
 import "./Home.css";
 import { useApi } from "../lib/api";
 import { useSession } from "../components/Session";
-import { formatCount, formatDate } from "../lib/utils";
+import {
+  BUSINESS_TIME_ZONE,
+  formatCount,
+  formatDate,
+  formatDayMonthYear,
+} from "../lib/utils";
 import type { Cluster, Contract, Paginated } from "../lib/types";
 import { PageState, Skeleton } from "../components/ui";
 import { useMotionPreferences } from "../components/MotionPreferences";
@@ -263,7 +268,8 @@ function MiniGraph({ count, seed }: { count: number; seed: number }) {
 }
 /** Fade-and-rise on entry; static when motion is off or reduced. */
 export default function Home() {
-  const { language } = useI18n();
+  // Re-render with the interface language.
+  useI18n();
   // Saved records need an account: guests see the introduction only.
   const signedIn = useSession().user.role !== "anonymous";
   const overview = useApi<Overview>(signedIn ? "overview/" : null);
@@ -280,12 +286,7 @@ export default function Home() {
   const sphereStart = useHeroStart(HERO_SLOT.sphere, { stillOnWeak: true });
   const countStart = useHeroStart(HERO_SLOT.count);
   const data = overview.data;
-  const today = new Intl.DateTimeFormat(language === "ru" ? "ru-RU" : "en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Qyzylorda",
-  }).format(new Date());
+  const today = formatDayMonthYear(new Date(), BUSINESS_TIME_ZONE);
   // The accent word's position follows each language's word order.
   const groupsHeading = t("Groups that deserve a {accent}.").replace(
     "{accent}",

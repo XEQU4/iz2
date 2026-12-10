@@ -124,11 +124,11 @@ Every screenshot and the video show **fictional data** from the isolated lab dat
 
 **Company and person profiles.** Companies show contracts, people, groups, saved facts and check statuses: the RNU register, KGD registration, KGD lists and tax arrears. People show their roles with observation windows (collection dates, not appointment dates; a role date appears only where a source gives one), related suppliers and shared customers. A name alone never links two people.
 
-**Review priority and explanations.** Each group gets a deterministic, rule-based review priority, not a trained probability. Explanations are evidence-bound templates or, optionally, statements chosen by a local Qwen model from a prepared catalogue. The model cannot add facts, people or links. Saved explanations show in English or Russian.
+**Review priority and explanations.** Each group gets a deterministic, rule-based review priority, not a trained probability. Explanations are evidence-bound templates or, optionally, statements chosen by a local Qwen model from a prepared catalogue. The model cannot add facts, people or links. Saved explanations show in English or Russian; the Kazakh interface shows the Russian text, labelled as such.
 
 **History you can return to.** Graph snapshots, group lineage (merges and splits) and analysis versions are immutable. Opening a page only reads saved results; recalculation runs as explicit staff jobs.
 
-**Your workspace.** Accounts with sign-in by username or email, confirmation and password reset by mail, and a list of signed-in devices. The graph has filters, an evidence panel, export, fullscreen and personal saved layouts. The interface is in English and Russian.
+**Your workspace.** Accounts with sign-in by username or email, confirmation and password reset by mail, and a list of signed-in devices. The graph has filters, an evidence panel, export, fullscreen and personal saved layouts. The interface is in English, Russian and Kazakh.
 
 ## How data flows
 

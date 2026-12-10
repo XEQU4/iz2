@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 76px;
+  min-width: 100px;
   min-height: 40px;
   padding: 4px;
   border: 1px solid var(--line, #353638);
@@ -12,7 +12,6 @@
   color: var(--muted, #adaeaf);
   background: var(--surface-inset);
   font: 600 12px/1.2 var(--font-body, "Onest Variable", sans-serif);
-  cursor: pointer;
   flex: 0 0 auto;
   transition:
     border-color 220ms ease,
@@ -28,6 +27,11 @@
   place-items: center;
   width: 28px;
   height: 28px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
   border: 1px solid transparent;
   border-radius: 6px;
   opacity: 0.5;
@@ -57,17 +61,17 @@
 .language-switch:hover .language-flag.active {
   opacity: 1;
 }
-.language-switch:focus-visible {
+.language-flag:focus-visible {
   outline: 2px solid var(--accent-blue);
   outline-offset: 3px;
 }
-html[lang="ru"] .topbar-location {
+html:is([lang="ru"], [lang="kk"]) .topbar-location {
   min-width: 0;
 }
-html[lang="ru"] .topbar-location strong {
+html:is([lang="ru"], [lang="kk"]) .topbar-location strong {
   overflow-wrap: anywhere;
 }
-html[lang="ru"] .eyebrow {
+html:is([lang="ru"], [lang="kk"]) .eyebrow {
   letter-spacing: 0.12em;
 }
 @media (max-width: 600px) {
@@ -123,7 +127,7 @@ html[lang="ru"] .eyebrow {
     white-space: nowrap;
   }
   .language-switch {
-    min-width: 68px;
+    min-width: 92px;
     padding-inline: 4px;
     gap: 2px;
   }

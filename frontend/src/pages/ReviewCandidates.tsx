@@ -33,6 +33,13 @@ const CONTACT_LABELS = {
  * Shared contacts below the group rule. They are listed for manual review
  * only: no review priority, no group, and no claim of affiliation.
  */
+/** The title's accent word in each interface language. */
+const ACCENT = {
+  "en-US": "review",
+  "ru-RU": "проверку",
+  "kk-KZ": "Тексеруге",
+} as const;
+
 export function ReviewCandidates() {
   const { t, locale } = useI18n();
   const decoration = useDecorationActive<HTMLDivElement>();
@@ -73,7 +80,7 @@ export function ReviewCandidates() {
       className="entity-page directory-page candidates-directory-page"
       kicker={t("Weak signals")}
       title={t("Candidates for review.")}
-      accent={locale === "ru-RU" ? "проверку" : "review"}
+      accent={ACCENT[locale]}
       lede={
         <>
           {t(

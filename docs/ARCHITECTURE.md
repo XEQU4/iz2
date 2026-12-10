@@ -259,8 +259,8 @@ blocked meanwhile, the profile only marks the address. Opening a genuine link
 again answers "already confirmed" (409); a genuine expired one says so, and a
 signed-out visitor can ask `session/confirm/resend/` for a new link from it
 (always the same 202 answer). A forged link gets the generic error. Email links
-start with `SITE_URL`; messages use the language picked in the interface, or
-English and Russian together when none was picked. A taken username or
+start with `SITE_URL`; messages use the language picked in the interface (English,
+Russian or Kazakh), or English and Russian together when none was picked. A taken username or
 address gets one combined 400 answer that does not say which, and the owner of a
 taken address is told by email; the per-address register quota (5/hour) limits
 probing. Created accounts are capped per address (2/day) and per IPv4 /24 or IPv6
@@ -299,7 +299,7 @@ for the HTTP status. Only staff can request recalculation/generation.
 There is no HTTP collection-start endpoint. Redis shares account quotas across
 processes and account operations fail closed when that backend is unavailable.
 
-The accepted interface has EN/RU presentation, responsive directories, D3 graph
+The accepted interface has EN/RU/KZ presentation, responsive directories, D3 graph
 interaction, saved layouts, evidence/history panels and controllable motion.
 The group graph stays on D3/SVG (a canvas engine was evaluated and not adopted).
 Its decoration (particles on relationships, hover neighbourhood, a one-time

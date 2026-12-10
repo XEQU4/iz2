@@ -96,7 +96,7 @@ export const entityMessages: Record<string, string> = {
   Contracts: "Договоры",
   "Exact saved amounts in Kazakhstani tenge. Source coverage may be incomplete.":
     "Сохранённые суммы приведены точно, в тенге. Источники могут охватывать не все закупки.",
-  "SAVED CONTRACTS": "СОХРАНЁННЫЕ КОНТРАКТЫ",
+  "SAVED CONTRACTS": "СОХРАНЁННЫЕ ДОГОВОРЫ",
   "Supplier:": "Поставщик:",
   "Customer:": "Заказчик:",
   "Company #{id}": "Компания №{id}",
