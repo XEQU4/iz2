@@ -1,17 +1,11 @@
 # Kazakh interface glossary (RU → KZ)
 
 This glossary lists the terms the Kazakh (KZ) interface uses, next to the Russian
-interface wording. It is a review sheet for a native speaker: the terms below match
+interface wording. The terms were reviewed and decided on 10 December 2026; they match
 the catalogues in [frontend/src/i18n/kk/](../frontend/src/i18n/kk/), the role labels
 on the People page and the account emails in [apps/api/mail.py](../apps/api/mail.py).
 Rows marked *reference* are portal terms the interface does not show yet; they fix the
 wording for future text. A change agreed here has to be made in those files too.
-
-**For the reviewer (по-русски).** Проверьте колонку «KZ». Термины с пометкой
-**G** взяты из казахской версии портала госзакупок и меняются только при явной
-ошибке. Пометка **IZ2** означает, что на портале термина не нашлось и перевод выбран
-нами: эти строки важнее всего проверить. Замечания пишите в колонку «Note» или
-отдельным списком с номером строки.
 
 ## Sources and conventions
 
@@ -19,7 +13,7 @@ wording for future text. A change agreed here has to be made in those files too.
   (old.goszakup.gov.kz/kz: registers of contracts, participants and announcements,
   search filters and the unscrupulous-participants register), read on 9 December 2026.
 - **IZ2**: not found on the portal; chosen for this interface from common Kazakh
-  usage. Needs native review.
+  usage, then reviewed.
 - Source names, company names and stored source text are never translated.
 - Saved AI explanations are not translated into Kazakh. The KZ interface shows the
   saved Russian version with the note «Түсіндірме орыс тілінде». The API reference
@@ -41,7 +35,7 @@ wording for future text. A change agreed here has to be made in those files too.
 | 9 | Реестр договоров | Шарттар тізілімі | G | *reference* |
 | 10 | Дополнительное соглашение | Қосымша келісім | G | |
 | 11 | Сумма договора | Шарт сомасы | G | *reference* |
-| 12 | Дата заключения | Жасасу күні | G | *reference* |
+| 12 | Дата заключения | Жасалған күні | G | *reference*; reviewer's wording, the portal writes «Жасасу күні» |
 | 13 | Объявление | Хабарландыру | G | *reference* |
 | 14 | Лот | Лот | G | |
 | 15 | Способ закупки | Сатып алу тәсілі | G | |
@@ -66,7 +60,7 @@ wording for future text. A change agreed here has to be made in those files too.
 | 29 | ИП / КХ | ЖК / ШҚ | G | Legal-form badge shows «ЖК» for ИП; company names stay as saved |
 | 30 | ТОО | ЖШС | G | Legal-form badge; company names stay as saved |
 | 31 | Учредитель | Құрылтайшы | G | People page role label |
-| 32 | Руководитель (директор) | Басшы | IZ2 | Not found on the portal |
+| 32 | Руководитель (директор) | Басшы | IZ2 | Decided; not found on the portal |
 | 33 | Владелец | Иесі | IZ2 | Graph legend; «Ортақ иесі» = shared owner |
 | 34 | Человек / Люди | Адам / Адамдар | IZ2 | |
 | 35 | ОКЭД | ЭҚЖЖ | IZ2 | Standard abbreviation, not seen on the portal |
@@ -74,7 +68,7 @@ wording for future text. A change agreed here has to be made in those files too.
 | 37 | Адрес | Мекенжай | IZ2 | |
 | 38 | Телефон | Телефон | IZ2 | |
 | 39 | Электронная почта | Электрондық пошта | IZ2 | |
-| 40 | Общий контакт | Ортақ байланыс дерегі | IZ2 | «Контакт» = contact detail, not a person |
+| 40 | Общий контакт | Ортақ байланыс дерегі | IZ2 | Decided; «Контакт» = contact detail, not a person |
 
 ## Tax checks (KGD)
 
@@ -94,7 +88,7 @@ wording for future text. A change agreed here has to be made in those files too.
 | 47 | Связь | Байланыс | IZ2 | |
 | 48 | Приоритет проверки | Тексеру басымдығы | IZ2 | Not a probability of wrongdoing |
 | 49 | Проверка | Тексеру | IZ2 | |
-| 50 | Кандидаты на проверку | Тексеруге үміткерлер | IZ2 | Kept for now; to be checked by the reviewer |
+| 50 | Кандидаты на проверку | Тексеруге үміткерлер | IZ2 | Decided |
 | 51 | Слабый / Умеренный / Сильный признак | Әлсіз / Орташа / Күшті белгі | IZ2 | |
 | 52 | Сведения | Мәліметтер | IZ2 | Saved evidence |
 | 53 | Источник | Дереккөз | IZ2 | |
@@ -122,13 +116,3 @@ wording for future text. A change agreed here has to be made in those files too.
 | 70 | Пароль | Құпиясөз | IZ2 | |
 | 71 | Сбросить пароль | Құпиясөзді қалпына келтіру | IZ2 | Also the reset email |
 | 72 | Подтвердить почту | Поштаны растау | IZ2 | Confirmation email button |
-
-## Open questions for the reviewer
-
-1. «Басшы» for «руководитель / директор»: is «Директор» preferable in company cards?
-2. «Ортақ байланыс дерегі» for a shared contact detail: natural, or too long for
-   buttons and filters?
-3. «Тексеруге үміткерлер» for «кандидаты на проверку»: natural for a list title?
-
-Decided: «Өнім беруші» for «поставщик», «Нұсқа» for a graph snapshot and
-«Салық берешегі» for tax debt.

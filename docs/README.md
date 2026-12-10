@@ -32,7 +32,7 @@ a fresh release check.
 | [Data readiness](DATA_READINESS.md) | Directory visibility, identity, source and date rules, coverage and dated volumes |
 | [AI explanations](AI_GROUNDING.md) | Prepared-statement contract, fallback and legacy policy |
 | [Model evaluation](MODEL_EVALUATION.md) | Frozen evaluation set, blinded wording review and rubric for local models |
-| [Kazakh glossary](I18N_KK_GLOSSARY.md) | RU → KZ interface terms, their sources and open questions for a native reviewer |
+| [Kazakh glossary](I18N_KK_GLOSSARY.md) | Reviewed RU → KZ interface terms and their sources |
 | [Design brief](DESIGN_BRIEF.md) | Design decisions for the Overview, directories, profiles and icons, including the surface glow rule cited by the stylesheets |
 
 ## Images
