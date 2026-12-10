@@ -246,7 +246,7 @@ For a new deployment with a chosen domain, generate its environment with HTTPS
 settings from the outset (replace example.org/contact with your real values):
 
 ```sh
-python3 scripts/prepare_deploy.py --project iz2 --output .env.docker --ai cpu --domain example.org --acme-email admin@example.org
+python3 scripts/prepare_deploy.py --project iz2 --output .env.docker --ai template --domain example.org --acme-email admin@example.org
 docker compose --env-file .env.docker up --build -d --wait
 docker compose --env-file .env.docker exec web python manage.py check --deploy
 ```

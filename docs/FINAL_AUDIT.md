@@ -1,5 +1,11 @@
 # IZ2 repeat audit
 
+**Latest update:** 10 December 2026, pre-release audit of `db64a69`. See
+[§10](#10-pre-release-audit-10-december-2026) for the current status of every
+AUD finding, the new findings AUD-023–AUD-027, the fixes approved the same day
+and fresh checks. Sections 1–9
+are the 11 October audit and its dated follow-ups, kept as recorded.
+
 **Date:** 11 October 2026, Asia/Qyzylorda.
 **Baseline:** `2bafde3e84e96223e2fa301e083ccbb381037412` — Ground AI explanations, refine UI and document IZ2.
 The working tree was clean at entry (426 tracked files). This report also covers
@@ -401,3 +407,91 @@ runs in the private `artifacts/graph-d3-visuals-20261204/bench-d3-500.json`):
 
 One machine and a synthetic graph; real groups stay at 9 nodes or fewer and keep
 full decoration. The density budget on a large real graph remains open.
+
+## 10. Pre-release audit, 10 December 2026
+
+**Scope:** `db64a69` (Kazakh heading accents) on `master`, on the development
+laptop. The audit itself only checked and reported. Afterwards, on the same day,
+the user approved these fixes; they are recorded under
+[Fixes after the audit](#fixes-after-the-audit):
+- `.dockerignore`;
+- documentation wording;
+- four dependency patches;
+- the roadmap entries.
+
+Untracked and ignored local files were left as found. No live source call,
+working migration, model inference or paid generation ran.
+
+**Verdict:** the audit found one red finding, AUD-023. It is now fixed: release
+images built on this laptop no longer carry local material. No red finding
+remains open. A server built from a clean `git clone`, as the
+[VPS checklist](VPS_CHECKLIST.md) prescribes, was never affected. The remaining
+items are accepted or deferred risks, listed below.
+
+### Status of earlier findings
+
+| ID | Status on 10 December | Evidence and boundary |
+| --- | --- | --- |
+| AUD-001, 002, 004, 011, 018, 019 | Fixed (unchanged) | Covered by the fresh suites below. |
+| AUD-003 | Open, by design | No bidding inputs, labels or detector; README and LIMITATIONS keep the scoped claim. |
+| AUD-005–008, 012, 020, 022 | Fixed (3 December) | Their regressions pass in the fresh SQLite and PostgreSQL suites. |
+| AUD-009 | Open | Coverage is a bounded sample ([LIMITATIONS](LIMITATIONS.md)); not re-measured in this audit. |
+| AUD-010 | Fixed except sqlparse | DRF 3.18.2 since 9 December. Django 6.0.8, certifi 2026.11.20, urllib3 2.8.0 and soupsieve 4.1.4 since 10 December. sqlparse 0.5.5 (not reachable from request input) is deferred until after launch. |
+| AUD-013 | Open | Server-side graph work is still catalogue-wide. |
+| AUD-014 | Partially fixed | No density budget measured on a large real graph. |
+| AUD-015 | Partially fixed | Digest recorded per generation; reuse keys still use the configured revision. |
+| AUD-016 | Partially fixed | CI workflow present; branch protection not verifiable here (`gh` unavailable). |
+| AUD-017 | Fixed for native helpers | Unchanged. |
+| AUD-021 | Fixed in configuration | `CONN_HEALTH_CHECKS=True`; the restart cycle was not re-run. |
+
+### New findings
+
+| ID / level | Finding | Proposed action |
+| --- | --- | --- |
+| AUD-023 / red for local image builds | `.dockerignore` does not exclude Git-ignored local material, so `COPY . .` puts it into the image. The audit image was 3.99 GB, of which the copy layer was 2.88 GB: `research/` (private `artifacts/` snapshots, `results/` 2.3 GB, `releases/`, `.cache/`, `.venv/`), the two root demo MP4 files (142 and 162 MB), `iz2-logo-final/`, `output/`, `CLAUDE.local.md`, `iz2_diploma.md` and `IZ2 API.yaml`. SECURITY_REVIEW §4 says the image never receives private material; that holds only for `.env`, dumps and `artifacts/`. Any image built on this laptop, including the lab image, carries these files. | Add `/research/`, `/*.mp4`, `/iz2-logo-final/`, `/output/`, `/CLAUDE.local.md`, `/iz2_diploma.md` and `/IZ2 API.yaml` to `.dockerignore`. Better: switch to an allowlist. Rebuild, check the size and inspect `/app`, then rebuild the lab image. Never push or share an image built before the fix. |
+| AUD-024 / yellow | Fresh `pip-audit` (60 runtime packages) matches the SECURITY_REVIEW table. It also reports newer soupsieve advisories (CVE-2026-126190 to 126193, fixed up to 4.0.0) that the table lists only as "ReDoS and quadratic matching". `npm audit --omit=dev`: 0. | Add the soupsieve IDs to SECURITY_REVIEW §5. The Django 6.0.8 and other upgrades stay a separate approved task. |
+| AUD-025 / yellow | Lighthouse 13.8.0, signed in, on the template-mode stack. Desktop scored 100/100/100 for performance, accessibility and best practices on both the home and group pages. Phone emulation scored performance 70 on home (LCP 3.8 s, TBT 770 ms) and 77 on group (LCP 3.2 s, TBT 650 ms); accessibility and best practices were 100. TBT comes mostly from the vendor chunk. Measured on a loaded laptop. | Optional: split the vendor chunk, and load the RU/KK catalogues (now in the 315 kB `utils` chunk) per language. This changes chunk hashes, so it needs approval. |
+| AUD-026 / yellow | Documentation drift. CLAUDE.md says Django 5.2; the lock has 6.0.6. The DEPLOY.md HTTPS example uses `--ai cpu`, while the VPS checklist uses `template`. VPS_CHECKLIST §8 says the published port "may" be relayed from the other gateway: in this run, the published `127.0.0.1:WEB_PORT` answered the admin with 200. That is host-local only, but it is worth stating. SECURITY_REVIEW §4 overstates image exclusion (AUD-023). | Small wording fixes in those four files. |
+| AUD-027 / closed, no defect | `research/tools/run_tests.py`: 83 tests and 2 errors, `frozen_r1_code_changed` and `frozen_R2_source_changed`. The first report also listed `research/src/iz2_research/{baseline,pipeline,privacy}.py` as drifted; that was a misreading. Those three files match the hashes that the tests check: R1 `final_run_provenance` and R2 v2 `provenance`. They differ only from the earlier R1 `export_provenance` record (also 19 October, before Git), which the tests do not use. In Git they have one commit, `600c837`, with LF endings, unchanged since. The mismatching files are only the expected application files: AGENTS.md and three `models.py`. The local `experiment_protocol.md` differs from its R2 v2 hash because the R3 record of 19 October was appended (14 added lines, none removed). The frozen text is preserved byte for byte in `protocol_r2_1_frozen.md`, whose SHA-256 matches. | None. The two errors are the expected provenance signals. |
+
+### Fresh checks (10 December 2026)
+
+| Check | Result |
+| --- | --- |
+| Django suite, SQLite | 929 tests, OK (6 PostgreSQL-only skips) |
+| `scripts/test_postgresql.py` | 929 tests, OK |
+| Frontend | Prettier clean; Vitest 283 tests in 32 files; `tsc -b` and Vite build pass |
+| `frontend_regressions.cjs`, `graph_interactions.cjs` | Pass |
+| `check`, `makemigrations --check`, `spectacular --validate --fail-on-warn` | Clean, no changes, 0 warnings |
+| `check_compose.py`, `check_docs.py` | 8 configurations; 73 files and 457 links, 0 errors |
+| Compose build and start | Separate project `iz2-audit`, `prepare_deploy.py --ai template --domain audit.localhost`, console mail; all services healthy; removed afterwards with its volumes and image. The working database and lab were not touched. |
+| `check --deploy` in the container | Only `security.W004` (HSTS) and `iz2.W005` (console mail), as the checklist expects |
+| HTTP through Caddy | `/health/live/` and `/app/` 200; HTTP→HTTPS 308; CSP (enforced and report-only), Permissions-Policy, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, COOP present |
+| Admin through Caddy | 404, also with forged `X-IZ2-Client-IP`/`X-Forwarded-For`; `/admin/` 404 |
+| Accounts | Registration with Kazakh language: 201, console mail with a Kazakh subject and greeting; the confirmation link worked; sign-in 200 |
+| Browser (Chromium) | Fictional lab seed; 13 pages × EN/RU/KZ: no console errors, no failed requests and no 4xx/5xx; correct `lang`; group graph rendered |
+| i18n | Catalogue completeness and heading-accent tests pass. Sampled KZ/RU pages show no stray interface strings. Saved company names stay as stored, by rule. API docs stay English, by design. |
+| Bundle | 53 assets, about 1,529 kB raw / 443 kB gzip in all; initial load about vendor 82 + utils 82 + index 30 kB gzip plus CSS |
+| Secrets in Git history | gitleaks over 136 commits found 3 false positives: synthetic test passwords and the word "credentials" in an archived doc. No `.env`, dump or `artifacts/` file was ever committed. All four 12-digit numbers in history sit in test fixtures; none is an IIN. |
+
+Limits: Lighthouse and timing ran on one laptop shared with the development site,
+Docker and background collection. No real VPS, DNS, certificate issuance or SMTP
+was exercised. The PostgreSQL restart cycle (AUD-021) and data volumes (AUD-009)
+were not re-measured.
+
+### Fixes after the audit
+
+Approved by the user on 10 December 2026 and applied the same day.
+
+| Finding | Change | Verification |
+| --- | --- | --- |
+| AUD-023 | `.dockerignore` excludes `/research/`, `**/*.mp4`, `/output/`, `/iz2-logo-final/`, local notes and exports (`CLAUDE.local.md`, `.claude/`, `iz2_diploma.md`, `IZ2 API.yaml`, `test.py`), `.github/`, and nested `__pycache__`, `.venv`, tool caches, logs, dumps, backups and SQLite files. SECURITY_REVIEW §4 is corrected. | Rebuilt image: 536 MB (was 3.99 GB); its `COPY . .` layer is 25 MB. A file-system search in the image found no `research/`, `artifacts/`, `.env*`, `*.mp4` or `*.dump`. Top level of `/app`: tracked sources and docs, `static/`, `staticfiles/`, `logs/`, and the `build/` and `iz2.egg-info/` output of `uv sync`. |
+| AUD-024 / AUD-010 | `uv.lock` changed for four packages only: Django 6.0.6→6.0.8, certifi 2026.5.20→2026.11.20, urllib3 2.7.0→2.8.0 and soupsieve 2.8.4→4.1.4. `pyproject.toml` is unchanged. SECURITY_REVIEW §5 lists the advisory IDs. | `pip-audit` reports no known advisories for those versions. SQLite 929 OK; PostgreSQL gate 929 OK. Frontend: 283 tests, build and format clean. Both Node regressions, `check`, `makemigrations --check`, `spectacular` and `check_compose` clean. A live run on the restarted development site used a synthetic account, deleted afterwards: registration 201, confirmation 200, wrong password 403, sign-in by email 200, sign-out 204. |
+| AUD-025 | Added to the [roadmap](ROADMAP.md#after-the-first-deployment) as post-launch work, with sqlparse 0.6.0. | Not implemented. |
+| AUD-026 | CLAUDE.md says Django 6.0. The DEPLOY.md HTTPS example uses `--ai template`. VPS_CHECKLIST §8 states that the loopback-published port reaches the admin and must stay on `127.0.0.1`. SECURITY_REVIEW §4 and §5 are corrected. | `check_docs.py` |
+
+The patched image was rebuilt with `docker build` and was 536 MB. Inside it:
+Django 6.0.8, certifi 2026.11.20, urllib3 2.8.0 and soupsieve 4.1.4.
+`manage.py check` gave only `iz2.W003`, the expected warning without mail
+settings, and no forbidden file was found. A full Compose start with Caddy was
+not repeated after the patches.

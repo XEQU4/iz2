@@ -154,6 +154,13 @@ SSH tunnel to the web container (`172.30.254.3:8000`) arrives from. The
 tunnel does not use the published `127.0.0.1:8000` port, because Docker may
 relay that port from the gateway of the other network.
 
+That published port can still reach the admin. In the template-mode rehearsal
+on 10 December 2026 (Docker Desktop), the admin answered 200 on
+`127.0.0.1:WEB_PORT`. The port listens only on the server's loopback, so only
+processes on the server itself and SSH users can use it. Keep the binding on
+`127.0.0.1`, and never publish `WEB_PORT` on a public address or open it in the
+firewall.
+
 On the server, once, check the gateway and that the admin answers locally:
 
 ```sh

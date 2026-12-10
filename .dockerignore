@@ -63,5 +63,29 @@ frontend/*.tsbuildinfo
 /.playwright-mcp/
 
 # Local promotional assets are not application resources.
-/output/poster/
-/output/IZ2_Poster_Assets.zip
+/output/
+/iz2-logo-final/
+**/*.mp4
+
+# Research workspace: private snapshots, results, releases and its own environment.
+/research/
+
+# Other Git-ignored local material: notes, drafts, exports, caches, editors.
+/CLAUDE.local.md
+/.claude/
+/iz2_diploma.md
+/IZ2 API.yaml
+/test.py
+/.github/
+**/__pycache__/
+**/.venv/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/*.log
+**/*.dump
+**/*.backup
+**/*.sqlite3
+celerybeat-schedule*
+/iz2.egg-info/
+**/*.egg-info/

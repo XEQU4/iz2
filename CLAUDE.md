@@ -9,7 +9,7 @@ the two disagree, AGENTS.md wins.
 ## What this is
 
 IZ2 is a thesis prototype for reviewing supplier relationships in Kazakhstan public
-procurement. It is a modular Django 5.2 app (Python 3.13+, uv) with DRF, Celery/Redis,
+procurement. It is a modular Django 6.0 app (Python 3.13+, uv) with DRF, Celery/Redis,
 PostgreSQL 17 and a React 19/TypeScript/Vite workspace that Django serves at `/app/`.
 A separate stdlib-only research workspace lives in `research/`.
 

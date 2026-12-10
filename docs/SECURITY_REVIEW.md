@@ -14,8 +14,8 @@ nothing was checked on a real VPS yet.
 | Django production settings | Checked with `check --deploy`; cookie flags tightened. |
 | Proxy headers (Caddy) | Added Permissions-Policy and a minimal enforced CSP; full CSP in report-only mode. |
 | Secrets, IIN and IP in logs/responses | Checked; one risk found (console mail) and now flagged by a deploy check. |
-| Git and image contents | Checked; `.env`, dumps and `artifacts/` are excluded. |
-| Dependencies | Triaged. DRF upgraded to 3.18.2 for two applicable advisories (approved); the rest are triaged and not applied. |
+| Git and image contents | Checked; `.env`, dumps and `artifacts/` are excluded. On 10 December, other ignored local material (`research/`, videos, drafts) was found in locally built images and is now excluded too. |
+| Dependencies | Triaged. DRF 3.18.2 (9 December); Django 6.0.8, certifi, urllib3 2.8.0 and soupsieve 4.1.4 (10 December). Only sqlparse 0.5.5 remains, deferred. |
 | Admin in production | Servers use tunnel-only mode: nothing relayed by Caddy reaches the admin; operators use an SSH tunnel. |
 | Server backups | Command existed without a schedule; added `deploy/backup.sh` for cron. |
 
@@ -126,8 +126,27 @@ Found:
 - `.dockerignore` excludes `.env`, `.env.*`, `/artifacts/`, `*.dump`,
   `*.backup`, `.git/`, logs and local build output, so the image never
   receives them.
+- **Corrected 10 December 2026.** The statement above held only for those
+  paths. The Docker build context also contained Git-ignored local material,
+  and `COPY . .` put it into every image built on the development laptop.
+  This included the lab image, but not a server built from a clean `git clone`.
+  The material was:
+  - `research/`, with private snapshots, results and releases;
+  - the root demo videos;
+  - logo drafts, `output/`, local notes and exports.
 
-## 5. Dependencies (triage; one approved upgrade)
+  That image was 3.99 GB. `.dockerignore` now also excludes `/research/`,
+  `**/*.mp4`, `/output/`, `/iz2-logo-final/`, local notes and exports, and
+  nested caches, environments, logs, dumps and SQLite files. The rebuilt image
+  is 536 MB, and its `COPY . .` layer is 25 MB. Checked in the rebuilt image:
+  - no `research/`, `artifacts/`, `.env*`, `*.mp4` or `*.dump` anywhere in the
+    file system;
+  - `/app` holds only tracked sources, `static/`/`staticfiles/`, `logs/` and
+    the build output of `uv sync`.
+
+  Images built before this change must not be pushed or shared.
+
+## 5. Dependencies (triage; approved upgrades)
 
 `pip-audit` ran on the runtime export of `uv.lock`, and `npm audit` on the
 frontend.
@@ -137,13 +156,13 @@ frontend.
 | djangorestframework 3.17.2 | CVE-2026-114136: memory blow-up via a compression codec named in the Content-Type charset, unauthenticated | **Yes**: public sign-in and registration parse JSON | **Upgraded to 3.18.2** (approved 9 December) |
 | djangorestframework 3.17.2 | CVE-2026-114138: quadratic Accept-header parsing, unauthenticated | **Yes**: every API request | Fixed by the same upgrade |
 | djangorestframework 3.17.2 | CVE-2026-114137: TokenProxy deletion | No: token authentication is not installed | Covered by the same upgrade |
-| django 6.0.6 | PYSEC-2026-2090: cache middleware with cookies | No: no cache middleware or `cache_page` | Patch release 6.0.8 recommended |
+| django 6.0.6 | PYSEC-2026-2090: cache middleware with cookies | No: no cache middleware or `cache_page` | **Upgraded to 6.0.8** (approved 10 December) |
 | django 6.0.6 | PYSEC-2026-2091, -3717, -4035: GeoDjango | No: GIS is not installed | Same |
 | django 6.0.6 | PYSEC-2026-2092: newlines in `DomainNameValidator` | No: not used on header values | Same |
-| certifi 2026.5.20 | PYSEC-2026-4320: revoked eMudhra intermediates | Partly: outbound TLS to sources and SMTP | Upgrade with the next dependency update |
-| urllib3 2.7.0 | Streaming decompression limits, proxy TLS options | Low: only fetches from configured sources, no HTTPS proxy | Next update |
-| soupsieve 2.8.4 | ReDoS and quadratic matching | Low: fixed selectors run on source HTML during ingestion only | Next update |
-| sqlparse 0.5.5 | ReDoS and formatting | No: used by Django tooling, not on request input | Next update |
+| certifi 2026.5.20 | PYSEC-2026-4320: revoked eMudhra intermediates | Partly: outbound TLS to sources and SMTP | **Upgraded to 2026.11.20** (10 December) |
+| urllib3 2.7.0 | PYSEC-2026-4175 to 4177: streaming decompression limits, proxy TLS options | Low: only fetches from configured sources, no HTTPS proxy | **Upgraded to 2.8.0** (10 December) |
+| soupsieve 2.8.4 | PYSEC-2026-4170, -4171 and CVE-2026-126190 to 126193: ReDoS and quadratic matching (the last fixed only in 4.0.0) | Low: fixed selectors run on source HTML during ingestion only | **Upgraded to 4.1.4** (10 December) |
+| sqlparse 0.5.5 | PYSEC-2026-3696 to 3699, -3923: ReDoS and formatting | No: used by Django tooling, not on request input | After launch ([roadmap](ROADMAP.md#after-the-first-deployment)) |
 | undici (npm, via jsdom) | Several | No: test-only dependency, not in the built bundle | None; `npm audit --omit=dev` is clean |
 
 Applied: only `djangorestframework 3.18.2`. The constraint in
@@ -151,9 +170,12 @@ Applied: only `djangorestframework 3.18.2`. The constraint in
 package. The full gate ran afterwards (see the checks below), and sign-in and
 registration were tried on the running site.
 
-Not applied, each needs its own approval: `django 6.0.8`, `certifi`,
-`urllib3 2.8.0`, `soupsieve`, `sqlparse 0.6.0`. None of them is exploitable
-here as triaged above.
+On 10 December 2026, Django 6.0.8, certifi 2026.11.20, urllib3 2.8.0 and
+soupsieve 4.1.4 were applied (approved). `uv.lock` changed for those four
+packages only; `pyproject.toml` is unchanged. `pip-audit` reports no known
+advisory for those versions. Django 6.0.11 was also available, but only 6.0.8
+was approved. `sqlparse 0.6.0` is deferred until after launch: it is not
+reachable from request input.
 
 ## 6. Admin in production
 
@@ -250,6 +272,19 @@ here as triaged above.
   - logout and a new sign-in work.
 
   The synthetic account was then deleted.
+
+### After the security patches (10 December 2026)
+
+- Django 6.0.8, certifi 2026.11.20, urllib3 2.8.0, soupsieve 4.1.4.
+- SQLite suite and PostgreSQL gate: 929 tests each, OK.
+- Frontend: 283 tests in 32 files, build and `format:check`, both Node regression
+  scripts, `check`, `makemigrations --check`, `spectacular --validate
+  --fail-on-warn` and `check_compose.py`: clean.
+- Live, on the development site, with a synthetic account that was deleted
+  afterwards:
+  - registration 201; confirmation 200;
+  - a wrong password gives 403 `invalid_credentials`;
+  - sign-in by email 200; sign-out 204.
 - Template mode, with network calls blocked:
   - a saved `qwen3:4b` explanation is served in EN and RU;
   - `ai-worker` starts its queue without contacting a model;

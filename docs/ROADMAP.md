@@ -82,6 +82,21 @@ These are separate tasks, not actions started by this audit.
    (the latest version already carries the full amount), its supplier matches the
    amendment's, and failures are kept per record. Roughly 550–1100 extra requests.
 
+## After the first deployment
+
+Accepted on 10 December 2026 as post-launch work, not release blockers:
+
+- **sqlparse 0.6.0.** Its advisories do not reach request input (Django tooling
+  only; see [security review](SECURITY_REVIEW.md#5-dependencies-triage-approved-upgrades)).
+  Update it with the next dependency pass and rerun the full gate.
+- **Phone performance (AUD-025).** Lighthouse phone emulation scored 70 (home)
+  and 77 (group page), with total blocking time 650–770 ms, mostly from the
+  vendor chunk. Split the vendor chunk and load the Russian and Kazakh catalogues
+  per language. This changes chunk hashes. Acceptance: phone performance of at
+  least 90 on both pages, the same look, and the desktop scores unchanged.
+- The full enforced CSP and two-factor admin sign-in stay as listed in
+  [limitations](LIMITATIONS.md#deferred-until-after-the-first-deployment).
+
 ## Deferred research and sources
 
 Court, bankruptcy, restricted-participant and complete ownership-history sources
