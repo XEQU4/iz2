@@ -4,7 +4,12 @@ import { Link, useParams } from "react-router-dom";
 import { useApi } from "../lib/api";
 import { formatCount, formatDate, formatMoney } from "../lib/utils";
 import { LEVEL_LABELS, SIGNAL_LABELS } from "../lib/evidenceLabels";
-import { companyNameParts, shortRegion, titleCase } from "../lib/names";
+import {
+  companyNameParts,
+  shortRegion,
+  titleCase,
+  legalFormLabel,
+} from "../lib/names";
 import type {
   PersonCompanyCard,
   PersonDetail as Person,
@@ -50,7 +55,7 @@ function CompanyCard({ company }: { company: PersonCompanyCard }) {
             {display}
           </strong>
           <span className="profile-tags">
-            {form && <span className="dir-form">{form}</span>}
+            {form && <span className="dir-form">{legalFormLabel(form)}</span>}
             <span className="dir-mono">
               {t("BIN")} {company.bin}
             </span>
@@ -126,7 +131,7 @@ function RelatedSupplierCard({
             {display}
           </strong>
           <span className="profile-tags">
-            {form && <span className="dir-form">{form}</span>}
+            {form && <span className="dir-form">{legalFormLabel(form)}</span>}
             {supplier.bin && (
               <span className="dir-mono">
                 {t("BIN")} {supplier.bin}

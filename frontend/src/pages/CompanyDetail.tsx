@@ -4,7 +4,14 @@ import { useId, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useApi, formatDate, formatMoney, safeHttpUrl } from "../lib/api";
 import { formatCompactMoney, formatCount } from "../lib/utils";
-import { companyNameParts, shortRegion, titleCase } from "../lib/names";
+import {
+  companyNameParts,
+  shortRegion,
+  titleCase,
+  legalFormLabel,
+  METHOD_LABELS,
+  procurementMethod,
+} from "../lib/names";
 import type {
   CompanyContacts,
   CompanyDetail as CompanyRecord,
@@ -1054,9 +1061,9 @@ export function ContractPreview({
                       </strong>
                       {(contract.procurement_method ||
                         (!contract.subject && contract.title)) && (
-                        <span className="entity-subline">
-                          {contract.procurement_method || contract.title}
-                        </span>
+                        <MethodLine
+                          text={contract.procurement_method || contract.title}
+                        />
                       )}
                       <span className="entity-subline entity-mono">
                         {contract.contract_number || t("Number not recorded")}{" "}
@@ -1211,7 +1218,7 @@ export function CompanyDetail() {
         <div className="profile-head-text">
           <h1 title={source}>{display}</h1>
           <div className="profile-tags">
-            {form && <span className="dir-form">{form}</span>}
+            {form && <span className="dir-form">{legalFormLabel(form)}</span>}
             <span className={`dir-mono${company.bin ? "" : " dir-missing"}`}>
               {t("BIN")} {company.bin || t(missing)}
             </span>
@@ -1268,5 +1275,18 @@ export function CompanyDetail() {
         )}
       </ProfileNote>
     </div>
+  );
+}
+
+/** A recognised procurement method in the interface language; the source text is the tooltip. */
+function MethodLine({ text }: { text: string }) {
+  const { t } = useI18n();
+  const method = procurementMethod(text);
+  return method ? (
+    <span className="entity-subline" title={text}>
+      {t(METHOD_LABELS[method])}
+    </span>
+  ) : (
+    <span className="entity-subline">{text}</span>
   );
 }

@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { SnapshotEvidence } from "./types";
-import { translate } from "../i18n";
+import { getLanguage, translate } from "../i18n";
 
 /** English message keys (translated by the caller) for known source keys. */
 export const SOURCE_LABELS: Record<string, string> = {
@@ -130,3 +130,35 @@ export const STATUS_LABELS: Record<string, string> = {
   not_checked: "not checked",
   unverified: "unverified",
 };
+
+/** English message keys for saved finding codes: the reasons that add points. */
+export const FINDING_LABELS: Record<string, string> = {
+  shared_director: "Shared director",
+  shared_owner: "Shared owner",
+  mixed_person_roles: "Ownership and management connection",
+  shared_address: "Shared address",
+  shared_phone: "Shared phone number",
+  shared_email: "Shared email address",
+  company_arrears: "Reported company arrears",
+  company_zero_arrears: "Dated zero-arrears result",
+  stored_contract_summary: "Available procurement records",
+  restricted_participant: "Register of unscrupulous participants",
+  shared_customer: "Common procurement customer",
+  kgd_status_list: "KGD lists of unreliable taxpayers",
+};
+
+/**
+ * The label of a credited finding. English keeps the saved explanation's own
+ * wording; other languages use the fixed label of a known finding, so a saved
+ * Russian text never labels a Kazakh score line.
+ */
+export function findingLabel(
+  code: string | undefined,
+  saved: string | undefined,
+): string {
+  const known = code ? FINDING_LABELS[code] : undefined;
+  if (known && getLanguage() !== "en") return translate(known);
+  if (saved) return saved;
+  if (known) return known;
+  return code ? code.replaceAll("_", " ") : translate("Saved finding");
+}

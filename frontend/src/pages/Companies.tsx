@@ -18,6 +18,7 @@ import {
   companyNameParts,
   shortRegion,
   titleCase,
+  legalFormLabel,
 } from "../lib/names";
 import type {
   Cluster,
@@ -306,7 +307,7 @@ export function CompanyIdentity({
           {display}
         </strong>
         <span className="dir-tags">
-          {form && <span className="dir-form">{form}</span>}
+          {form && <span className="dir-form">{legalFormLabel(form)}</span>}
           <span className={`dir-mono${company.bin ? "" : " dir-missing"}`}>
             {t("BIN")} {company.bin || t("not recorded")}
           </span>

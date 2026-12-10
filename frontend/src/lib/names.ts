@@ -3,6 +3,8 @@
  * name is kept unchanged and shown in full as a tooltip.
  */
 
+import { getLanguage } from "../i18n";
+
 /** Long legal-form phrases and their usual abbreviations, longest first. */
 const LONG_FORMS: [RegExp, string][] = [
   [
@@ -114,6 +116,14 @@ export function companyNameParts(name: string): NameParts {
   return { form, display: display || name.trim() };
 }
 
+/** Kazakh abbreviations of legal forms, as the procurement portal writes them. */
+const KAZAKH_FORMS: Record<string, string> = { ТОО: "ЖШС", ИП: "ЖК" };
+
+/** The legal-form badge in the interface language; the saved name is unchanged. */
+export function legalFormLabel(form: string): string {
+  return (getLanguage() === "kk" && KAZAKH_FORMS[form]) || form;
+}
+
 /** Two letters for an avatar: the first letter of the first two words. */
 export function monogram(name: string): string {
   const words = name
@@ -155,6 +165,18 @@ export type ProcurementMethod =
   | "education_order"
   | "social_order"
   | "housing";
+
+/** English message keys for recognised procurement methods (translated by the caller). */
+export const METHOD_LABELS: Record<ProcurementMethod, string> = {
+  single_source: "Single source",
+  price_quotes: "Price quotes",
+  e_shop: "E-shop",
+  tender: "Tender",
+  auction: "Auction",
+  education_order: "Education order",
+  social_order: "Social order",
+  housing: "Housing purchase",
+};
 
 /** Saved contract titles that name a procurement method rather than a subject. */
 export function procurementMethod(title: string): ProcurementMethod | null {

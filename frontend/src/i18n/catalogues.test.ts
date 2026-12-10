@@ -7,7 +7,9 @@ import { commonMessagesKk } from "./kk/common";
 import { entityMessagesKk } from "./kk/entities";
 import { graphMessagesKk } from "./kk/graph";
 import { shellMessagesKk } from "./kk/shell";
-import { catalogues } from ".";
+import { catalogues, setLanguage, translate } from ".";
+import { FINDING_LABELS, findingLabel } from "../lib/evidenceLabels";
+import { legalFormLabel, METHOD_LABELS } from "../lib/names";
 
 const PAIRS = [
   ["common", commonMessages, commonMessagesKk],
@@ -78,5 +80,51 @@ describe("Interface literals", () => {
         .map(([key, file]) => `${file}: ${key}`);
     expect(missing(catalogues.ru)).toEqual([]);
     expect(missing(catalogues.kk)).toEqual([]);
+  });
+});
+
+describe("Fixed labels outside the source text", () => {
+  it("translates every finding reason and procurement method", () => {
+    const keys = [
+      ...Object.values(FINDING_LABELS),
+      ...Object.values(METHOD_LABELS),
+    ];
+    for (const language of ["ru", "kk"] as const)
+      expect(
+        keys.filter((key) => !Object.hasOwn(catalogues[language], key)),
+        language,
+      ).toEqual([]);
+  });
+  it("labels a score line by its finding outside English", () => {
+    const saved = "Общий руководитель";
+    setLanguage("en");
+    expect(findingLabel("shared_director", "Shared director (saved)")).toBe(
+      "Shared director (saved)",
+    );
+    setLanguage("ru");
+    expect(findingLabel("shared_director", saved)).toBe("Общий руководитель");
+    setLanguage("kk");
+    expect(findingLabel("shared_director", saved)).toBe("Ортақ басшы");
+    for (const code of [
+      "shared_owner",
+      "shared_address",
+      "shared_phone",
+      "shared_email",
+    ])
+      expect(findingLabel(code, saved)).toBe(translate(FINDING_LABELS[code]));
+    expect(findingLabel("unknown_code", saved)).toBe(saved);
+    setLanguage("en");
+  });
+  it("shows Kazakh legal-form badges only in Kazakh", () => {
+    setLanguage("kk");
+    expect([
+      legalFormLabel("ТОО"),
+      legalFormLabel("ИП"),
+      legalFormLabel("АО"),
+    ]).toEqual(["ЖШС", "ЖК", "АО"]);
+    setLanguage("ru");
+    expect(legalFormLabel("ТОО")).toBe("ТОО");
+    setLanguage("en");
+    expect(legalFormLabel("ИП")).toBe("ИП");
   });
 });

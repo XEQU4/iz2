@@ -45,7 +45,7 @@ wording for future text. A change agreed here has to be made in those files too.
 | 13 | Объявление | Хабарландыру | G | *reference* |
 | 14 | Лот | Лот | G | |
 | 15 | Способ закупки | Сатып алу тәсілі | G | |
-| 16 | Открытый конкурс / Конкурс | Ашық конкурс / Конкурс | G | *reference*; Interface shows «Конкурс» |
+| 16 | Открытый конкурс / Конкурс | Ашық конкурс / Конкурс | G | Interface method tag shows «Конкурс»; the source text is the tooltip |
 | 17 | Аукцион | Аукцион | G | |
 | 18 | Запрос ценовых предложений | Баға ұсыныстары | IZ2 | Portal filter reads «Бағалы ұсыныстарға сұраным» (sic); the interface shows the short form |
 | 19 | Из одного источника | Бір көзден | G | |
@@ -63,8 +63,8 @@ wording for future text. A change agreed here has to be made in those files too.
 | 26 | Компания | Компания | IZ2 | |
 | 27 | БИН | БСН | G | |
 | 28 | ИИН | ЖСН | G | *reference* |
-| 29 | ИП / КХ | ЖК / ШҚ | G | *reference* |
-| 30 | ТОО | ЖШС | G | *reference* |
+| 29 | ИП / КХ | ЖК / ШҚ | G | Legal-form badge shows «ЖК» for ИП; company names stay as saved |
+| 30 | ТОО | ЖШС | G | Legal-form badge; company names stay as saved |
 | 31 | Учредитель | Құрылтайшы | G | People page role label |
 | 32 | Руководитель (директор) | Басшы | IZ2 | Not found on the portal |
 | 33 | Владелец | Иесі | IZ2 | Graph legend; «Ортақ иесі» = shared owner |

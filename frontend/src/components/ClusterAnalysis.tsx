@@ -26,23 +26,13 @@ import {
   SAVED_EXPLANATION_ID,
 } from "../lib/explanations";
 import { Badge } from "./ui";
-import { LEVEL_LABELS } from "../lib/evidenceLabels";
+import {
+  FINDING_LABELS as findingLabels,
+  LEVEL_LABELS,
+  findingLabel,
+} from "../lib/evidenceLabels";
 import "./ClusterAnalysis.css";
 
-const findingLabels: Record<string, string> = {
-  shared_director: "Shared director",
-  shared_owner: "Shared owner",
-  mixed_person_roles: "Ownership and management connection",
-  shared_address: "Shared address",
-  shared_phone: "Shared phone number",
-  shared_email: "Shared email address",
-  company_arrears: "Reported company arrears",
-  company_zero_arrears: "Dated zero-arrears result",
-  stored_contract_summary: "Available procurement records",
-  restricted_participant: "Register of unscrupulous participants",
-  shared_customer: "Common procurement customer",
-  kgd_status_list: "KGD lists of unreliable taxpayers",
-};
 const findingTarget = (id: string) => "explanation-finding-" + id;
 
 function SavedFacts({
@@ -453,26 +443,18 @@ export function ReviewPriority({
                   const finding = analysis.findings.find(
                     (entry) => entry.id === item.finding_id,
                   );
-                  const label =
+                  const label = findingLabel(
+                    finding?.code,
                     displayedDocument(
                       explanation,
                       language,
                     ).document?.score.items.find(
                       (entry) => entry.finding_id === item.finding_id,
-                    )?.label ||
-                    (finding
-                      ? findingLabels[finding.code] ||
-                        finding.code.replaceAll("_", " ")
-                      : translate("Saved finding"));
+                    )?.label,
+                  );
                   return (
                     <li key={item.finding_id}>
-                      <span>
-                        {language !== "en" &&
-                        finding &&
-                        findingLabels[finding.code]
-                          ? translate(findingLabels[finding.code])
-                          : label}
-                      </span>
+                      <span>{label}</span>
                       <strong>
                         +{item.points}
                         <small> {translate("points")}</small>

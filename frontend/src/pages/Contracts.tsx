@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApi, formatDate, formatMoney } from "../lib/api";
 import { cx, formatCompactMoney, formatShortDate } from "../lib/utils";
-import { cleanName, companyNameParts, procurementMethod } from "../lib/names";
+import {
+  cleanName,
+  companyNameParts,
+  METHOD_LABELS,
+  procurementMethod,
+} from "../lib/names";
 import {
   DirectorySkeleton,
   MiniBar,
@@ -423,17 +428,6 @@ export function Contracts() {
     </DirectoryPage>
   );
 }
-
-const METHOD_LABELS = {
-  single_source: "Single source",
-  price_quotes: "Price quotes",
-  e_shop: "E-shop",
-  tender: "Tender",
-  auction: "Auction",
-  education_order: "Education order",
-  social_order: "Social order",
-  housing: "Housing purchase",
-} as const;
 
 /**
  * Supplier → customer as the heading; the saved title becomes a method tag

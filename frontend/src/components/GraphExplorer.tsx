@@ -41,7 +41,11 @@ import type {
   ViewPayload,
 } from "../lib/types";
 import { useSession } from "./Session";
-import { edgeValueText, strengthLabel } from "../lib/evidenceLabels";
+import {
+  edgeValueText,
+  findingLabel,
+  strengthLabel,
+} from "../lib/evidenceLabels";
 import {
   formatCompactMoney,
   formatCount,
@@ -2567,10 +2571,13 @@ function OverviewPanel({
         .slice(0, 3)
         .map((item) => ({
           ...item,
-          label:
+          label: findingLabel(
+            analysis.findings.find((entry) => entry.id === item.finding_id)
+              ?.code,
             document?.score.items.find(
               (entry) => entry.finding_id === item.finding_id,
-            )?.label ?? translate("Saved finding"),
+            )?.label,
+          ),
         }))
     : [];
   const count = (kind: GraphNode["kind"]) =>
