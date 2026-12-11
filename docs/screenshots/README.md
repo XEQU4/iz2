@@ -1,6 +1,7 @@
 # Screenshots and demo
 
-Captured on 9 December 2026 from the running workspace in the isolated lab
+Captured on 9 December 2026; the three Kazakh captures (`*-kk.webp`) on
+11 December 2026. All come from the running workspace in the isolated lab
 (`scripts\lab.cmd`, port 8800). The lab is a separate Compose project with its
 own database, filled by `scripts/lab_seed.py` with fictional records. It holds
 no working records, personal data, source credentials or real company checks.
@@ -35,9 +36,9 @@ for phones. The page footer, which carries contact details, is not in any captur
 
 | File | Screen |
 | --- | --- |
-| `overview-en.webp`, `overview-ru.webp` | Overview hero |
+| `overview-en.webp`, `overview-ru.webp`, `overview-kk.webp` | Overview hero |
 | `groups-en.webp`, `groups-ru.webp` | Relationship groups with filters |
-| `group-graph-en.webp`, `group-graph-ru.webp` | Group page: the graph, the group summary and the start of the saved explanation |
+| `group-graph-en.webp`, `group-graph-ru.webp`, `group-graph-kk.webp` | Group page: the graph, the group summary and the start of the saved explanation |
 | `group-explanation-en.webp`, `group-explanation-ru.webp` | Review priority and the model-composed explanation (example) |
 | `candidates-en.webp`, `candidates-ru.webp` | Candidates for review (weak signals) |
 | `contracts-en.webp`, `contracts-ru.webp` | Contract list; a main contract with two amendments is expanded |
@@ -47,7 +48,7 @@ for phones. The page footer, which carries contact details, is not in any captur
 | `login-ru.webp` | Sign-in form |
 | `api-docs-en.webp` | API reference (English only) |
 | `mobile-overview-en.webp` | Overview on a phone |
-| `mobile-group-en.webp` | Group graph on a phone (390 px) after Fit |
+| `mobile-group-en.webp`, `mobile-group-kk.webp` | Group graph on a phone (390 px) after Fit |
 | `mobile-graph-ru.webp` | Graph of the shared-contact group on a phone (430 px), Russian |
 | `mobile-company-ru.webp` | Company profile on a phone |
 | `../demo/iz2-demo.mp4` | 60-second walkthrough: overview, groups, group, graph, explanation, company, person |

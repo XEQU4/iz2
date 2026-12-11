@@ -70,6 +70,26 @@ Every screenshot and the video show **fictional data** from the isolated lab dat
 
 <img src="docs/screenshots/contracts-en.webp" width="1100" alt="Contract list with one record expanded: main contract, two amendments, current total and subject lines">
 
+### Interface in three languages
+
+The workspace switches between English, Russian and Kazakh (EN/RU/KZ). Source names, such as company names, stay as stored. The Kazakh interface shows saved explanations in Russian, labelled «Түсіндірме орыс тілінде». Kazakh terms follow the [glossary](docs/I18N_KK_GLOSSARY.md).
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/overview-en.webp" width="360" alt="Overview in English"></td>
+    <td><img src="docs/screenshots/overview-ru.webp" width="360" alt="Overview in Russian"></td>
+    <td><img src="docs/screenshots/overview-kk.webp" width="360" alt="Overview in Kazakh"></td>
+  </tr>
+  <tr><td align="center">EN</td><td align="center">RU</td><td align="center">KZ</td></tr>
+</table>
+
+**Group page in Kazakh**: the graph, the filters and the group summary. A second capture shows the same graph on a phone after Fit.
+
+<p>
+  <img src="docs/screenshots/group-graph-kk.webp" width="820" alt="Group page in Kazakh: relationship map with filters, graph and group summary">
+  <img src="docs/screenshots/mobile-group-kk.webp" width="250" alt="Group graph on a phone in Kazakh after Fit">
+</p>
+
 <details>
 <summary>More: groups, profiles, sign-up, API reference, Russian interface, phone</summary>
 
@@ -215,7 +235,7 @@ The full list is in [local development](docs/DEVELOPMENT.md#install-and-verify).
 
 ## Documentation
 
-- [Changelog](CHANGELOG.md) · [Documentation index](docs/README.md)
+- [Changelog](CHANGELOG.md): release 1.1.0 added the Kazakh interface; security patches and the 10 December pre-release audit came after it · [Documentation index](docs/README.md)
 - [Deployment](DEPLOY.md) · [VPS checklist](docs/VPS_CHECKLIST.md) · [Security review](docs/SECURITY_REVIEW.md) · [Recovery](docs/RECOVERY.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Local development](docs/DEVELOPMENT.md) · [Sources and coverage](docs/DATA_READINESS.md)
 - [AI explanations](docs/AI_GROUNDING.md) · [Limitations](docs/LIMITATIONS.md) · [Current audit](docs/FINAL_AUDIT.md)

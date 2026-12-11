@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased
+## Unreleased (after 1.1.0)
+
+- Kazakh glossary reviewed by a native speaker. Its terms are now used
+  throughout the interface, the account emails and the labels of roles and
+  procurement methods.
+- Every Kazakh display heading accents its meaning word, as the Russian and
+  English ones do. A test checks this for each page.
+- Security patches: Django 6.0.8, certifi 2026.11.20, urllib3 2.8.0 and
+  soupsieve 4.1.4 ([security review](docs/SECURITY_REVIEW.md#5-dependencies-triage-approved-upgrades)).
+- Docker images no longer include local research data, videos, drafts or
+  caches: the image is 536 MB, down from 3.99 GB on the development laptop.
+- [Pre-release audit](docs/FINAL_AUDIT.md#10-pre-release-audit-10-december-2026)
+  of 10 December 2026.
+- README: a section on the interface in three languages, with Kazakh
+  screenshots from the fictional lab.
+
+## 1.1.0 — 10 December 2026
 
 - Kazakh interface: EN/RU/KZ switch; dates and numbers in the Kazakh format,
   business dates still in Asia/Qyzylorda.
@@ -8,13 +24,9 @@
   Russian text with a «Түсіндірме орыс тілінде» note.
 - Account email in Kazakh when KZ is chosen; without a choice, English and
   Russian as before.
+- Score reasons, legal-form badges (ЖШС/ЖК in Kazakh) and procurement methods
+  are translated in all three languages. Company names stay as stored.
 - [Kazakh glossary](docs/I18N_KK_GLOSSARY.md) for review by a native speaker.
-- Security patches: Django 6.0.8, certifi 2026.11.20, urllib3 2.8.0 and
-  soupsieve 4.1.4 ([security review](docs/SECURITY_REVIEW.md#5-dependencies-triage-approved-upgrades)).
-- Docker images no longer include local research data, videos, drafts or
-  caches: the image is 536 MB, down from 3.99 GB on the development laptop.
-- [Pre-release audit](docs/FINAL_AUDIT.md#10-pre-release-audit-10-december-2026)
-  of 10 December 2026.
 
 ## 1.0.0 — 9 December 2026
 

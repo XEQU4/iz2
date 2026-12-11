@@ -70,6 +70,26 @@ IZ2 помогает человеку решить, **куда посмотре�
 
 <img src="docs/screenshots/contracts-ru.webp" width="1100" alt="Список договоров с раскрытой записью: основной договор, два соглашения, текущая сумма и позиции">
 
+### Интерфейс на трёх языках
+
+Интерфейс переключается между английским, русским и казахским (EN/RU/KZ). Названия из источников, например названия компаний, показываются так, как сохранены. Казахский интерфейс показывает сохранённые объяснения на русском с пометкой «Түсіндірме орыс тілінде». Казахские термины соответствуют [глоссарию](docs/I18N_KK_GLOSSARY.md).
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/overview-en.webp" width="360" alt="Обзор на английском"></td>
+    <td><img src="docs/screenshots/overview-ru.webp" width="360" alt="Обзор на русском"></td>
+    <td><img src="docs/screenshots/overview-kk.webp" width="360" alt="Обзор на казахском"></td>
+  </tr>
+  <tr><td align="center">EN</td><td align="center">RU</td><td align="center">KZ</td></tr>
+</table>
+
+**Страница группы на казахском**: граф, фильтры и сводка группы. Рядом тот же граф на телефоне после «Вписать».
+
+<p>
+  <img src="docs/screenshots/group-graph-kk.webp" width="820" alt="Страница группы на казахском: карта связей с фильтрами, граф и сводка группы">
+  <img src="docs/screenshots/mobile-group-kk.webp" width="250" alt="Граф группы на телефоне на казахском после «Вписать»">
+</p>
+
 <details>
 <summary>Ещё: группы, профили, регистрация, документация API, английский интерфейс, телефон</summary>
 
@@ -217,7 +237,7 @@ cd frontend && npm test -- --maxWorkers=2 && npm run build
 
 Документы проекта написаны на английском.
 
-- [Список изменений](CHANGELOG.md) · [Оглавление документации](docs/README.md)
+- [Список изменений](CHANGELOG.md): в версии 1.1.0 появился казахский интерфейс; после неё вышли патчи безопасности и аудит перед выкладкой от 10 декабря · [Оглавление документации](docs/README.md)
 - [Развёртывание](DEPLOY.md) · [Чеклист VPS](docs/VPS_CHECKLIST.md) · [Обзор безопасности](docs/SECURITY_REVIEW.md) · [Восстановление](docs/RECOVERY.md)
 - [Архитектура](docs/ARCHITECTURE.md) · [Локальная разработка](docs/DEVELOPMENT.md) · [Источники и покрытие](docs/DATA_READINESS.md)
 - [ИИ-объяснения](docs/AI_GROUNDING.md) · [Ограничения](docs/LIMITATIONS.md) · [Текущий аудит](docs/FINAL_AUDIT.md)
