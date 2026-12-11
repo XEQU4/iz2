@@ -1,7 +1,9 @@
 # Screenshots and demo
 
-Captured on 9 December 2026; the three Kazakh captures (`*-kk.webp`) on
-11 December 2026. All come from the running workspace in the isolated lab
+The desktop captures that show the sidebar, with release 1.1.1 at its foot,
+were taken on 11 December 2026. The API reference and the phone captures date
+from 9 December 2026, except `mobile-group-kk.webp`, also from 11 December. All
+come from the running workspace in the isolated lab
 (`scripts\lab.cmd`, port 8800). The lab is a separate Compose project with its
 own database, filled by `scripts/lab_seed.py` with fictional records. It holds
 no working records, personal data, source credentials or real company checks.
@@ -64,6 +66,9 @@ for phones. The page footer, which carries contact details, is not in any captur
   for presentation.
 - The date fields of the contract filters follow the browser locale, so the
   capture was scrolled past them.
+- On 11 December 2026 the lab's contract methods and subject types were updated
+  to the Russian source text that `scripts/lab_seed.py` now writes. This replaced
+  the English values of the 9 December seed, and the captures show it.
 
 To update them:
 

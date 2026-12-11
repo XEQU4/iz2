@@ -51,6 +51,7 @@ import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { isKeyboardFocus } from "./lib/utils";
 import { deviceCanAnimate, isPhoneViewport } from "./lib/device";
 import WorkspaceFooter from "./components/WorkspaceFooter";
+import { APP_VERSION } from "./version";
 import "./styles/topbar.css";
 // Pages that animate with framer-motion get it, with the reduced-motion
 // setting, from their own chunks; the entry bundle stays free of it.
@@ -253,7 +254,7 @@ function SideNav({ close }: { close?: () => void }) {
         </a>
         <div className="sidebar-version">
           <span>{t("IZ2 WORKSPACE")}</span>
-          <span>{t("V1.0")}</span>
+          <span>V{APP_VERSION}</span>
         </div>
       </div>
     </>

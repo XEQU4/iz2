@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased (after 1.1.0)
+## 1.1.1 — 11 December 2026
 
+- The sidebar shows the release version from `frontend/package.json`;
+  `pyproject.toml` mirrors it, and a test keeps the two in step.
 - Kazakh glossary reviewed by a native speaker. Its terms are now used
   throughout the interface, the account emails and the labels of roles and
   procurement methods.

@@ -1,8 +1,16 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath, URL } from "node:url";
+import { readFileSync } from "node:fs";
+
+// The release version has one source: frontend/package.json (pyproject.toml mirrors it).
+const { version } = JSON.parse(
+  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+) as { version: string };
+
 export default defineConfig(({ command }) => ({
   plugins: [react()],
+  define: { __APP_VERSION__: JSON.stringify(version) },
   base: command === "build" ? "/static/frontend/" : "/",
   build: {
     outDir: "../static/frontend",

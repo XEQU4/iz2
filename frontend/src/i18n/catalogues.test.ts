@@ -36,8 +36,8 @@ function literalKeys(): Map<string, string> {
   return keys;
 }
 
-/** Shown verbatim in every language: a version label and an address example. */
-const VERBATIM = new Set(["V1.0", "you@example.com"]);
+/** Shown verbatim in every language: an address example. */
+const VERBATIM = new Set(["you@example.com"]);
 
 describe("Kazakh catalogue", () => {
   it.each(PAIRS)(

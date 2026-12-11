@@ -237,7 +237,7 @@ cd frontend && npm test -- --maxWorkers=2 && npm run build
 
 Документы проекта написаны на английском.
 
-- [Список изменений](CHANGELOG.md): в версии 1.1.0 появился казахский интерфейс; после неё вышли патчи безопасности и аудит перед выкладкой от 10 декабря · [Оглавление документации](docs/README.md)
+- [Список изменений](CHANGELOG.md): текущая версия 1.1.1: казахский интерфейс (1.1.0), затем патчи безопасности и аудит перед выкладкой от 10 декабря · [Оглавление документации](docs/README.md)
 - [Развёртывание](DEPLOY.md) · [Чеклист VPS](docs/VPS_CHECKLIST.md) · [Обзор безопасности](docs/SECURITY_REVIEW.md) · [Восстановление](docs/RECOVERY.md)
 - [Архитектура](docs/ARCHITECTURE.md) · [Локальная разработка](docs/DEVELOPMENT.md) · [Источники и покрытие](docs/DATA_READINESS.md)
 - [ИИ-объяснения](docs/AI_GROUNDING.md) · [Ограничения](docs/LIMITATIONS.md) · [Текущий аудит](docs/FINAL_AUDIT.md)

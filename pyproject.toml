@@ -1,6 +1,6 @@
 [project]
 name = "iz2"
-version = "0.1.0"
+version = "1.1.1"
 description = "IZ2: evidence-based analysis of Kazakhstan public procurement relationships"
 requires-python = ">=3.13"
 dependencies = [

@@ -235,7 +235,7 @@ The full list is in [local development](docs/DEVELOPMENT.md#install-and-verify).
 
 ## Documentation
 
-- [Changelog](CHANGELOG.md): release 1.1.0 added the Kazakh interface; security patches and the 10 December pre-release audit came after it · [Documentation index](docs/README.md)
+- [Changelog](CHANGELOG.md): current release 1.1.1: the Kazakh interface (1.1.0), then security patches and the 10 December pre-release audit · [Documentation index](docs/README.md)
 - [Deployment](DEPLOY.md) · [VPS checklist](docs/VPS_CHECKLIST.md) · [Security review](docs/SECURITY_REVIEW.md) · [Recovery](docs/RECOVERY.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Local development](docs/DEVELOPMENT.md) · [Sources and coverage](docs/DATA_READINESS.md)
 - [AI explanations](docs/AI_GROUNDING.md) · [Limitations](docs/LIMITATIONS.md) · [Current audit](docs/FINAL_AUDIT.md)
