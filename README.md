@@ -21,6 +21,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Original_code-MIT-64748B" alt="Original project code: MIT"></a>
 </p>
 
+<p align="center"><img src="docs/assets/preview.webp" width="1100" alt="IZ2: relationships in Kazakhstan public procurement, with the overview and a relationship graph on fictional data"></p>
+
 IZ2 is a thesis prototype for researchers and procurement reviewers. It collects public records about Kazakhstan's public procurement: suppliers, their directors, contact details and contracts. Owners are recorded only when a source provides them; the sources connected today do not. Every fact keeps its source and the date it was observed.
 
 From those records IZ2 builds **relationship groups**: suppliers linked by a shared verified director (or owner, where a source lists one), or by at least two different shared contacts. Each group has a graph, the evidence behind every link, a deterministic review priority and a saved explanation. A single shared contact appears separately as a weak signal, a *candidate for review*.
