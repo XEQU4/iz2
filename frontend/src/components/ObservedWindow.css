@@ -1,0 +1,27 @@
+/* Observation window: a quiet line under the legal period or the card facts. */
+.observed-window {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 6px;
+  color: var(--dir-muted, var(--muted));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.observed-window-note {
+  color: var(--dir-dim, var(--muted));
+  font-size: 11px;
+}
+
+.observed-window-note::before {
+  content: "· ";
+}
+
+.profile-company-facts .observed-window {
+  margin-top: 0;
+}

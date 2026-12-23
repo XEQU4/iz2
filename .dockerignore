@@ -1,0 +1,91 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django
+staticfiles/
+media/
+*.log
+db.sqlite3
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Dev / IDE
+.env
+.env.*
+**/.env
+**/.env.*
+.npmrc
+**/.npmrc
+logs/
+.aws/
+.codex/
+.agents/
+.git/
+.gitignore
+.idea/
+.vscode/
+*.DS_Store
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Local baselines and database backups must not enter images
+/artifacts/
+*.dump
+*.backup
+
+# Rebuild browser assets in Docker; never copy host dependencies or cached output.
+**/node_modules/
+/static/frontend/
+frontend/.vite/
+frontend/coverage/
+frontend/*.tsbuildinfo
+
+# Removed standalone experiment; never include a recreated copy in images.
+/next-app/
+/.playwright-mcp/
+
+# Local promotional assets are not application resources.
+/output/
+/iz2-logo-final/
+**/*.mp4
+
+# Local research workspace.
+/research/
+
+# Other Git-ignored local material: notes, drafts, exports, caches, editors.
+/CLAUDE.local.md
+/.claude/
+/iz2_diploma.md
+/IZ2 API.yaml
+/test.py
+/.github/
+**/__pycache__/
+**/.venv/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/*.log
+**/*.dump
+**/*.backup
+**/*.sqlite3
+celerybeat-schedule*
+/iz2.egg-info/
+**/*.egg-info/

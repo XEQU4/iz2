@@ -1,0 +1,144 @@
+/* Locale controls share the site's existing keyboard and motion conventions. */
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 100px;
+  min-height: 40px;
+  padding: 4px;
+  border: 1px solid var(--line, #353638);
+  border-radius: 8px;
+  color: var(--muted, #adaeaf);
+  background: var(--surface-inset);
+  font: 600 12px/1.2 var(--font-body, "Onest Variable", sans-serif);
+  flex: 0 0 auto;
+  transition:
+    border-color 220ms ease,
+    background 220ms ease;
+}
+.language-switch:hover {
+  background: var(--surface-row-hover);
+  border-color: var(--accent);
+}
+.language-flag {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  opacity: 0.5;
+  filter: saturate(0.55);
+  transition:
+    opacity 220ms ease,
+    filter 220ms ease,
+    border-color 220ms ease,
+    background 220ms ease;
+}
+.language-flag svg {
+  display: block;
+  width: 20px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.language-flag.active {
+  opacity: 1;
+  filter: saturate(0.85);
+  border-color: #717986;
+  background: #353a42;
+}
+.language-switch:hover .language-flag {
+  opacity: 0.8;
+}
+.language-switch:hover .language-flag.active {
+  opacity: 1;
+}
+.language-flag:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 3px;
+}
+html:is([lang="ru"], [lang="kk"]) .topbar-location {
+  min-width: 0;
+}
+html:is([lang="ru"], [lang="kk"]) .topbar-location strong {
+  overflow-wrap: anywhere;
+}
+html:is([lang="ru"], [lang="kk"]) .eyebrow {
+  letter-spacing: 0.12em;
+}
+@media (max-width: 600px) {
+  .app-shell .topbar {
+    display: grid;
+    grid-template-columns: 44px 30px minmax(0, 1fr);
+    height: auto;
+    gap: 8px;
+    padding: 10px;
+  }
+  .topbar .mobile-menu,
+  .topbar .mobile-brand {
+    order: initial;
+    margin: 0;
+  }
+  .topbar .mobile-menu {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .topbar .mobile-brand {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .topbar .topbar-actions {
+    grid-column: 3;
+    justify-self: end;
+    gap: 4px;
+    min-width: 0;
+  }
+  .topbar .global-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+  }
+  .topbar .global-search input {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+  .topbar .account-signup {
+    display: none;
+  }
+  .topbar .account-profile-link {
+    max-width: 80px;
+    min-width: 44px;
+  }
+  .topbar .account-profile-link span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .language-switch {
+    min-width: 92px;
+    padding-inline: 4px;
+    gap: 2px;
+  }
+}
+html[data-motion="off"] .language-switch,
+html[data-motion="off"] .language-flag {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .language-switch,
+  .language-flag {
+    transition: none;
+  }
+}

@@ -1,0 +1,839 @@
+/* Directory-only surfaces leave company and person detail pages unchanged. */
+.app-shell .directory-page .panel.entity-directory {
+  position: relative;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-card);
+  box-shadow: var(--surface-shadow);
+  overflow: hidden;
+  border-radius: 12px;
+}
+.app-shell .directory-page .entity-section-head {
+  padding: 18px 20px;
+  gap: 12px;
+}
+.app-shell .directory-page .entity-section-head h2 {
+  letter-spacing: -0.04em;
+  color: #eeeeee;
+  gap: 13px;
+  font-size: 20px;
+}
+.app-shell .directory-page .entity-section-head p {
+  color: #afafaf;
+  line-height: 1.7;
+  max-width: 800px;
+}
+.app-shell .directory-page .entity-count {
+  border-radius: 8px;
+  padding: 7px 11px;
+  color: #eaeaea;
+  background: #38383873;
+  border-color: #8d8d8d5c;
+  box-shadow: inset 0 1px 0 #d6d6d612;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.app-shell .directory-page .entity-data-label {
+  padding: 9px 12px;
+  border: 1px solid #46464654;
+  border-radius: 100px;
+  color: #bfbfbf;
+  background: #131313b8;
+  font-size: 9px;
+}
+.app-shell .directory-page .entity-data-label i {
+  background: #b2b2b2;
+  box-shadow: 0 0 9px #96969673;
+}
+.app-shell .directory-page .entity-toolbar {
+  align-items: end;
+  background: var(--surface-inset);
+  border-color: var(--surface-border);
+  padding: 14px 20px;
+  gap: 12px;
+}
+.app-shell .directory-page .entity-search {
+  flex-basis: 280px;
+  gap: 12px;
+  border-color: var(--surface-border);
+  box-shadow: inset 0 1px 0 #d7d7d708;
+  min-height: 44px;
+  padding: 3px 4px 3px 12px;
+  border-radius: 8px;
+  background: var(--surface-inset);
+}
+.app-shell .directory-page .entity-search > svg {
+  color: #b5b5b5;
+  width: 20px;
+  height: 20px;
+}
+.app-shell .directory-page .entity-search input {
+  font-size: 13px;
+  color: #f0f0f0;
+  min-height: 36px;
+}
+.app-shell .directory-page .entity-search input::placeholder {
+  color: #a6a6a6;
+}
+.app-shell .directory-page .entity-search .entity-search-button {
+  font-size: 12px;
+  box-shadow: inset 0 1px 0 #d2d2d212;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--action);
+  color: #17191c;
+  border-color: var(--action);
+}
+.app-shell .directory-page .entity-select-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 185px;
+}
+.app-shell .directory-page .directory-control-label {
+  padding-left: 3px;
+  color: #b2b2b2;
+  font: 11px var(--font-body);
+  letter-spacing: 0;
+}
+.app-shell .directory-page .entity-select-label select {
+  width: 100%;
+  max-width: none;
+  font-size: 12px;
+  border-color: var(--surface-border);
+  background-color: #1a1a1a;
+  color: #d8d8d8;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-inset);
+}
+.app-shell .directory-page .entity-clear {
+  min-height: 44px;
+  margin-bottom: 6px;
+}
+.app-shell .directory-page .directory-results {
+  overflow-x: auto;
+  outline-offset: -3px;
+  padding: 0 20px;
+}
+.app-shell .directory-page .entity-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-spacing: 0;
+  border-collapse: collapse;
+}
+.app-shell .directory-page .entity-table th {
+  border: 0;
+  background: transparent;
+  letter-spacing: 0.09em;
+  text-align: left;
+  padding: 12px 12px;
+  font: 10px var(--font-body);
+  color: var(--muted);
+}
+.app-shell .directory-page .entity-table th:first-child {
+  width: 40%;
+}
+.app-shell .directory-page .entity-table th:nth-child(2) {
+  width: 19%;
+}
+.app-shell .directory-page .entity-table th:last-child {
+  width: 94px;
+}
+.app-shell .people-directory-page .entity-table th:first-child {
+  width: auto;
+}
+.app-shell .people-directory-page .entity-table th:nth-child(2) {
+  width: 30%;
+}
+.app-shell .directory-page .entity-table tbody tr {
+  background: transparent;
+  box-shadow: none;
+}
+.app-shell .directory-page .entity-table td {
+  color: #d7d7d7;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  border-block: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+.app-shell .directory-page .entity-table td:first-child {
+  border-left: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.app-shell .directory-page .entity-table td:last-child {
+  border-right: 0;
+  border-radius: 0;
+}
+.app-shell .directory-page .entity-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--surface-border);
+}
+.app-shell .directory-page .entity-table tbody tr:is(:hover, :focus-within) td {
+  background: var(--surface-row-hover);
+  border-color: #4c525b;
+}
+.app-shell
+  .directory-page
+  .entity-table
+  tbody
+  tr:is(:hover, :focus-within)
+  td:first-child {
+  box-shadow: inset 2px 0 #717986;
+}
+.app-shell .directory-page .entity-table tbody tr:focus-within td:first-child {
+  box-shadow: inset 3px 0 #a3a3a3;
+}
+.app-shell .directory-page .entity-name-link {
+  min-height: 44px;
+  color: #f0f0f0;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 9px;
+  gap: 12px;
+}
+.app-shell .directory-page .directory-identity {
+  min-width: 0;
+}
+.app-shell .directory-page .entity-name-link strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+.app-shell .directory-page .entity-name-link:hover {
+  color: #d5d5d5;
+}
+.app-shell .directory-page .entity-subline {
+  color: #aaaaaa;
+  font-size: 11px;
+  margin-top: 3px;
+}
+.app-shell .directory-page .entity-company-symbol {
+  position: relative;
+  color: #c6c6c6;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--surface-row-hover);
+  box-shadow: none;
+  border-color: var(--border);
+}
+.app-shell .directory-page .entity-company-symbol::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  top: 6px;
+  right: 6px;
+  border-radius: 50%;
+  background: #bfbfbf;
+  opacity: 0.6;
+  display: none;
+}
+.app-shell .directory-page .entity-company-symbol svg {
+  width: 20px;
+  height: 20px;
+}
+.app-shell .directory-page .entity-badges .badge,
+.app-shell .directory-page .entity-table .badge {
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: normal;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.app-shell .directory-page .entity-table .badge::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.app-shell .directory-page .entity-row-open {
+  width: 44px;
+  height: 44px;
+  color: #bcbcbc;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: transparent;
+  border-color: transparent;
+}
+.app-shell .directory-page .entity-row-open:hover {
+  background: #404040;
+  color: #eeeeee;
+  border-color: #a2a2a2;
+}
+.app-shell .directory-page .entity-row-open svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.app-shell .directory-page .directory-open-label {
+  display: none;
+}
+.app-shell
+  .directory-page
+  :is(
+    .entity-name-link,
+    .entity-row-open,
+    .entity-inline-link,
+    summary
+  ):focus-visible {
+  outline: 2px solid #bcbcbc;
+  outline-offset: 4px;
+}
+.app-shell .directory-page .entity-pagination {
+  background: var(--surface-inset);
+  border-color: var(--surface-border);
+  color: #bbbbbb;
+  font-size: 12px;
+  padding: 12px 20px;
+}
+.app-shell .directory-page .entity-pagination > div {
+  gap: 12px;
+}
+.app-shell .directory-page .entity-pagination .button {
+  min-height: 44px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  background: #2f2f2f;
+  border-color: #575757;
+  font-size: 11px;
+}
+.app-shell .directory-page .entity-pagination .button:disabled {
+  opacity: 0.45;
+}
+.app-shell .directory-page .directory-page-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 66px;
+  justify-content: center;
+  font: 12px var(--font-mono, monospace);
+}
+.app-shell .directory-page .directory-page-indicator strong {
+  display: grid;
+  place-items: center;
+  min-width: 31px;
+  min-height: 35px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  border: 1px solid #7e7e7e66;
+  background: #38383873;
+  color: #f0f0f0;
+  font-weight: 500;
+}
+.app-shell .directory-page .entity-footnote {
+  margin: 19px 9px;
+  color: #aeaeae;
+  line-height: 1.8;
+}
+.app-shell .directory-page .entity-contract-table th:first-child {
+  width: 37%;
+}
+.app-shell .directory-page .entity-contract-table th:nth-child(2) {
+  width: 28%;
+}
+.app-shell .directory-page .entity-contract-table th:nth-child(3) {
+  width: 15%;
+}
+.app-shell .directory-page .entity-contract-table th:last-child {
+  width: 20%;
+}
+.app-shell .directory-page .directory-contract-identity {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+}
+.app-shell .directory-page .entity-contract-title strong {
+  color: #f0f0f0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+.app-shell .directory-page .entity-contract-title details {
+  font-size: 11px;
+  margin: 4px 0 0 44px;
+}
+.app-shell .directory-page .entity-contract-title summary {
+  color: #c1c1c1;
+  padding-block: 4px;
+}
+.app-shell .directory-page .entity-contract-title details[open] {
+  margin-left: 0;
+  padding: 10px 12px;
+  border: 1px solid #57575769;
+  border-radius: 10px;
+  background: #0c0c0cb3;
+}
+.app-shell .directory-page .entity-contract-title details p {
+  line-height: 1.8;
+  color: #bababa;
+}
+.app-shell .directory-page .directory-party-label {
+  display: block;
+  color: #a7a7a7;
+  font: 10px var(--font-body);
+  margin-bottom: 3px;
+}
+.app-shell .directory-page .entity-inline-link {
+  color: #dadada;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #71798680;
+}
+.app-shell .directory-page .directory-date {
+  font: 11px var(--font-mono, monospace);
+  white-space: nowrap;
+}
+.app-shell .directory-page .entity-money {
+  color: #f0f0f0;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.app-shell .directory-page .entity-contract-table th:last-child {
+  text-align: right;
+}
+.app-shell .directory-page .entity-contract-filters {
+  background: var(--surface-inset);
+  gap: 14px;
+  padding: 0 20px 14px;
+  border-top: 0;
+}
+.app-shell .directory-page .entity-contract-filters label {
+  font-size: 10px;
+  color: #b5b5b5;
+  gap: 8px;
+}
+.app-shell .directory-page .entity-contract-filters input {
+  border-radius: 11px;
+  border-color: var(--surface-border);
+  background: #1a1a1a;
+  min-height: 44px;
+}
+.app-shell .directory-page .entity-contract-filters .button {
+  min-height: 44px;
+  border-radius: 11px;
+}
+.app-shell .directory-page .entity-filter-note {
+  background: var(--surface-inset);
+  border-block: 1px solid var(--surface-border);
+  line-height: 1.8;
+  flex-wrap: wrap;
+}
+.app-shell .directory-page .entity-loading {
+  padding: 24px;
+}
+.app-shell .directory-page .entity-skeleton-row {
+  padding: 22px 18px;
+  margin: 9px 0;
+  border: 1px solid var(--surface-border);
+  border-radius: 15px;
+  background: var(--surface-row);
+}
+
+.app-shell .directory-page .entity-page-head .section-emblem {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    td {
+    transition:
+      background 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    tbody
+    tr:nth-child(-n + 7) {
+    animation: iz2-directory-enter 380ms ease-out both;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    tbody
+    tr:nth-child(2) {
+    animation-delay: 25ms;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    tbody
+    tr:nth-child(3) {
+    animation-delay: 50ms;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    tbody
+    tr:nth-child(4) {
+    animation-delay: 75ms;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    tbody
+    tr:nth-child(5) {
+    animation-delay: 100ms;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    tbody
+    tr:nth-child(6) {
+    animation-delay: 125ms;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    tbody
+    tr:nth-child(7) {
+    animation-delay: 150ms;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-table
+    tbody
+    tr:is(:hover, :focus-within)
+    .entity-company-symbol
+    svg {
+    animation: iz2-directory-icon 340ms ease-out;
+  }
+  :root:not([data-motion="off"])
+    .app-shell
+    .directory-page[data-decorative-active="true"]
+    .entity-row-open:is(:hover, :focus-visible)
+    svg {
+    animation: iz2-directory-arrow 330ms ease-out;
+  }
+}
+@keyframes iz2-directory-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes iz2-directory-icon {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  45% {
+    transform: translateY(-2px) rotate(-7deg);
+    filter: drop-shadow(0 0 5px #b8b8b880);
+  }
+}
+@keyframes iz2-directory-arrow {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+@media (min-width: 901px) {
+  .app-shell
+    .entity-page.directory-page
+    .entity-table
+    tbody
+    tr:is(:hover, :focus-within) {
+    background: transparent;
+  }
+  .app-shell .directory-page .entity-table td.directory-action-cell {
+    padding-inline: 10px 20px;
+    text-align: right;
+  }
+  .app-shell .directory-page .directory-action-cell .entity-row-open {
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 1100px) {
+  .app-shell .directory-page .entity-select-label {
+    flex-basis: 165px;
+  }
+  .app-shell .directory-page .entity-table th {
+    padding-inline: 13px;
+  }
+}
+@media (max-width: 900px) {
+  .app-shell .directory-page .directory-results {
+    overflow: visible;
+  }
+  .app-shell .directory-page .entity-table,
+  .app-shell .directory-page .entity-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .app-shell .directory-page .entity-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .app-shell .directory-page .entity-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px 20px;
+    position: relative;
+    margin-bottom: 12px;
+    padding: 21px;
+    border: 1px solid var(--surface-border);
+    border-radius: 17px;
+    background: var(--surface-row);
+  }
+  .app-shell .directory-page .entity-table tbody tr:is(:hover, :focus-within) {
+    border-color: var(--surface-border-hover);
+    background: var(--surface-row-hover);
+  }
+  .app-shell .directory-page .entity-table tbody td,
+  .app-shell .directory-page .entity-table tbody tr:last-child td {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    line-height: 1.7;
+  }
+  .app-shell
+    .directory-page
+    .entity-table
+    tbody
+    tr:is(:hover, :focus-within)
+    td,
+  .app-shell
+    .directory-page
+    .entity-table
+    tbody
+    tr:is(:hover, :focus-within)
+    td:first-child {
+    background: transparent;
+    box-shadow: none;
+  }
+  .app-shell .directory-page .entity-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font: 9px var(--font-mono, monospace);
+    color: #a6a6a6;
+    margin-bottom: 8px;
+  }
+  .app-shell .directory-page .entity-table td:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 17px;
+    border-bottom: 1px solid #5353533d;
+  }
+  .app-shell .directory-page .entity-table td:first-child::before {
+    display: none;
+  }
+  .app-shell .directory-page .entity-table .directory-action-cell {
+    grid-column: 1 / -1;
+  }
+  .app-shell .directory-page .entity-row-open {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+  }
+  .app-shell .directory-page .directory-open-label {
+    display: inline;
+    font-size: 11px;
+  }
+  .app-shell .directory-page .directory-date {
+    white-space: normal;
+  }
+  .app-shell .directory-page .entity-contract-table td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .app-shell .directory-page .entity-contract-table .entity-money {
+    text-align: left;
+  }
+  .app-shell .directory-page .entity-contract-title details {
+    margin-left: 55px;
+  }
+  .app-shell .directory-page .entity-contract-title details[open] {
+    margin-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .app-shell .directory-page .entity-search {
+    flex-basis: 100%;
+  }
+  .app-shell .directory-page .entity-select-label {
+    flex: 1 1 calc(50% - 12px);
+  }
+  .app-shell .directory-page .entity-select-label select {
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+  .app-shell .directory-page .entity-clear {
+    margin-bottom: 0;
+  }
+  .app-shell .directory-page .directory-results {
+    padding-inline: 12px;
+  }
+  .app-shell .directory-page .entity-table tbody tr {
+    padding: 18px;
+    gap: 17px 15px;
+  }
+  .app-shell .directory-page .entity-name-link strong {
+    font-size: 13px;
+  }
+  .app-shell .directory-page .entity-pagination {
+    gap: 15px;
+  }
+  .app-shell .directory-page .entity-pagination > div {
+    gap: 8px;
+  }
+  .app-shell .directory-page .entity-contract-filters label {
+    flex-basis: calc(50% - 14px);
+  }
+  .app-shell .directory-page .entity-filter-note {
+    padding: 13px 18px;
+  }
+  .app-shell .directory-page .entity-skeleton-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .app-shell .directory-page .entity-skeleton-row span:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 380px) {
+  .app-shell .directory-page .entity-table tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .directory-page .entity-table td:first-child,
+  .app-shell .directory-page .entity-table .directory-action-cell,
+  .app-shell .directory-page .entity-contract-table td:nth-child(2) {
+    grid-column: auto;
+  }
+  .app-shell .directory-page .entity-select-label,
+  .app-shell .directory-page .entity-contract-filters label {
+    flex-basis: 100%;
+  }
+}
+.app-shell
+  .directory-page[data-decorative-active="false"]
+  .entity-table
+  :is(tr, td),
+.app-shell .directory-page[data-decorative-active="false"] .entity-table svg,
+:root[data-motion="off"] .app-shell .directory-page .entity-table :is(tr, td),
+:root[data-motion="off"] .app-shell .directory-page .entity-table svg {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .directory-page .entity-table :is(tr, td),
+  .app-shell .directory-page .entity-table svg {
+    animation: none;
+    transition: none;
+  }
+}
+@media (max-width: 700px) {
+  .app-shell .directory-page .directory-results {
+    padding: 0 14px;
+  }
+  .app-shell .directory-page .entity-table td {
+    border-bottom: 0;
+    padding: 6px 0;
+  }
+  .app-shell .directory-page .entity-table td:last-child {
+    border-bottom: 0;
+  }
+  .app-shell .directory-page .entity-table tbody tr {
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: 14px 0;
+    background: transparent;
+  }
+  .app-shell .directory-page .entity-section-head,
+  .app-shell .directory-page .entity-toolbar {
+    padding: 14px;
+  }
+  .app-shell .directory-page .entity-contract-filters {
+    padding: 0 14px 14px;
+  }
+  .app-shell .directory-page .entity-search input,
+  .app-shell .directory-page .entity-search .entity-search-button {
+    min-height: 40px;
+  }
+}
+
+/* Contract history and subject lines inside "Record details". */
+.app-shell .dir-page .contract-history,
+.app-shell .dir-page .contract-items {
+  margin: 0.5rem 0;
+}
+.app-shell .dir-page .contract-history ol,
+.app-shell .dir-page .contract-items ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+.app-shell .dir-page .contract-history li,
+.app-shell .dir-page .contract-items li {
+  overflow-wrap: anywhere;
+}
+
+/* Review candidates: weak signals, never styled like a scored group. */
+.app-shell .dir-page .candidate-card {
+  display: grid;
+  gap: 0.5rem;
+}
+.app-shell .dir-page .candidate-value {
+  overflow-wrap: anywhere;
+}
+.app-shell .dir-page .candidate-companies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+}
+.app-shell .dir-page .candidate-weak {
+  border-style: dashed;
+}

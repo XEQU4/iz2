@@ -1,0 +1,118 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django
+staticfiles/
+media/
+*.log
+/logs/
+db.sqlite3
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Dev / IDE
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.DS_Store
+
+# Local baselines and database backups contain project data
+/artifacts/
+*.dump
+*.backup
+
+# Frontend dependencies and reproducible build output
+/frontend/node_modules/
+/static/frontend/
+/frontend/coverage/
+*.tsbuildinfo
+
+# Removed standalone experiment; keep it ignored if accidentally recreated.
+/next-app/
+/.playwright-mcp/
+
+# Local promotional screenshots and delivery archive
+/output/poster/
+/output/IZ2_Poster_Assets.zip
+
+# Local environments, test state and credentials (placeholder examples may be tracked).
+.venv*/
+venv*/
+env-*/
+env_*/
+ENV/
+.tox/
+.nox/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+.uv-cache/
+*.env
+.envrc
+!.env.example
+credentials/
+.credentials/
+credentials.json
+credentials.*.json
+.aws/
+.ssh/
+*.pem
+*.key
+*.jks
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+secrets/
+secrets.json
+credentials.yaml
+credentials.yml
+credentials.ini
+credentials.toml
+.git-credentials
+.netrc
+.pypirc
+
+# Database backup payloads; keep SQL source and migrations trackable.
+*.pgdump
+*.sql.gz
+*.sql.bz2
+*.sql.xz
+*.sql.zip
+dump.sql
+*_dump.sql
+backup*.sql
+/backups/
+
+# Local material kept out of the repository.
+/research/
+forarticle*
+
+# Large local demo media; compress before deciding to track them (GitHub rejects files over 100 MB).
+/*.mp4
+/iz2_diploma.md
+/IZ2 API.yaml

@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Companies{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'css/search.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-start justify-content-between gap-3 mb-3 flex-wrap">
+    <div>
+        <h2 class="mb-1 text-white">
+            <i class="bi bi-building page-icon"></i> Companies
+        </h2>
+
+        <p class="text-muted mb-0" style="max-width: 600px;">
+            Registry of suppliers involved in public procurement, with
+            recorded relationship indicators. Legacy indices are not findings of wrongdoing.
+        </p>
+    </div>
+
+    <div class="d-flex flex-column align-items-end gap-2" style="min-width: 300px; max-width: 420px;">
+        <span class="text-muted small" id="total-count">
+            Total in database: {{ paginator.count|default:companies.count }}
+        </span>
+
+        <div class="gz-search-wrap w-100">
+            <div class="gz-search-box">
+                <i class="bi bi-search gz-search-icon"></i>
+
+                <input type="text" class="gz-search-input" id="companies-search"
+                    placeholder="Company name, BIN, director..."
+                    autocomplete="off" spellcheck="false" value="{{ q }}">
+
+                <span class="gz-search-clear" id="companies-search-clear" style="display:none;">
+                    <i class="bi bi-x-circle-fill"></i>
+                </span>
+
+                <span class="gz-search-spinner" id="companies-search-spinner" style="display:none;">
+                    <span class="spinner-border spinner-border-sm text-info" role="status"></span>
+                </span>
+            </div>
+
+            <div class="gz-search-hint" id="companies-search-hint"></div>
+        </div>
+    </div>
+</div>
+
+<div class="app-table-wrap">
+    <div class="table-responsive">
+        <table class="app-table table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th class="ps-3">
+                        Company name
+                    </th>
+
+                    <th>
+                        BIN
+                    </th>
+
+                    <th>
+                        Director
+                    </th>
+
+                    <th>
+                        Contracts
+                    </th>
+
+                    <th class="pe-3 text-center" style="width: 15%;">
+                        Legacy matching index
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody id="companies-tbody">
+                {% for company in companies %}
+                    <tr>
+                        <td class="ps-3">
+                            <a href="{% url 'companies:detail' company.pk %}" class="fw-semibold">
+                                {{ company.name }}
+                            </a>
+                        </td>
+
+                        <td class="text-light fw-monospace">
+                            {{ company.bin }}
+                        </td>
+
+                        <td>
+                            {% with first_dir=company.directorships.all.0 %}
+                                {% if first_dir %}
+                                    <a href="{% url 'owners:detail' first_dir.director.pk %}" class="text-white text-decoration-none border-bottom border-secondary">
+                                        {{ first_dir.director.full_name }}
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted small">
+                                        Not specified
+                                    </span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+
+                        <td class="text-center fw-bold text-success">
+                            {{ company.contracts_count }}
+                        </td>
+
+                        <td class="pe-3">
+                            {% if company.computed_risk >= 80 %}
+                                <span class="badge bg-danger w-100 py-2">
+                                    {{ company.computed_risk|floatformat:0 }}/100
+                                </span>
+                            {% elif company.computed_risk >= 50 %}
+                                <span class="badge bg-warning text-dark w-100 py-2">
+                                    {{ company.computed_risk|floatformat:0 }}/100
+                                </span>
+                            {% elif company.computed_risk > 0 %}
+                                <span class="badge bg-success w-100 py-2">
+                                    {{ company.computed_risk|floatformat:0 }}/100
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary w-100 py-2">
+                                    0/100
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr id="empty-row">
+                        <td colspan="5" class="text-center text-muted p-4">
+                            No companies in the database
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="pagination-wrap">
+    {% if is_paginated %}
+        <nav class="mt-4" aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark text-info border-secondary"
+                           href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}"
+                           aria-label="Previous">
+                            <span>
+                                &laquo;
+                            </span>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link bg-dark border-secondary">
+                            &laquo;
+                        </span>
+                    </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link bg-info border-info text-dark fw-bold">
+                                {{ num }}
+                            </span>
+                        </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link bg-dark text-info border-secondary"
+                               href="?page={{ num }}{% if q %}&q={{ q }}{% endif %}">
+                                {{ num }}
+                            </a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark text-info border-secondary"
+                           href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}"
+                           aria-label="Next">
+                            <span>
+                                &raquo;
+                            </span>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link bg-dark border-secondary">
+                            &raquo;
+                        </span>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+
+        <div class="text-center small mt-2">
+            Companies shown: {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }}
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/search_companies.js' %}"></script>
+{% endblock %}

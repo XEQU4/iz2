@@ -1,0 +1,8 @@
+# Security-lab override for scripts/lab.ps1: the normal stack under its own project
+# name (own database volume and fictional data), published on the local network.
+# Never use it for the working database or on a public network.
+services:
+  web:
+    ports: !override
+      # scripts/lab.ps1 sets LAB_BIND=0.0.0.0 only on the recorded home network.
+      - "${LAB_BIND:-127.0.0.1}:${WEB_PORT:-8800}:8000"

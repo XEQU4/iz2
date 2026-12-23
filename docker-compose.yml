@@ -1,0 +1,375 @@
+# Preserve the existing volume namespace after a directory rename.
+# New installations can set COMPOSE_PROJECT_NAME=iz2 in their private environment.
+name: ${COMPOSE_PROJECT_NAME:-governmentprocurementgraph}
+
+x-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: "${DOCKER_LOG_MAX_FILES:-3}"
+
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME:-governmentprocurementgraph}-backend:local
+  # Only migrate builds this tag; the other services reuse its local image.
+  pull_policy: never
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: *bounded-logging
+  pids_limit: ${BACKEND_PIDS_LIMIT:-128}
+  environment: &backend-env
+    DJANGO_LOAD_DOTENV: "false"
+    GPG_LOG_TO_FILES: "false"
+    SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in your env file}
+    DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost},localhost,127.0.0.1
+    CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+    SITE_URL: ${SITE_URL:-}
+    TRUST_PROXY_SSL_HEADER: ${TRUST_PROXY_SSL_HEADER:-false}
+    SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-false}
+    SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-false}
+    SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-0}
+    SECURE_HSTS_INCLUDE_SUBDOMAINS: ${SECURE_HSTS_INCLUDE_SUBDOMAINS:-false}
+    SECURE_HSTS_PRELOAD: ${SECURE_HSTS_PRELOAD:-false}
+    # Explicit PG names prevent host .env from overriding the container DB host.
+    PGDATABASE: ${DB_NAME:-suppliergraph}
+    PGUSER: ${DB_USER:-suppliergraph}
+    PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your env file}
+    PGHOST: db
+    PGPORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    AUTH_THROTTLE_REDIS_URL: redis://redis:6379/1
+    AUTH_THROTTLE_KEY_PREFIX: ${AUTH_THROTTLE_KEY_PREFIX:-iz2:auth:v1}
+    AUTH_TRUSTED_PROXY_CIDRS: ${AUTH_TRUSTED_PROXY_CIDRS:-}
+    DJANGO_ADMIN_PATH: ${DJANGO_ADMIN_PATH:-}
+    ADMIN_ALLOWED_CIDRS: ${ADMIN_ALLOWED_CIDRS:-127.0.0.1/32,::1/128}
+    ADMIN_TUNNEL_ONLY: ${ADMIN_TUNNEL_ONLY:-false}
+    # The image file system is read-only: mail goes to the log unless SMTP is set.
+    EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+    EMAIL_HOST: ${EMAIL_HOST:-}
+    EMAIL_PORT: ${EMAIL_PORT:-587}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-}
+    ENABLE_SCHEDULED_IMPORT: ${ENABLE_SCHEDULED_IMPORT:-false}
+    ENABLE_SCHEDULED_KGD: ${ENABLE_SCHEDULED_KGD:-false}
+    BACKGROUND_INTERVAL_SECONDS: ${BACKGROUND_INTERVAL_SECONDS:-60}
+    BACKGROUND_COMPANY_BATCH: ${BACKGROUND_COMPANY_BATCH:-10}
+    BACKGROUND_CONTRACT_BATCH: ${BACKGROUND_CONTRACT_BATCH:-25}
+    BACKGROUND_KGD_BATCH: ${BACKGROUND_KGD_BATCH:-10}
+    BACKGROUND_PROFILE_SECONDS: ${BACKGROUND_PROFILE_SECONDS:-120}
+    BACKGROUND_KGD_SECONDS: ${BACKGROUND_KGD_SECONDS:-300}
+    BACKGROUND_REFRESH_DAYS: ${BACKGROUND_REFRESH_DAYS:-7}
+    ENABLE_BACKGROUND_AI: ${ENABLE_BACKGROUND_AI:-false}
+    BACKGROUND_AI_BATCH: ${BACKGROUND_AI_BATCH:-2}
+    BACKGROUND_ENRICHMENT_HIGH_WATER: ${BACKGROUND_ENRICHMENT_HIGH_WATER:-100}
+    BACKGROUND_MAX_REQUESTS: ${BACKGROUND_MAX_REQUESTS:-120}
+    BACKGROUND_RETRY_SECONDS: ${BACKGROUND_RETRY_SECONDS:-21600}
+    BACKGROUND_SOURCE_COOLDOWN_SECONDS: ${BACKGROUND_SOURCE_COOLDOWN_SECONDS:-3600}
+    INGESTION_LEASE_SECONDS: ${INGESTION_LEASE_SECONDS:-900}
+    INGESTION_SOURCE_CACHE_SECONDS: ${INGESTION_SOURCE_CACHE_SECONDS:-900}
+    INGESTION_REQUEST_INTERVAL: ${INGESTION_REQUEST_INTERVAL:-1.5}
+    OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    OPENROUTER_MODEL: ${OPENROUTER_MODEL:-qwen/qwen3-8b:free}
+    AI_PROVIDER: ${AI_PROVIDER:-template}
+    AI_MODEL: ${AI_MODEL:-}
+    AI_MODEL_REVISION: ${AI_MODEL_REVISION:-}
+    AI_BASE_URL: ${AI_BASE_URL:-}
+    # Keep native AI_OLLAMA_BASE_URL separate from the selected container runtime.
+    AI_OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://ollama:11434}
+    AI_API_KEY: ${AI_API_KEY:-}
+    AI_ALLOW_PAID: ${AI_ALLOW_PAID:-false}
+    AI_EXPERIMENTAL_SCORING: ${AI_EXPERIMENTAL_SCORING:-false}
+    AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-90}
+    AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-1024}
+    AI_MAX_INPUT_CHARS: ${AI_MAX_INPUT_CHARS:-8000}
+    AI_MAX_FINDINGS: ${AI_MAX_FINDINGS:-12}
+    AI_CONTEXT_TOKENS: ${AI_CONTEXT_TOKENS:-4096}
+    GOSZAKUP_TOKEN: ${GOSZAKUP_TOKEN:-}
+    GOSZAKUP_USE_OWS: ${GOSZAKUP_USE_OWS:-false}
+    GOSZAKUP_API_TOKEN: ${GOSZAKUP_API_TOKEN:-}
+    GOSZAKUP_OWS_BASE_URL: ${GOSZAKUP_OWS_BASE_URL:-https://ows.goszakup.gov.kz/v3}
+    ENABLE_KGD_CHECKS: ${ENABLE_KGD_CHECKS:-false}
+    KGD_PORTAL_TOKEN: ${KGD_PORTAL_TOKEN:-}
+    KGD_ACCOUNT_TOKENS_JSON: '${KGD_ACCOUNT_TOKENS_JSON:-}'
+    KGD_TAXPAYER_TYPE: ${KGD_TAXPAYER_TYPE:-UL}
+    KGD_HTTP_TIMEOUT: ${KGD_HTTP_TIMEOUT:-30}
+    KGD_SOURCE_CACHE_SECONDS: ${KGD_SOURCE_CACHE_SECONDS:-900}
+    KGD_RESULT_MAX_AGE_DAYS: ${KGD_RESULT_MAX_AGE_DAYS:-7}
+    PORT: "8000"
+    WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-120}
+    GUNICORN_GRACEFUL_TIMEOUT: ${GUNICORN_GRACEFUL_TIMEOUT:-30}
+    GUNICORN_MAX_REQUESTS: ${GUNICORN_MAX_REQUESTS:-1000}
+    GUNICORN_MAX_REQUESTS_JITTER: ${GUNICORN_MAX_REQUESTS_JITTER:-100}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *bounded-logging
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${DB_MEMORY_LIMIT:-1g}
+    cpus: ${DB_CPU_LIMIT:-1.0}
+    pids_limit: ${DB_PIDS_LIMIT:-128}
+    shm_size: ${DB_SHM_SIZE:-128m}
+    stop_grace_period: 60s
+    environment:
+      POSTGRES_DB: ${DB_NAME:-suppliergraph}
+      POSTGRES_USER: ${DB_USER:-suppliergraph}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your env file}
+    volumes:
+      # New volume: PostgreSQL 16 files must never be opened directly with 17.
+      - postgres17_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *bounded-logging
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${REDIS_MEMORY_LIMIT:-512m}
+    cpus: ${REDIS_CPU_LIMIT:-0.5}
+    pids_limit: ${REDIS_PIDS_LIMIT:-64}
+    stop_grace_period: 60s
+    # Broker keys must never be silently evicted. Leave headroom for AOF rewrite.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "${REDIS_MAXMEMORY:-192mb}", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    <<: *backend
+    build: .
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+    mem_limit: ${MIGRATE_MEMORY_LIMIT:-512m}
+    cpus: ${MIGRATE_CPU_LIMIT:-1.0}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *backend
+    restart: unless-stopped
+    mem_limit: ${WEB_MEMORY_LIMIT:-512m}
+    cpus: ${WEB_CPU_LIMIT:-1.0}
+    stop_grace_period: ${WEB_STOP_GRACE_PERIOD:-45s}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    networks:
+      default: {}
+      edge:
+        ipv4_address: ${WEB_PROXY_ADDRESS:-172.30.254.3}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready/', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      start_period: 20s
+      retries: 6
+
+  worker:
+    <<: *backend
+    restart: unless-stopped
+    mem_limit: ${WORKER_MEMORY_LIMIT:-1g}
+    cpus: ${WORKER_CPU_LIMIT:-1.0}
+    # TERM requests a Celery warm shutdown; let the bounded active cycle finish.
+    stop_grace_period: ${WORKER_STOP_GRACE_PERIOD:-15m}
+    command: ["celery", "-A", "config", "worker", "--loglevel=info", "--concurrency=1", "--queues=celery,ingestion", "--hostname=worker@%h"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping --destination=worker@$$HOSTNAME --timeout=5"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+  ai-worker:
+    <<: *backend
+    restart: unless-stopped
+    mem_limit: ${AI_WORKER_MEMORY_LIMIT:-512m}
+    cpus: ${AI_WORKER_CPU_LIMIT:-1.0}
+    stop_grace_period: ${AI_WORKER_STOP_GRACE_PERIOD:-5m}
+    # Optional dependencies permit disabled profiles, but also failed init jobs.
+    # Verify local model metadata before consuming a queued AI job.
+    command: ["python", "-m", "config.ai_worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+        required: false
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping --destination=ai@$$HOSTNAME --timeout=5"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+  beat:
+    <<: *backend
+    restart: unless-stopped
+    mem_limit: ${BEAT_MEMORY_LIMIT:-256m}
+    cpus: ${BEAT_CPU_LIMIT:-0.5}
+    stop_grace_period: 30s
+    command: ["celery", "-A", "config", "beat", "--loglevel=info", "--scheduler=config.beat:HealthyDatabaseScheduler", "--pidfile=/tmp/celerybeat.pid"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "config.container_health", "beat"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  # Explicit profile: downloads a free model; no cloud AI or source collection.
+  ollama: &ollama-runtime
+    image: ollama/ollama:0.40.0
+    profiles: [local-ai]
+    restart: unless-stopped
+    logging: *bounded-logging
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${OLLAMA_MEMORY_LIMIT:-6g}
+    cpus: ${OLLAMA_CPU_LIMIT:-4.0}
+    pids_limit: ${OLLAMA_PIDS_LIMIT:-256}
+    stop_grace_period: 60s
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_MAX_QUEUE: "4"
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20
+
+  # Select this profile instead of local-ai on an NVIDIA-capable host.
+  ollama-gpu:
+    <<: *ollama-runtime
+    profiles: [local-ai-gpu]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  ollama-init:
+    image: ollama/ollama:0.40.0
+    profiles: [local-ai, local-ai-gpu]
+    restart: "no"
+    logging: *bounded-logging
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${OLLAMA_INIT_MEMORY_LIMIT:-256m}
+    cpus: ${OLLAMA_INIT_CPU_LIMIT:-0.5}
+    pids_limit: 64
+    environment:
+      OLLAMA_HOST: ${DOCKER_OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_NO_CLOUD: "1"
+    command: ["pull", "${OLLAMA_MODEL:-qwen3:4b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+        required: false
+      ollama-gpu:
+        condition: service_healthy
+        required: false
+
+  # Generate coherent HTTPS settings with scripts/prepare_deploy.py --domain.
+  # The local diagnostic endpoint remains bound to loopback, never a public IP.
+  proxy:
+    image: caddy:2.11.7-alpine
+    profiles: [https]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    logging: *bounded-logging
+    mem_limit: ${PROXY_MEMORY:-128m}
+    cpus: ${PROXY_CPUS:-0.5}
+    pids_limit: 100
+    stop_grace_period: 30s
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost},localhost,127.0.0.1
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+      TRUST_PROXY_SSL_HEADER: ${TRUST_PROXY_SSL_HEADER:-false}
+      SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-false}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-false}
+      AUTH_TRUSTED_PROXY_CIDRS: ${AUTH_TRUSTED_PROXY_CIDRS:-}
+      PROXY_ADDRESS: ${PROXY_ADDRESS:-172.30.254.2}
+    entrypoint: ["/bin/sh", "/etc/caddy/start-proxy.sh"]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/start-proxy.sh:/etc/caddy/start-proxy.sh:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    networks:
+      edge:
+        ipv4_address: ${PROXY_ADDRESS:-172.30.254.2}
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:2019/config/]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET:-172.30.254.0/28}
+
+volumes:
+  postgres17_data:
+  redis_data:
+  ollama_models:
+  caddy_data:
+  caddy_config:

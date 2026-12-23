@@ -1,0 +1,1549 @@
+/* Saved analysis has one shared status row and stable reading columns. */
+.app-shell .cluster-detail-page .cluster-analysis-layout.cluster-review-layout {
+  grid-template-columns: minmax(265px, 0.78fr) minmax(0, 1.62fr);
+  column-gap: 24px;
+  row-gap: 14px;
+  align-items: start;
+  margin-top: 30px;
+}
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  > .cluster-analysis-status {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 3px;
+  margin: 0;
+}
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  > .cluster-analysis-summary {
+  grid-column: 1;
+  grid-row: 2;
+}
+.app-shell .cluster-detail-page .cluster-review-layout > .cluster-review-main {
+  grid-column: 2;
+  grid-row: 2;
+  display: block;
+  min-width: 0;
+}
+.app-shell .cluster-detail-page .cluster-review-layout .cluster-explanation {
+  grid-column: auto;
+  grid-row: auto;
+}
+.cluster-detail-page .cluster-review-status-note {
+  font-size: 10px;
+  color: #a8a8a8;
+  margin-left: auto;
+}
+.cluster-detail-page .cluster-review-layout .cluster-analysis-summary,
+.cluster-detail-page .cluster-review-layout .cluster-explanation {
+  padding: 27px;
+  border: 1px solid #464646;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #222222cc, #121212eb);
+  min-width: 0;
+}
+.cluster-detail-page .cluster-review-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 49px;
+  margin-bottom: 20px;
+}
+.cluster-detail-page .cluster-review-card-heading > div {
+  min-width: 0;
+}
+.cluster-detail-page .cluster-review-card-heading > .badge {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.cluster-detail-page .cluster-review-card-heading .explanation-provider-label {
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: normal;
+}
+.cluster-detail-page .cluster-review-card-heading .eyebrow {
+  font-size: 8px;
+  letter-spacing: 0.13em;
+  color: #b6b6b6;
+}
+.cluster-detail-page .cluster-review-card-heading h2 {
+  margin: 8px 0 0;
+  font:
+    600 23px/1.15 "Space Grotesk Variable",
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: #f0f0f0;
+}
+.cluster-detail-page .cluster-review-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--icon-muted);
+}
+.cluster-detail-page .cluster-review-card-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.cluster-detail-page .priority-purpose {
+  margin: 0 0 23px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #b5b5b5;
+}
+.cluster-detail-page .priority-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.cluster-detail-page .priority-score > strong {
+  font:
+    600 50px/1 "Space Grotesk Variable",
+    sans-serif;
+  letter-spacing: -0.055em;
+  color: #f0f0f0;
+}
+.cluster-detail-page .priority-score > strong > span {
+  color: #a8a8a8;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  margin-left: 5px;
+}
+.cluster-detail-page .priority-score > small {
+  font-size: 10px;
+  color: #a8a8a8;
+}
+.cluster-detail-page .cluster-review-layout .priority-track {
+  height: 5px;
+  border-radius: 5px;
+  background: #323232;
+  overflow: hidden;
+  margin: 0 0 18px;
+}
+.cluster-detail-page .cluster-review-layout .priority-track > span {
+  height: 100%;
+  display: block;
+  background: linear-gradient(90deg, #676767, #c7c7c7);
+  border-radius: inherit;
+}
+.cluster-detail-page .priority-interpretation {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  margin: 0;
+  font-size: 10px;
+  color: #a9a9a9;
+  line-height: 1.8;
+}
+.cluster-detail-page .priority-interpretation > svg {
+  flex: 0 0 14px;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: #bcbcbc;
+}
+/* One line telling the two measures apart. */
+.cluster-detail-page .priority-difference {
+  margin: 10px 0 0 25px;
+  font-size: 10px;
+  color: #a9a9a9;
+  line-height: 1.7;
+}
+/* Contact findings that earn no points, with the reason. */
+.cluster-detail-page .priority-uncredited li {
+  color: #9a9a9a;
+}
+.cluster-detail-page .priority-uncredited li > span small {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.5;
+}
+.cluster-detail-page .priority-uncredited li > strong {
+  color: #9a9a9a;
+}
+.cluster-detail-page .priority-contributions {
+  border-top: 1px solid #404040;
+  margin-top: 23px;
+  padding-top: 21px;
+}
+.cluster-detail-page .priority-contributions h3 {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: #e4e4e4;
+}
+.cluster-detail-page .priority-contributions ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cluster-detail-page .priority-contributions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #3b3b3b11;
+  color: #bababa;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.cluster-detail-page .priority-contributions li > span {
+  min-width: 0;
+}
+.cluster-detail-page .priority-contributions li > strong {
+  color: #dfdfdf;
+  white-space: nowrap;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  font-weight: 400;
+}
+.cluster-detail-page .priority-contributions li small {
+  color: #9a9a9a;
+  font:
+    9px "Onest Variable",
+    sans-serif;
+}
+.cluster-detail-page .priority-contributions > p {
+  color: #a8a8a8;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.cluster-detail-page .cluster-review-layout .analysis-metrics {
+  border-top: 1px solid #404040;
+  margin: 22px 0 0;
+  padding-top: 6px;
+}
+.cluster-detail-page .cluster-review-layout .analysis-metrics > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 11px;
+  margin: 0;
+  padding: 15px 0;
+  border-bottom: 1px solid #363636;
+}
+.cluster-detail-page .analysis-metrics dt {
+  color: #d5d5d5;
+  font-size: 11px;
+}
+.cluster-detail-page .analysis-metrics dt > small {
+  display: block;
+  margin-top: 6px;
+  font-size: 9px;
+  color: #999999;
+  line-height: 1.7;
+}
+.cluster-detail-page .analysis-metrics dd {
+  color: #e8e8e8;
+  font-size: 12px;
+  padding-top: 0;
+}
+.cluster-detail-page .analysis-metrics dd > small {
+  font-size: 9px;
+  color: #a5a5a5;
+  margin-left: 2px;
+}
+.cluster-detail-page .priority-evidence-date {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 10px;
+  color: #a6a6a6;
+  margin: 17px 0 25px;
+}
+.cluster-detail-page .priority-evidence-date > strong {
+  font-weight: 400;
+  color: #dddddd;
+}
+.cluster-detail-page .priority-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+  padding: 17px 0;
+  color: #c3c3c3;
+}
+.cluster-detail-page .priority-unavailable > p {
+  color: #a7a7a7;
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 0;
+}
+.cluster-detail-page .priority-companies {
+  padding-top: 17px;
+  border-top: 1px solid #404040;
+}
+.cluster-detail-page .priority-companies > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  font-size: 12px;
+}
+.cluster-detail-page .priority-companies > summary > strong {
+  margin-left: auto;
+  color: #b9b9b9;
+  border: 1px solid #4f4f4f;
+  background: #1a1a1a;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 400;
+}
+.cluster-detail-page .priority-companies .analysis-company-list {
+  padding: 0;
+  list-style: none;
+  margin: 12px 0 0;
+}
+.cluster-detail-page .analysis-company-list li {
+  font-size: 11px;
+  padding: 10px 0;
+  margin: 0;
+  border-bottom: 1px solid #363636;
+  line-height: 1.6;
+}
+.cluster-detail-page .analysis-company-list a {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #c9c9c9;
+}
+.cluster-detail-page .analysis-company-list a > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.cluster-detail-page .cluster-review-layout .cluster-technical {
+  margin-top: 21px;
+  padding-top: 16px;
+  border-top: 1px solid #404040;
+}
+.cluster-detail-page .cluster-review-layout .cluster-technical > summary {
+  color: #a9a9a9;
+  font-size: 11px;
+}
+.cluster-detail-page .cluster-review-layout .cluster-technical .field {
+  margin-top: 16px;
+}
+.cluster-detail-page .cluster-review-layout .cluster-technical .field > span {
+  font-size: 10px;
+}
+.cluster-detail-page .cluster-review-layout .cluster-technical select {
+  max-width: 100%;
+  min-width: 0;
+  font-size: 10px;
+  width: 100%;
+  padding: 11px 9px;
+}
+.cluster-detail-page .cluster-review-layout .cluster-technical dl {
+  font-size: 10px;
+}
+.cluster-detail-page
+  .cluster-review-layout
+  .cluster-explanation
+  > .explanation-summary {
+  margin: 24px 0 28px;
+  color: #ededed;
+  font-size: 15px;
+  line-height: 1.9;
+}
+.cluster-detail-page .explanation-narrative {
+  margin-top: 25px;
+}
+.cluster-detail-page .explanation-narrative > section {
+  margin: 0 0 27px;
+}
+.cluster-detail-page .explanation-narrative > section > p {
+  font-size: 15px;
+  line-height: 1.95;
+  color: #e4e4e4;
+  margin: 0 0 13px;
+}
+.cluster-detail-page .explanation-narrative > section:first-child > p {
+  font-size: 17px;
+  line-height: 1.85;
+  color: #f0f0f0;
+}
+.cluster-detail-page .explanation-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+.cluster-detail-page .explanation-references > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #4f4f4f;
+  background: #191919;
+  padding: 6px 9px;
+  border-radius: 7px;
+  color: #c8c8c8;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.cluster-detail-page .explanation-references svg {
+  width: 16px;
+  height: 16px;
+}
+.cluster-detail-page .explanation-references > a:hover {
+  background: #2a2a2a;
+  color: #efefef;
+  border-color: #828282;
+}
+.cluster-detail-page .explanation-references > a:focus-visible {
+  outline: 2px solid #c6c6c6;
+  outline-offset: 4px;
+}
+.cluster-detail-page .explanation-next-checks {
+  margin: 30px 0;
+  padding: 23px 24px;
+  border: 1px solid #4e4e4e;
+  border-radius: 15px;
+  background: linear-gradient(125deg, #32323244, #1a1a1abb);
+}
+.cluster-detail-page .explanation-next-checks h3 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 0 0 20px;
+  color: #e7e7e7;
+  font-size: 14px;
+}
+.cluster-detail-page .explanation-next-checks h3 > svg {
+  width: 16px;
+  height: 16px;
+  color: #bebebe;
+}
+.cluster-detail-page .explanation-next-checks ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.cluster-detail-page .explanation-next-checks li {
+  padding: 0 0 15px 6px;
+  color: #cdcdcd;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.cluster-detail-page .explanation-next-checks li:last-child {
+  padding-bottom: 0;
+}
+.cluster-detail-page .explanation-next-checks li::marker {
+  color: #b6b6b6;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+}
+.cluster-detail-page .explanation-next-checks li > p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.cluster-detail-page .explanation-saved-facts,
+.cluster-detail-page .explanation-coverage {
+  border-top: 1px solid #444444;
+  padding: 18px 0;
+}
+.cluster-detail-page .explanation-saved-facts > summary,
+.cluster-detail-page .explanation-coverage > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #d2d2d2;
+  font-size: 12px;
+  min-height: 28px;
+}
+.cluster-detail-page .explanation-saved-facts > summary > svg,
+.cluster-detail-page .explanation-coverage > summary > svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: #b4b4b4;
+}
+.cluster-detail-page .explanation-saved-facts > summary > small {
+  margin-left: auto;
+  color: #9a9a9a;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.cluster-detail-page .explanation-facts-body {
+  padding-top: 10px;
+}
+.cluster-detail-page .explanation-facts-body .explanation-finding {
+  padding: 22px 0;
+  border-top: 1px solid #3e3e3e;
+  scroll-margin-top: 100px;
+}
+.cluster-detail-page .explanation-facts-body .explanation-finding:first-child {
+  border-top: 0;
+}
+.cluster-detail-page .explanation-facts-body h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.cluster-detail-page .explanation-facts-body p {
+  font-size: 12px;
+  line-height: 1.85;
+  margin: 12px 0;
+}
+.cluster-detail-page .explanation-fact-context {
+  color: #aaaaaa;
+}
+.cluster-detail-page .explanation-fact-details {
+  list-style: none;
+  padding: 10px 13px;
+  margin: 12px 0;
+  border: 1px solid #454545;
+  border-radius: 9px;
+  background: #141414;
+}
+.cluster-detail-page .explanation-fact-details li {
+  font:
+    10px/1.9 "IBM Plex Mono",
+    monospace;
+  color: #cecece;
+  overflow-wrap: anywhere;
+}
+.cluster-detail-page .explanation-companies a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  font-size: 10px;
+  border-color: #454545;
+  color: #c6c6c6;
+  background: #171717;
+}
+.cluster-detail-page .explanation-companies svg {
+  width: 16px;
+  height: 16px;
+}
+.cluster-detail-page .explanation-finding-limits {
+  margin-top: 15px;
+}
+.cluster-detail-page .explanation-finding-limits > summary {
+  font-size: 11px;
+  color: #a7a7a7;
+}
+.cluster-detail-page .explanation-coverage ul {
+  padding-left: 19px;
+  margin: 19px 0 6px;
+}
+.cluster-detail-page .explanation-coverage li {
+  color: #b2b2b2;
+  font-size: 12px;
+  line-height: 1.9;
+  margin-bottom: 9px;
+}
+.cluster-detail-page .explanation-conclusion {
+  color: #9f9f9f;
+  font-size: 11px;
+  line-height: 1.9;
+  margin: 16px 0 0;
+}
+.cluster-detail-page .explanation-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  border-top: 1px solid #404040;
+  padding-top: 21px;
+  margin-top: 20px;
+  color: #a9a9a9;
+  font-size: 10px;
+  line-height: 1.8;
+}
+.cluster-detail-page .explanation-source > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.cluster-detail-page .explanation-source > span:first-child > svg {
+  width: 16px;
+  height: 16px;
+  color: #b8b8b8;
+}
+.cluster-detail-page .explanation-model-name {
+  color: #c5c5c5;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+}
+.cluster-detail-page .explanation-source > .explanation-fallback-note {
+  width: 100%;
+  margin: 0;
+  color: #b9b9b9;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.cluster-detail-page .cluster-explanation-empty > p {
+  color: #b2b2b2;
+  font-size: 12px;
+  line-height: 1.9;
+}
+@media (max-width: 1000px) {
+  .app-shell
+    .cluster-detail-page
+    .cluster-analysis-layout.cluster-review-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell
+    .cluster-detail-page
+    .cluster-review-layout
+    > .cluster-review-main {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .cluster-detail-page .cluster-review-status-note {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .cluster-detail-page .cluster-review-layout .cluster-analysis-summary,
+  .cluster-detail-page .cluster-review-layout .cluster-explanation {
+    padding: 21px 18px;
+    border-radius: 17px;
+  }
+  .cluster-detail-page .cluster-review-card-heading {
+    gap: 11px;
+  }
+  .cluster-detail-page .cluster-review-card-heading h2 {
+    font-size: 22px;
+  }
+  .cluster-detail-page .cluster-review-card-heading .eyebrow {
+    font-size: 7px;
+  }
+  .cluster-detail-page .explanation-narrative > section > p {
+    font-size: 13px;
+    line-height: 1.95;
+  }
+  .cluster-detail-page .explanation-narrative > section:first-child > p {
+    font-size: 15px;
+  }
+  .cluster-detail-page .explanation-next-checks {
+    padding: 20px 17px;
+  }
+  .cluster-detail-page .explanation-saved-facts > summary {
+    flex-wrap: wrap;
+  }
+  .cluster-detail-page .explanation-saved-facts > summary > small {
+    margin-left: 24px;
+  }
+}
+
+.cluster-detail-page .explanation-saved-facts > summary,
+.cluster-detail-page .explanation-coverage > summary,
+.cluster-detail-page .priority-companies > summary {
+  min-height: 44px;
+}
+.cluster-detail-page .explanation-disclosure-arrow {
+  margin-left: auto;
+  color: #afafaf;
+}
+.cluster-detail-page details[open] > summary > .explanation-disclosure-arrow {
+  transform: rotate(180deg);
+}
+.cluster-detail-page .cluster-review-layout .cluster-technical > summary {
+  min-height: 44px;
+  padding: 9px 0;
+}
+
+/* ---- Lighter review cards: Overview glass, calm type, one accent ---- */
+.app-shell .cluster-detail-page .accent-word {
+  color: var(--accent-blue, #8aabd6);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .cluster-analysis-summary,
+.app-shell .cluster-detail-page .cluster-review-layout .cluster-explanation,
+.app-shell .cluster-detail-page .cluster-evidence {
+  padding: 24px;
+  border: 1px solid #383c42;
+  border-radius: 16px;
+  background: linear-gradient(140deg, #222428eb, #161719f5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+.app-shell .cluster-detail-page .cluster-review-card-heading .eyebrow {
+  color: #8f959e;
+  font:
+    10px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.1em;
+}
+
+.app-shell .cluster-detail-page .cluster-review-card-heading h2,
+.app-shell .cluster-detail-page .cluster-evidence h2 {
+  margin: 6px 0 0;
+  font:
+    600 22px/1.15 "Space Grotesk Variable",
+    "Onest Variable",
+    sans-serif;
+  letter-spacing: -0.025em;
+  color: #f0f0ee;
+}
+
+html:is([lang="ru"], [lang="kk"])
+  .app-shell
+  .cluster-detail-page
+  .cluster-review-card-heading
+  h2,
+html:is([lang="ru"], [lang="kk"])
+  .app-shell
+  .cluster-detail-page
+  .cluster-evidence
+  h2 {
+  font-family: "Onest Variable", sans-serif;
+}
+
+/* Provider: a quiet pill, not a second heading. */
+.app-shell
+  .cluster-detail-page
+  .cluster-review-card-heading
+  .explanation-provider-label {
+  margin-top: 8px;
+  padding: 3px 9px;
+  border-color: #383c42;
+  background: transparent;
+  color: #b0b4bc;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.app-shell .cluster-detail-page .explanation-language-note {
+  margin: 0 0 4px;
+  color: #8f959e;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* Statements: one size, a numbered rail and thin evidence links. */
+.app-shell .cluster-detail-page .explanation-narrative {
+  display: grid;
+  gap: 0;
+  margin-top: 16px;
+  counter-reset: statement;
+}
+
+.app-shell .cluster-detail-page .explanation-narrative > section {
+  position: relative;
+  margin: 0;
+  padding: 14px 0 14px 34px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  counter-increment: statement;
+}
+
+.app-shell .cluster-detail-page .explanation-narrative > section::before {
+  content: counter(statement, decimal-leading-zero);
+  position: absolute;
+  top: 16px;
+  left: 0;
+  color: var(--accent-blue, #8aabd6);
+  font:
+    11px var(--font-mono),
+    monospace;
+  letter-spacing: 0.06em;
+}
+
+.app-shell .cluster-detail-page .explanation-narrative > section > p,
+.app-shell
+  .cluster-detail-page
+  .explanation-narrative
+  > section:first-child
+  > p {
+  margin: 0;
+  color: #e4e6ea;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.app-shell .cluster-detail-page .explanation-references {
+  gap: 4px 14px;
+  margin-top: 8px;
+}
+
+.app-shell .cluster-detail-page .explanation-references > a {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #9fb6d6;
+  font:
+    11.5px/1.5 var(--font-mono),
+    monospace;
+  text-decoration: none;
+}
+
+.app-shell .cluster-detail-page .explanation-references > a:hover {
+  background: none;
+  color: var(--accent-blue, #8aabd6);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Next checks: a labelled list under a hairline, no second box. */
+.app-shell .cluster-detail-page .explanation-next-checks {
+  margin: 8px 0 12px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  background: none;
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks h3 {
+  margin: 0 0 12px;
+  color: #b0b4bc;
+  font:
+    500 11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks h3 > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-blue, #8aabd6);
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks li,
+.app-shell .cluster-detail-page .explanation-next-checks li > p {
+  color: #d6d9de;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks li {
+  padding-bottom: 12px;
+}
+
+.app-shell .cluster-detail-page .explanation-next-checks li::marker {
+  color: var(--accent-blue, #8aabd6);
+}
+
+/* Saved evidence: compact rows with small text actions. */
+.app-shell .cluster-detail-page .cluster-evidence-row {
+  gap: 14px;
+  margin: 0 -12px;
+  padding: 12px;
+  border-top-color: rgba(255, 255, 255, 0.08);
+  transition: background-color 0.2s ease;
+}
+
+/* Rows only light their background on hover; no spotlight or border glow
+   (see the surface glow rule in docs/DESIGN_BRIEF.md). */
+.app-shell
+  .cluster-detail-page
+  .cluster-evidence-row:is(:hover, :focus-within) {
+  background: rgba(225, 229, 235, 0.035);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .cluster-detail-page .cluster-evidence-row {
+    transition: none;
+  }
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-row strong {
+  color: #e4e6ea;
+  font-size: 13.5px;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-row small {
+  margin-top: 3px;
+  color: #8f959e;
+  font-size: 12px;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-icon {
+  color: var(--icon-muted);
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Evidence strength: a plain label; the exact saved value is its tooltip. */
+.app-shell .cluster-detail-page .evidence-strength {
+  position: relative;
+  border-bottom: 1px dotted currentColor;
+  color: #c3c8cf;
+  cursor: help;
+}
+
+.app-shell .cluster-detail-page .evidence-strength[data-strength="strong"] {
+  color: #e4e6ea;
+}
+
+.app-shell .cluster-detail-page .evidence-strength::after {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: max-content;
+  padding: 6px 9px;
+  border: 1px solid #383c42;
+  border-radius: 8px;
+  background: #141619f2;
+  box-shadow: 0 10px 28px #00000066;
+  color: #d6d9de;
+  content: attr(data-tip);
+  font: 500 12px/1.4 var(--font-body);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(3px);
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .evidence-strength:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  transform: none;
+}
+
+.app-shell .cluster-detail-page .evidence-strength:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .cluster-detail-page .evidence-strength::after {
+    transition: none;
+  }
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid #383c42;
+  border-radius: 999px;
+  background: transparent;
+  color: #d6d9de;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.3s ease;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-action svg {
+  width: 16px;
+  height: 16px;
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-action:hover {
+  border-color: color-mix(in srgb, var(--accent-blue, #8aabd6) 60%, #383c42);
+  color: var(--accent-blue, #8aabd6);
+  box-shadow: 0 0 16px -6px var(--accent-blue, #8aabd6);
+}
+
+.app-shell .cluster-detail-page .cluster-evidence-action:focus-visible {
+  outline: 2px solid var(--accent-blue, #8aabd6);
+  outline-offset: 2px;
+}
+
+/* The version dropdown takes the shared control's width. */
+.app-shell .cluster-detail-page .cluster-version-select .iz2-dropdown {
+  min-width: 260px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .cluster-detail-page .cluster-evidence-action {
+    transition: none;
+  }
+}
+
+/* ---- Review priority and explanation details: one type scale, tiles and
+   accordions in the Overview glass, blue hover glow ---- */
+.app-shell .cluster-detail-page .cluster-review-layout {
+  --rv-line: rgba(255, 255, 255, 0.08);
+  --rv-tile: #383c42;
+  --rv-text: #e4e6ea;
+  --rv-muted: #9aa0a9;
+  --rv-blue: var(--accent-blue, #8aabd6);
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .priority-purpose {
+  margin: 14px 0 0;
+  color: var(--rv-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-interpretation {
+  color: var(--rv-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Section titles share the mono label. */
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  h3 {
+  margin: 0 0 8px;
+  color: var(--rv-muted);
+  font:
+    500 11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .priority-contributions {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rv-line);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  li {
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rv-line);
+  color: var(--rv-text);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  li:last-child {
+  border-bottom: 0;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  li
+  > strong {
+  color: var(--rv-blue);
+  font:
+    600 13px var(--font-mono),
+    monospace;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-contributions
+  li
+  small {
+  color: var(--rv-muted);
+  font:
+    400 11px var(--font-mono),
+    monospace;
+}
+
+/* Metrics: three tiles, label on the left and value on the right. */
+.app-shell .cluster-detail-page .cluster-review-layout .analysis-metrics {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .analysis-metrics > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rv-tile);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-metrics
+  > div:hover {
+  border-color: color-mix(in srgb, var(--rv-blue) 50%, var(--rv-tile));
+  box-shadow: 0 0 20px -10px var(--rv-blue);
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .analysis-metrics dt {
+  color: var(--rv-text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-metrics
+  dt
+  > small {
+  margin-top: 3px;
+  color: var(--rv-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .analysis-metrics dd {
+  margin: 0;
+  color: var(--rv-text);
+  font:
+    600 18px/1 "Space Grotesk Variable",
+    "Onest Variable",
+    sans-serif;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-metrics
+  dd
+  > small {
+  color: var(--rv-muted);
+  font:
+    400 11px var(--font-mono),
+    monospace;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .priority-evidence-date {
+  align-items: baseline;
+  margin: 12px 2px 18px;
+  color: var(--rv-muted);
+  font:
+    11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-evidence-date
+  > strong {
+  color: var(--rv-text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Accordions: companies, saved facts, coverage, metadata. */
+.app-shell .cluster-detail-page .cluster-review-layout .priority-companies,
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-saved-facts,
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-coverage {
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--rv-tile);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts {
+  margin-top: 4px;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-companies:hover,
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts:hover,
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage:hover {
+  border-color: color-mix(in srgb, var(--rv-blue) 50%, var(--rv-tile));
+  box-shadow: 0 0 22px -10px var(--rv-blue);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-companies
+  > summary,
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts
+  > summary,
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage
+  > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--rv-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  :is(.priority-companies, .explanation-saved-facts, .explanation-coverage)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  :is(.priority-companies, .explanation-saved-facts, .explanation-coverage)
+  > summary
+  > svg:first-child {
+  width: 16px;
+  height: 16px;
+  color: var(--rv-blue);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts
+  > summary
+  > small {
+  margin-left: auto;
+  color: var(--rv-muted);
+  font:
+    400 11px var(--font-mono),
+    monospace;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-saved-facts
+  > summary
+  > small
+  + .explanation-disclosure-arrow {
+  margin-left: 0;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-disclosure-arrow {
+  color: var(--rv-muted);
+  transition: transform 0.25s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-companies
+  > summary
+  > strong {
+  min-width: 26px;
+  padding: 2px 8px;
+  border: 1px solid var(--rv-tile);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rv-blue);
+  font:
+    500 11px var(--font-mono),
+    monospace;
+  text-align: center;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .priority-companies
+  .analysis-company-list {
+  margin: 0 0 10px;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  li {
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--rv-line);
+  font-size: 13.5px;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  a {
+  min-height: 40px;
+  color: var(--rv-text);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  a:hover {
+  color: var(--rv-blue);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  a
+  > svg {
+  color: var(--rv-muted);
+  transition:
+    transform 0.3s ease,
+    color 0.2s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-company-list
+  a:hover
+  > svg {
+  color: var(--rv-blue);
+  transform: translate(2px, -2px);
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-facts-body {
+  padding: 0 0 6px;
+  border-top: 1px solid var(--rv-line);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-facts-body
+  .explanation-finding {
+  padding: 14px 0;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-finding
+  + .explanation-finding {
+  border-top: 1px solid var(--rv-line);
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-finding h3 {
+  margin: 0 0 6px;
+  color: var(--rv-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-finding
+  :is(p, li) {
+  color: #c9cdd3;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage
+  ul {
+  margin: 0 0 12px;
+  padding: 12px 0 0 18px;
+  border-top: 1px solid var(--rv-line);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage
+  li {
+  margin-bottom: 6px;
+  color: #c9cdd3;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .explanation-coverage
+  li::marker {
+  color: var(--rv-blue);
+}
+
+/* Source line and metadata: quiet mono captions. */
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-source {
+  gap: 6px 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rv-line);
+  color: var(--rv-muted);
+  font:
+    11px/1.5 var(--font-mono),
+    monospace;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .explanation-model-name {
+  padding: 2px 8px;
+  border: 1px solid var(--rv-tile);
+  border-radius: 999px;
+  color: #c9cdd3;
+  font-size: 10.5px;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .cluster-technical {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .cluster-technical
+  > summary {
+  min-height: 36px;
+  padding: 6px 0;
+  color: var(--rv-muted);
+  font:
+    500 11px/1.4 var(--font-mono),
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .cluster-technical
+  > summary:hover {
+  color: var(--rv-blue);
+}
+
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .cluster-technical
+  :is(dl, .field > span, select) {
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell
+    .cluster-detail-page
+    .cluster-review-layout
+    :is(
+      .analysis-metrics > div,
+      .priority-companies,
+      .explanation-saved-facts,
+      .explanation-coverage,
+      .analysis-company-list a > svg,
+      .explanation-disclosure-arrow
+    ) {
+    transition: none;
+  }
+}
+
+/* A worded value ("Not assessable") reads as text, not as a big number. */
+.app-shell
+  .cluster-detail-page
+  .cluster-review-layout
+  .analysis-metrics
+  dd.is-text {
+  /* One line: the description on the left wraps instead of the value. */
+  flex: none;
+  color: var(--rv-muted);
+  font:
+    500 13px/1.35 "Onest Variable",
+    sans-serif;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.app-shell .cluster-detail-page .cluster-review-layout .cluster-history-select {
+  margin-top: 14px;
+}
+
+/* Phones: the text keeps the full row width and the actions move under it,
+   so two buttons no longer squeeze the title to a few characters a line. */
+@media (max-width: 600px) {
+  .app-shell .cluster-detail-page .cluster-evidence-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 10px;
+  }
+  .app-shell .cluster-detail-page .cluster-evidence-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .cluster-detail-page .cluster-evidence-actions {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+}
