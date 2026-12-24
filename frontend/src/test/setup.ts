@@ -20,3 +20,5 @@ Object.defineProperty(window, "matchMedia", {
     },
   }),
 });
+// jsdom has no canvas: graphs draw nothing, as in a browser that refuses one.
+HTMLCanvasElement.prototype.getContext = (() => null) as never;

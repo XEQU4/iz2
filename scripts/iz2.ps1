@@ -9,7 +9,8 @@
          that needs administrator rights);
       3. with -Lan only, and only on the trusted home network (below): the
          LAN address in .env, when artifacts/local/update-lan-host.ps1 exists;
-      4. optionally a frontend build and collectstatic (-Build);
+      4. a frontend build when its files changed since the last one (-Build
+         forces it, -NoBuild skips it), then collectstatic;
       5. the Django development server in the background, without the
          autoreloader (an edit in progress cannot take the site down). It
          listens on 127.0.0.1 only; -Lan opens it to the local network
@@ -28,7 +29,7 @@
     .\scripts\iz2.ps1 -Lan             # also reachable from the home Wi-Fi only
     .\scripts\iz2.ps1 -TrustHomeNetwork  # record the current network as home (run at home)
     .\scripts\iz2.ps1 -Collect         # start the site and background collection
-    .\scripts\iz2.ps1 -Build           # rebuild the frontend first
+    .\scripts\iz2.ps1 -Build           # rebuild the frontend even if nothing changed
     .\scripts\iz2.ps1 -Action Status
     .\scripts\iz2.ps1 -Action Stop     # stops the site and background collection
 #>
@@ -37,6 +38,7 @@ param(
     [ValidateSet('Start', 'Stop', 'Status')][string]$Action = 'Start',
     [switch]$Collect,
     [switch]$Build,
+    [switch]$NoBuild,
     [switch]$Lan,
     [switch]$TrustHomeNetwork,
     [int]$Port = 8000
@@ -123,6 +125,26 @@ function Test-Url($url) {
     catch { return $null }
 }
 
+# One value for everything the frontend build reads, uncommitted edits included.
+function Get-FrontendState {
+    $frontend = Join-Path $root 'frontend'
+    $files = @(Get-ChildItem -Path (Join-Path $frontend 'src'), (Join-Path $frontend 'public') -Recurse -File) +
+        @(Get-ChildItem -Path $frontend -File | Where-Object { $_.Name -match '\.(json|ts|html)$' })
+    $lines = $files | Sort-Object FullName | ForEach-Object {
+        $_.FullName.Substring($frontend.Length) + ' ' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+    }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($lines -join "`n"))) }
+    finally { $sha.Dispose() }
+}
+
+# npm writes node_modules/.package-lock.json at the end of an install.
+function Test-FrontendPackages {
+    $installed = Get-Item (Join-Path $root 'frontend/node_modules/.package-lock.json') -Force -ErrorAction SilentlyContinue
+    $wanted = Get-Item (Join-Path $root 'frontend/package-lock.json')
+    return [bool]($installed -and $installed.LastWriteTimeUtc -ge $wanted.LastWriteTimeUtc)
+}
+
 if ($TrustHomeNetwork) {
     $gateway = Get-Gateway
     if (-not $gateway -or -not $gateway.Mac) { throw 'No default gateway with a known MAC address.' }
@@ -202,19 +224,31 @@ if ($openLan -and (Test-Path $lanScript)) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $lanScript
 }
 
-if ($Build) {
-    Write-Step 'Frontend build and collectstatic'
+# Django serves the built frontend; an old build would show the old interface.
+$buildStamp = Join-Path $runtime 'frontend-build.txt'
+$frontendState = if ($NoBuild) { $null } else { Get-FrontendState }
+$isBuilt = (Test-Path (Join-Path $root 'static/frontend/vite-manifest.json')) -and
+    (Test-Path $buildStamp) -and (Get-Content $buildStamp -Raw).Trim() -eq $frontendState
+if ($Build -or (-not $NoBuild -and -not $isBuilt)) {
+    Write-Step 'Frontend build'
     Push-Location (Join-Path $root 'frontend')
     # npm and Django log to stderr; exit codes decide success here.
     $ErrorActionPreference = 'Continue'
     try {
-        & npm.cmd ci; if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' }
+        if (-not (Test-FrontendPackages)) {
+            & npm.cmd ci; if ($LASTEXITCODE -ne 0) { throw 'npm ci failed. Close the preview (scripts\preview.cmd -Stop) and try again.' }
+        }
         & npm.cmd run build; if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
     } finally { Pop-Location }
-    & $python manage.py collectstatic --noinput | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'collectstatic failed.' }
     $ErrorActionPreference = 'Stop'
+    Set-Content -Path $buildStamp -Value (Get-FrontendState)
 }
+
+# Pages look their assets up in the collected manifest: a stylesheet that was
+# added since the last start would answer 500 until it is collected.
+Write-Step 'Collecting static files'
+$collected = Invoke-Native "`"$python`" manage.py collectstatic --noinput"
+if ($collected.Code -ne 0) { throw 'collectstatic failed. Run: .venv\Scripts\python.exe manage.py collectstatic' }
 
 $bind = if ($openLan) { '0.0.0.0' } else { '127.0.0.1' }
 # Links in account emails start with the address this run prints (SITE_URL); the

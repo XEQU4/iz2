@@ -1377,6 +1377,13 @@ describe("graph canvas controls", () => {
     // Cards 200 wide and 40 high no longer overlap; they stack vertically.
     expect(Math.abs(b.y - a.y)).toBeGreaterThanOrEqual(40);
     expect(far).toEqual({ x: 900, y: 0 });
+    // A name under its node reaches further down than up.
+    const upper = { x: 0, y: 0 },
+      lower = { x: 0, y: 30 };
+    const under = labelCollision([upper, lower], () => [50, 50, 20, 45]);
+    under.initialize([upper, lower]);
+    for (let step = 0; step < 30; step++) under(1);
+    expect(lower.y - upper.y).toBeGreaterThanOrEqual(65);
     const pinned = { x: 0, y: 0, fx: 0, fy: 0 },
       free = { x: 10, y: 0 };
     const fixed = labelCollision([pinned, free], () => [20, 180, 20]);
@@ -1498,8 +1505,9 @@ describe("graph canvas controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
     expect(Number(/scale\(([\d.]+)\)/.exec(layer()!)![1])).toBeCloseTo(
-      start * 0.4096,
+      start * 0.32768,
       6,
     );
     expect(canvas.dataset.zoomLevel).toBe("far");
@@ -1958,7 +1966,7 @@ describe("evidence panel overview", () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Group summary" }),
+        screen.getByRole("heading", { name: "Review priority" }),
       ).toBeVisible(),
     );
     const panel = within(
@@ -1968,7 +1976,6 @@ describe("evidence panel overview", () => {
     expect(
       panel.getByText("The register listed one company."),
     ).toBeInTheDocument();
-    expect(panel.getByText("Composed by model qwen3:4b")).toBeInTheDocument();
     // The largest credit comes first, labelled from the saved document.
     expect(
       Array.from(
@@ -1991,13 +1998,15 @@ describe("evidence panel overview", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "company: Synthetic Company One" }),
     );
-    expect(screen.queryByRole("heading", { name: "Group summary" })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Review priority" }),
+    ).toBeNull();
     expect(panel.getByText("Company record")).toBeInTheDocument();
     fireEvent.keyDown(container.querySelector(".graph-canvas")!, {
       key: "Escape",
     });
     expect(
-      screen.getByRole("heading", { name: "Group summary" }),
+      screen.getByRole("heading", { name: "Review priority" }),
     ).toBeVisible();
     expect(fetcher).not.toHaveBeenCalled();
     target.remove();
@@ -2015,7 +2024,7 @@ describe("evidence panel overview", () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Group summary" }),
+        screen.getByRole("heading", { name: "Review priority" }),
       ).toBeVisible(),
     );
     act(() => setLanguage("ru"));

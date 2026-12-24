@@ -53,7 +53,7 @@ export function formatDate(value: string | null | undefined): string {
 }
 
 /** CLDR abbreviated month names for Kazakh (format context). */
-const KAZAKH_MONTHS = [
+export const KAZAKH_MONTHS = [
   "қаң.",
   "ақп.",
   "нау.",

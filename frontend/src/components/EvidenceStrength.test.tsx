@@ -74,11 +74,6 @@ describe("evidence strength panel", () => {
     expect(rows[1].textContent).toContain("2 different types of evidence");
     expect(rows[1].textContent).toContain("Medium evidence");
     expect(screen.queryByText(/%|0\.\d+/)).toBeNull();
-    expect(
-      screen.getByText(
-        "A link is a reason to review, not evidence of affiliation or a violation.",
-      ),
-    ).toBeTruthy();
   });
 
   it("lists the first pairs and expands on request", () => {

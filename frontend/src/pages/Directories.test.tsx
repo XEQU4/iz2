@@ -74,6 +74,9 @@ beforeEach(() => {
           results,
           next: null,
           previous: null,
+          // The same stub answers for a single contract.
+          items: [],
+          versions: [],
         }),
         { headers: { "content-type": "application/json" } },
       );
@@ -164,7 +167,7 @@ describe("directory presentation preserves saved-data actions", () => {
     ).toBeNull();
     expect(
       within(results).getByRole("link", {
-        name: "Open Synthetic Jordan Example",
+        name: /Synthetic Jordan Example/,
       }),
     ).toHaveAttribute("href", "/people/23");
     expect(within(results).getByText(company.name)).toBeInTheDocument();
@@ -193,23 +196,33 @@ describe("directory presentation preserves saved-data actions", () => {
     const results = await screen.findByRole("region", {
       name: "Contracts results",
     });
-    const amount = results.querySelector("[data-label='Amount, KZT']");
+    const amount = results.querySelector("td[data-label='Amount, KZT']");
     expect(amount?.textContent?.replace(/[\s,]/g, "")).toBe(
       "9007199254740993.37",
     );
-    const disclosure = within(results).getByText("Record details");
-    fireEvent.click(disclosure);
-    expect(disclosure.closest("details")).toHaveAttribute("open");
+    // The rest of the record opens beside the list.
+    fireEvent.click(
+      within(results).getByRole("button", {
+        name: /Synthetic procurement record/,
+      }),
+    );
+    const panel = await screen.findByRole("dialog", {
+      name: "Contract record",
+    });
     expect(
-      within(results).getByRole("link", { name: "Procurement source" }),
+      within(panel).getByRole("link", { name: "Procurement source" }),
     ).toHaveAttribute("href", "https://example.com/synthetic-source");
+    expect(within(panel).getByText("SYN-TENDER")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
     fireEvent.change(screen.getByLabelText("Contract date from"), {
       target: { value: "2026-10-01" },
     });
     fireEvent.change(screen.getByLabelText("Contract date to"), {
       target: { value: "2026-10-07" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply dates" }));
     await waitFor(() => {
       expect(reads.at(-1)?.searchParams.get("date_from")).toBe("2026-10-01");
       expect(reads.at(-1)?.searchParams.get("date_to")).toBe("2026-10-07");
@@ -217,7 +230,7 @@ describe("directory presentation preserves saved-data actions", () => {
     });
   });
 
-  it("sorts by column, previews a row with GET reads and switches to cards", async () => {
+  it("sorts by column, opens a row beside the list with GET reads and switches to cards", async () => {
     const rich: Company = {
       ...company,
       name: 'ТОО "Synthetic Riverside"',
@@ -296,11 +309,20 @@ describe("directory presentation preserves saved-data actions", () => {
     ).closest("th");
     expect(header).toHaveAttribute("aria-sort", "descending");
 
-    const toggle = await screen.findByRole("button", {
-      name: "Preview ТОО Synthetic Riverside",
+    const row = await screen.findByRole("link", {
+      name: /Synthetic Riverside/,
     });
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    // A new tab still gets the page; a plain press opens the panel.
+    expect(row).toHaveAttribute("href", "/companies/17");
+    fireEvent.click(row);
+    const panel = await screen.findByRole("dialog", { name: "Company record" });
+    expect(row.closest("tr")).toHaveAttribute("data-open");
+    expect(
+      within(panel).getByRole("link", { name: "Open the full page" }),
+    ).toHaveAttribute("href", "/companies/17");
+    expect(
+      within(panel).getByRole("button", { name: "Previous record" }),
+    ).toBeDisabled();
     await waitFor(() => {
       const paths = reads.map((url) => url.pathname + url.search);
       expect(
@@ -313,6 +335,12 @@ describe("directory presentation preserves saved-data actions", () => {
         paths.some((path) => path.includes("clusters/?company_id=17")),
       ).toBe(true);
     });
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Next record" }));
+    expect(
+      await screen.findByRole("heading", { name: "Synthetic Plain" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Cards" }));
     expect(
@@ -391,7 +419,6 @@ describe("directory presentation preserves saved-data actions", () => {
     expect(
       within(contracts).getByTitle('ГУ "Synthetic Office"'),
     ).toHaveTextContent(/^Synthetic Office$/);
-    expect(within(contracts).queryByText("Supplier")).toBeNull();
     view.unmount();
 
     render(
@@ -429,9 +456,6 @@ describe("directory presentation preserves saved-data actions", () => {
     expect(first.querySelector(".dir-card__foot")).toHaveTextContent(
       "Synthetic обл.",
     );
-    expect(
-      within(first).getByRole("button", { name: /^Preview/ }),
-    ).toBeInTheDocument();
     localStorage.removeItem("iz2-directory-view:people");
   });
 });

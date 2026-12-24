@@ -1,6 +1,8 @@
 """Aggregate saved workspace facts; never starts collection or analysis."""
+from datetime import date
 from decimal import Decimal
-from django.db.models import Max, Min, Sum
+from django.db.models import Count, Max, Min, Sum
+from django.db.models.functions import TruncMonth
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -57,3 +59,32 @@ class OverviewView(ApiView):
             'companies_with_kgd_records':CompanyKgdState.objects.filter(source__in=['kgd_taxpayer','kgd_tax_debt']).values('supplier_id').distinct().count(),
         }
         return Response(OverviewSerializer(values).data)
+
+
+class ContractMonthSerializer(serializers.Serializer):
+    month = serializers.DateField(help_text='First day of the month.')
+    count = serializers.IntegerField(help_text='Contracts dated in the month; amendments do not count again.')
+    amount = serializers.DecimalField(max_digits=40, decimal_places=2, coerce_to_string=True)
+
+class ContractMonthsSerializer(serializers.Serializer):
+    results = ContractMonthSerializer(many=True)
+
+class ContractMonthsView(ApiView):
+    """Saved contracts by month: the twelve months ending with the latest contract date."""
+    query_serializer_class = EmptyQuerySerializer
+    MONTHS = 12
+
+    @extend_schema(summary='Read saved contracts by month', responses=ContractMonthsSerializer)
+    def get(self, request):
+        contracts = Contract.objects.current()
+        last = contracts.aggregate(last=Max('contract_date'))['last']
+        if last is None:
+            return Response({'results': []})
+        end = last.year * 12 + last.month - 1
+        months = [date(index // 12, index % 12 + 1, 1) for index in range(end - self.MONTHS + 1, end + 1)]
+        rows = (contracts.filter(contract_date__gte=months[0]).annotate(month=TruncMonth('contract_date'))
+                .order_by().values('month').annotate(count=Count('pk'), amount=Sum('amount')))
+        saved = {row['month']: row for row in rows}
+        # A month without saved contracts is shown as zero, not skipped.
+        values = [saved.get(month, {'month': month, 'count': 0, 'amount': Decimal('0.00')}) for month in months]
+        return Response(ContractMonthsSerializer({'results': values}).data)

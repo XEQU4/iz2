@@ -5,6 +5,7 @@ import {
   SearchIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { Deepo } from "./deepo/Deepo";
 import { translate as t, useI18n } from "../i18n";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -52,8 +53,8 @@ export function EmptyState({
   useI18n();
   return (
     <div className="page-state" role="status">
-      <span className="state-icon">
-        <SearchIcon aria-hidden="true" />
+      <span className="state-deepo">
+        <Deepo act="shrug" />
       </span>
       <h3 className="state-title">{t(title)}</h3>
       <div className="state-copy">
@@ -112,7 +113,7 @@ export function PageState({
             "It is not in the saved catalogue. The link may be outdated or mistyped.",
           )}
         </p>
-        <Link className="button button-secondary" to={notFoundHref}>
+        <Link className="gp-button is-main" to={notFoundHref}>
           {t(notFoundLabel)} <ArrowRightIcon aria-hidden="true" />
         </Link>
       </div>
@@ -128,11 +129,7 @@ export function PageState({
           {t(typeof error === "string" ? error : error.message)}
         </p>
         {onRetry && (
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={onRetry}
-          >
+          <button className="gp-button is-main" type="button" onClick={onRetry}>
             <RefreshCwIcon aria-hidden="true" /> {t("Try again")}
           </button>
         )}
@@ -169,7 +166,7 @@ export function Pagination({
       </span>
       <div className="pagination-controls">
         <button
-          className="icon-button"
+          className="ui-icon-button"
           type="button"
           aria-label={t("Previous page")}
           disabled={page <= 1}
@@ -184,7 +181,7 @@ export function Pagination({
           })}
         </span>
         <button
-          className="icon-button"
+          className="ui-icon-button"
           type="button"
           aria-label={t("Next page")}
           disabled={page >= pages}

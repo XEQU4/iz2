@@ -98,6 +98,8 @@ describe("signed-in data routes", () => {
       "https://evil.example/",
       "//evil.example/",
       "/\\evil.example",
+      "/app//evil.example/",
+      "/app/\\evil.example",
       "javascript:alert(1)",
     ])
       expect(safeNext(value)).toBe("/");

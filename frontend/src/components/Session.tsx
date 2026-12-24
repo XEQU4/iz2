@@ -2,7 +2,6 @@ import {
   ArrowRightIcon,
   CheckIcon,
   KeyRoundIcon,
-  NetworkIcon,
   UserIcon,
   XIcon,
 } from "lucide-react";
@@ -33,7 +32,7 @@ import {
 } from "../lib/accountForms";
 import { PasswordField, PasswordStrength } from "./forms/PasswordField";
 import "./AccountDialog.css";
-import { useDecorationActive } from "./motion/useDecorationActive";
+import { Deepo } from "./deepo/Deepo";
 
 const anonymousUser: SessionUser = {
   id: null,
@@ -411,21 +410,11 @@ export function useSession(): SessionContextValue {
 
 function AccountStory() {
   useI18n();
-  const { ref, active } = useDecorationActive<HTMLDivElement>();
   return (
-    <div
-      ref={ref}
-      className="account-story"
-      aria-hidden="true"
-      data-active={active}
-    >
-      <span className="account-story-label">{t("YOUR IZ2 WORKSPACE")}</span>
-      <div className="account-orbit">
-        <span />
-        <span />
-        <span />
-        <NetworkIcon />
-      </div>
+    <div className="account-story" aria-hidden="true">
+      <span className="account-story-deepo">
+        <Deepo />
+      </span>
       <h2>{t("Your view, saved.")}</h2>
       <p>
         {t(
@@ -469,6 +458,7 @@ export function AccountForm({
   onDone,
   firstInputRef,
   heading,
+  onMode,
 }: {
   active?: boolean;
   initialMode?: AccountMode;
@@ -476,6 +466,8 @@ export function AccountForm({
   onDone?: () => void;
   firstInputRef?: RefObject<HTMLInputElement | null>;
   heading?: (mode: AccountMode) => ReactNode;
+  /** Told when the visitor switches between signing in and signing up. */
+  onMode?: (mode: AccountMode) => void;
 }) {
   useI18n();
   const { login, register, loading } = useSession();
@@ -509,6 +501,7 @@ export function AccountForm({
 
   function switchMode(next: AccountMode) {
     if (busy || mode === next) return;
+    onMode?.(next);
     setMode(next);
     setPassword("");
     setError(null);
@@ -706,11 +699,7 @@ export function AccountForm({
               {translateAccountMessage(error)}
             </p>
           )}
-          <button
-            className="button button-primary"
-            type="submit"
-            disabled={busy}
-          >
+          <button className="ui-button" type="submit" disabled={busy}>
             {busy
               ? t("Connecting…")
               : registering
@@ -809,7 +798,7 @@ export function LoginDialog({
               )}
             />
             <Dialog.Close
-              className="icon-button dialog-close account-dialog-close"
+              className="ui-icon-button dialog-close account-dialog-close"
               aria-label={t("Close account dialog")}
             >
               <XIcon aria-hidden="true" />

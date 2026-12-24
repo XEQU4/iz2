@@ -95,7 +95,9 @@ export function Dropdown<V extends string = string>({
     const button = root.current?.querySelector("button");
     if (!button) return;
     const position = () => {
+      // The whole control, so a name inside the pill counts as well.
       const box = button.getBoundingClientRect();
+      const pill = root.current!.getBoundingClientRect();
       const below = window.innerHeight - box.bottom - LIST_GAP * 2;
       const above = box.top - LIST_GAP * 2;
       const wanted = Math.min(
@@ -104,8 +106,8 @@ export function Dropdown<V extends string = string>({
       );
       const up = below < wanted && above > below;
       setPlace({
-        left: box.left,
-        minWidth: box.width,
+        left: pill.left,
+        minWidth: pill.width,
         maxHeight: Math.max(120, Math.min(LIST_MAX_HEIGHT, up ? above : below)),
         ...(up
           ? { bottom: window.innerHeight - box.top + LIST_GAP }

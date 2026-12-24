@@ -5,7 +5,9 @@ import App from "./App";
 import { About } from "./pages/About";
 import WorkspaceFooter from "./components/WorkspaceFooter";
 import { Pagination } from "./components/ui";
-import { LanguageSwitch, setLanguage } from "./i18n";
+import { setLanguage } from "./i18n";
+import { LanguageMenu } from "./components/controls/LanguageMenu";
+import { pickLanguage } from "./test/pickLanguage";
 
 vi.mock("./components/Session", () => ({
   useSession: () => ({
@@ -22,7 +24,6 @@ vi.mock("./components/MotionPreferences", () => ({
     toggle: vi.fn(),
   }),
 }));
-vi.mock("./components/effects/Particles", () => ({ default: () => null }));
 vi.mock("./pages/Profile", () => ({
   default: () => <div>Profile fixture</div>,
 }));
@@ -44,7 +45,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("changes shell titles and navigation without resetting the search or scrolling", async () => {
+it("changes shell titles and navigation without closing the search or scrolling", async () => {
   render(
     <MemoryRouter initialEntries={["/profile"]}>
       <App />
@@ -52,69 +53,74 @@ it("changes shell titles and navigation without resetting the search or scrollin
   );
   await screen.findByText("Profile fixture");
   expect(document.title).toBe("Profile · IZ2");
-  const search = screen.getByRole("textbox", { name: "Search companies" });
-  fireEvent.change(search, { target: { value: "Исходное имя" } });
   vi.mocked(window.scrollTo).mockClear();
-  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  pickLanguage("Русский");
   expect(document.title).toBe("Профиль · IZ2");
-  expect(screen.getByRole("textbox", { name: "Поиск компаний" })).toHaveValue(
-    "Исходное имя",
-  );
   expect(window.scrollTo).not.toHaveBeenCalled();
   const nav = screen.getByRole("navigation", { name: "Основная навигация" });
-  expect(within(nav).getByRole("link", { name: /Компании/ })).toHaveAttribute(
+  expect(within(nav).getByRole("link", { name: "Компании" })).toHaveAttribute(
     "href",
     "/companies",
   );
+  // Staff pages are not offered to others.
+  expect(within(nav).queryByRole("link", { name: "Кандидаты" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Открыть меню" }));
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   act(() => setLanguage("en"));
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   expect(document.title).toBe("Profile · IZ2");
-  expect(window.scrollTo).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("opens the phone search from its icon, closes it with Escape and keeps settings in the menu", async () => {
+it("opens the company search with Ctrl K on any keyboard layout and jumps to a section", async () => {
   render(
     <MemoryRouter initialEntries={["/profile"]}>
       <App />
     </MemoryRouter>,
   );
   await screen.findByText("Profile fixture");
-  const header = document.querySelector("header.topbar")!;
-  const toggle = screen.getByRole("button", { name: "Search companies" });
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect(toggle).toHaveAttribute("aria-controls", "global-search");
-  expect(header).not.toHaveClass("search-open");
-  fireEvent.click(toggle);
-  expect(header).toHaveClass("search-open");
-  expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const input = screen.getByRole("textbox", { name: "Search companies" });
-  await vi.waitFor(() => expect(input).toHaveFocus());
-  fireEvent.keyDown(input, { key: "Escape" });
-  expect(header).not.toHaveClass("search-open");
-  fireEvent.click(toggle);
-  fireEvent.click(screen.getByRole("button", { name: "Close search" }));
-  expect(header).not.toHaveClass("search-open");
+  // "л" is the K key of a Russian layout.
+  fireEvent.keyDown(document, { key: "л", code: "KeyK", ctrlKey: true });
+  const field = screen.getByRole("combobox", { name: "Search companies" });
+  expect(field).toHaveFocus();
+  fireEvent.change(field, { target: { value: "about" } });
+  const options = screen.getAllByRole("option");
+  expect(options.map((option) => option.textContent)).toEqual([
+    "All results for “about”",
+    "About",
+  ]);
+  fireEvent.keyDown(field, { key: "ArrowDown" });
+  expect(options[1]).toHaveAttribute("aria-selected", "true");
+  expect(field).toHaveAttribute("aria-activedescendant", options[1].id);
+  fireEvent.click(options[1]);
+  expect(
+    screen.queryByRole("combobox", { name: "Search companies" }),
+  ).toBeNull();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "About" }),
+  ).toBeInTheDocument();
+});
 
-  fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
-  const settings = within(screen.getByRole("dialog")).getByRole("group", {
-    name: "Settings",
-  });
+it("folds the menu and remembers it", async () => {
+  const open = () =>
+    render(
+      <MemoryRouter initialEntries={["/profile"]}>
+        <App />
+      </MemoryRouter>,
+    );
+  const first = open();
+  fireEvent.click(screen.getByRole("button", { name: "Fold the menu" }));
+  first.unmount();
+  open();
+  const unfold = screen.getByRole("button", { name: "Unfold the menu" });
+  expect(unfold).toHaveAttribute("aria-expanded", "false");
+  // Folded links keep their names for assistive technology.
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
   expect(
-    within(settings).getByRole("button", { name: "Русский" }),
+    within(nav).getByRole("link", { name: "Companies" }),
   ).toBeInTheDocument();
-  // Reduced motion (mocked) keeps the animation switch off and disabled.
-  const motion = within(settings).getByRole("switch", { name: "Animations" });
-  expect(motion).toHaveAttribute("aria-checked", "false");
-  expect(motion).toBeDisabled();
-  fireEvent.click(within(settings).getByRole("button", { name: "Русский" }));
-  expect(
-    within(screen.getByRole("dialog")).getByRole("group", {
-      name: "Настройки",
-    }),
-  ).toBeInTheDocument();
+  fireEvent.click(unfold);
 });
 
 it("translates About arrays and footer navigation while preserving authors and contacts", () => {
@@ -131,20 +137,14 @@ it("translates About arrays and footer navigation while preserving authors and c
   expect(
     screen.getByRole("heading", { name: "Специалисты по проверке закупок" }),
   ).toBeInTheDocument();
+  // The authors keep their own spelling in every language.
   expect(
-    screen.getByText("Идентификаторы, контакты и происхождение сведений"),
+    screen.getByRole("heading", { name: "Barakhat Mukhtar Batyruly" }),
   ).toBeInTheDocument();
-  // The section numbering follows the Overview format, without slashes.
-  expect(screen.getByText("Назначение")).toBeInTheDocument();
-  expect(screen.queryByText(/\d{2} \/ /)).toBeNull();
   const footer = screen.getByRole("contentinfo");
-  for (const heading of ["Рабочая область", "Проект", "Контакты"])
-    expect(
-      within(footer).getByRole("heading", { name: heading }),
-    ).toBeInTheDocument();
   expect(
-    within(footer).getByRole("link", { name: "Компании" }),
-  ).toHaveAttribute("href", "/companies");
+    within(footer).getByRole("link", { name: "Документация API" }),
+  ).toHaveAttribute("href", "/api/v1/docs/");
   // The removed heavy contact card and "Meet the project" do not return.
   expect(within(footer).queryByText("Связаться")).toBeNull();
 });
@@ -170,26 +170,23 @@ it("keeps project contacts and notices reachable from the shared footer", () => 
     "href",
     "https://t.me/xequ4w",
   );
-  // Each destination appears once (the logo is the brand, not a nav link).
+  // Each destination appears once.
   const hrefs = within(footer)
     .getAllByRole("link")
-    .filter((link) => !link.classList.contains("iz2-footer__logo"))
     .map((link) => link.getAttribute("href"));
   expect(new Set(hrefs).size).toBe(hrefs.length);
-  // The logo comes from the shared brand component.
-  expect(footer.querySelector("img.brand-artwork")).not.toBeNull();
 });
 
 it("localizes shared pagination as a full phrase and keeps actions intact", () => {
   const onPage = vi.fn();
   render(
     <>
-      <LanguageSwitch />
+      <LanguageMenu />
       <Pagination page={2} total={1200} onPage={onPage} />
     </>,
   );
   expect(screen.getByText("26–50 of 1,200")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  pickLanguage("Русский");
   expect(screen.getByText(/26–50 из 1[\s,]200/)).toBeInTheDocument();
   expect(screen.getByText("Страница 2 из 48")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Следующая страница" }));

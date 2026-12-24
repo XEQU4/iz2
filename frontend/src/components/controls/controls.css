@@ -1,0 +1,495 @@
+/* Controls of the redesigned interface. All colours come from tokens.css. */
+.ui {
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-family: var(--font-body);
+}
+.ui :is(h1, h2, h3, h4) {
+  font-family: inherit;
+  font-weight: 600;
+}
+.ui p {
+  line-height: 1.5;
+}
+.ui :focus-visible {
+  outline: 3px solid var(--c-accent);
+  outline-offset: 3px;
+}
+.ui ::selection {
+  background: color-mix(in srgb, var(--c-primary) 35%, transparent);
+  color: var(--c-ink);
+}
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font: 600 16px / 1.2 var(--font-body);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s,
+    background 0.15s;
+}
+.ui-button svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ui-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.ui a.ui-button {
+  color: var(--c-on-primary);
+}
+.ui a.ui-button.is-quiet {
+  color: var(--c-link);
+}
+.ui a.ui-button.is-outline {
+  color: var(--c-ink);
+}
+.ui-button.is-large {
+  min-height: 54px;
+  padding: 0 28px;
+  font-size: 18px;
+}
+.ui-button.is-quiet {
+  background: transparent;
+  color: var(--c-link);
+}
+.ui-button.is-outline {
+  background: transparent;
+  color: var(--c-ink);
+  box-shadow: inset 0 0 0 1.5px var(--c-line-strong);
+}
+.ui-icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--c-ink);
+  cursor: pointer;
+  transition:
+    transform 0.12s ease-out,
+    background 0.15s;
+}
+.ui-icon-button:active {
+  transform: scale(0.94);
+}
+/* A soft light crosses a filled button once when the pointer comes in. */
+.ui-button:not(.is-quiet, .is-outline) {
+  position: relative;
+  overflow: hidden;
+}
+.ui-button:not(.is-quiet, .is-outline)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.38) 50%,
+    transparent 65%
+  );
+  transform: translateX(-101%);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .ui-button:hover:not(:disabled, :active) {
+    transform: translateY(-2px);
+  }
+  .ui-button:not(.is-quiet, .is-outline):hover:not(:disabled) {
+    box-shadow: 0 12px 26px -12px color-mix(in srgb, var(--c-primary) 85%, #000);
+  }
+  html[data-motion="on"] .ui-button:hover::after {
+    transform: translateX(101%);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ui-button:hover svg:last-child {
+    transform: translateX(5px);
+  }
+  .ui-button.is-quiet:hover {
+    background: color-mix(in srgb, var(--c-primary) 14%, transparent);
+  }
+  .ui-button.is-outline:hover {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--c-primary);
+  }
+  .ui-icon-button:hover {
+    background: var(--c-soft);
+  }
+}
+.theme-button {
+  overflow: hidden;
+}
+.theme-button svg {
+  grid-area: 1 / 1;
+  transition:
+    transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.25s;
+}
+.theme-button[data-now="light"] svg:last-child,
+.theme-button[data-now="dark"] svg:first-child {
+  opacity: 0;
+  transform: translateY(26px) rotate(80deg);
+}
+@media (hover: hover) {
+  .theme-button:hover svg {
+    transform: rotate(18deg) scale(1.08);
+  }
+  .theme-button[data-now="light"]:hover svg:last-child,
+  .theme-button[data-now="dark"]:hover svg:first-child {
+    transform: translateY(26px) rotate(80deg);
+  }
+}
+.language-menu {
+  position: relative;
+}
+.language-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-ink);
+  font: 600 14px / 1 var(--font-body);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.language-trigger > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--c-muted);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.language-trigger[aria-expanded="true"] {
+  background: var(--c-soft);
+}
+.language-trigger[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.language-round {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-ink) 16%, transparent);
+}
+.language-round svg {
+  display: block;
+  width: 36px;
+  height: 24px;
+  margin-left: -6px;
+}
+.language-round:has(circle) svg {
+  /* The Kazakh sun sits right of the middle. */
+  margin-left: -8px;
+}
+.language-list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 208px;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--c-surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--c-ink) 10%, transparent),
+    0 24px 60px -18px rgb(0 0 0 / 0.45);
+  transform-origin: calc(100% - 46px) 0;
+}
+.language-lit {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 6px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--c-soft);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.language-list button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--c-ink);
+  font: 500 15px / 1 var(--font-body);
+  cursor: pointer;
+}
+.language-list button > svg {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--c-accent);
+  opacity: 0;
+}
+.language-list button[aria-checked="true"] {
+  font-weight: 600;
+}
+.language-list button[aria-checked="true"] > svg {
+  opacity: 1;
+}
+html[data-motion="on"] .language-list {
+  animation: menu-open 0.32s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+html[data-motion="on"] .language-list button {
+  animation: menu-item 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes menu-open {
+  from {
+    opacity: 0;
+    transform: scale(0.86) translateY(-10px);
+  }
+}
+@keyframes menu-item {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@media (hover: hover) {
+  .language-trigger:hover {
+    background: var(--c-soft);
+  }
+}
+.segmented {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--c-soft);
+}
+.segmented button {
+  position: relative;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-muted);
+  font: 500 14px / 1.2 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.segmented button[aria-pressed="true"] {
+  color: var(--c-ink);
+}
+.segmented-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  border-radius: 999px;
+  background: var(--c-surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--c-ink) 7%, transparent),
+    0 2px 6px -2px rgb(0 0 0 / 0.25);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.switch {
+  flex: none;
+  width: 50px;
+  height: 30px;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-line-strong);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch span {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.switch[aria-checked="true"] {
+  background: var(--c-primary);
+}
+.switch[aria-checked="true"] span {
+  transform: translateX(20px);
+}
+html[data-motion="off"]
+  :is(
+    .ui-button,
+    .ui-button svg,
+    .ui-icon-button,
+    .theme-button svg,
+    .language-trigger > svg,
+    .language-lit,
+    .segmented-thumb,
+    .segmented button,
+    .switch,
+    .switch span
+  ) {
+  transition: none;
+}
+.popover {
+  position: relative;
+  flex: none;
+}
+details.popover > summary {
+  display: flex;
+  width: auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-ink) !important;
+  font: 500 14px / 1.2 var(--font-body);
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.popover > summary::-webkit-details-marker {
+  display: none;
+}
+.popover > summary::after {
+  content: none !important;
+}
+.popover > summary svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+html[data-motion="on"] .popover > summary svg {
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.popover[open] > summary {
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1.5px var(--c-primary);
+}
+.popover-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  min-width: 230px;
+  max-width: min(340px, calc(100vw - 40px));
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--c-surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--c-ink) 10%, transparent),
+    0 24px 60px -18px rgb(0 0 0 / 0.45);
+  transform-origin: calc(100% - 46px) 0;
+}
+html[data-motion="on"] .popover[open] > .popover-panel {
+  animation: menu-open 0.32s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.popover-panel > button {
+  justify-content: flex-start;
+  width: 100%;
+  border-radius: 14px;
+}
+@media (hover: hover) {
+  .popover > summary:hover {
+    background: color-mix(in srgb, var(--c-ink) 12%, var(--c-surface));
+  }
+  .popover > summary:hover svg {
+    transform: rotate(-8deg) scale(1.12);
+  }
+}
+
+/* The quiet button: actions that are not the point of the page. */
+.gp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--c-ink);
+  font: 500 14px / 1.2 var(--font-body);
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.gp-button svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+html[data-motion="on"] .gp-button svg {
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.gp-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+a.gp-button {
+  width: fit-content;
+}
+.gp-button.is-main,
+.graph-results .gp-button {
+  background: var(--c-soft);
+  font-weight: 600;
+}
+.gp-button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--c-primary) 18%, transparent);
+}
+@media (hover: hover) {
+  .gp-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--c-ink) 12%, var(--c-surface));
+  }
+  .gp-button:hover:not(:disabled) svg {
+    transform: rotate(-8deg) scale(1.15);
+  }
+}
+
+/* Four choices or more scroll sideways on a phone. */
+@media (max-width: 760px) {
+  .segmented:has(> :is(a, button):nth-of-type(4)) {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .segmented:has(> :is(a, button):nth-of-type(4)) > :is(a, button) {
+    flex: 1 0 auto;
+  }
+  .segmented:has(> :is(a, button):nth-of-type(4)) > .segmented-thumb {
+    display: none;
+  }
+  .segmented:has(> :is(a, button):nth-of-type(4))
+    > :is([aria-current], [aria-pressed="true"]) {
+    background: var(--c-surface);
+  }
+}

@@ -1,40 +1,46 @@
 import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { Link } from "react-router-dom";
+import {
   ArrowRightIcon,
-  ArrowUpRightIcon,
   BookOpenIcon,
-  CircleCheckIcon,
+  CheckIcon,
+  ClockIcon,
+  CodeXmlIcon,
+  DatabaseIcon,
   FileSignatureIcon,
-  FileTextIcon,
+  FlagIcon,
   FolderGit2Icon,
   GraduationCapIcon,
-  LinkIcon,
+  InfoIcon,
+  ListChecksIcon,
   MailIcon,
-  MessageSquareTextIcon,
   NetworkIcon,
   RouteIcon,
   ScanSearchIcon,
   SearchIcon,
   SendIcon,
-  Share2Icon,
+  UsersIcon,
+  type LucideIcon,
 } from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
-import { Link } from "react-router-dom";
-import { motion } from "motion/react";
-import type { ComponentType, CSSProperties, ReactNode } from "react";
-import { TechHeading } from "../components/motion/TechHeading";
-import { HERO_SLOT, useHeroStart } from "../components/motion/heroStart";
-import { SectionReveal as Reveal } from "../components/motion/SectionReveal";
+import { Deepo } from "../components/deepo/Deepo";
+import { LiveGraph } from "../components/livegraph/LiveGraph";
 import { useDecorationActive } from "../components/motion/useDecorationActive";
-import { BorderGlow } from "../components/design/BorderGlow";
-import { BorderGlowLink } from "../components/design/BorderGlowLink";
-import { AuroraAtmosphere } from "../components/effects/AuroraAtmosphere";
-import { BorderBeam } from "../components/effects/BorderBeam";
-import { useMotionPreferences } from "../components/MotionPreferences";
-import { projectInfo } from "../lib/projectInfo";
-import "./Home.css";
-import "./About.css";
+import { Outside, PublicPage } from "../components/public/PublicPage";
+import { Sources } from "../components/public/Sources";
+import { projectInfo, projectStack } from "../lib/projectInfo";
+import { closeScene } from "./landing/demoData";
+import { sceneLabels } from "./landing/labels";
+import "./about.css";
 
-const reviewSteps = [
+const HOW = [
   {
     title: "Find a participant",
     text: "Search by name or BIN and open the saved profile.",
@@ -65,465 +71,422 @@ const reviewSteps = [
   },
 ] as const;
 
-const audiences = [
+const AUDIENCES = [
   {
     icon: ScanSearchIcon,
     title: "Procurement reviewers",
-    text: "A place to examine participant relationships and decide which records deserve a closer look.",
+    text: "See which suppliers are linked and what to look at more closely.",
   },
   {
     icon: RouteIcon,
     title: "Researchers",
-    text: "A way to trace a connection to its source, compare saved evidence and keep gaps in coverage visible.",
+    text: "Every link can be followed back to its source.",
   },
   {
     icon: GraduationCapIcon,
     title: "Students and learners",
-    text: "A working thesis prototype that makes procurement data, graph analysis and explanations easier to explore.",
+    text: "A working example of graph analysis on procurement data.",
   },
 ] as const;
 
-const implemented = [
+const READY = [
   "Company, person and procurement contract records with available source context.",
   "Interactive relationship graphs, evidence inspection, saved versions and personal layouts.",
   "Rule-based review priority and saved explanations with remaining checks.",
   "Stored State Revenue Committee (KGD) checks where available; missing and unavailable results remain explicit.",
+  "The interface in Russian, Kazakh and English.",
 ];
-
-const planned = [
+const PLANS = [
   "Verified court, bankruptcy and restricted-participant integrations.",
   "Richer ownership history and procurement behaviour analysis when supporting records are available.",
   "Independent evaluation and the operational work needed for a future pilot.",
 ];
 
-const principles = [
-  [
-    "Inspect the source",
-    "Use evidence, dates and coverage to understand what a connection means.",
-  ],
-  [
-    "Keep uncertainty visible",
-    "An unavailable check is not a confirmed absence. Similar names alone do not establish identity.",
-  ],
-  [
-    "Return to saved versions",
-    "Graphs and explanations share saved evidence. Opening a page does not regenerate them.",
-  ],
+const READING = [
+  {
+    icon: DatabaseIcon,
+    title: "Look at the source",
+    text: "The date and completeness of data matter as much as the link itself.",
+  },
+  {
+    icon: InfoIcon,
+    title: "Mind the gaps",
+    text: "“Not checked” does not mean “clean”. Similar names do not prove one person.",
+  },
+  {
+    icon: FlagIcon,
+    title: "The priority sets the order",
+    text: "It suggests where to start. It is not a probability of a violation.",
+  },
 ] as const;
 
-/** Accent words per language: the accent must be part of the shown title. */
-const ACCENTS = {
-  en: {
-    hero: "evidence",
-    purpose: "context",
-    audience: "careful",
-    how: "facts",
-    scope: "today",
-    read: "in view",
-    project: "examined",
-  },
-  ru: {
-    hero: "основания",
-    purpose: "Контекст",
-    audience: "внимательной",
-    how: "фактам",
-    scope: "уже сейчас",
-    read: "с фактами",
-    project: "изучения",
-  },
-  kk: {
-    hero: "Негіздерін",
-    purpose: "контекст",
-    audience: "Мұқият",
-    how: "Фактілерге",
-    scope: "Қазірдің өзінде",
-    read: "Фактілермен",
-    project: "Зерттеу",
-  },
-} as const;
+/** Place in a row of things that come in one after another. */
+const order = (index: number) => ({ "--i": index }) as CSSProperties;
 
-function EvidenceFlow() {
+/**
+ * Marks sections as they come on screen, so their parts can enter, and tells
+ * which one is being read. Without an observer everything is simply there.
+ */
+function useReading(ids: string[]) {
+  const root = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(ids[0]);
+  useEffect(() => {
+    const page = root.current;
+    if (!page || typeof IntersectionObserver === "undefined") return;
+    page.dataset.live = "";
+    const sections = [...page.querySelectorAll("section[id]")];
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries)
+          if (isIntersecting) {
+            (target as HTMLElement).dataset.seen = "";
+            seen.unobserve(target);
+          }
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+    // The section that crosses a line in the upper part of the window.
+    const read = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries)
+          if (isIntersecting) setCurrent(target.id);
+      },
+      { rootMargin: "-28% 0px -71% 0px" },
+    );
+    for (const section of sections) {
+      seen.observe(section);
+      read.observe(section);
+    }
+    return () => {
+      seen.disconnect();
+      read.disconnect();
+    };
+  }, []);
+  return { root, current };
+}
+
+const STEP_MS = 2600;
+
+/** The four steps; while on screen the highlight walks through them. */
+function Steps() {
   useI18n();
-  const { ref, active } = useDecorationActive<HTMLDivElement>();
-  const stages = [
-    {
-      label: "Source records",
-      detail: "Companies and contracts",
-      icon: FileTextIcon,
-    },
-    {
-      label: "Relationship evidence",
-      detail: "Identifiers, contacts and provenance",
-      icon: LinkIcon,
-    },
-    {
-      label: "Saved graph",
-      detail: "Connections with an inspectable history",
-      icon: Share2Icon,
-    },
-    {
-      label: "Explanation",
-      detail: "Findings, meaning and follow-up checks",
-      icon: MessageSquareTextIcon,
-    },
-  ];
+  const { ref, active } = useDecorationActive<HTMLOListElement>();
+  const [step, setStep] = useState(0);
+  const held = useRef(false);
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => {
+      if (!held.current) setStep((now) => (now + 1) % HOW.length);
+    }, STEP_MS);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  const hold = (index: number) => {
+    held.current = true;
+    setStep(index);
+  };
+  const release = () => {
+    held.current = false;
+  };
   return (
-    <div ref={ref} className="about-evidence-flow" data-active={active}>
-      <p className="about-flow-heading">{t("FROM RECORD TO REVIEW")}</p>
-      <ol className="about-flow-stages">
-        {stages.map(({ label, detail, icon: Icon }, index) => (
-          <li key={label} style={{ "--flow-step": index } as CSSProperties}>
-            <span className="about-flow-node" aria-hidden="true">
-              <Icon />
+    <ol
+      className="about-how"
+      ref={ref}
+      data-playing={active || undefined}
+      onPointerLeave={release}
+      onBlur={release}
+    >
+      {HOW.map(({ title, text, label, to, icon: Icon }, index) => (
+        <li
+          key={title}
+          className="about-in"
+          style={order(index)}
+          data-now={(active && index === step) || undefined}
+          onPointerEnter={() => hold(index)}
+          onFocus={() => hold(index)}
+        >
+          <Link to={to}>
+            <span className="about-icon">
+              <Icon aria-hidden="true" />
             </span>
-            <div>
-              <strong>{t(label)}</strong>
-              <span>{t(detail)}</span>
-            </div>
-            <span className="about-flow-index" aria-hidden="true">
-              0{index + 1}
+            <span>
+              <h3>{t(title)}</h3>
+              <span>{t(text)}</span>
             </span>
-          </li>
-        ))}
-      </ol>
-    </div>
+            <span className="about-go">
+              {t(label)}
+              <ArrowRightIcon aria-hidden="true" />
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-/** A numbered section in the Overview format: "02  PURPOSE", then the heading. */
 function Section({
-  index,
-  label,
   id,
-  heading,
-  accent,
-  enabled,
-  className,
+  title,
+  note,
   children,
 }: {
-  index: string;
-  label: string;
   id: string;
-  heading: string;
-  accent: string;
-  enabled: boolean;
-  className?: string;
+  title: string;
+  note: string;
   children: ReactNode;
 }) {
   return (
-    <section
-      className={`ov-section about-section${className ? ` ${className}` : ""}`}
-      aria-labelledby={id}
-    >
-      <div className="ov-label">
-        <span className="ov-index">{index}</span>
-        <span>{label}</span>
-      </div>
-      <div>
-        <Reveal enabled={enabled}>
-          <TechHeading
-            as="h2"
-            id={id}
-            className="ov-heading"
-            text={heading}
-            accent={accent}
-            enabled={enabled}
-          />
-        </Reveal>
-        {children}
-      </div>
+    <section id={id} aria-labelledby={id + "-title"}>
+      <h2 id={id + "-title"}>{title}</h2>
+      <p>{note}</p>
+      {children}
     </section>
   );
 }
 
-function ContactRow({
-  icon: Icon,
-  label,
-  value,
-  href,
-  external = false,
+function Cards({
+  items,
 }: {
-  icon: ComponentType<{ "aria-hidden"?: boolean | "true" }>;
-  label: string;
-  value: string;
-  href: string;
-  external?: boolean;
+  items: readonly { icon: LucideIcon; title: string; text: string }[];
 }) {
   return (
-    <a
-      className="about-contact-row"
-      href={href}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-    >
-      <Icon aria-hidden="true" />
-      <span className="about-contact-label">{label}</span>
-      <span className="about-contact-value">{value}</span>
-      <ArrowUpRightIcon aria-hidden="true" className="about-contact-arrow" />
-    </a>
+    <ul className="about-three">
+      {items.map(({ icon: Icon, title, text }, index) => (
+        <li key={title} className="about-in" style={order(index)}>
+          <span className="about-icon">
+            <Icon aria-hidden="true" />
+          </span>
+          <h3>{t(title)}</h3>
+          <p>{t(text)}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-export function About() {
-  const { language } = useI18n();
-  const { enabled } = useMotionPreferences();
-  // Phones: the hero letter effect starts after the first paint.
-  const headingStart = useHeroStart(HERO_SLOT.heading);
-  const accent = ACCENTS[language];
+function Author({
+  initials,
+  name,
+  role,
+  text,
+  place,
+  children,
+}: {
+  place: number;
+  initials: string;
+  name: string;
+  role: string;
+  text: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="ov about-page">
-      <section className="ov-section ov-hero" aria-labelledby="about-title">
-        <Reveal enabled={enabled} className="ov-label ov-hero-label">
-          <span className="ov-index">01</span>
-          <span>{t("About IZ2")}</span>
-          <span className="ov-date">{t("Thesis prototype")}</span>
-        </Reveal>
-        <motion.div
-          className="ov-hero-panel about-hero-panel"
-          initial={enabled ? { opacity: 0, y: 18, scale: 0.985 } : false}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <AuroraAtmosphere enabled={enabled} />
-          <div className="ov-hero-grid" aria-hidden="true" />
-          <BorderBeam enabled={enabled} />
-          <div className="ov-hero-copy">
-            <Reveal enabled={enabled} delay={0.1}>
-              <p className="ov-kicker">
-                <span className="ov-kicker-line" aria-hidden="true" />
-                {t("EVIDENCE · CONTEXT · REVIEW")}
-              </p>
-            </Reveal>
-            <TechHeading
-              as="h1"
-              id="about-title"
-              className="ov-display"
-              text={[t("Understand the links."), t("Inspect the evidence.")]}
-              accent={accent.hero}
-              enabled={enabled}
-              start={headingStart}
-            />
-            <Reveal enabled={enabled} delay={0.35}>
-              <p className="ov-lede">
+    <article className="about-card about-in" style={order(place)}>
+      <header>
+        <span aria-hidden="true">{initials}</span>
+        <div>
+          <h3>{name}</h3>
+          <p>{role}</p>
+        </div>
+      </header>
+      <p>{text}</p>
+      <div className="about-links">{children}</div>
+    </article>
+  );
+}
+
+function Content() {
+  const { language } = useI18n();
+  const contents: [string, string, LucideIcon][] = [
+    ["authors", t("Author"), UsersIcon],
+    ["use", t("How to use IZ2"), SearchIcon],
+    ["ready", t("What is ready"), ListChecksIcon],
+    ["audience", t("Who it is for"), GraduationCapIcon],
+    ["reading", t("How to read the result"), InfoIcon],
+    ["data", t("Data sources"), DatabaseIcon],
+    ["deepo", "Deepo", ScanSearchIcon],
+    ["code", t("Code"), CodeXmlIcon],
+  ];
+  const { root, current } = useReading(contents.map(([id]) => id));
+  const place = contents.findIndex(([id]) => id === current);
+  const scene = useMemo(() => closeScene("medium", sceneLabels()), [language]);
+  return (
+    <div className="about" ref={root}>
+      <header className="about-top">
+        <div>
+          <h1>{t("About")}</h1>
+          <p>
+            {t(
+              "IZ2 is a thesis project about links between suppliers in Kazakhstan public procurement. It collects open records and keeps the source next to every fact.",
+            )}
+          </p>
+        </div>
+        <div className="about-graph">
+          <LiveGraph scene={scene} tools={false} label={t("Example graph")} />
+        </div>
+      </header>
+      <div className="about-body">
+        <nav aria-label={t("On this page")} style={order(place)}>
+          <span className="about-thumb" aria-hidden="true" />
+          {contents.map(([id, name, Icon]) => (
+            <a
+              key={id}
+              href={"#" + id}
+              aria-current={id === current ? "true" : undefined}
+            >
+              <Icon aria-hidden="true" />
+              {name}
+            </a>
+          ))}
+        </nav>
+        <div className="about-sections">
+          <Section
+            id="authors"
+            title={t("Author")}
+            note={projectInfo.university + ", 2026"}
+          >
+            <div className="about-two">
+              <Author
+                place={0}
+                initials="BM"
+                name={projectInfo.developer}
+                role={t("Developer")}
+                text={t(
+                  "Data collection, the database, the graph of links, explanations and the website.",
+                )}
+              >
+                <a href={`mailto:${projectInfo.email}`}>
+                  <MailIcon aria-hidden="true" />
+                  {projectInfo.email}
+                </a>
+                <Outside href={projectInfo.telegramUrl}>
+                  <SendIcon aria-hidden="true" />@
+                  {projectInfo.telegramUrl.split("/").pop()}
+                </Outside>
+                <Outside href={projectInfo.repositoryUrl}>
+                  <FolderGit2Icon aria-hidden="true" />
+                  GitHub
+                </Outside>
+              </Author>
+            </div>
+          </Section>
+          <Section
+            id="use"
+            title={t("How to use IZ2")}
+            note={t(
+              "Browsing only reads saved results; signed-in users can also save their own graph views.",
+            )}
+          >
+            <Steps />
+          </Section>
+          <Section
+            id="ready"
+            title={t("What is ready")}
+            note={t("The project works as a prototype and keeps growing")}
+          >
+            <div className="about-two">
+              <div className="about-card about-in">
+                <h3>{t("Already works")}</h3>
+                <ul className="about-list">
+                  {READY.map((item, index) => (
+                    <li key={item} style={order(index)}>
+                      <CheckIcon aria-hidden="true" />
+                      {t(item)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="about-card about-in" style={order(1)}>
+                <h3>{t("In the plans")}</h3>
+                <ul className="about-list is-planned">
+                  {PLANS.map((item, index) => (
+                    <li key={item} style={order(index)}>
+                      <ClockIcon aria-hidden="true" />
+                      {t(item)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </Section>
+          <Section
+            id="audience"
+            title={t("Who it is for")}
+            note={t("Who can use IZ2")}
+          >
+            <Cards items={AUDIENCES} />
+          </Section>
+          <Section
+            id="reading"
+            title={t("How to read the result")}
+            note={t("A link is a reason to check, not proof of a violation.")}
+          >
+            <Cards items={READING} />
+          </Section>
+          <Section
+            id="data"
+            title={t("Data sources")}
+            note={t(
+              "Open sources only. Every fact carries the date it was received.",
+            )}
+          >
+            <div className="about-in">
+              <Sources />
+            </div>
+          </Section>
+          <Section
+            id="deepo"
+            title="Deepo"
+            note={t("The helper who lives on the site")}
+          >
+            <div className="about-deepo about-in">
+              <span>
+                <Deepo labelled />
+              </span>
+              <p>
                 {t(
-                  "IZ2 brings saved company, contract and relationship records into one workspace for reviewing Kazakhstan public procurement.",
+                  "A robot detective. He shows where to start and says so when nothing is found. Leave the mouse alone for ten seconds and he falls asleep.",
                 )}
               </p>
-            </Reveal>
-            <Reveal enabled={enabled} delay={0.45} className="ov-actions">
-              <Link className="ov-cta" to="/companies">
-                {t("Find a company")} <ArrowRightIcon aria-hidden="true" />
-              </Link>
-              <Link className="ov-link" to="/clusters">
-                {t("Explore groups")} <ArrowUpRightIcon aria-hidden="true" />
-              </Link>
-            </Reveal>
-          </div>
-          <div className="ov-hero-visual about-hero-visual">
-            <EvidenceFlow />
-          </div>
-        </motion.div>
-      </section>
-
-      <Section
-        index="02"
-        label={t("Purpose")}
-        id="about-purpose-title"
-        heading={t("Give each connection its context.")}
-        accent={accent.purpose}
-        enabled={enabled}
-      >
-        <Reveal enabled={enabled} delay={0.1} className="about-purpose">
-          <p className="about-lead">
-            {t(
-              "A company record tells part of the story. IZ2 links it with contracts, shared contacts and dated sources, and keeps that evidence next to the result.",
-            )}
-          </p>
-          <p className="about-caution">
-            {t(
-              "Review priority orders follow-up work. It is not a probability of wrongdoing, and a relationship alone does not establish a violation.",
-            )}
-          </p>
-        </Reveal>
-      </Section>
-
-      <Section
-        index="03"
-        label={t("Who it is for")}
-        id="about-audience-title"
-        heading={t("Built for careful review.")}
-        accent={accent.audience}
-        enabled={enabled}
-      >
-        <div className="about-grid about-grid--3">
-          {audiences.map(({ title, text, icon: Icon }, index) => (
-            <Reveal enabled={enabled} delay={0.06 * index} key={title}>
-              <BorderGlow className="ov-card about-card">
-                <span className="about-card-icon" aria-hidden="true">
-                  <Icon size={20} />
-                </span>
-                <h3>{t(title)}</h3>
-                <p>{t(text)}</p>
-              </BorderGlow>
-            </Reveal>
-          ))}
-        </div>
-      </Section>
-
-      <Section
-        index="04"
-        label={t("How to use IZ2")}
-        id="about-how-title"
-        heading={t("Start with a company. Follow the facts.")}
-        accent={accent.how}
-        enabled={enabled}
-      >
-        <ol className="about-grid about-grid--4">
-          {reviewSteps.map(({ title, text, label, to, icon: Icon }, index) => (
-            <li key={title}>
-              <Reveal enabled={enabled} delay={0.06 * index}>
-                <BorderGlowLink
-                  to={to}
-                  className="ov-card about-card about-step"
-                >
-                  <span className="about-step-top">
-                    <span className="about-step-index">0{index + 1}</span>
-                    <span className="about-card-icon" aria-hidden="true">
-                      <Icon size={20} />
-                    </span>
-                  </span>
-                  <h3>{t(title)}</h3>
-                  <p>{t(text)}</p>
-                  <span className="about-step-link">
-                    {t(label)}
-                    <ArrowRightIcon aria-hidden="true" />
-                  </span>
-                </BorderGlowLink>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
-        <p className="about-note">
-          {t(
-            "Browsing only reads saved results; signed-in users can also save their own graph views.",
-          )}
-        </p>
-      </Section>
-
-      <Section
-        index="05"
-        label={t("Current scope")}
-        id="about-scope-title"
-        heading={t("What you can explore today.")}
-        accent={accent.scope}
-        enabled={enabled}
-      >
-        <div className="about-grid about-grid--2">
-          <Reveal enabled={enabled}>
-            <BorderGlow className="ov-card about-card about-scope">
-              <span className="about-scope-label">
-                <CircleCheckIcon size={16} /> {t("IMPLEMENTED")}
-              </span>
-              <h3>{t("Saved evidence, connected")}</h3>
-              <ul>
-                {implemented.map((item) => (
-                  <li key={item}>{t(item)}</li>
-                ))}
-              </ul>
-            </BorderGlow>
-          </Reveal>
-          <Reveal enabled={enabled} delay={0.06}>
-            <BorderGlow className="ov-card about-card about-scope about-scope--planned">
-              <span className="about-scope-label">{t("PLANNED")}</span>
-              <h3>{t("A broader verified history")}</h3>
-              <ul>
-                {planned.map((item) => (
-                  <li key={item}>{t(item)}</li>
-                ))}
-              </ul>
-            </BorderGlow>
-          </Reveal>
-        </div>
-      </Section>
-
-      <Section
-        index="06"
-        label={t("How to read the result")}
-        id="about-read-title"
-        heading={t("Keep the evidence in view.")}
-        accent={accent.read}
-        enabled={enabled}
-      >
-        <ol className="about-principles">
-          {principles.map(([title, text], index) => (
-            <li key={title}>
-              <Reveal enabled={enabled} delay={0.06 * index}>
-                <span className="about-step-index" aria-hidden="true">
-                  0{index + 1}
-                </span>
-                <h3>{t(title)}</h3>
-                <p>{t(text)}</p>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      <Section
-        index="07"
-        label={t("Project")}
-        id="about-project-title"
-        heading={t("Made to be examined.")}
-        accent={accent.project}
-        enabled={enabled}
-        className="about-project"
-      >
-        <div className="about-project-grid">
-          <Reveal enabled={enabled} delay={0.1}>
-            <p className="about-lead">
-              {t(
-                "Developed by {developer} as a thesis project at {university}.",
-                {
-                  developer: projectInfo.developer,
-                  university: projectInfo.university,
-                },
-              )}
-            </p>
-            <p className="about-note">
-              {t("The code and its documented limits are open on GitHub.")}
-            </p>
-          </Reveal>
-          <Reveal enabled={enabled} delay={0.18}>
-            <BorderGlow
-              className="ov-card about-contacts"
-              id="contacts"
-              role="group"
-              aria-label={t("Project links")}
-            >
-              <ContactRow
-                icon={FolderGit2Icon}
-                label={t("Repository")}
-                value={projectInfo.repositoryUrl.replace("https://", "")}
+            </div>
+          </Section>
+          <Section
+            id="code"
+            title={t("Code")}
+            note={t("The code and its documented limits are open on GitHub.")}
+          >
+            <div className="about-card about-code about-in">
+              <p>{projectStack.join(" · ")}</p>
+              <a
+                className="ui-button"
                 href={projectInfo.repositoryUrl}
-                external
-              />
-              <ContactRow
-                icon={MailIcon}
-                label={t("Developer")}
-                value={projectInfo.email}
-                href={`mailto:${projectInfo.email}`}
-              />
-              <ContactRow
-                icon={SendIcon}
-                label="Telegram"
-                value={`@${projectInfo.telegramUrl.split("/").pop()}`}
-                href={projectInfo.telegramUrl}
-                external
-              />
-            </BorderGlow>
-          </Reveal>
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Open GitHub")}
+              </a>
+            </div>
+          </Section>
         </div>
-      </Section>
+      </div>
     </div>
+  );
+}
+
+/** The project page inside the workspace. */
+export function About() {
+  return (
+    <div className="ui about-inside">
+      <Content />
+    </div>
+  );
+}
+
+/** The same page for guests, with the public header and footer. */
+export function PublicAbout() {
+  useI18n();
+  return (
+    <PublicPage title={t("About") + " · IZ2"}>
+      <Content />
+    </PublicPage>
   );
 }
 

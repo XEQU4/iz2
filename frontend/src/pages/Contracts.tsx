@@ -1,11 +1,9 @@
-import { ArrowRightIcon } from "lucide-react";
 import { useI18n } from "../i18n";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useApi, formatDate, formatMoney } from "../lib/api";
 import { cx, formatCompactMoney, formatShortDate } from "../lib/utils";
 import {
-  cleanName,
   companyNameParts,
   METHOD_LABELS,
   procurementMethod,
@@ -13,19 +11,12 @@ import {
 import {
   DirectorySkeleton,
   MiniBar,
-  Monogram,
   SortHeader,
   ViewToggle,
   useHeldData,
   useViewMode,
 } from "../components/design/DirectoryKit";
-import { BorderGlow } from "../components/design/BorderGlow";
-import type {
-  Company,
-  Contract,
-  ContractDetail,
-  Paginated,
-} from "../lib/types";
+import type { Company, Contract, Paginated } from "../lib/types";
 import {
   EntityPagination,
   EntityState,
@@ -39,10 +30,12 @@ import {
 } from "../components/design/DirectoryPage";
 import { Dropdown } from "../components/forms/Dropdown";
 import { SearchField } from "../components/forms/SearchField";
-import { ExternalSource } from "./CompanyDetail";
-import { useDecorationActive } from "../components/motion/useDecorationActive";
-import "./entities.css";
-import "./directory.css";
+import {
+  PanelMark,
+  RecordPanel,
+  useRecordPanel,
+} from "../components/design/RecordPanel";
+import { contractName, ContractPanel } from "./RecordPanels";
 
 function positiveId(value: string | null): string {
   return value && /^[1-9]\d*$/.test(value) ? value : "";
@@ -52,12 +45,6 @@ function dateValue(value: string | null): string {
 }
 
 /** The contract total after its latest saved amendment (never a sum of versions). */
-/** The title's accent word in each interface language. */
-const ACCENT = {
-  "en-US": "trail",
-  "ru-RU": "история",
-  "kk-KZ": "тарихы",
-} as const;
 
 export function contractTotal(contract: Contract): string {
   return contract.family_amount ?? contract.amount;
@@ -69,8 +56,7 @@ function methodText(contract: Contract): string {
 }
 
 export function Contracts() {
-  const { t, locale } = useI18n();
-  const decoration = useDecorationActive<HTMLDivElement>();
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const page = validPage(params.get("page"));
   const search = (params.get("search") || "").slice(0, 100);
@@ -122,12 +108,10 @@ export function Contracts() {
     next.delete("page");
     setParams(next);
   }
-  function updateDates() {
-    const next = new URLSearchParams(params);
-    dates.from ? next.set("date_from", dates.from) : next.delete("date_from");
-    dates.to ? next.set("date_to", dates.to) : next.delete("date_to");
-    next.delete("page");
-    setParams(next);
+  // A date applies as soon as it is complete: a year typed halfway is not.
+  function updateDate(key: "from" | "to", value: string) {
+    setDates({ ...dates, [key]: value });
+    if (!value || value >= "2000") update(`date_${key}`, value);
   }
   const filtered = !!(
     search ||
@@ -174,6 +158,10 @@ export function Contracts() {
       : []),
   ];
   const results = held.data?.results ?? [];
+  const panel = useRecordPanel(
+    results.map((contract) => contract.id),
+    path,
+  );
   const maxAmount = Math.max(
     0,
     ...results.map((contract) => Number(contractTotal(contract) ?? 0)),
@@ -182,12 +170,8 @@ export function Contracts() {
   const sort = (value: string) => update("ordering", value);
   return (
     <DirectoryPage
-      rootRef={decoration.ref}
-      decorative={decoration.active}
-      className="entity-page directory-page contracts-directory-page"
-      kicker={t("Procurement records")}
-      title={t("Every contract leaves a trail.")}
-      accent={ACCENT[locale]}
+      className="is-contracts"
+      title={t("Contracts")}
       lede={t(
         "Explore saved procurement records, their counterparties, amounts, and sources.",
       )}
@@ -210,7 +194,7 @@ export function Contracts() {
             placeholder={t("Subject, contract number or tender ID")}
             buttonLabel={t("Search")}
           />
-          <div className="dir-filters">
+          <div className="ls-filters">
             <Dropdown
               label={t("Contract ordering")}
               value={ordering}
@@ -234,12 +218,10 @@ export function Contracts() {
               ]}
             />
           </div>
-          <form
-            className="dir-filters dir-dates"
-            onSubmit={(e) => {
-              e.preventDefault();
-              updateDates();
-            }}
+          <div
+            className="ls-dates"
+            role="group"
+            aria-label={t("Contract dates")}
           >
             <label className="dir-date" htmlFor="contract-date-from">
               {t("Contract date from")}
@@ -248,7 +230,7 @@ export function Contracts() {
                 type="date"
                 value={dates.from}
                 max={dates.to || undefined}
-                onChange={(e) => setDates({ ...dates, from: e.target.value })}
+                onChange={(e) => updateDate("from", e.target.value)}
               />
             </label>
             <label className="dir-date" htmlFor="contract-date-to">
@@ -258,13 +240,10 @@ export function Contracts() {
                 type="date"
                 value={dates.to}
                 min={dates.from || undefined}
-                onChange={(e) => setDates({ ...dates, to: e.target.value })}
+                onChange={(e) => updateDate("to", e.target.value)}
               />
             </label>
-            <button className="dir-apply" type="submit">
-              {t("Apply dates")}
-            </button>
-          </form>
+          </div>
           {filtered && (
             <FilterActions
               chips={chips}
@@ -294,9 +273,7 @@ export function Contracts() {
         actions={<ViewToggle value={view} onChange={setView} />}
       />
       <section
-        className={
-          view === "list" ? "panel entity-directory" : "dir-cards-panel"
-        }
+        className={view === "list" ? "ls-card" : undefined}
         aria-label={t("Contracts")}
       >
         {firstLoad && <DirectorySkeleton view={view} />}
@@ -319,19 +296,30 @@ export function Contracts() {
             >
               {view === "list" ? (
                 <div
-                  className="table-scroll directory-results"
+                  className="ls-scroll"
                   tabIndex={0}
                   role="region"
                   aria-label={t("Contracts results")}
                 >
-                  <table
-                    className="data-table entity-table entity-contract-table"
-                    role="table"
-                  >
+                  <table className="ls-table is-contracts" role="table">
                     <thead role="rowgroup">
                       <tr role="row">
+                        <th
+                          scope="col"
+                          role="columnheader"
+                          className="dir-col-subject"
+                        >
+                          {t("Contract")}
+                        </th>
                         <th scope="col" role="columnheader">
-                          {t("Supplier → customer")}
+                          {t("Supplier")}
+                        </th>
+                        <th
+                          scope="col"
+                          role="columnheader"
+                          className="dir-col-customer"
+                        >
+                          {t("Customer")}
                         </th>
                         <SortHeader
                           label={t("Date")}
@@ -339,6 +327,7 @@ export function Contracts() {
                           ordering={ordering}
                           onSort={sort}
                           descFirst
+                          className="dir-col-date"
                         />
                         <SortHeader
                           label={t("Amount, KZT")}
@@ -356,14 +345,33 @@ export function Contracts() {
                           role="row"
                           key={contract.id}
                           className="dir-row"
+                          data-open={panel.id === contract.id || undefined}
                           style={rowStyle(index)}
                         >
+                          <td role="cell" data-label={t("Contract")}>
+                            <ContractIdentity
+                              contract={contract}
+                              onOpen={panel.toggle}
+                            />
+                          </td>
+                          <td role="cell" data-label={t("Supplier")}>
+                            <Party
+                              name={contract.supplier.name}
+                              fallback="Unnamed supplier"
+                            />
+                          </td>
                           <td
                             role="cell"
-                            data-label={t("Supplier → customer")}
-                            className="entity-contract-title"
+                            data-label={t("Customer")}
+                            className="dir-col-customer"
                           >
-                            <ContractIdentity contract={contract} />
+                            <Party
+                              name={
+                                contract.customer?.name ||
+                                contract.customer_name
+                              }
+                              fallback="Customer not recorded"
+                            />
                           </td>
                           <td
                             role="cell"
@@ -379,18 +387,7 @@ export function Contracts() {
                             data-label={t("Amount, KZT")}
                             className="entity-money"
                           >
-                            <span className="dir-metric dir-amount">
-                              <span>
-                                {formatMoney(
-                                  contractTotal(contract),
-                                  "",
-                                ).trim()}
-                              </span>
-                              <MiniBar
-                                value={Number(contractTotal(contract))}
-                                max={maxAmount}
-                              />
-                            </span>
+                            {formatMoney(contractTotal(contract), "").trim()}
                           </td>
                         </tr>
                       ))}
@@ -400,14 +397,17 @@ export function Contracts() {
               ) : (
                 <ul className="dir-cards" aria-label={t("Contracts results")}>
                   {results.map((contract, index) => (
-                    <BorderGlow
-                      as="li"
+                    <li
                       className="dir-card"
                       key={contract.id}
                       style={rowStyle(index)}
                     >
-                      <ContractCard contract={contract} max={maxAmount} />
-                    </BorderGlow>
+                      <ContractCard
+                        contract={contract}
+                        max={maxAmount}
+                        onOpen={panel.toggle}
+                      />
+                    </li>
                   ))}
                 </ul>
               )}
@@ -425,14 +425,19 @@ export function Contracts() {
           </>
         )}
       </section>
+      <RecordPanel state={panel} label={t("Contract record")}>
+        {panel.id !== null && (
+          <ContractPanel
+            id={panel.id}
+            row={results.find((contract) => contract.id === panel.id)}
+          />
+        )}
+      </RecordPanel>
     </DirectoryPage>
   );
 }
 
-/**
- * Supplier → customer as the heading; the saved title becomes a method tag
- * when it names a procurement method, or stays as the subject otherwise.
- */
+/** The procurement method, when the record names a known one. */
 function MethodTag({ contract }: { contract: Contract }) {
   const { t } = useI18n();
   const text = methodText(contract);
@@ -474,11 +479,19 @@ function ContractNumber({ contract }: { contract: Contract }) {
   );
 }
 
-/** A card: parties on top, amount and method in the body, date below. */
-function ContractCard({ contract, max }: { contract: Contract; max: number }) {
+/** A card: the subject, then the sum, the parties and the numbers. */
+function ContractCard({
+  contract,
+  max,
+  onOpen,
+}: {
+  contract: Contract;
+  max: number;
+  onOpen: (id: number) => void;
+}) {
   return (
     <>
-      <ContractIdentity contract={contract} card />
+      <ContractIdentity contract={contract} onOpen={onOpen} card />
       <div className="dir-card__body">
         <span className="dir-metric dir-amount" data-label="Amount, KZT">
           <strong title={formatMoney(contractTotal(contract))}>
@@ -486,211 +499,77 @@ function ContractCard({ contract, max }: { contract: Contract; max: number }) {
           </strong>
           <MiniBar value={Number(contractTotal(contract))} max={max} />
         </span>
-        <span className="dir-card__chips">
-          <MethodTag contract={contract} />
-          <AmendmentTag contract={contract} />
+        <span className="dir-route dir-route--quiet dir-route--stack">
+          <Party name={contract.supplier.name} fallback="Unnamed supplier" />
+          <Party
+            name={contract.customer?.name || contract.customer_name}
+            fallback="Customer not recorded"
+          />
         </span>
       </div>
-      <div className="dir-card__foot dir-card__foot--wrap">
+      <div className="dir-card__foot">
         <span className="dir-card__meta">
           <span title={formatDate(contract.contract_date)}>
             {formatShortDate(contract.contract_date)}
           </span>
           <ContractNumber contract={contract} />
         </span>
-        <ContractDetails contract={contract} />
+        <PanelMark />
       </div>
     </>
   );
 }
 
+/** What the contract is about, how it was bought and its number. */
 function ContractIdentity({
   contract,
+  onOpen,
   card = false,
 }: {
   contract: Contract;
-  /** Cards stack the parties on two lines and show the meta below. */
+  onOpen: (id: number) => void;
+  /** Cards allow two lines and show the number below. */
   card?: boolean;
 }) {
   const { t } = useI18n();
-  const text = contract.subject || contract.title || "";
-  const subject =
-    text && (contract.subject || !procurementMethod(text))
-      ? cleanName(text)
-      : null;
-  const supplier = cleanName(contract.supplier.name || "");
+  const name = contractName(contract, t);
   return (
-    <div className="dir-identity dir-contract">
-      <Monogram
-        name={companyNameParts(supplier).display || "·"}
-        organisation={supplier}
-      />
+    <button
+      type="button"
+      className="dir-identity dir-contract"
+      data-record={contract.id}
+      onClick={() => onOpen(contract.id)}
+    >
       <span>
-        {subject && (
-          <strong className="dir-ellipsis" title={text}>
-            {subject}
-          </strong>
-        )}
-        <span
+        <strong
           className={cx(
-            "dir-route",
-            subject && "dir-route--quiet",
-            card && "dir-route--stack",
+            card ? "dir-clamp" : "dir-ellipsis",
+            !contract.subject &&
+              procurementMethod(contract.title) &&
+              "dir-missing",
           )}
+          title={contract.subject || contract.title}
         >
-          <Party
-            name={contract.supplier.name}
-            id={contract.supplier.id}
-            fallback="Unnamed supplier"
-          />
-          <ArrowRightIcon className="dir-route__arrow" aria-label={t("to")} />
-          <Party
-            name={contract.customer?.name || contract.customer_name}
-            id={contract.customer?.id}
-            fallback="Customer not recorded"
-          />
+          {name}
+        </strong>
+        <span className="dir-tags">
+          <MethodTag contract={contract} />
+          <AmendmentTag contract={contract} />
+          {!card && <ContractNumber contract={contract} />}
         </span>
-        {!card && (
-          <span className="dir-tags">
-            <MethodTag contract={contract} />
-            <AmendmentTag contract={contract} />
-            <ContractNumber contract={contract} />
-            <ContractDetails contract={contract} />
-          </span>
-        )}
       </span>
-    </div>
+    </button>
   );
 }
 
 /** One party: the cleaned name without its legal form; full name as tooltip. */
-function Party({
-  name,
-  id,
-  fallback,
-}: {
-  name: string;
-  id?: number | null;
-  fallback: string;
-}) {
+function Party({ name, fallback }: { name: string; fallback: string }) {
   const { t } = useI18n();
-  if (!name)
-    return <span className="dir-party dir-missing">{t(fallback)}</span>;
-  const label = companyNameParts(name).display;
-  return id ? (
-    <Link className="dir-party" title={name} to={`/companies/${id}`}>
-      {label}
-    </Link>
-  ) : (
+  return name ? (
     <span className="dir-party" title={name}>
-      {label}
+      {companyNameParts(name).display}
     </span>
-  );
-}
-
-function ContractDetails({ contract }: { contract: Contract }) {
-  const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{t("Record details")}</summary>
-      {!contract.details_loaded && (
-        <p className="dir-missing">
-          {t(
-            "The subject has not been read from the contract card yet; the list shows the procurement method.",
-          )}
-        </p>
-      )}
-      {open && <ContractHistory id={contract.id} />}
-      <p>
-        {t("Tender ID:")}{" "}
-        <span className="entity-mono">
-          {contract.tender_id || t("not recorded")}
-        </span>
-        <br />
-        {t("Winner flag:")} {contract.winner ? t("Yes") : t("No")}
-        <br />
-        {contract.source_observation_id
-          ? t("Saved observation #{id}", {
-              id: contract.source_observation_id,
-            })
-          : t("No linked source observation")}
-      </p>
-      <ExternalSource url={contract.source_url}>
-        {t("Procurement source")}
-      </ExternalSource>
-    </details>
-  );
-}
-
-/** Versions of the contract (main contract and amendments) and its subject lines. */
-function ContractHistory({ id }: { id: number }) {
-  const { t } = useI18n();
-  const { data, loading, error } = useApi<ContractDetail>(`contracts/${id}/`);
-  if (loading && !data) return <p>{t("Reading saved records…")}</p>;
-  if (error || !data) return null;
-  const items = data.items.slice(0, 20);
-  return (
-    <>
-      {data.versions.length > 1 && (
-        <div className="contract-history">
-          <strong>{t("Contract history")}</strong>
-          <ol>
-            {data.versions.map((version) => (
-              <li key={version.id}>
-                <span>
-                  {t(
-                    version.kind === "amendment"
-                      ? "Amendment {number}"
-                      : "Main contract {number}",
-                    { number: version.contract_number },
-                  )}
-                </span>{" "}
-                <span title={formatDate(version.contract_date)}>
-                  {formatShortDate(version.contract_date)}
-                </span>{" "}
-                <span className="entity-money">
-                  {formatMoney(version.amount)}
-                </span>
-                {version.is_current_version && (
-                  <span className="dir-method">{t("current total")}</span>
-                )}
-              </li>
-            ))}
-          </ol>
-          <p className="dir-missing">
-            {t(
-              "Each amendment states the full contract amount after it; amounts are not added up.",
-            )}
-          </p>
-        </div>
-      )}
-      {!!items.length && (
-        <div className="contract-items">
-          <strong>{t("Subject lines")}</strong>
-          <ul>
-            {items.map((item) => (
-              <li key={item.position}>
-                {item.name}
-                {item.quantity && (
-                  <>
-                    {" "}
-                    · {Number(item.quantity).toLocaleString()} {item.unit}
-                  </>
-                )}
-                {item.amount && <> · {formatMoney(item.amount)}</>}
-              </li>
-            ))}
-          </ul>
-          {data.items.length > items.length && (
-            <p className="dir-missing">
-              {t("and {count} more lines", {
-                count: data.items.length - items.length,
-              })}
-            </p>
-          )}
-        </div>
-      )}
-    </>
+  ) : (
+    <span className="dir-party dir-missing">{t(fallback)}</span>
   );
 }

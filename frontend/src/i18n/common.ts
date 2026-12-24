@@ -276,7 +276,6 @@ export const commonMessages: Record<string, string> = {
   "Public procurement registry": "Реестр государственных закупок",
   "Adata company information": "Сведения о компаниях Adata",
   "State Revenue Committee": "Комитет государственных доходов",
-  "YOUR IZ2 WORKSPACE": "ВАША РАБОЧАЯ ОБЛАСТЬ IZ2",
   "Your view, saved.": "Ваш граф сохранён.",
   "Keep your graph layout in your account and reopen it on another browser or device.":
     "Сохраните раскладку графа в аккаунте и откройте её в другом браузере или на другом устройстве.",

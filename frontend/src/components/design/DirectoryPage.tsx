@@ -1,102 +1,53 @@
-import { useId, type ReactNode, type Ref } from "react";
-import { TechHeading } from "../motion/TechHeading";
-import CountUp from "../motion/CountUp";
-import { BorderGlow } from "./BorderGlow";
-import { useMotionPreferences } from "../MotionPreferences";
-import { cx } from "../../lib/utils";
+import { useId, type ReactNode } from "react";
+import { cx, formatCount } from "../../lib/utils";
 import { useI18n } from "../../i18n";
 import { InfoTip } from "./DirectoryKit";
-import "../../styles/directory-system.css";
+import "../../styles/lists.css";
 
 export interface DirectoryPageProps {
   className?: string;
-  /** Short mono line above the heading. */
-  kicker: string;
   title: string;
-  /** A word or phrase of the title shown in the accent colour. */
-  accent?: string;
   lede?: ReactNode;
-  /** Section 01: its visible title and the region's accessible name. */
+  /** The filters: their heading and the region's accessible name. */
   toolsTitle: string;
   toolsLabel: string;
-  /** Extra classes for the tools panel (Clusters keeps its own layout). */
-  toolsClassName?: string;
   tools: ReactNode;
-  /** Section 02 title (the list). */
+  /** The accessible name of the list. */
   resultsTitle: string;
   children: ReactNode;
   footnote?: ReactNode;
-  /** Ref and flag from useDecorationActive, for off-screen motion pauses. */
-  rootRef?: Ref<HTMLDivElement>;
-  decorative?: boolean;
 }
 
-/**
- * The shared directory template: a display heading with one accent word and
- * letter hover, then numbered sections (01 search and filters, 02 the list).
- */
+/** The shared list template: heading, search and filters, then the list. */
 export function DirectoryPage({
   className,
-  kicker,
   title,
-  accent,
   lede,
   toolsTitle,
   toolsLabel,
-  toolsClassName,
   tools,
   resultsTitle,
   children,
   footnote,
-  rootRef,
-  decorative,
 }: DirectoryPageProps) {
-  const { enabled } = useMotionPreferences();
   const id = useId();
   return (
-    <div
-      ref={rootRef}
-      className={cx("dir-page", className)}
-      data-decorative-active={decorative}
-    >
-      <header className="dir-head">
-        <p className="dir-kicker">
-          <span className="dir-kicker-line" aria-hidden="true" />
-          {kicker}
-        </p>
-        <TechHeading
-          as="h1"
-          className="dir-display"
-          text={title}
-          accent={accent}
-          enabled={enabled}
-        />
-        {lede && <p className="dir-lede">{lede}</p>}
+    <div className={cx("ui ls", className)}>
+      <header className="ls-head">
+        <h1>{title}</h1>
+        {lede && <p>{lede}</p>}
       </header>
-      <section
-        className="dir-section dir-section--tools"
-        aria-labelledby={`${id}-tools`}
-      >
-        <div className="dir-label" id={`${id}-tools`}>
-          <span className="dir-index">01</span>
-          {toolsTitle}
-        </div>
-        <BorderGlow
-          className={cx("panel dir-tools", toolsClassName)}
-          role="region"
-          aria-label={toolsLabel}
-        >
-          {tools}
-        </BorderGlow>
+      <section className="ls-tools" aria-label={toolsLabel}>
+        <h2 className="sr-only">{toolsTitle}</h2>
+        {tools}
       </section>
-      <section className="dir-section" aria-labelledby={`${id}-results`}>
-        <div className="dir-label" id={`${id}-results`}>
-          <span className="dir-index">02</span>
+      <section className="ls-results" aria-labelledby={`${id}-results`}>
+        <span className="sr-only" id={`${id}-results`}>
           {resultsTitle}
-        </div>
+        </span>
         {children}
       </section>
-      {footnote && <p className="dir-footnote">{footnote}</p>}
+      {footnote && <p className="ls-footnote">{footnote}</p>}
     </div>
   );
 }
@@ -120,15 +71,15 @@ export function DirectoryResultsHead({
 }) {
   const { t } = useI18n();
   return (
-    <div className="dir-results-head">
+    <div className="ls-results-head">
       <div>
-        <div className="dir-results-title">
+        <div className="ls-results-title">
           <div aria-live="polite" role="status">
             <h2>
-              {title}{" "}
+              <span className="sr-only">{title} </span>
               {typeof count === "number" && (
-                <span className="dir-count">
-                  <CountUp value={count} />
+                <span>
+                  {t("Found: {count}", { count: formatCount(count) })}
                 </span>
               )}
             </h2>
@@ -137,7 +88,7 @@ export function DirectoryResultsHead({
           {note && <InfoTip label={t("About this list")} text={note} />}
         </div>
       </div>
-      {actions && <div className="dir-results-actions">{actions}</div>}
+      {actions}
     </div>
   );
 }

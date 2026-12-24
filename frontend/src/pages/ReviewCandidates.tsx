@@ -12,7 +12,6 @@ import {
 } from "../components/design/DirectoryPage";
 import { Dropdown } from "../components/forms/Dropdown";
 import { SearchField } from "../components/forms/SearchField";
-import { useDecorationActive } from "../components/motion/useDecorationActive";
 import {
   EntityPagination,
   EntityState,
@@ -20,8 +19,6 @@ import {
   rowStyle,
   validPage,
 } from "./Companies";
-import "./entities.css";
-import "./directory.css";
 
 const CONTACT_LABELS = {
   address: "Shared address",
@@ -33,16 +30,9 @@ const CONTACT_LABELS = {
  * Shared contacts below the group rule. They are listed for manual review
  * only: no review priority, no group, and no claim of affiliation.
  */
-/** The title's accent word in each interface language. */
-const ACCENT = {
-  "en-US": "review",
-  "ru-RU": "проверку",
-  "kk-KZ": "Тексеруге",
-} as const;
 
 export function ReviewCandidates() {
-  const { t, locale } = useI18n();
-  const decoration = useDecorationActive<HTMLDivElement>();
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const page = validPage(params.get("page"));
   const search = (params.get("search") || "").slice(0, 100);
@@ -75,12 +65,8 @@ export function ReviewCandidates() {
   const results = held.data?.results ?? [];
   return (
     <DirectoryPage
-      rootRef={decoration.ref}
-      decorative={decoration.active}
-      className="entity-page directory-page candidates-directory-page"
-      kicker={t("Weak signals")}
-      title={t("Candidates for review.")}
-      accent={ACCENT[locale]}
+      className="is-candidates"
+      title={t("Candidates")}
       lede={
         <>
           {t(
@@ -106,7 +92,7 @@ export function ReviewCandidates() {
             placeholder={t("Company, BIN or contact")}
             buttonLabel={t("Search")}
           />
-          <div className="dir-filters">
+          <div className="ls-filters">
             <Dropdown
               label={t("Contact type")}
               value={kind}
@@ -148,7 +134,7 @@ export function ReviewCandidates() {
         status={loading ? t("Reading saved records…") : null}
         note={t("Weak signal: listed for manual checking only.")}
       />
-      <section className="dir-cards-panel" aria-label={t("Candidate list")}>
+      <section aria-label={t("Candidate list")}>
         <EntityState
           loading={loading && !held.data}
           error={error}

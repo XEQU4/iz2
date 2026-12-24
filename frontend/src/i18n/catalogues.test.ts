@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { commonMessages } from "./common";
 import { entityMessages } from "./entities";
 import { graphMessages } from "./graph";
+import { landingMessages } from "./landing";
 import { shellMessages } from "./shell";
 import { commonMessagesKk } from "./kk/common";
 import { entityMessagesKk } from "./kk/entities";
 import { graphMessagesKk } from "./kk/graph";
+import { landingMessagesKk } from "./kk/landing";
 import { shellMessagesKk } from "./kk/shell";
 import { catalogues, setLanguage, translate } from ".";
 import { FINDING_LABELS, findingLabel } from "../lib/evidenceLabels";
@@ -16,6 +18,7 @@ const PAIRS = [
   ["entities", entityMessages, entityMessagesKk],
   ["graph", graphMessages, graphMessagesKk],
   ["shell", shellMessages, shellMessagesKk],
+  ["landing", landingMessages, landingMessagesKk],
 ] as const;
 
 const placeholders = (text: string) =>

@@ -295,15 +295,16 @@ export function GroupMiniGraph({
           {layout.edges.map((edge, index) => {
             const from = position.get(edge.from)!;
             const to = position.get(edge.to)!;
+            const middle = [
+              (from.x + to.x) / 2 - (to.y - from.y) * 0.17,
+              (from.y + to.y) / 2 + (to.x - from.x) * 0.17,
+            ];
             return (
-              <line
+              <path
                 key={edge.id}
                 className={`gd-mini-edge tone-${edge.tone}`}
                 style={{ "--i": index } as CSSProperties}
-                x1={from.x}
-                y1={from.y}
-                x2={to.x}
-                y2={to.y}
+                d={`M${from.x},${from.y} Q${middle[0]},${middle[1]} ${to.x},${to.y}`}
                 pathLength={1}
               />
             );
@@ -321,17 +322,21 @@ export function GroupMiniGraph({
                 } as CSSProperties
               }
             >
-              <circle
-                cx={node.x}
-                cy={node.y}
-                r={
-                  node.kind === "company"
-                    ? 5.2
-                    : node.kind === "hub"
-                      ? 4.2
-                      : 3.2
-                }
-              />
+              {node.kind === "company" ? (
+                <rect
+                  x={node.x - 5.5}
+                  y={node.y - 5.5}
+                  width={11}
+                  height={11}
+                  rx={3.2}
+                />
+              ) : (
+                <circle
+                  cx={node.x}
+                  cy={node.y}
+                  r={node.kind === "person" ? 6.5 : 5}
+                />
+              )}
             </g>
           ))}
         </g>

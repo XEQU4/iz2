@@ -1,0 +1,82 @@
+.live-graph {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.live-graph canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.live-graph-tools {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  border-radius: 12px;
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-surface) 70%, transparent);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--c-ink) 9%, transparent),
+    0 6px 18px -8px rgb(0 0 0 / 0.35);
+}
+.live-graph-tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.1s ease-out,
+    background 0.15s;
+}
+.live-graph-tools button:active {
+  transform: scale(0.92);
+}
+.live-graph-tools svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  .live-graph-tools button:hover {
+    background: var(--c-soft);
+  }
+}
+@media (pointer: coarse) {
+  .live-graph-tools button {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* On a phone the buttons have their own line; over the map they hid groups. */
+@media (max-width: 760px) {
+  .live-graph:has(.live-graph-tools) canvas {
+    height: calc(100% - 64px);
+  }
+  .live-graph-tools {
+    top: auto;
+    right: 50%;
+    bottom: 8px;
+    flex-direction: row;
+    translate: 50% 0;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .live-graph-tools {
+    background: var(--c-surface);
+    backdrop-filter: none;
+  }
+}

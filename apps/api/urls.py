@@ -8,7 +8,7 @@ from .registration import (ConfirmView, PasswordResetConfirmView, PasswordResetR
                            ResendConfirmationView, ResendFromLinkView)
 from .candidates import ReviewCandidateListView
 from .contract_layer import ContractLayerView
-from .overview import OverviewView
+from .overview import ContractMonthsView, OverviewView
 from .sessions import AccountSessionsView, RevokeOtherSessionsView
 from .auth import SessionView, LoginView, LogoutView
 from .common import ApiView
@@ -35,6 +35,7 @@ class UnknownApiView(ApiView):
 
 urlpatterns = [
     path('overview/', OverviewView.as_view(), name='overview'),
+    path('overview/contract-months/', ContractMonthsView.as_view(), name='overview-contract-months'),
     path('session/', SessionView.as_view(), name='session'),
     path('session/login/', LoginView.as_view(), name='session-login'),
     path('session/logout/', LogoutView.as_view(), name='session-logout'),

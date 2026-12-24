@@ -1,5 +1,4 @@
 import {
-  BookOpenTextIcon,
   BookmarkIcon,
   ChevronDownIcon,
   CircleHelpIcon,
@@ -15,17 +14,22 @@ import {
   ScanIcon,
   SearchIcon,
   XIcon,
-  ZapIcon,
   ZoomInIcon,
   ZoomOutIcon,
+  BriefcaseBusinessIcon,
+  FileSignatureIcon,
+  MailIcon,
+  MapPinIcon,
+  SmartphoneIcon,
+  UserIcon,
+  SlidersHorizontalIcon,
+  type LucideIcon,
 } from "lucide-react";
-import { SpotlightSurface } from "./design/SpotlightSurface";
 import { useI18n, translate, type MessageValues } from "../i18n";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import { apiFetch, ApiError, getJson, queryPath } from "../lib/api";
 import {
-  composedByModel,
   displayedDocument,
   explanationLanguageNote,
   SAVED_EXPLANATION_ID,
@@ -41,6 +45,7 @@ import type {
   ViewPayload,
 } from "../lib/types";
 import { useSession } from "./Session";
+import { Popover } from "./controls/Popover";
 import {
   edgeValueText,
   findingLabel,
@@ -52,10 +57,8 @@ import {
   formatMoney,
   formatTextAmounts,
 } from "../lib/utils";
-import { Badge } from "./ui";
 import { useDecorationActive } from "./motion/useDecorationActive";
 import "./graph.css";
-import "./graph-visuals.css";
 
 /** A plain strength label for one saved edge; the exact value stays in the inspector. */
 function edgeStrength(confidence: string) {
@@ -520,24 +523,32 @@ export const EDGE_LABEL_STOPS = [0.5, 0.38, 0.62, 0.28, 0.72] as const;
 export const CARD_GAP = 6;
 /** Stages narrower than this shorten node names to NARROW_NAME_LIMIT characters. */
 export const NARROW_STAGE = 520;
+/** Space between a node and the name under it. */
+const CARD_DROP = 5;
 export const NARROW_NAME_LIMIT = 20;
 
-const HALO_COLOURS = [
-  ["company", "#3b82f6"],
-  ["person", "#a78bfa"],
-  ["address", "#fbbf24"],
-  ["phone", "#2dd4bf"],
-  ["email", "#f472b6"],
-  ["contact", "#38bdf8"],
-  ["customer", "#9aa3ae"],
-] as const;
+/** Icons on the nodes, drawn on a 24 x 24 grid like the rest of the interface. */
+const NODE_ICONS: Record<string, string> = {
+  company:
+    "M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M2 21h20M8 8h3M8 12h3M8 16h3",
+  person: "M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  address:
+    "M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5a2.5 2.5 0 0 0 0 5z",
+  phone:
+    "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2",
+  email:
+    "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM3.5 7.5L12 13l8.5-5.5",
+  customer: "M12 3l8 5H4zM6 8v9M10 8v9M14 8v9M18 8v9M4 20h16",
+};
 
-function hexagon(r: number): string {
-  const points = Array.from({ length: 6 }, (_, index) => {
-    const angle = (Math.PI / 3) * index - Math.PI / 2;
-    return `${(Math.cos(angle) * r).toFixed(2)},${(Math.sin(angle) * r).toFixed(2)}`;
-  });
-  return `M${points.join("L")}Z`;
+/** Companies and customers are rounded squares, shared facts are circles. */
+function squarePath(r: number): string {
+  const side = r * 0.9,
+    corner = side * 0.56,
+    edge = 2 * (side - corner);
+  const turn = (x: number, y: number) =>
+    `a${corner.toFixed(2)},${corner.toFixed(2)} 0 0 1 ${x.toFixed(2)},${y.toFixed(2)}`;
+  return `M${(corner - side).toFixed(2)},${(-side).toFixed(2)}h${edge.toFixed(2)}${turn(corner, corner)}v${edge.toFixed(2)}${turn(-corner, corner)}h${(-edge).toFixed(2)}${turn(-corner, -corner)}v${(-edge).toFixed(2)}${turn(corner, -corner)}z`;
 }
 
 function circlePath(r: number): string {
@@ -563,14 +574,18 @@ function nodeName(node: GraphNode): string {
     : node.name;
 }
 
+/** Catalogue words in capitals read as a caption; only the first letter stays. */
+const caption = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+
 function nodeMeta(node: GraphNode): string {
   if (node.kind === "customer")
-    return `${translate("CUSTOMER")} · ${translate("BIN")} ${node.bin ?? translate("unknown")}`;
+    return `${caption(translate("CUSTOMER"))} · ${translate("BIN")} ${node.bin ?? translate("unknown")}`;
   return node.kind === "company"
     ? `${translate("BIN")} ${node.bin ?? translate("unknown")}`
     : node.kind === "person"
-      ? translate("IDENTITY VERIFIED")
-      : `${translate(node.contact_type ?? "contact").toUpperCase()} · ${translate("WEAK EVIDENCE")}`;
+      ? caption(translate("IDENTITY VERIFIED"))
+      : `${caption(translate(node.contact_type ?? "contact"))} · ${translate("WEAK EVIDENCE").toLowerCase()}`;
 }
 
 function labelCardWidth(name: string, meta: string): number {
@@ -586,11 +601,11 @@ function labelCardWidth(name: string, meta: string): number {
   );
 }
 
-/** Height kept free at the top of the canvas for the title and the legend strip. */
-export const GRAPH_OVERLAY_TOP = 104;
+/** Height kept free at the top of the canvas for the legend. */
+export const GRAPH_OVERLAY_TOP = 60;
 /** Height kept free at the bottom of the canvas for the view controls. */
 export const GRAPH_CONTROLS_RESERVE = 56;
-/** Space kept around node shapes (and their glow) when fitting. */
+/** Space kept around node shapes when fitting. */
 export const FIT_MARGIN = 36;
 /** Small groups stay at a readable size instead of filling the canvas. */
 export const FIT_MAX_SCALE = 1.6;
@@ -600,7 +615,7 @@ export const SAVED_VIEW_MIN_FIT_SHARE = 0.5;
 export const SAVED_VIEW_FIT_NODES = 12;
 /**
  * Above this size the graph drops decoration that costs more than it shows:
- * node halos and auras, glow filters, the intro and the quadratic label force
+ * the intro and the quadratic label force
  * (circles still collide). Particles then run only for the focused neighbourhood.
  */
 export const LARGE_GRAPH_NODES = 200;
@@ -611,6 +626,8 @@ const LABEL_FORCE_NODES = LARGE_GRAPH_NODES;
 export const INTRO_MS = 400;
 /** Edges carrying a moving particle when every edge would be too many. */
 const PARTICLE_LIMIT = 160;
+/** How far a link bows out, as a share of its length; the live graphs use the same. */
+const LINK_BEND = 0.17;
 const WEAK_TYPES = ["address", "phone", "email"];
 /** Point at t on the quadratic curve used for every relationship line. */
 export function curvePoint(
@@ -626,29 +643,29 @@ export function curvePoint(
 
 /**
  * Keeps node + label-card rectangles apart. Each node spans [x - left, x + right]
- * by [y - half, y + half]; overlapping pairs are pushed apart along the axis of
+ * by [y - up, y + down] (down defaults to up); overlapping pairs are pushed apart along the axis of
  * smaller overlap, mostly vertically, so cards stack instead of covering nodes.
  */
 export function labelCollision<N extends d3.SimulationNodeDatum>(
   items: N[],
-  extent: (node: N) => [left: number, right: number, half: number],
+  extent: (node: N) => [left: number, right: number, up: number, down?: number],
 ) {
-  let boxes: [number, number, number][] = [];
+  let boxes: [number, number, number, number?][] = [];
   const force = (alpha: number) => {
     if (items.length > LABEL_FORCE_NODES) return;
     for (let i = 0; i < items.length; i++)
       for (let j = i + 1; j < items.length; j++) {
         const a = items[i],
           b = items[j];
-        const [al, ar, ah] = boxes[i],
-          [bl, br, bh] = boxes[j];
+        const [al, ar, au, ad = au] = boxes[i],
+          [bl, br, bu, bd = bu] = boxes[j];
         const ax = a.x ?? 0,
           ay = a.y ?? 0,
           bx = b.x ?? 0,
           by = b.y ?? 0;
         const overlapX =
             Math.min(ax + ar, bx + br) - Math.max(ax - al, bx - bl),
-          overlapY = Math.min(ay + ah, by + bh) - Math.max(ay - ah, by - bh);
+          overlapY = Math.min(ay + ad, by + bd) - Math.max(ay - au, by - bu);
         if (overlapX <= 0 || overlapY <= 0) continue;
         if (overlapY < overlapX * 1.5) {
           const shift = (overlapY / 2 + 2) * alpha * (by >= ay ? 1 : -1);
@@ -687,6 +704,8 @@ const EXPORT_STYLES = [
   "stroke-opacity",
   "stroke-dasharray",
   "stroke-linecap",
+  "stroke-linejoin",
+  "paint-order",
   "opacity",
   "font-family",
   "font-size",
@@ -745,17 +764,21 @@ export function graphSvgMarkup(
   copy.setAttribute("width", String(w));
   copy.setAttribute("height", String(h + footer));
   copy.setAttribute("viewBox", `0 0 ${w} ${h + footer}`);
+  // The file keeps the palette of the screen it was saved from.
+  const palette = window.getComputedStyle(source);
+  const colour = (name: string, fallback: string) =>
+    palette.getPropertyValue(name).trim() || fallback;
   const background = document.createElementNS(namespace, "rect");
   background.setAttribute("width", "100%");
   background.setAttribute("height", "100%");
-  background.setAttribute("fill", "#070c18");
+  background.setAttribute("fill", colour("--c-bg", "#ffffff"));
   copy.insertBefore(background, copy.firstChild);
   notes.forEach((note, index) => {
     const text = document.createElementNS(namespace, "text");
     text.setAttribute("x", "16");
     text.setAttribute("y", String(h + 20 + index * 16));
-    text.setAttribute("fill", "#a8b0bd");
-    text.setAttribute("font-family", "IBM Plex Mono, monospace");
+    text.setAttribute("fill", colour("--c-muted", "#5c6165"));
+    text.setAttribute("font-family", "Onest, sans-serif");
     text.setAttribute("font-size", "11");
     text.textContent = note;
     copy.append(text);
@@ -847,11 +870,18 @@ function mountGraph(
     container.clientWidth > 0 && container.clientWidth < NARROW_STAGE
       ? NARROW_NAME_LIMIT
       : 30;
+  // There a name stands under its node: beside it, it would take most of the
+  // width and leave the nodes a narrow column.
+  const below = nameLimit === NARROW_NAME_LIMIT && !large;
   const cardName = (node: Node) => shortName(nodeName(node), nameLimit);
   // Rendered name widths, where the browser can measure text: the character
   // estimate is short for wide letters such as bold Cyrillic capitals.
   const nameWidths = new Map<string, number>();
   function cardWidth(node: Node) {
+    if (below)
+      return (
+        (nameWidths.get(node.id) ?? Array.from(cardName(node)).length * 7.6) + 8
+      );
     let meta = nodeMeta(node);
     if (listed(node)) meta += ` · ${translate("REGISTER")}`;
     if (kgdListed(node)) meta += ` · ${translate("KGD")}`;
@@ -859,6 +889,36 @@ function mountGraph(
     const measured = nameWidths.get(node.id);
     return measured ? Math.max(estimate, Math.ceil(measured) + 24) : estimate;
   }
+  const cardHeight = below ? 20 : 40;
+  /** How far a node with its name card, drawn at `scale`, reaches each way. */
+  function reach(
+    node: Node,
+    scale: number,
+    ring = 0,
+  ): [left: number, right: number, up: number, down: number] {
+    const r = radius(node),
+      edge = r + ring,
+      w = cardWidth(node) * scale,
+      h = cardHeight * scale;
+    return below
+      ? [
+          Math.max(edge, w / 2),
+          Math.max(edge, w / 2),
+          edge,
+          Math.max(edge, r + CARD_DROP + h),
+        ]
+      : [
+          edge,
+          Math.max(edge, r + 10 + w),
+          Math.max(edge, h / 2),
+          Math.max(edge, h / 2),
+        ];
+  }
+  const cardTransform = (node: Node, scale: number) =>
+    (below
+      ? `translate(${(-cardWidth(node) * scale) / 2},${radius(node) + CARD_DROP + (cardHeight * scale) / 2})`
+      : `translate(${radius(node) + 10},0)`) +
+    (scale === 1 ? "" : ` scale(${scale})`);
   // Name cards are drawn this many times larger when the camera zooms out
   // (labelScaleFor); the layout and Fit keep room for that size.
   let cardScale = 1;
@@ -879,28 +939,6 @@ function mountGraph(
       "aria-label",
       translate("Companies, verified people and shared contacts"),
     );
-  const defs = svg.append("defs");
-  const suffix = response.snapshot_id ?? "empty";
-  for (const [kind, colour] of HALO_COLOURS) {
-    const gradient = defs
-      .append("radialGradient")
-      .attr("id", `graph-halo-${kind}-${suffix}`);
-    gradient
-      .append("stop")
-      .attr("offset", "0%")
-      .attr("stop-color", colour)
-      .attr("stop-opacity", 0.55);
-    gradient
-      .append("stop")
-      .attr("offset", "45%")
-      .attr("stop-color", colour)
-      .attr("stop-opacity", 0.16);
-    gradient
-      .append("stop")
-      .attr("offset", "100%")
-      .attr("stop-color", colour)
-      .attr("stop-opacity", 0);
-  }
   // Size follows the number of saved relationships; the busiest node is the hub.
   const degree = new Map<string, number>();
   for (const edge of links.filter((item) => item.type !== "contract"))
@@ -928,10 +966,10 @@ function mountGraph(
   );
   const radius = (node: Node) => {
     const links = degree.get(node.id) ?? 0;
-    if (node.kind === "customer") return 14;
+    if (node.kind === "customer") return 16;
     return node.kind === "contact"
-      ? 8 + Math.min(4, Math.sqrt(links) * 1.5)
-      : (node.kind === "company" ? 20 : 16) +
+      ? 14 + Math.min(4, Math.sqrt(links) * 1.5)
+      : (node.kind === "company" ? 20 : 19) +
           Math.min(12, Math.sqrt(links) * 2.6) +
           (hubs.has(node.id) ? 5 : 0);
   };
@@ -967,11 +1005,7 @@ function mountGraph(
     scheduleDeclutter();
     groups
       .select<SVGGElement>(".node-label")
-      .attr(
-        "transform",
-        (node) =>
-          `translate(${radius(node) + 10},0)${next === 1 ? "" : ` scale(${next})`}`,
-      );
+      .attr("transform", (node) => cardTransform(node, next));
   }
   svg.call(zoom).on("dblclick.zoom", null);
   const line = layer
@@ -1037,7 +1071,7 @@ function mountGraph(
     .data(links)
     .join("circle")
     .attr("class", (edge) => `graph-particle edge-${edge.type}`)
-    .attr("r", (edge) => (WEAK_TYPES.includes(edge.type) ? 1.8 : 2.4))
+    .attr("r", (edge) => (WEAK_TYPES.includes(edge.type) ? 2.2 : 3.4))
     .style("display", "none");
   const edgeLabel = layer
     .append("g")
@@ -1101,7 +1135,7 @@ function mountGraph(
       report(node.pinned ? "Node pinned." : "Node unpinned.");
     })
     .on("mouseover", (event: MouseEvent, node) =>
-      showTooltip(event, `${translate(node.kind)}: ${node.name}`),
+      showTooltip(event, `${translate(node.kind)}: ${nodeName(node)}`),
     )
     .on("mouseout", () => tooltip.style("display", "none"))
     // Hover or keyboard focus lights the node, its neighbours and their lines.
@@ -1111,30 +1145,18 @@ function mountGraph(
     // The group's transform carries the saved position; the body may animate.
     const group = d3.select(this).append("g").attr("class", "node-body");
     const r = radius(node);
-    const outline = node.kind === "company" ? hexagon(r) : circlePath(r);
-    const halo =
-      node.kind === "contact" ? (node.contact_type ?? "contact") : node.kind;
-    if (!large) {
-      group
-        .append("circle")
-        .attr("r", r * (node.kind === "contact" ? 2.6 : 2.9))
-        .attr("class", "node-halo")
-        .attr("fill", `url(#graph-halo-${halo}-${suffix})`);
-      group
-        .append("circle")
-        .attr("r", r + 7)
-        .attr("class", "node-aura");
-    }
+    const square = node.kind === "company" || node.kind === "customer";
+    const outline = square ? squarePath : circlePath;
     // Flag rings: register (inner) and KGD lists (outer); text in the card
     // and the accessible name carries the same facts.
     if (node.kind === "company") {
       group
-        .append("circle")
-        .attr("r", r + 5)
+        .append("path")
+        .attr("d", outline(r + 5))
         .attr("class", "node-flag-ring ring-register");
       group
-        .append("circle")
-        .attr("r", r + 9)
+        .append("path")
+        .attr("d", outline(r + 9))
         .attr("class", "node-flag-ring ring-kgd");
     }
     // A wider transparent target keeps small nodes easy to click and drag.
@@ -1142,12 +1164,15 @@ function mountGraph(
       .append("circle")
       .attr("r", Math.max(r + 6, 16))
       .attr("class", "node-hit");
-    group.append("path").attr("d", outline).attr("class", "node-shape");
-    group
+    const figure = group.append("g").attr("class", "node-figure");
+    figure.append("path").attr("d", outline(r)).attr("class", "node-shape");
+    const size = (r * 0.62) / 12;
+    figure
       .append("path")
+      .attr("d", NODE_ICONS[node.contact_type ?? node.kind] ?? "")
       .attr(
-        "d",
-        node.kind === "company" ? hexagon(r * 0.52) : circlePath(r * 0.46),
+        "transform",
+        `translate(${-12 * size},${-12 * size}) scale(${size})`,
       )
       .attr("class", "node-core");
     group
@@ -1161,22 +1186,24 @@ function mountGraph(
       .append("g")
       .attr("class", "node-label")
       .attr("aria-hidden", "true")
-      .attr("transform", `translate(${r + 10},0)`);
+      .attr("transform", cardTransform(node, 1));
     const name = cardName(node);
     card
       .append("rect")
       .attr("class", "node-label-box")
       .attr("x", 0)
-      .attr("y", -20)
+      .attr("y", -cardHeight / 2)
       .attr("width", cardWidth(node))
-      .attr("height", 40)
+      .attr("height", cardHeight)
       .attr("rx", 7);
     card
       .append("text")
       .attr("class", "node-name")
-      .attr("x", 11)
-      .attr("y", -3)
+      .attr("x", below ? 4 : 11)
+      .attr("y", below ? 5 : -3)
       .text(name);
+    // The second line is in the node's panel.
+    if (below) return;
     const metaLine = card
       .append("text")
       .attr("class", "node-meta")
@@ -1208,7 +1235,14 @@ function mountGraph(
           : 0;
       if (width > 0) nameWidths.set(node.id, width);
     });
+    sizeCards();
+  }
+  function sizeCards() {
     groups.select(".node-label-box").attr("width", cardWidth);
+    if (below)
+      groups
+        .select<SVGGElement>(".node-label")
+        .attr("transform", (node) => cardTransform(node, labelScale));
   }
   measureNames();
   const simulation = d3
@@ -1239,14 +1273,14 @@ function mountGraph(
       large
         ? null
         : labelCollision(nodes, (node) => {
-            // The node's flag rings reach r + 9; the card starts at r + 10 and
-            // is drawn at cardScale. CARD_GAP keeps them visibly apart.
-            const r = radius(node),
-              ring = r + 9;
+            // The node's flag rings reach r + 9; CARD_GAP keeps the boxes
+            // visibly apart.
+            const [left, right, up, down] = reach(node, cardScale, 9);
             return [
-              ring + CARD_GAP,
-              Math.max(ring, r + 10 + cardWidth(node) * cardScale) + CARD_GAP,
-              Math.max(ring, 20 * cardScale) + CARD_GAP,
+              left + CARD_GAP,
+              right + CARD_GAP,
+              up + CARD_GAP,
+              down + CARD_GAP,
             ];
           }),
     )
@@ -1295,6 +1329,16 @@ function mountGraph(
         initialize?: (items: Node[]) => void;
       } | null;
       force?.initialize?.(nodes);
+    }
+    // A wide layout lies across a portrait stage: turn it.
+    const shape = boundsAt(1);
+    if (
+      (shape.maxX - shape.minX) / (shape.maxY - shape.minY) >
+        (width / usable) * 1.2 &&
+      nodes.every((node) => node.fx == null && node.fy == null)
+    ) {
+      for (const node of nodes) [node.x, node.y] = [nodeY(node), nodeX(node)];
+      separateCards();
     }
     let best = 0,
       stalled = 0;
@@ -1416,18 +1460,34 @@ function mountGraph(
       .style("top", Math.max(8, event.clientY - bounds.top + 12) + "px")
       .style("display", "block");
   }
+  // Links between the same two nodes bend to different sides and further out.
+  const bends = new Map<string, number>();
+  const seenPairs = new Map<string, number>();
+  for (const edge of links) {
+    const from = idOf(edge.source),
+      to = idOf(edge.target);
+    const pair = from < to ? `${from}|${to}` : `${to}|${from}`;
+    const place = seenPairs.get(pair) ?? 0;
+    seenPairs.set(pair, place + 1);
+    const side = (place % 2 ? -1 : 1) * (from < to ? 1 : -1);
+    bends.set(edge.id, side * LINK_BEND * (1 + Math.floor(place / 2)));
+  }
   /** Control points of the quadratic curve drawn for an edge. */
   function curve(edge: Edge): number[] {
     const a = edge.source as Node,
       b = edge.target as Node,
-      offset = edge.type === "owner" ? 35 : 0;
+      bend = bends.get(edge.id) ?? 0,
+      ax = nodeX(a),
+      ay = nodeY(a),
+      bx = nodeX(b),
+      by = nodeY(b);
     return [
-      nodeX(a),
-      nodeY(a),
-      (nodeX(a) + nodeX(b)) / 2 + offset,
-      (nodeY(a) + nodeY(b)) / 2 - offset,
-      nodeX(b),
-      nodeY(b),
+      ax,
+      ay,
+      (ax + bx) / 2 - (by - ay) * bend,
+      (ay + by) / 2 + (bx - ax) * bend,
+      bx,
+      by,
     ];
   }
   const pathFor = (edge: Edge) => {
@@ -1518,6 +1578,7 @@ function mountGraph(
         // so a label never touches them.
         const r = radius(node) + 9,
           w = cardWidth(node) * labelScale,
+          h = cardHeight * labelScale,
           x = nodeX(node),
           y = nodeY(node);
         return [
@@ -1532,10 +1593,10 @@ function mountGraph(
           },
           {
             id: `card:${node.id}`,
-            x: x + radius(node) + 10 + w / 2,
-            y,
+            x: below ? x : x + radius(node) + 10 + w / 2,
+            y: below ? y + radius(node) + CARD_DROP + h / 2 : y,
             w: w + CARD_GAP,
-            h: 40 * labelScale + CARD_GAP,
+            h: h + CARD_GAP,
             priority: 0,
             fixed: true,
           },
@@ -1845,7 +1906,7 @@ function mountGraph(
   function button(text: string, action: () => void) {
     const element = add("button", text) as HTMLButtonElement;
     element.type = "button";
-    element.className = "button button-quiet graph-inspector-action";
+    element.className = "graph-inspector-action";
     const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     arrow.setAttribute("viewBox", "0 0 16 16");
     arrow.setAttribute("aria-hidden", "true");
@@ -1877,7 +1938,7 @@ function mountGraph(
       add("h3", translate("Contracts"));
       add(
         "p",
-        `${byId.get(idOf(edge.source))!.name} → ${byId.get(idOf(edge.target))!.name}`,
+        `${nodeName(byId.get(idOf(edge.source))!)} → ${nodeName(byId.get(idOf(edge.target))!)}`,
       );
       fact(translate("Contracts"), formatCount(edge.contracts ?? 0));
       fact(translate("Total amount"), formatMoney(edge.amount ?? null));
@@ -1896,7 +1957,7 @@ function mountGraph(
     add("h3", translate(edge.type[0].toUpperCase() + edge.type.slice(1)));
     add(
       "p",
-      `${byId.get(idOf(edge.source))!.name} → ${byId.get(idOf(edge.target))!.name}`,
+      `${nodeName(byId.get(idOf(edge.source))!)} → ${nodeName(byId.get(idOf(edge.target))!)}`,
     );
     add(
       "p",
@@ -2010,7 +2071,9 @@ function mountGraph(
               "Path ({count} relationships): {path}. This is a path, not a direct company relationship.",
               {
                 count: path.edges.length,
-                path: path.nodes.map((key) => byId.get(key)!.name).join(" → "),
+                path: path.nodes
+                  .map((key) => nodeName(byId.get(key)!))
+                  .join(" → "),
               },
             )
           : translate("No path under the current filters."),
@@ -2041,7 +2104,7 @@ function mountGraph(
     directHeading.className = "graph-inspector-section";
     for (const item of direct)
       button(
-        `${translate(item.edge.type)} → ${byId.get(item.node)!.name}`,
+        `${translate(item.edge.type)} → ${nodeName(byId.get(item.node)!)}`,
         () => inspectEdge(item.edge),
       );
     if (node.kind === "company" && related.size) {
@@ -2094,28 +2157,21 @@ function mountGraph(
   }
   /** World bounds of the nodes and their name cards drawn at `scale`. */
   function boundsAt(scale: number) {
+    const boxes = nodes.map((node) => {
+      const [left, right, up, down] = reach(node, scale);
+      return [
+        nodeX(node) - left,
+        nodeX(node) + right,
+        nodeY(node) - up,
+        nodeY(node) + down,
+      ];
+    });
+    const side = below ? 14 : FIT_MARGIN;
     return {
-      minX:
-        Math.min(...nodes.map((node) => nodeX(node) - radius(node))) -
-        FIT_MARGIN,
-      maxX:
-        Math.max(
-          ...nodes.map(
-            (node) => nodeX(node) + radius(node) + 10 + cardWidth(node) * scale,
-          ),
-        ) + 20,
-      minY:
-        Math.min(
-          ...nodes.map(
-            (node) => nodeY(node) - Math.max(radius(node), 20 * scale),
-          ),
-        ) - FIT_MARGIN,
-      maxY:
-        Math.max(
-          ...nodes.map(
-            (node) => nodeY(node) + Math.max(radius(node), 20 * scale),
-          ),
-        ) + FIT_MARGIN,
+      minX: Math.min(...boxes.map((box) => box[0])) - side,
+      maxX: Math.max(...boxes.map((box) => box[1])) + (below ? side : 20),
+      minY: Math.min(...boxes.map((box) => box[2])) - side,
+      maxY: Math.max(...boxes.map((box) => box[3])) + side,
     };
   }
   function fitTransform() {
@@ -2501,7 +2557,7 @@ function mountGraph(
       groups.select(".node-flag").text(` · ${translate("REGISTER")}`);
       groups.select(".node-flag-kgd").text(` · ${translate("KGD")}`);
       groups.select(".node-meta-text").text(nodeMeta);
-      groups.select(".node-label-box").attr("width", cardWidth);
+      sizeCards();
       tooltip.style("display", "none");
       if (selectedEdge) {
         const edge = links.find((item) => item.id === selectedEdge);
@@ -2546,12 +2602,10 @@ function mountGraph(
  * opening of the saved explanation in the interface language, with hints.
  */
 function OverviewPanel({
-  graph,
   overview,
   companyFlags,
   onReadExplanation,
 }: {
-  graph: GraphResponse;
   overview: GraphOverview | null;
   companyFlags: CompanyFlags | null;
   onReadExplanation: () => void;
@@ -2580,8 +2634,6 @@ function OverviewPanel({
           ),
         }))
     : [];
-  const count = (kind: GraphNode["kind"]) =>
-    graph.graph.nodes.filter((node) => node.kind === kind).length;
   const hints = (
     <p className="graph-overview-hint">
       {translate(
@@ -2608,58 +2660,42 @@ function OverviewPanel({
           className="graph-overview-summary"
           aria-labelledby="graph-overview-title"
         >
-          <h3 id="graph-overview-title">{translate("Group summary")}</h3>
+          <h3 id="graph-overview-title">{translate("Review priority")}</h3>
           <div className="graph-overview-score">
             <strong>{analysis.metrics.review_priority}</strong>
-            <span>
-              {translate("Review priority")}
-              <small>{translate("Rule points out of 100")}</small>
-            </span>
+            <small>{translate("of 100 rule points")}</small>
           </div>
-          <dl className="graph-overview-facts">
-            <div>
-              <dt>{translate("Companies")}</dt>
-              <dd>{count("company")}</dd>
-            </div>
-            <div>
-              <dt>{translate("People")}</dt>
-              <dd>{count("person")}</dd>
-            </div>
-            <div>
-              <dt>{translate("Shared contacts")}</dt>
-              <dd>{count("contact")}</dd>
-            </div>
-            <div>
-              <dt>{translate("Relationships")}</dt>
-              <dd>{graph.graph.links.length}</dd>
-            </div>
-            {!!companyFlags?.registerListed.length && (
-              <div className="graph-overview-flag flag-register">
-                <dt>{translate("In the register")}</dt>
-                <dd>{companyFlags.registerListed.length}</dd>
-              </div>
-            )}
-            {!!companyFlags?.kgdListed?.length && (
-              <div className="graph-overview-flag flag-kgd">
-                <dt>{translate("In KGD lists")}</dt>
-                <dd>{companyFlags.kgdListed.length}</dd>
-              </div>
-            )}
-          </dl>
+          {!!(
+            companyFlags?.registerListed.length ||
+            companyFlags?.kgdListed?.length
+          ) && (
+            <dl className="graph-overview-facts">
+              {!!companyFlags.registerListed.length && (
+                <div className="graph-overview-flag">
+                  <dt>{translate("In the register")}</dt>
+                  <dd>{companyFlags.registerListed.length}</dd>
+                </div>
+              )}
+              {!!companyFlags.kgdListed?.length && (
+                <div className="graph-overview-flag">
+                  <dt>{translate("In KGD lists")}</dt>
+                  <dd>{companyFlags.kgdListed.length}</dd>
+                </div>
+              )}
+            </dl>
+          )}
           {credits.length > 0 && (
-            <>
-              <h4 className="graph-inspector-section">
-                {translate("What adds points")}
-              </h4>
-              <ul className="graph-overview-credits">
-                {credits.map((item) => (
-                  <li key={item.finding_id}>
-                    <span>{item.label}</span>
-                    <strong>+{item.points}</strong>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <ul
+              className="graph-overview-credits"
+              aria-label={translate("What adds points")}
+            >
+              {credits.map((item) => (
+                <li key={item.finding_id}>
+                  <span>{item.label}</span>
+                  <strong>+{item.points}</strong>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       )}
@@ -2672,22 +2708,8 @@ function OverviewPanel({
             className="graph-inspector-section"
             id="graph-overview-explanation-title"
           >
-            <BookOpenTextIcon aria-hidden="true" />{" "}
-            {translate("Saved explanation")}
+            {translate("In short")}
           </h4>
-          {composedByModel(explanation) ? (
-            <Badge tone="success" className="explanation-provider-label">
-              <ZapIcon aria-hidden="true" />
-              {translate("Composed by model {model}", {
-                model: explanation.model || explanation.provider,
-              })}
-            </Badge>
-          ) : (
-            <Badge tone="amber" className="explanation-provider-label">
-              <InfoIcon aria-hidden="true" />
-              {translate("Template (model unavailable)")}
-            </Badge>
-          )}
           <p className="graph-overview-opening" lang={shown.language}>
             {opening}
           </p>
@@ -2696,26 +2718,43 @@ function OverviewPanel({
           )}
           <button
             type="button"
-            className="button button-quiet graph-inspector-action"
+            className="graph-inspector-action"
             onClick={onReadExplanation}
           >
             {translate("Read the full explanation")}
           </button>
         </section>
       )}
-      {hints}
     </div>
   );
+}
+
+/** Told to screen readers only: the screen already shows the result. */
+const QUIET_STATUS = /^(Loading|No saved view|Saved view restored|Selected )/;
+
+const RELATIONSHIP_ICONS: Record<Relationship, LucideIcon> = {
+  director: UserIcon,
+  owner: BriefcaseBusinessIcon,
+  address: MapPinIcon,
+  phone: SmartphoneIcon,
+  email: MailIcon,
+};
+function RelationshipIcon({ type }: { type: Relationship }) {
+  const Icon = RELATIONSHIP_ICONS[type];
+  return <Icon aria-hidden="true" />;
 }
 
 export function GraphExplorer({
   graph,
   companyFlags = null,
   overview = null,
+  onReadExplanation,
 }: {
   graph: GraphResponse;
   companyFlags?: CompanyFlags | null;
   overview?: GraphOverview | null;
+  /** Shows the part of the page that holds the saved explanation. */
+  onReadExplanation?: () => void;
 }) {
   const { language } = useI18n();
   const helpId = useId();
@@ -2852,11 +2891,12 @@ export function GraphExplorer({
     requestAnimationFrame(() => controller.current?.fit());
   };
   const readExplanation = () => {
-    // The saved explanation card sits below the graph on the group page.
-    const target = document.getElementById(SAVED_EXPLANATION_ID);
-    if (!target) return;
+    // The saved explanation sits below the graph on the group page.
+    onReadExplanation?.();
     if (expanded) setExpanded(false);
     requestAnimationFrame(() => {
+      const target = document.getElementById(SAVED_EXPLANATION_ID);
+      if (!target) return;
       target.scrollIntoView({
         behavior: motionActive.current ? "smooth" : "auto",
         block: "start",
@@ -3267,18 +3307,14 @@ export function GraphExplorer({
   };
   return (
     <section
-      className={`panel graph-workspace${expanded ? " graph-workspace-expanded" : ""}`}
+      className={`gp-card graph-workspace${expanded ? " graph-workspace-expanded" : ""}`}
       ref={workspace}
       aria-label={translate("Relationship explorer")}
       data-motion-active={decorationActive}
     >
-      <div className="graph-heading">
-        <div>
-          <h2>{translate("Network evidence")}</h2>
-        </div>
-      </div>
       <div className="graph-toolbar">
-        <label className="field graph-search">
+        <h2>{translate("Network evidence")}</h2>
+        <label className="graph-search">
           <span className="sr-only">{translate("Find a node")}</span>
           <div className="graph-search-input">
             <SearchIcon />
@@ -3290,71 +3326,99 @@ export function GraphExplorer({
             />
           </div>
         </label>
-        <button
-          className="button button-quiet"
-          disabled={!ready}
-          onClick={() => controller.current?.fit()}
-        >
-          <Maximize2Icon /> {translate("Fit")}{" "}
-        </button>
-        <button
-          className="button button-quiet"
-          disabled={!ready}
-          onClick={() => controller.current?.reset()}
-        >
-          <RotateCcwIcon /> {translate("Reset layout")}{" "}
-        </button>
-        <button
-          className="button button-quiet"
-          disabled={!ready || !hasSavedView}
-          onClick={() => controller.current?.restore()}
-        >
-          <RefreshCwIcon /> {translate("Restore saved view")}{" "}
-        </button>
-        <button
-          className="button"
-          disabled={
-            !ready ||
-            saving ||
-            readingView ||
-            graph.historical ||
-            (authenticated && !privateViewReady)
-          }
-          aria-describedby={saveFeedback ? "graph-save-feedback" : undefined}
-          aria-busy={saving}
-          onClick={() => void save()}
-          title={
-            graph.historical
-              ? translate("Open the current graph before saving a view")
-              : undefined
+        <Popover
+          className="graph-menu"
+          label={
+            <>
+              <SlidersHorizontalIcon aria-hidden="true" />
+              {translate("View")}
+            </>
           }
         >
-          <BookmarkIcon />
-          {saving ? translate("Updating…") : translate("Save view")}
-        </button>
-        {hasSavedView && (
           <button
-            className="button button-quiet"
+            className="gp-button"
+            disabled={!ready}
+            onClick={() => controller.current?.fit()}
+          >
+            <Maximize2Icon /> {translate("Fit")}{" "}
+          </button>
+          <button
+            className="gp-button"
+            disabled={!ready}
+            onClick={() => controller.current?.reset()}
+          >
+            <RotateCcwIcon /> {translate("Reset layout")}{" "}
+          </button>
+          <button
+            className="gp-button"
+            disabled={!ready || !hasSavedView}
+            onClick={() => controller.current?.restore()}
+          >
+            <RefreshCwIcon /> {translate("Restore saved view")}{" "}
+          </button>
+          <button
+            className="gp-button"
             disabled={
               !ready ||
               saving ||
               readingView ||
+              graph.historical ||
               (authenticated && !privateViewReady)
             }
-            onClick={() => void save(true)}
+            aria-describedby={saveFeedback ? "graph-save-feedback" : undefined}
+            aria-busy={saving}
+            onClick={() => void save()}
+            title={
+              graph.historical
+                ? translate("Open the current graph before saving a view")
+                : undefined
+            }
           >
-            <XIcon /> {translate("Remove saved view")}{" "}
+            <BookmarkIcon />
+            {saving ? translate("Updating…") : translate("Save view")}
           </button>
-        )}
-        <button
-          className="button button-quiet"
-          disabled={!ready}
-          aria-pressed={frozen}
-          onClick={() => controller.current?.freeze()}
-        >
-          {frozen ? <LockOpenIcon /> : <LockIcon />}
-          {frozen ? translate("Resume layout") : translate("Freeze positions")}
-        </button>
+          {hasSavedView && (
+            <button
+              className="gp-button"
+              disabled={
+                !ready ||
+                saving ||
+                readingView ||
+                (authenticated && !privateViewReady)
+              }
+              onClick={() => void save(true)}
+            >
+              <XIcon /> {translate("Remove saved view")}{" "}
+            </button>
+          )}
+          <button
+            className="gp-button"
+            disabled={!ready}
+            aria-pressed={frozen}
+            onClick={() => controller.current?.freeze()}
+          >
+            {frozen ? <LockOpenIcon /> : <LockIcon />}
+            {frozen
+              ? translate("Resume layout")
+              : translate("Freeze positions")}
+          </button>
+          <button
+            type="button"
+            className="gp-button"
+            disabled={!ready}
+            onClick={() => download("svg")}
+          >
+            <DownloadIcon /> {translate("Download view as SVG")}
+          </button>
+          <button
+            type="button"
+            className="gp-button"
+            disabled={!ready}
+            onClick={() => download("png")}
+          >
+            <ImageDownIcon /> {translate("Download view as PNG")}
+          </button>
+        </Popover>
       </div>
       {saveFeedback && (
         <div
@@ -3371,7 +3435,7 @@ export function GraphExplorer({
             !privateViewReady &&
             ready && (
               <button
-                className="button button-quiet"
+                className="gp-button"
                 disabled={readingView || saving}
                 onClick={() => void retrySavedView()}
               >
@@ -3389,7 +3453,7 @@ export function GraphExplorer({
             matches.map((node) => (
               <button
                 key={node.id}
-                className="button button-quiet"
+                className="gp-button"
                 onClick={() => controller.current?.select(node.id)}
               >
                 {translate(node.kind)}: {node.name}
@@ -3403,108 +3467,114 @@ export function GraphExplorer({
           )}
         </div>
       )}
-      <fieldset className="graph-filters">
-        <legend className="sr-only">{translate("Relationships")}</legend>
-        {RELATIONSHIPS.map((type) => (
-          <label
-            className={`filter-${type}${relationshipCounts.get(type) ? "" : " graph-filter-empty"}`}
-            key={type}
-            title={
-              relationshipCounts.get(type)
-                ? undefined
-                : translate("No relationships of this type in this version")
-            }
-          >
+      <div className="graph-choices">
+        <fieldset className="graph-filters">
+          <legend className="sr-only">{translate("Relationships")}</legend>
+          {RELATIONSHIPS.map((type) => (
+            <label
+              className={`filter-${type}${relationshipCounts.get(type) ? "" : " graph-filter-empty"}`}
+              key={type}
+              title={
+                relationshipCounts.get(type)
+                  ? undefined
+                  : translate("No relationships of this type in this version")
+              }
+            >
+              <input
+                type="checkbox"
+                aria-label={translate(type[0].toUpperCase() + type.slice(1))}
+                checked={filters.includes(type)}
+                disabled={!ready}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? [...filters, type]
+                    : filters.filter((value) => value !== type);
+                  setFilters(next);
+                  controller.current?.filter(next);
+                }}
+              />
+              <RelationshipIcon type={type} />
+              {translate(type[0].toUpperCase() + type.slice(1))}
+              <span className="graph-filter-count" aria-hidden="true">
+                {relationshipCounts.get(type) ?? 0}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className="graph-filters graph-layer">
+          <legend className="sr-only">{translate("Contract layer")}</legend>
+          <label className="filter-contract">
             <input
               type="checkbox"
-              aria-label={translate(type[0].toUpperCase() + type.slice(1))}
-              checked={filters.includes(type)}
+              checked={contractLayer !== "off"}
               disabled={!ready}
-              onChange={(event) => {
-                const next = event.target.checked
-                  ? [...filters, type]
-                  : filters.filter((value) => value !== type);
-                setFilters(next);
-                controller.current?.filter(next);
-              }}
+              onChange={(event) =>
+                chooseLayer(event.target.checked ? "amount" : "off")
+              }
             />
-            <span className="graph-dot" />
-            {translate(type[0].toUpperCase() + type.slice(1))}
-            <span className="graph-filter-count" aria-hidden="true">
-              {relationshipCounts.get(type) ?? 0}
-            </span>
+            <FileSignatureIcon aria-hidden="true" />
+            {translate("Contracts: supplier — customer")}
           </label>
-        ))}
-      </fieldset>
-      <fieldset className="graph-filters graph-layer">
-        <legend className="sr-only">{translate("Contract layer")}</legend>
-        <label className="filter-contract">
-          <input
-            type="checkbox"
-            checked={contractLayer !== "off"}
-            disabled={!ready}
-            onChange={(event) =>
-              chooseLayer(event.target.checked ? "amount" : "off")
-            }
-          />
-          <span className="graph-dot" />
-          {translate("Contracts: supplier — customer")}
-        </label>
-        {contractLayer !== "off" && (
-          <>
-            {(["amount", "count"] as const).map((mode) => (
-              <label className="filter-contract graph-layer-mode" key={mode}>
-                <input
-                  type="radio"
-                  name={`${helpId}-contract-width`}
-                  checked={contractLayer === mode}
-                  disabled={!ready}
-                  onChange={() => chooseLayer(mode)}
-                />
-                {translate(
-                  mode === "amount"
-                    ? "Line width: amount"
-                    : "Line width: number of contracts",
-                )}
-              </label>
-            ))}
-            <span className="graph-layer-note" role="status">
-              {layerState === "loading"
-                ? translate("Reading contracts…")
-                : layerState === "error"
-                  ? translate("Contracts could not be read. Try again.")
-                  : layerData && !layerData.links.length
-                    ? translate("No saved contracts for these companies.")
-                    : layerData
-                      ? translate(
-                          "{shown} of {total} customers · {contracts} contracts · {amount}. Not relationships between suppliers.",
-                          {
-                            shown: formatCount(
-                              layerData.totals.shown_customers,
-                            ),
-                            total: formatCount(layerData.totals.customers),
-                            contracts: formatCount(layerData.totals.contracts),
-                            amount: formatCompactMoney(layerData.totals.amount),
-                          },
-                        )
-                      : ""}
-            </span>
-            {layerState === "error" && (
-              <button
-                type="button"
-                className="button button-quiet"
-                onClick={() => {
-                  setLayerState("idle");
-                  setLayerData(null);
-                  setContractLayer("off");
-                }}
-              >
-                {translate("Hide the contract layer")}
-              </button>
-            )}
-          </>
-        )}
-      </fieldset>
+          {contractLayer !== "off" && (
+            <>
+              {(["amount", "count"] as const).map((mode) => (
+                <label className="filter-contract graph-layer-mode" key={mode}>
+                  <input
+                    type="radio"
+                    name={`${helpId}-contract-width`}
+                    checked={contractLayer === mode}
+                    disabled={!ready}
+                    onChange={() => chooseLayer(mode)}
+                  />
+                  {translate(
+                    mode === "amount"
+                      ? "Line width: amount"
+                      : "Line width: number of contracts",
+                  )}
+                </label>
+              ))}
+              <span className="graph-layer-note" role="status">
+                {layerState === "loading"
+                  ? translate("Reading contracts…")
+                  : layerState === "error"
+                    ? translate("Contracts could not be read. Try again.")
+                    : layerData && !layerData.links.length
+                      ? translate("No saved contracts for these companies.")
+                      : layerData
+                        ? translate(
+                            "{shown} of {total} customers · {contracts} contracts · {amount}. Not relationships between suppliers.",
+                            {
+                              shown: formatCount(
+                                layerData.totals.shown_customers,
+                              ),
+                              total: formatCount(layerData.totals.customers),
+                              contracts: formatCount(
+                                layerData.totals.contracts,
+                              ),
+                              amount: formatCompactMoney(
+                                layerData.totals.amount,
+                              ),
+                            },
+                          )
+                        : ""}
+              </span>
+              {layerState === "error" && (
+                <button
+                  type="button"
+                  className="gp-button"
+                  onClick={() => {
+                    setLayerState("idle");
+                    setLayerData(null);
+                    setContractLayer("off");
+                  }}
+                >
+                  {translate("Hide the contract layer")}
+                </button>
+              )}
+            </>
+          )}
+        </fieldset>
+      </div>
       {graph.graph.nodes.length ? (
         <div className="graph-panels">
           <div className="graph-stage">
@@ -3516,15 +3586,7 @@ export function GraphExplorer({
                 "Interactive saved graph. Use arrow keys to pan and plus or minus to zoom.",
               )}
             />
-            <div className="graph-overlay graph-overlay-title">
-              <strong>{translate("Saved network")}</strong>
-              <span>
-                {translate("Version {version}", {
-                  version: graph.version ?? "—",
-                })}
-              </span>
-            </div>
-            {/* One legend strip under the title; Fit leaves room for it. */}
+            {/* One legend strip at the top; Fit leaves room for it. */}
             <div
               className="graph-overlay graph-overlay-legend"
               data-open={legendOpen}
@@ -3602,6 +3664,10 @@ export function GraphExplorer({
                   {translate(
                     "Click to focus · drag to arrange · scroll to zoom · F fits · Esc clears",
                   )}
+                  <br />
+                  {translate(
+                    "A path through a shared person or contact is different from a direct company relationship. Unknown legal periods remain unconfirmed.",
+                  )}
                 </span>
               </span>
               <span className="graph-canvas-separator" aria-hidden="true" />
@@ -3639,27 +3705,6 @@ export function GraphExplorer({
               <button
                 type="button"
                 className="graph-canvas-control"
-                disabled={!ready}
-                onClick={() => download("svg")}
-                aria-label={translate("Download view as SVG")}
-                title={translate("Download view as SVG")}
-              >
-                <DownloadIcon />
-              </button>
-              <button
-                type="button"
-                className="graph-canvas-control"
-                disabled={!ready}
-                onClick={() => download("png")}
-                aria-label={translate("Download view as PNG")}
-                title={translate("Download view as PNG")}
-              >
-                <ImageDownIcon />
-              </button>
-              <span className="graph-canvas-separator" aria-hidden="true" />
-              <button
-                type="button"
-                className="graph-canvas-control"
                 aria-pressed={expanded}
                 onClick={toggleExpanded}
                 aria-label={translate(
@@ -3676,7 +3721,6 @@ export function GraphExplorer({
           <aside className="graph-inspector">
             {idle && ready && (
               <OverviewPanel
-                graph={graph}
                 overview={overview}
                 companyFlags={companyFlags}
                 onReadExplanation={readExplanation}
@@ -3691,8 +3735,11 @@ export function GraphExplorer({
           <p>{translate("This group has no nodes in the selected version.")}</p>
         </div>
       )}
-      <SpotlightSurface className="graph-footer">
-        <p className="graph-status" role="status">
+      <div className="graph-footer">
+        <p
+          className={QUIET_STATUS.test(status.key) ? "sr-only" : "graph-status"}
+          role="status"
+        >
           {graph.graph.nodes.length
             ? translate(
                 status.key,
@@ -3705,14 +3752,10 @@ export function GraphExplorer({
               )
             : translate("No nodes in this saved version.")}
         </p>
-        <p className="graph-footer-note">
-          {translate(
-            "A path through a shared person or contact is different from a direct company relationship. Unknown legal periods remain unconfirmed.",
-          )}
-        </p>
         <button
           type="button"
-          className="graph-footer-clear"
+          className="gp-button graph-footer-clear"
+          hidden={idle}
           disabled={!ready}
           onClick={() => {
             controller.current?.clear();
@@ -3722,7 +3765,7 @@ export function GraphExplorer({
         >
           <XIcon aria-hidden="true" /> {translate("Clear selection")}
         </button>
-      </SpotlightSurface>
+      </div>
     </section>
   );
 }

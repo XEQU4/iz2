@@ -1,133 +1,58 @@
 /*
- * Mini picture of a saved group. Relationship colours match the graph filters.
- * At rest it is quiet; when its host (.gd-mini-graph-host) is hovered or
- * focused, links brighten and carry a flowing dash and nodes pulse in turn.
+ * A small picture of a saved group, drawn like the map on the overview:
+ * companies are squares, a shared person is filled, shared contacts are rings.
+ * Pointing at the card sends a dash along the links.
  */
 .gd-mini-graph {
-  --tone-company: #e6e8eb;
-  --tone-person: #a78bfa;
-  --tone-director: #60a5fa;
-  --tone-owner: #a78bfa;
-  --tone-address: #fbbf24;
-  --tone-phone: #2dd4bf;
-  --tone-email: #f472b6;
-  --tone-other: #9aa1ab;
   width: 100%;
   max-width: 210px;
   aspect-ratio: 150 / 120;
 }
-
 .gd-mini-graph svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
-
-.gd-mini-graph .tone-company {
-  --tone: var(--tone-company);
-}
-.gd-mini-graph .tone-person {
-  --tone: var(--tone-person);
-}
-.gd-mini-graph .tone-director {
-  --tone: var(--tone-director);
-}
-.gd-mini-graph .tone-owner {
-  --tone: var(--tone-owner);
-}
-.gd-mini-graph .tone-address {
-  --tone: var(--tone-address);
-}
-.gd-mini-graph .tone-phone {
-  --tone: var(--tone-phone);
-}
-.gd-mini-graph .tone-email {
-  --tone: var(--tone-email);
-}
-.gd-mini-graph .tone-other {
-  --tone: var(--tone-other);
-}
-
 .gd-mini-edge {
-  stroke: var(--tone);
-  stroke-width: 1;
+  fill: none;
+  stroke: var(--c-line-strong);
+  stroke-width: 1.4;
   stroke-linecap: round;
-  opacity: 0.38;
-  transition:
-    opacity 260ms ease,
-    stroke-width 260ms ease;
 }
-
+.gd-mini-edge:is(.tone-director, .tone-owner) {
+  stroke: var(--c-accent);
+}
 .gd-mini-graph[data-source="summary"] .gd-mini-edge {
   stroke-dasharray: 0.04 0.035;
 }
-
+.gd-mini-node rect {
+  fill: var(--c-ink);
+}
 .gd-mini-node circle {
-  fill: var(--tone);
-  stroke: #0f1012;
-  stroke-width: 1.4;
-  opacity: 0.82;
-  transition: opacity 260ms ease;
+  fill: var(--c-soft);
+  stroke: var(--c-line-strong);
+  stroke-width: 1.2;
 }
-
-.gd-mini-node.kind-company circle {
-  filter: drop-shadow(0 0 2px rgba(230, 232, 235, 0.35));
+.gd-mini-node:is(.kind-person, .tone-director, .tone-owner) circle {
+  fill: var(--c-primary);
+  stroke: none;
 }
-
-.gd-mini-node {
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+html[data-motion="on"] .gd-mini-node {
+  transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
   transition-delay: calc(var(--i, 0) * 25ms);
 }
-
-.gd-mini-graph-host:is(:hover, :focus-visible) .gd-mini-edge {
-  opacity: 0.9;
-  stroke-width: 1.3;
-  stroke-dasharray: 0.12 0.06;
-  animation: gd-mini-flow 1.6s linear infinite;
-  animation-delay: calc(var(--i, 0) * -90ms);
+@media (hover: hover) {
+  .gd-mini-graph-host:hover .gd-mini-node {
+    transform: scale(1.16);
+  }
+  html[data-motion="on"] .gd-mini-graph-host:hover .gd-mini-edge {
+    stroke-dasharray: 0.12 0.06;
+    animation: gd-mini-flow 1.6s linear infinite;
+  }
 }
-
-.gd-mini-graph-host:is(:hover, :focus-visible) .gd-mini-node circle {
-  opacity: 1;
-}
-
-.gd-mini-graph-host:is(:hover, :focus-visible) .gd-mini-node {
-  animation: gd-mini-pulse 1.8s ease-in-out infinite;
-  animation-delay: calc(var(--i, 0) * 120ms);
-}
-
 @keyframes gd-mini-flow {
   to {
     stroke-dashoffset: -0.36;
   }
-}
-
-@keyframes gd-mini-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.35);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gd-mini-edge,
-  .gd-mini-node,
-  .gd-mini-node circle {
-    transition: none;
-  }
-
-  .gd-mini-graph-host:is(:hover, :focus-visible) .gd-mini-edge,
-  .gd-mini-graph-host:is(:hover, :focus-visible) .gd-mini-node {
-    animation: none;
-  }
-}
-
-html[data-motion="off"]
-  .gd-mini-graph-host:is(:hover, :focus-visible)
-  :is(.gd-mini-edge, .gd-mini-node) {
-  animation: none;
 }

@@ -4,7 +4,6 @@ import { formatCount } from "../lib/utils";
 import { LEVEL_LABELS, SIGNAL_LABELS } from "../lib/evidenceLabels";
 import { Badge } from "./ui";
 import type { EvidenceStrength, GraphNode, StrengthLevel } from "../lib/types";
-import "./EvidenceStrength.css";
 
 const LEVEL_MEANINGS: Record<StrengthLevel, string> = {
   strong:
@@ -45,7 +44,7 @@ export function EvidenceStrengthPanel({
     names.get(id) || translate("Company #{id}", { id });
   return (
     <section
-      className="panel cluster-evidence cluster-strength"
+      className="gp-card cluster-evidence cluster-strength"
       aria-labelledby="cluster-strength-title"
     >
       <div className="cluster-section-heading">
@@ -126,7 +125,7 @@ export function EvidenceStrengthPanel({
       {strength.pairs.length > VISIBLE_PAIRS && (
         <button
           type="button"
-          className="button button-quiet cluster-strength-more"
+          className="gp-button cluster-strength-more"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
@@ -145,11 +144,6 @@ export function EvidenceStrengthPanel({
           })}
         </p>
       )}
-      <p className="cluster-strength-note">
-        {translate(
-          "A link is a reason to review, not evidence of affiliation or a violation.",
-        )}
-      </p>
     </section>
   );
 }

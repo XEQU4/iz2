@@ -10,23 +10,22 @@ import {
   XIcon,
 } from "lucide-react";
 import { useI18n, translate } from "../i18n";
-import { useEffect, useState, type PointerEvent } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Link, useSearchParams } from "react-router-dom";
-import CountUp from "../components/motion/CountUp";
 import { GroupMiniGraph } from "../components/design/GroupMiniGraph";
 import { Dropdown } from "../components/forms/Dropdown";
+import { Popover } from "../components/controls/Popover";
 import { SearchField } from "../components/forms/SearchField";
 import { DirectoryPage } from "../components/design/DirectoryPage";
 import { useMotionPreferences } from "../components/MotionPreferences";
 import { useSession } from "../components/Session";
-import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import { queryPath, useApi } from "../lib/api";
 import { clusterCompanyTitle } from "../lib/clusterDirectory";
 import { LEVEL_LABELS } from "../lib/evidenceLabels";
 import type { Cluster, Paginated, ClusterConnectionType } from "../lib/types";
-import { formatDate, formatCount } from "../lib/utils";
-import { Badge, PageState, Pagination } from "../components/ui";
+import { formatCount, formatDate } from "../lib/utils";
+import { PageState, Pagination } from "../components/ui";
 import "./Clusters.css";
 
 const relationships: Record<ClusterConnectionType, string> = {
@@ -79,37 +78,12 @@ function ConnectionSummary({ cluster }: { cluster: Cluster }) {
   );
 }
 
-const RELATIONSHIP_TONE: Record<ClusterConnectionType, string> = {
-  director: "director",
-  owner: "owner",
-  address: "address",
-  phone: "phone",
-  email: "email",
-  mixed_roles: "owner",
-};
-
-/** The pointer position for the card's soft spotlight (decorative only). */
-function followPointer(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType === "touch") return;
-  const box = event.currentTarget.getBoundingClientRect();
-  event.currentTarget.style.setProperty(
-    "--gd-spot-x",
-    `${event.clientX - box.left}px`,
-  );
-  event.currentTarget.style.setProperty(
-    "--gd-spot-y",
-    `${event.clientY - box.top}px`,
-  );
-}
-
 function GroupCard({
   cluster,
   directorySearch,
-  index,
 }: {
   cluster: Cluster;
   directorySearch: string;
-  index: number;
 }) {
   useI18n();
   const directory = cluster.directory;
@@ -119,7 +93,6 @@ function GroupCard({
   const checked = coverage?.checked;
   const coverageKnown =
     coverage && coverage.status !== "not_assessed" && checked !== null;
-  const evidenceDate = cluster.current_snapshot?.as_of;
   // The primary reason is always shown, even when older data omits it from
   // the list of reasons.
   const reasons = [
@@ -146,196 +119,90 @@ function GroupCard({
     unknown: CircleHelpIcon,
   }[kgdState];
   return (
-    <BorderGlowLink
-      className="panel group-directory-card gd-mini-graph-host"
+    <Link
+      className="group-card gd-mini-graph-host"
       to={`/clusters/${cluster.uuid}`}
       state={{ directorySearch }}
     >
-      <div className="gd-card-body" onPointerMove={followPointer}>
-        <span className="gd-card-spot" aria-hidden="true" />
-        <div className="group-card-top">
-          <span className="gd-card-index" aria-hidden="true">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          {reasons.length > 0 && (
-            <div
-              className="group-card-reasons"
-              aria-label={translate("Recorded relationship types")}
-            >
-              {reasons.map((reason) => (
-                <span
-                  key={reason.type}
-                  className={`gd-type tone-${RELATIONSHIP_TONE[reason.type] ?? "other"}`}
-                >
-                  <i aria-hidden="true" />
-                  {translate(relationships[reason.type] ?? reason.label)}
-                </span>
-              ))}
-            </div>
-          )}
-          {(status === "stale" || !cluster.is_active) && (
-            <div className="group-card-state">
-              {status === "stale" && (
-                <span className="group-card-stale">
-                  <ClockIcon aria-hidden="true" />{" "}
-                  {translate("Earlier analysis")}{" "}
-                </span>
-              )}
-              {!cluster.is_active && (
-                <Badge tone="neutral">{translate("Archived group")}</Badge>
-              )}
-            </div>
-          )}
-        </div>
-        <div className="group-card-heading">
-          <h2 title={title}>{title}</h2>
-          {!reasons.length && <ConnectionSummary cluster={cluster} />}
-          {directory?.strength?.level && (
-            <p
-              className="group-card-strength"
-              data-strength={directory.strength.level}
-            >
-              {translate(LEVEL_LABELS[directory.strength.level])}
-            </p>
-          )}
-        </div>
-        <div className="gd-card-graph">
-          <GroupMiniGraph
-            uuid={cluster.uuid}
-            directory={directory}
-            companyCount={cluster.company_count}
-            hasSnapshot={Boolean(cluster.current_snapshot)}
-          />
-        </div>
-        <div className="group-card-companies">
-          <span className="group-card-kicker">
-            {translate("Companies in this graph")}
-          </span>
-          {directory?.companies.length ? (
-            <ul>
-              {directory.companies.map((company) => (
-                <li key={company.id}>
-                  <span aria-hidden="true" className="group-company-dot" />
-                  <span>
-                    {company.name || `${translate("BIN")} ${company.bin}`}
-                  </span>
-                </li>
-              ))}
-              {directory.additional_companies > 0 && (
-                <li className="group-company-more">
-                  {translate(
-                    directory.additional_companies === 1
-                      ? "+ {count} more company"
-                      : "+ {count} more companies",
-                    {
-                      count: formatCount(directory.additional_companies),
-                    },
-                  )}
-                </li>
-              )}
-            </ul>
-          ) : (
-            <p className="group-card-unavailable">
-              {translate(
-                cluster.company_count === 1
-                  ? "{count} company · Names available in the saved graph"
-                  : "{count} companies · Names available in the saved graph",
-                { count: formatCount(cluster.company_count) },
-              )}
-            </p>
-          )}
-        </div>
-        <div className="group-card-metrics">
-          <div className="group-card-priority">
-            <span className="group-card-metric-label">
-              {translate("Review priority")}
-            </span>
-            <strong
-              className={
-                score === null ? "group-card-missing" : "group-card-number"
-              }
-            >
-              {score === null ? (
-                translate("Not calculated")
-              ) : (
-                <>
-                  {score}
-                  <small>/100</small>
-                </>
-              )}
-            </strong>
-            {score !== null && (
-              <span className="group-card-priority-track" aria-hidden="true">
-                <span
-                  style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
-                />
+      <div className="group-card-graph">
+        <GroupMiniGraph
+          uuid={cluster.uuid}
+          directory={directory}
+          companyCount={cluster.company_count}
+          hasSnapshot={Boolean(cluster.current_snapshot)}
+        />
+        {(status === "stale" || !cluster.is_active) && (
+          <div className="group-card-state">
+            {status === "stale" && (
+              <span>
+                <ClockIcon aria-hidden="true" /> {translate("Earlier analysis")}
               </span>
             )}
-            <span className="group-card-metric-note">
-              {status === "stale"
-                ? translate("No score for this saved graph")
-                : score === null
-                  ? translate("No score for this graph")
-                  : translate("Points for manual review")}
-            </span>
+            {!cluster.is_active && <span>{translate("Archived group")}</span>}
           </div>
-          <div className="group-card-coverage">
-            <span className="group-card-metric-label">
-              {translate("KGD arrears checks")}
-            </span>
-            <span className={`gd-kgd gd-kgd--${kgdState}`}>
-              <KgdIcon aria-hidden="true" />
-              <strong>
-                {coverageKnown
-                  ? coverage.status === "checked"
-                    ? translate("Usable checks at this date")
-                    : checked === 0
-                      ? translate("No usable checks at this date")
-                      : translate("Some companies lack a usable check")
-                  : translate("Not assessed")}
-              </strong>
-            </span>
-            <span className="group-card-metric-note">
-              {coverageKnown
-                ? translate("Checked companies: {checked} of {total}", {
-                    checked: formatCount(checked),
-                    total: formatCount(coverage.total),
-                  })
-                : translate("No saved coverage available")}
-            </span>
-            {coverageKnown && (
-              <span className="group-card-coverage-date">
-                {translate("At analysis date · {date}", {
-                  date: formatDate(coverage.as_of),
-                })}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="group-card-footer">
-          <div>
-            <span>
-              {cluster.current_snapshot
-                ? translate("Graph v{version}", {
-                    version: cluster.current_snapshot.version,
-                  })
-                : translate("No saved graph")}
-            </span>
-            <span>
-              {evidenceDate
-                ? translate("Evidence · {date}", {
-                    date: formatDate(evidenceDate),
-                  })
-                : translate("Evidence date not recorded")}
-            </span>
-          </div>
-          <span className="group-card-open">
-            {" "}
-            {translate("Explore")} <ArrowRightIcon aria-hidden="true" />
-          </span>
-        </div>
+        )}
       </div>
-    </BorderGlowLink>
+      <div className="group-card-heading">
+        <h2 title={title}>{title}</h2>
+        {directory?.strength?.level && (
+          <p
+            className="group-card-strength"
+            data-strength={directory.strength.level}
+          >
+            {translate(LEVEL_LABELS[directory.strength.level])}
+          </p>
+        )}
+        {reasons.length > 0 ? (
+          <p
+            className="group-card-reasons"
+            aria-label={translate("Recorded relationship types")}
+          >
+            {reasons.map((reason) => (
+              <span key={reason.type}>
+                {translate(relationships[reason.type] ?? reason.label)}
+              </span>
+            ))}
+          </p>
+        ) : (
+          <ConnectionSummary cluster={cluster} />
+        )}
+      </div>
+      <div className="group-card-foot">
+        <span className="group-card-priority">
+          {score === null ? (
+            <strong className="is-missing">
+              {translate("Not calculated")}
+            </strong>
+          ) : (
+            <strong>
+              {score}
+              <small>/100</small>
+            </strong>
+          )}
+          <small>{translate("Priority")}</small>
+        </span>
+        <span
+          className="group-card-kgd"
+          data-state={kgdState}
+          title={
+            coverageKnown
+              ? translate("At analysis date · {date}", {
+                  date: formatDate(coverage.as_of),
+                })
+              : undefined
+          }
+        >
+          <KgdIcon aria-hidden="true" />
+          {coverageKnown
+            ? translate("KGD checked: {checked} of {total}", {
+                checked: formatCount(checked),
+                total: formatCount(coverage.total),
+              })
+            : translate("KGD not checked")}
+        </span>
+        <ArrowRightIcon className="group-card-open" aria-hidden="true" />
+      </div>
+    </Link>
   );
 }
 
@@ -455,17 +322,15 @@ export function Clusters() {
     !records.loading && !records.error && records.data?.results.length === 0;
   return (
     <DirectoryPage
-      className="clusters-page group-directory"
-      kicker={translate("Relationship intelligence")}
-      title={translate("Follow the connection.")}
-      accent={translate("connection")}
+      className="is-groups"
+      title={translate("Relationship groups")}
       lede={
         <>
           {translate(
             "See why companies are grouped, what deserves a closer look and which checks are still missing.",
           )}{" "}
           {user.role === "staff" && (
-            <Link className="candidates-link" to="/clusters/candidates">
+            <Link to="/clusters/candidates">
               {translate("Candidates for review (weak signals)")}
             </Link>
           )}
@@ -473,13 +338,11 @@ export function Clusters() {
       }
       toolsTitle={translate("Search and filters")}
       toolsLabel={translate("Filter relationship groups")}
-      toolsClassName="group-directory-tools"
       resultsTitle={translate("Group list")}
       tools={
         <>
           <SearchField
             id="group-directory-search"
-            className="group-directory-search"
             label={translate("Search groups by company, BIN or connection")}
             value={draft}
             onChange={setDraft}
@@ -490,7 +353,7 @@ export function Clusters() {
             placeholder={translate("Company name, BIN or connection")}
             buttonLabel={translate("Search")}
           />
-          <div className="group-directory-filters">
+          <div className="ls-filters">
             <Dropdown
               label={translate("Connection")}
               value={relationship}
@@ -498,18 +361,6 @@ export function Clusters() {
               options={[
                 { value: "", label: translate("Any connection") },
                 ...Object.entries(relationships).map(([value, label]) => ({
-                  value,
-                  label: translate(label),
-                })),
-              ]}
-            />
-            <Dropdown
-              label={translate("Saved KGD coverage")}
-              value={coverage}
-              onChange={(value) => update({ coverage: value, page: 1 })}
-              options={[
-                { value: "", label: translate("Any coverage") },
-                ...Object.entries(coverages).map(([value, label]) => ({
                   value,
                   label: translate(label),
                 })),
@@ -530,15 +381,6 @@ export function Clusters() {
               ]}
             />
             <Dropdown
-              label={translate("Group state")}
-              value={active}
-              onChange={(value) => update({ active: value, page: 1 })}
-              options={[
-                { value: "true", label: translate("Active") },
-                { value: "false", label: translate("Archived") },
-              ]}
-            />
-            <Dropdown
               label={translate("Sort by")}
               value={ordering}
               onChange={(value) => update({ ordering: value, page: 1 })}
@@ -547,25 +389,54 @@ export function Clusters() {
                 label: translate(label),
               }))}
             />
+            <Popover
+              label={
+                <>
+                  <SlidersHorizontalIcon aria-hidden="true" />
+                  {translate("More filters")}
+                </>
+              }
+            >
+              <Dropdown
+                label={translate("Saved KGD coverage")}
+                value={coverage}
+                onChange={(value) => update({ coverage: value, page: 1 })}
+                options={[
+                  { value: "", label: translate("Any coverage") },
+                  ...Object.entries(coverages).map(([value, label]) => ({
+                    value,
+                    label: translate(label),
+                  })),
+                ]}
+              />
+              <Dropdown
+                label={translate("Group state")}
+                value={active}
+                onChange={(value) => update({ active: value, page: 1 })}
+                options={[
+                  { value: "true", label: translate("Active") },
+                  { value: "false", label: translate("Archived") },
+                ]}
+              />
+            </Popover>
           </div>
           <AnimatePresence initial={false}>
             {hasFilters && (
               <motion.div
                 key="applied"
-                className="group-directory-active"
+                className="dir-filter-actions"
                 aria-label={translate("Applied filters")}
                 initial={enabled ? { opacity: 0, height: 0 } : false}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={enabled ? { opacity: 0, height: 0 } : undefined}
                 transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               >
-                <SlidersHorizontalIcon aria-hidden="true" />
                 <AnimatePresence initial={false} mode="popLayout">
                   {filters.map((filter) => (
                     <motion.button
                       layout={enabled}
                       type="button"
-                      className="group-filter-chip"
+                      className="dir-chip"
                       key={filter.key}
                       aria-label={translate("Remove {filter}", {
                         filter: filter.label,
@@ -583,11 +454,7 @@ export function Clusters() {
                     </motion.button>
                   ))}
                 </AnimatePresence>
-                <button
-                  type="button"
-                  className="group-filter-reset"
-                  onClick={reset}
-                >
+                <button type="button" className="dir-reset" onClick={reset}>
                   {translate("Reset filters")}
                 </button>
               </motion.div>
@@ -596,15 +463,14 @@ export function Clusters() {
         </>
       }
     >
-      <div className="group-directory-results-head">
+      <div className="ls-results-head">
         <div aria-live="polite" role="status">
           <h2>
-            {translate("Relationship groups")}{" "}
-            {records.data && !records.error && (
-              <span>
-                <CountUp value={records.data.count} />
-              </span>
-            )}
+            {records.data && !records.error
+              ? translate("Found: {count}", {
+                  count: formatCount(records.data.count),
+                })
+              : translate("Relationship groups")}
           </h2>
           <p>
             {records.loading
@@ -616,7 +482,7 @@ export function Clusters() {
                   : translate("Saved connections, ordered for review")}
           </p>
         </div>
-        <span className="group-directory-evidence-note">
+        <span className="ls-note">
           <InfoIcon aria-hidden="true" />{" "}
           {translate(
             "Shared contacts alone do not establish common control.",
@@ -645,7 +511,7 @@ export function Clusters() {
               </p>
               <button
                 type="button"
-                className="button button-secondary"
+                className="gp-button is-main"
                 onClick={reset}
               >
                 {translate("Reset filters")}
@@ -661,7 +527,7 @@ export function Clusters() {
       {records.error?.status === 404 && page > 1 && (
         <button
           type="button"
-          className="button button-secondary"
+          className="gp-button is-main"
           onClick={() => update({ page: 1 })}
         >
           {translate("Return to first page")}
@@ -672,11 +538,10 @@ export function Clusters() {
           aria-label={translate("Relationship group results")}
           aria-busy={records.loading}
         >
-          <div className="group-directory-grid">
+          <div className="group-grid">
             {records.data.results.map((cluster, index) => (
               <motion.div
                 key={cluster.uuid}
-                className="gd-grid-item"
                 {...(reveal
                   ? {
                       initial: { opacity: 0, y: 22 },
@@ -693,7 +558,6 @@ export function Clusters() {
                 <GroupCard
                   cluster={cluster}
                   directorySearch={params.toString()}
-                  index={(page - 1) * 12 + index}
                 />
               </motion.div>
             ))}
@@ -706,7 +570,7 @@ export function Clusters() {
           />
         </section>
       )}
-      <p className="group-directory-note">
+      <p className="ls-footnote">
         {translate(
           "Review priority is a rule-based index for manual review, not a probability of wrongdoing. KGD coverage describes usable arrears checks at the saved analysis date; it does not cover every source or confirm the absence of debt.",
         )}

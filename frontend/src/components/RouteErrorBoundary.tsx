@@ -42,13 +42,13 @@ function RouteFailure({
       </p>
       <div className="state-actions">
         <button
-          className="button button-secondary"
+          className="gp-button is-main"
           type="button"
           onClick={reloadPage}
         >
           <RefreshCwIcon aria-hidden="true" /> {t("Reload page")}
         </button>
-        <Link className="button" to="/" onClick={onReset}>
+        <Link className="gp-button is-main" to="/" onClick={onReset}>
           {t("Back to overview")}
         </Link>
       </div>

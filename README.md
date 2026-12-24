@@ -1,10 +1,7 @@
 <p align="center"><a href="README.md">English</a> | <a href="README.ru.md">Русский</a></p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/iz2-wordmark-dark.svg">
-    <img src="docs/assets/iz2-wordmark-light.svg" width="150" height="96" alt="IZ² logo">
-  </picture>
+  <img src="docs/assets/iz2-avatar.svg" width="120" height="120" alt="Deepo, the IZ2 robot detective">
 </p>
 <h1 align="center">IZ2</h1>
 <p align="center">Evidence-first review of supplier relationships in Kazakhstan public procurement.</p>
@@ -21,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Original_code-MIT-64748B" alt="Original project code: MIT"></a>
 </p>
 
-<p align="center"><img src="docs/assets/preview.webp" width="1100" alt="IZ2: relationships in Kazakhstan public procurement, with the overview and a relationship graph on fictional data"></p>
+<p align="center"><img src="docs/assets/iz2-cover-en.png" width="1000" alt="IZ2: who is linked to whom, with Deepo, the robot detective"></p>
 
 IZ2 is a thesis prototype for researchers and procurement reviewers. It collects public records about Kazakhstan's public procurement: suppliers, their directors, contact details and contracts. Owners are recorded only when a source provides them; the sources connected today do not. Every fact keeps its source and the date it was observed.
 
@@ -36,7 +33,7 @@ IZ2 helps a person decide **where to look closer**. A group is a reason to revie
 | At home, phone on the same Wi-Fi, with collection | `scripts\iz2.cmd -Lan -Collect` |
 | Any other network, with collection | `scripts\iz2.cmd -Collect` |
 | Site only, no collection | `scripts\iz2.cmd` (add `-Lan` at home) |
-| After frontend changes | add `-Build` to any start command |
+| Force a frontend build (changed files are built by themselves) | add `-Build` to any start command |
 | Restart the site, keep collection running | run the same start command again |
 | Status | `scripts\iz2.cmd -Action Status` |
 | Stop collection only | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\background.ps1 -Action Stop` |
@@ -48,29 +45,29 @@ The commands are the same in Command Prompt and PowerShell. `-Lan` works only on
 
 <img src="docs/demo/iz2-graph.gif" width="880" alt="Animated walk through a relationship group: the graph of three fictional suppliers and one verified director, with the group summary">
 
-A 60-second walkthrough: overview → relationship groups → a group → its graph and saved explanation → company and person profiles. [Watch the video (MP4, 2.7 MB)](docs/demo/iz2-demo.mp4).
+A 57-second walkthrough: home page → overview → groups → a group and its conclusion → companies → contracts. [Watch the video (MP4, 3.0 MB)](docs/demo/iz2-demo.mp4). The interface in the video is Russian.
 
-Every screenshot and the video show **fictional data** from the isolated lab database (`scripts\lab.cmd`). No working records, personal data or credentials appear. See [screenshot provenance](docs/screenshots/README.md).
+Every screenshot and the video show **fictional data** from a throwaway database. No working records, personal data or credentials appear. See [screenshot provenance](docs/screenshots/README.md).
 
 ## Screenshots
 
-<img src="docs/screenshots/overview-en.webp" width="1100" alt="Overview: hero with the connection sphere, moon and star field">
+<img src="docs/screenshots/overview-en.webp" width="1100" alt="Overview: totals, a map of the groups and where to start">
 
 **Relationship group and graph.** Three fictional suppliers share one verified director. The group summary shows the review priority, what adds points and the saved explanation.
 
 <img src="docs/screenshots/group-graph-en.webp" width="1100" alt="Group page: network evidence with filters, the graph and the group summary">
 
-**Saved explanation.** A local model chose and ordered prepared, evidence-bound statements; it adds no facts. This one was composed by `qwen3:4b` on the fictional lab data, as an example.
+**Conclusion.** Each reason shows its strength and companies, with what to check. A local model may choose and order prepared, evidence-bound statements; it adds no facts. This capture shows the labelled template that is used when no model has answered.
 
-<img src="docs/screenshots/group-explanation-en.webp" width="1100" alt="Review priority and an AI-assisted explanation composed by a local model, with references to the evidence">
+<img src="docs/screenshots/group-explanation-en.webp" width="1100" alt="Why the companies are linked: a shared director and a shared phone number, and what to check">
 
 **Candidates for review.** A single shared address or email is a weak signal. It has no review priority and does not form a group.
 
-<img src="docs/screenshots/candidates-en.webp" width="1100" alt="Candidates for review: two weak-signal cards, a shared address and a shared email">
+<img src="docs/screenshots/candidates-en.webp" width="1100" alt="Candidates for review: two companies with one shared email">
 
-**Contracts with amendments.** A main contract and its two amendments are one row at the current total, with the full history and subject lines.
+**Contracts.** The list keeps what helps to find a row; the record opens beside it. A main contract and its amendments are one row at the current total.
 
-<img src="docs/screenshots/contracts-en.webp" width="1100" alt="Contract list with one record expanded: main contract, two amendments, current total and subject lines">
+<img src="docs/screenshots/contracts-en.webp" width="1100" alt="Contract list with one record open in the side panel">
 
 ### Interface in three languages
 
@@ -97,13 +94,13 @@ The workspace switches between English, Russian and Kazakh (EN/RU/KZ). Source na
 
 **Relationship groups** with search and filters.
 
-<img src="docs/screenshots/groups-en.webp" width="1100" alt="Relationship groups list with filters and two group cards">
+<img src="docs/screenshots/groups-en.webp" width="1100" alt="Relationship groups list with filters and group cards">
 
 **Company profile**: contracts, check statuses and KATO-based location.
 
 <img src="docs/screenshots/company-en.webp" width="1100" alt="Company profile with contract totals, checks and the contract list">
 
-**Person profile**: roles, related suppliers and shared customers. The role start dates here are part of the fictional data; real sources give none.
+**Person profile**: roles, related suppliers and shared customers. Sources give no appointment dates, so the page shows when a role was seen.
 
 <img src="docs/screenshots/person-en.webp" width="1100" alt="Person profile: director roles in three fictional companies">
 
@@ -150,7 +147,7 @@ The workspace switches between English, Russian and Kazakh (EN/RU/KZ). Source na
 
 **History you can return to.** Graph snapshots, group lineage (merges and splits) and analysis versions are immutable. Opening a page only reads saved results; recalculation runs as explicit staff jobs.
 
-**Your workspace.** Accounts with sign-in by username or email, confirmation and password reset by mail, and a list of signed-in devices. The graph has filters, an evidence panel, export, fullscreen and personal saved layouts. The interface is in English, Russian and Kazakh.
+**Your workspace.** Accounts with sign-in by username or email, confirmation and password reset by mail, and a list of signed-in devices. The graph has filters, an evidence panel, export, fullscreen and personal saved layouts. The interface is in English, Russian and Kazakh, with seven palettes in light and dark.
 
 ## How data flows
 
@@ -219,7 +216,7 @@ The full list is in [local development](docs/DEVELOPMENT.md#install-and-verify).
 | `apps/api/` | REST API `/api/v1/`, accounts, permissions, rate limits |
 | `config/` | Django settings, URLs, Celery, Gunicorn |
 | `frontend/` | React workspace (TypeScript, Vite, D3) served at `/app/` |
-| `templates/`, `static/` | Django pages, API reference, shared background, fonts |
+| `templates/`, `static/` | Django pages, API reference, shared palettes, fonts |
 | `scripts/` | Windows launcher, lab, deploy preparation, backups, test runners |
 | `deploy/` | Caddy configuration, proxy start script, backup script, lab overrides |
 | `docs/` | Architecture, deployment, security, limitations, screenshots |
@@ -236,7 +233,7 @@ The full list is in [local development](docs/DEVELOPMENT.md#install-and-verify).
 
 ## Documentation
 
-- [Changelog](CHANGELOG.md): current release 1.1.1: the Kazakh interface (1.1.0), then security patches · [Documentation index](docs/README.md)
+- [Changelog](CHANGELOG.md): current release 2.0.0: the new interface · [Documentation index](docs/README.md)
 - [Deployment](DEPLOY.md) · [Recovery](docs/RECOVERY.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Local development](docs/DEVELOPMENT.md) · [Sources and coverage](docs/DATA_READINESS.md)
 - [AI explanations](docs/AI_GROUNDING.md) · [Limitations](docs/LIMITATIONS.md)

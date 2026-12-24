@@ -310,7 +310,7 @@ describe("same-origin API boundary", () => {
     );
     await expect(getJson("companies/")).rejects.toMatchObject({
       status: 500,
-      code: "invalid_response",
+      code: "server_unavailable",
     });
     try {
       await getJson("companies/");

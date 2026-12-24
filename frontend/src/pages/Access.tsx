@@ -3,7 +3,13 @@
  * redirect for data pages); these routes keep the interface in step: a guest
  * on a data page goes to sign in and comes back to the same address after.
  */
-import { lazy, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import {
   Link,
   Navigate,
@@ -12,8 +18,13 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { ArrowRightIcon } from "lucide-react";
+import { BrandMark } from "../components/BrandMark";
+import { LanguageMenu } from "../components/controls/LanguageMenu";
+import { ThemeButton } from "../components/controls/ThemeButton";
+import { Deepo, type DeepoAct } from "../components/deepo/Deepo";
+import "../components/AccountDialog.css";
 import { translate as t, useI18n } from "../i18n";
-import { useSession } from "../components/Session";
+import { AccountForm, useSession } from "../components/Session";
 import { PageState } from "../components/ui";
 import {
   PasswordField,
@@ -22,15 +33,14 @@ import {
 import { accountErrors, translateAccountMessage } from "../lib/accountForms";
 import { ApiError } from "../lib/api";
 
-const Profile = lazy(() => import("./Profile"));
-
 /** A same-site path inside the workspace, or "/" for anything else. */
 export function safeNext(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
-  if (value.includes("\\") || /[\u0000-\u001f]/.test(value)) return "/";
+  if (!value) return "/";
   // The server names the full address (/app/...); the router works below /app.
-  if (value === "/app" || value === "/app/") return "/";
-  return value.startsWith("/app/") ? value.slice("/app".length) : value;
+  const path = value.replace(/^\/app(?=\/|$)/, "") || "/";
+  // Checked after the cut: "/app//site" must not become another site.
+  if (!path.startsWith("/") || path.startsWith("//")) return "/";
+  return /[\\\u0000-\u001f]/.test(path) ? "/" : path;
 }
 
 /** Server pages outside the React router that need an account (API docs). */
@@ -45,6 +55,52 @@ export function loginPath(next: string): string {
   return "/login?next=" + encodeURIComponent(next);
 }
 
+/** Account pages of a guest stand alone, without the workspace menu. */
+export const ACCOUNT_PATHS = ["/login", "/confirm", "/reset-password"];
+export function AuthFrame() {
+  useI18n();
+  return (
+    <div className="ui auth-frame">
+      <header>
+        <Link to="/" aria-label={t("IZ2 overview")}>
+          <BrandMark />
+        </Link>
+        <div>
+          <ThemeButton />
+          <LanguageMenu />
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1}>
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+/** Deepo, a heading, one sentence and whatever the visitor does next. */
+function AuthPage({
+  title,
+  hint,
+  act,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  act?: DeepoAct;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="ui auth">
+      <span className="auth-deepo">
+        <Deepo act={act} />
+      </span>
+      <h1>{title}</h1>
+      {hint && <p>{hint}</p>}
+      {children}
+    </div>
+  );
+}
+
 /** Wraps data routes: guests are sent to sign in; `staff` routes also need staff. */
 export function RequireAuth({ staff = false }: { staff?: boolean }) {
   useI18n();
@@ -57,18 +113,17 @@ export function RequireAuth({ staff = false }: { staff?: boolean }) {
     );
   if (staff && user.role !== "staff")
     return (
-      <div className="not-found">
-        <span className="eyebrow">{t("403 / STAFF ONLY")}</span>
-        <h1>{t("This list is for staff accounts.")}</h1>
-        <p className="muted">
-          {t(
-            "It shows shared phone numbers and emails, so only staff can open it.",
-          )}
-        </p>
-        <Link className="button button-primary" to="/clusters">
+      <AuthPage
+        title={t("This list is for staff accounts.")}
+        hint={t(
+          "It shows shared phone numbers and emails, so only staff can open it.",
+        )}
+        act="shrug"
+      >
+        <Link className="ui-button" to="/clusters">
           {t("Back to relationship groups")} <ArrowRightIcon />
         </Link>
-      </div>
+      </AuthPage>
     );
   return <Outlet />;
 }
@@ -78,6 +133,7 @@ export function LoginPage() {
   const { session, user } = useSession();
   const [params] = useSearchParams();
   const server = serverNext(params.get("next"));
+  const [registering, setRegistering] = useState(false);
   const signedIn = Boolean(session) && user.role !== "anonymous";
   useEffect(() => {
     // The API docs are a server page: load it in full instead of routing.
@@ -90,7 +146,18 @@ export function LoginPage() {
     ) : (
       <Navigate to={safeNext(params.get("next"))} replace />
     );
-  return <Profile />;
+  return (
+    <AuthPage
+      title={t(registering ? "Create an account" : "Sign in to your workspace")}
+    >
+      <div className="auth-card">
+        <AccountForm
+          idPrefix="login-page"
+          onMode={(mode) => setRegistering(mode === "register")}
+        />
+      </div>
+    </AuthPage>
+  );
 }
 
 /** Opens the emailed confirmation link: marks the address confirmed. */
@@ -172,10 +239,11 @@ export function ConfirmPage() {
         ? t("We can send a new link to the address of the account.")
         : t("Sign in to ask for a new link on your profile page.");
   return (
-    <div className="not-found">
-      <span className="eyebrow">{t("ACCOUNT")}</span>
-      <h1>{title}</h1>
-      <p className="muted">{hint}</p>
+    <AuthPage
+      title={title}
+      hint={hint}
+      act={state === "done" || already ? "found" : "shrug"}
+    >
       {notice ? (
         <p className="form-notice" role="status">
           {notice}
@@ -184,7 +252,7 @@ export function ConfirmPage() {
       {canResend && !notice ? (
         <button
           type="button"
-          className="button button-primary"
+          className="ui-button"
           onClick={resend}
           disabled={sending}
         >
@@ -193,7 +261,7 @@ export function ConfirmPage() {
       ) : null}
       {state === "done" || already ? (
         <Link
-          className="button button-primary"
+          className="ui-button"
           to={already ? "/profile" : signedIn ? "/" : "/login"}
         >
           {already
@@ -204,11 +272,11 @@ export function ConfirmPage() {
           <ArrowRightIcon />
         </Link>
       ) : !canResend ? (
-        <Link className="button button-primary" to="/login">
+        <Link className="ui-button" to="/login">
           {t("Sign in")} <ArrowRightIcon />
         </Link>
       ) : null}
-    </div>
+    </AuthPage>
   );
 }
 
@@ -256,31 +324,32 @@ export function ResetPasswordPage() {
 
   if (done)
     return (
-      <div className="not-found">
-        <span className="eyebrow">{t("ACCOUNT")}</span>
-        <h1>{t("Your password is changed.")}</h1>
-        <p className="muted">
-          {t("You are signed in here; other devices were signed out.")}
-        </p>
-        <Link className="button button-primary" to="/">
+      <AuthPage
+        title={t("Your password is changed.")}
+        hint={t("You are signed in here; other devices were signed out.")}
+        act="found"
+      >
+        <Link className="ui-button" to="/">
           {t("Back to overview")} <ArrowRightIcon />
         </Link>
-      </div>
+      </AuthPage>
     );
   return (
-    <div className="account-form-page">
-      <span className="eyebrow">{t("ACCOUNT")}</span>
-      <h1>
-        {withLink ? t("Choose a new password") : t("Reset your password")}
-      </h1>
-      <p className="muted">
-        {withLink
+    <AuthPage
+      title={withLink ? t("Choose a new password") : t("Reset your password")}
+      hint={
+        withLink
           ? t("The link works once and expires one hour after it was sent.")
           : t(
               "Enter the email of your account. We will send a link to choose a new password.",
-            )}
-      </p>
-      <form onSubmit={(event) => void submit(event)} noValidate={false}>
+            )
+      }
+    >
+      <form
+        className="auth-card account-form"
+        onSubmit={(event) => void submit(event)}
+        noValidate={false}
+      >
         {withLink ? (
           <PasswordField
             id="reset-password"
@@ -334,11 +403,7 @@ export function ResetPasswordPage() {
           </p>
         )}
         {!notice && (
-          <button
-            className="button button-primary"
-            type="submit"
-            disabled={busy}
-          >
+          <button className="ui-button" type="submit" disabled={busy}>
             {busy
               ? t("Connecting…")
               : withLink
@@ -348,9 +413,7 @@ export function ResetPasswordPage() {
           </button>
         )}
       </form>
-      <Link className="entity-inline-link" to="/login">
-        {t("Back to sign in")}
-      </Link>
-    </div>
+      <Link to="/login">{t("Back to sign in")}</Link>
+    </AuthPage>
   );
 }

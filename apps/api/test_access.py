@@ -30,7 +30,7 @@ ACCESS = {
     'session': PUBLIC, 'session-login': PUBLIC, 'session-register': PUBLIC, 'session-confirm': PUBLIC, 'session-confirm-resend': PUBLIC,
     'session-password-reset': PUBLIC, 'session-password-reset-confirm': PUBLIC, 'account-email-confirm': SIGNED_IN,
     'session-logout': SIGNED_IN, 'schema': SIGNED_IN, 'docs': SIGNED_IN,
-    'overview': SIGNED_IN,
+    'overview': SIGNED_IN, 'overview-contract-months': SIGNED_IN,
     'account-profile': SIGNED_IN, 'account-password': SIGNED_IN, 'account-sessions': SIGNED_IN,
     'account-sessions-revoke-others': SIGNED_IN, 'account-views': SIGNED_IN,
     'company-list': SIGNED_IN, 'company-detail': SIGNED_IN, 'company-contacts': STAFF,

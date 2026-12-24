@@ -215,6 +215,9 @@ describe("immutable cluster reads", () => {
     expect(screen.getByText("Rendered saved graph v1")).toBeInTheDocument();
     expect(screen.getByText("Historical saved version")).toBeInTheDocument();
     expect(
+      screen.getByText(/not evidence of affiliation or a violation/),
+    ).toBeInTheDocument();
+    expect(
       fetcher.mock.calls.some((call) =>
         String(call[0]).includes("/analysis/?version=1"),
       ),

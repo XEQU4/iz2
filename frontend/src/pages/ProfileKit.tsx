@@ -1,17 +1,30 @@
 import { InfoIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+  type ReactNode,
+} from "react";
+import { useLocation } from "react-router-dom";
 import { useI18n } from "../i18n";
-import { useMotionPreferences } from "../components/MotionPreferences";
 import { InfoTip } from "../components/design/DirectoryKit";
 import { cx } from "../lib/utils";
-import "./EntityProfile.css";
+import "../components/controls/controls.css";
+import "../styles/lists.css";
+import "./detail.css";
+
+/** The part of the page that is open; sections of the others are hidden. */
+const OpenPart = createContext<string | null>(null);
 
 /**
- * One profile section: a heading with an optional count and ⓘ, then its
- * content. Sections rise into view once; with motion off they simply render.
+ * One section: a heading with an optional count and ⓘ, then its content.
+ * It shows while its part of the page is open.
  */
 export function ProfileSection({
   id,
+  part = id,
   title,
   count,
   tip,
@@ -21,6 +34,8 @@ export function ProfileSection({
   children,
 }: {
   id: string;
+  /** Several sections can share one part; by default a section is its own. */
+  part?: string;
   title: ReactNode;
   count?: ReactNode;
   tip?: ReactNode;
@@ -30,15 +45,14 @@ export function ProfileSection({
   label?: string;
   children: ReactNode;
 }) {
-  const { enabled } = useMotionPreferences();
   const { t } = useI18n();
   const headingId = useId();
-  const reveal = useReveal<HTMLElement>(enabled);
+  const open = useContext(OpenPart);
   return (
     <section
-      ref={reveal}
       className="profile-section"
       id={id}
+      data-open={open === null || open === part}
       aria-labelledby={label ? undefined : headingId}
       aria-label={label}
     >
@@ -59,36 +73,24 @@ export function ProfileSection({
   );
 }
 
-/**
- * Rise into view once. The element keeps no transform or filter afterwards,
- * so its tooltips are never trapped in a stacking context. Without motion,
- * or without IntersectionObserver, it simply renders.
- */
-export function useReveal<T extends HTMLElement>(enabled: boolean) {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || !enabled || typeof IntersectionObserver === "undefined")
-      return;
-    const box = element.getBoundingClientRect();
-    // Already on screen at load: no entrance, nothing hidden.
-    if (box.top < window.innerHeight * 0.9) return;
-    element.dataset.reveal = "pending";
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        element.dataset.reveal = "shown";
-        observer.disconnect();
-      },
-      { rootMargin: "0px 0px -8% 0px" },
-    );
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      delete element.dataset.reveal;
-    };
-  }, [enabled]);
-  return ref;
+/** Anything else that belongs to one part of the page. */
+export function PagePart({
+  name,
+  children,
+}: {
+  name: string;
+  children: ReactNode;
+}) {
+  const open = useContext(OpenPart);
+  return (
+    <div
+      className="profile-section"
+      id={name}
+      data-open={open === null || open === name}
+    >
+      {children}
+    </div>
+  );
 }
 
 /** The one-line state used in place of an empty card. */
@@ -96,57 +98,55 @@ export function EmptyLine({ children }: { children: ReactNode }) {
   return <p className="profile-empty">{children}</p>;
 }
 
-/** Sticky in-page anchors, shown only when a page has more than three sections. */
-export function SectionNav({
+/** The parts of a page as tabs; an address with #part opens that one. */
+export function PageParts({
   label,
-  sections,
+  parts,
+  children,
 }: {
   label: string;
-  sections: { id: string; title: string }[];
+  /** `holds` names further sections that live in the same part. */
+  parts: { id: string; title: string; holds?: string[] }[];
+  children: ReactNode;
 }) {
-  const [active, setActive] = useState(sections[0]?.id ?? "");
-  const ids = sections.map((section) => section.id).join(" ");
+  const { hash } = useLocation();
+  const asked = hash.slice(1);
+  const linked = parts.find(
+    ({ id, holds }) => id === asked || holds?.includes(asked),
+  )?.id;
+  const [chosen, setChosen] = useState(linked);
   useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      let current = ids.split(" ")[0] ?? "";
-      for (const id of ids.split(" ")) {
-        const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top <= 160) current = id;
-      }
-      // At the very bottom the last short section can never reach the bar.
-      const end =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 4;
-      setActive(end ? (ids.split(" ").at(-1) ?? current) : current);
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [ids]);
-  if (sections.length <= 3) return null;
+    if (linked) setChosen(linked);
+  }, [linked, hash]);
+  const open = parts.some(({ id }) => id === chosen) ? chosen! : parts[0].id;
+  const index = parts.findIndex(({ id }) => id === open);
   return (
-    <nav className="profile-nav" aria-label={label}>
-      {sections.map((section) => (
-        <a
-          key={section.id}
-          href={`#${section.id}`}
-          aria-current={active === section.id ? "true" : undefined}
-          onClick={() => setActive(section.id)}
-        >
-          {section.title}
-        </a>
-      ))}
-    </nav>
+    <OpenPart.Provider value={open}>
+      <nav className="segmented detail-parts" aria-label={label}>
+        <span
+          className="segmented-thumb"
+          aria-hidden="true"
+          style={{
+            width: `calc((100% - 6px) / ${parts.length})`,
+            transform: `translateX(${index * 100}%)`,
+          }}
+        />
+        {parts.map((part) => (
+          <a
+            key={part.id}
+            href={`#${part.id}`}
+            aria-current={part.id === open ? "true" : undefined}
+            onClick={(event) => {
+              event.preventDefault();
+              setChosen(part.id);
+            }}
+          >
+            {part.title}
+          </a>
+        ))}
+      </nav>
+      {children}
+    </OpenPart.Provider>
   );
 }
 

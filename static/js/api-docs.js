@@ -95,7 +95,6 @@
 
   /* ---------------------------------------------------------------- motion */
   const MOTION_KEY = "iz2.motion-enabled.v1";
-  const motionButton = document.querySelector(".api-docs-motion");
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let motionAllowed = true;
   try {
@@ -104,27 +103,7 @@
   const applyMotion = () => {
     const enabled = motionAllowed && !motionQuery.matches;
     document.documentElement.dataset.apiMotion = enabled ? "on" : "off";
-    if (!motionButton) return;
-    motionButton.classList.toggle("is-on", enabled);
-    motionButton.setAttribute("aria-pressed", String(enabled));
-    motionButton.setAttribute(
-      "aria-label",
-      enabled ? "Pause decorative animations" : "Enable decorative animations",
-    );
-    motionButton.disabled = motionQuery.matches;
-    motionButton.title = motionQuery.matches
-      ? "Reduced motion follows your device settings"
-      : enabled
-        ? "Pause animations"
-        : "Enable animations";
   };
-  motionButton?.addEventListener("click", () => {
-    motionAllowed = !motionAllowed;
-    try {
-      localStorage.setItem(MOTION_KEY, String(motionAllowed));
-    } catch {}
-    applyMotion();
-  });
   motionQuery.addEventListener("change", applyMotion);
   window.addEventListener("storage", (event) => {
     if (event.key === MOTION_KEY) {
@@ -222,7 +201,8 @@
         const button = heading.querySelector(":scope > button");
         heading.insertBefore(count, button);
       }
-      count.textContent = `${total} ${plural(total)}`;
+      count.textContent = String(total);
+      count.title = `${total} ${plural(total)}`;
     }
   };
 
@@ -298,10 +278,7 @@
       span("api-docs-tag-name", "Schemas"),
       span("api-docs-tag-text", "Request and response shapes used above."),
     );
-    const count = span(
-      "api-docs-tag-count",
-      `${total} ${total === 1 ? "schema" : "schemas"}`,
-    );
+    const count = span("api-docs-tag-count", String(total));
     const icon = control.querySelector(":scope > svg");
     control.insertBefore(head, icon);
     control.insertBefore(count, icon);
@@ -325,69 +302,6 @@
   };
   const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
   const EASE_IN_OUT = "cubic-bezier(0.4, 0, 0.2, 1)";
-
-  /* Hero heading: the workspace's letter reveal and glyph frame on hover. */
-  const title = document.querySelector(".api-docs-title");
-  if (title && !title.dataset.glyphs) {
-    const text = title.textContent.replace(/\s+/g, " ").trim();
-    const segments = [...title.childNodes].map((node) => ({
-      text: node.textContent.replace(/\s+/g, " "),
-      accent: node.nodeType === 1 && node.classList.contains("api-docs-accent"),
-    }));
-    const glyphs = document.createElement("span");
-    glyphs.className = "api-docs-glyphs";
-    glyphs.setAttribute("aria-hidden", "true");
-    let index = 0;
-    let word = null;
-    segments.forEach(({ text: chunk, accent }, segment) => {
-      const characters = Array.from(segment === 0 ? chunk.trimStart() : chunk);
-      characters.forEach((character) => {
-        if (/\s/.test(character)) {
-          word = null;
-          glyphs.append(" ");
-          return;
-        }
-        if (!word) {
-          word = span("api-docs-word");
-          glyphs.append(word);
-        }
-        const glyph = span(
-          "api-docs-glyph" + (accent ? " api-docs-glyph--accent" : ""),
-          character,
-        );
-        glyph.style.setProperty(
-          "--glyph-delay",
-          `${Math.min(index++ * 23, 1150)}ms`,
-        );
-        word.append(glyph);
-      });
-    });
-    title.setAttribute("aria-label", text);
-    title.replaceChildren(glyphs);
-    title.dataset.glyphs = "true";
-    title.dataset.reveal = motionOn() ? "run" : "done";
-    setTimeout(
-      () => {
-        title.dataset.reveal = "done";
-      },
-      Math.min(Math.max(index - 1, 0) * 23, 1150) + 700,
-    );
-    title.addEventListener("pointerover", (event) => {
-      const glyph = event.target.closest?.(".api-docs-glyph");
-      if (!glyph || event.pointerType === "touch" || !motionOn()) return;
-      title
-        .querySelectorAll(".api-docs-glyph[data-selected]")
-        .forEach((other) => other !== glyph && delete other.dataset.selected);
-      const box = glyph.getBoundingClientRect();
-      glyph.dataset.measure = `${glyph.textContent} / ${Math.round(box.width)} × ${Math.round(box.height)}`;
-      glyph.dataset.selected = "true";
-    });
-    title.addEventListener("pointerleave", () => {
-      title
-        .querySelectorAll(".api-docs-glyph[data-selected]")
-        .forEach((glyph) => delete glyph.dataset.selected);
-    });
-  }
 
   /* Sections and the Schemas block rise into view once, with a short stagger. */
   const revealObserver =
@@ -571,7 +485,6 @@
   let signature = null;
   let selectedTag = null;
   let filterValue = "";
-  let versionShown = false;
   // A sidebar jump scrolls the page itself; that scroll keeps the choice.
   let jumpUntil = 0;
   // Swagger opens a deep link (#/tag/operationId) but its scroll ignores the
@@ -698,18 +611,6 @@
         status.dataset.state === "ready"
           ? "Reference ready"
           : "Loading reference…";
-    }
-
-    if (!versionShown) {
-      try {
-        const instance = swagger();
-        const version = instance?.specSelectors.version();
-        if (version) {
-          const target = document.querySelector("[data-api-version]");
-          if (target) target.textContent = String(version);
-          versionShown = true;
-        }
-      } catch {}
     }
 
     for (const heading of headings)

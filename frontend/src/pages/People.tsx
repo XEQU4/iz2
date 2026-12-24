@@ -1,25 +1,26 @@
 import { LinkIcon } from "lucide-react";
 import { useI18n } from "../i18n";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cleanName, shortRegion, titleCase } from "../lib/names";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApi } from "../lib/api";
 import { formatCount } from "../lib/utils";
-import { clusterCompanyTitle } from "../lib/clusterDirectory";
-import type { Cluster, Directorship, Paginated, Person } from "../lib/types";
+import type { Paginated, Person } from "../lib/types";
 import {
   DirectorySkeleton,
-  ExpandToggle,
   Monogram,
-  OpenButton,
-  Reveal,
-  usePreview,
   SortHeader,
   ViewToggle,
   useHeldData,
   useViewMode,
 } from "../components/design/DirectoryKit";
-import { BorderGlow } from "../components/design/BorderGlow";
+import {
+  opensPanel,
+  PanelMark,
+  RecordPanel,
+  useRecordPanel,
+} from "../components/design/RecordPanel";
+import { PersonPanel } from "./RecordPanels";
 import {
   EntityPagination,
   EntityState,
@@ -33,20 +34,9 @@ import {
 } from "../components/design/DirectoryPage";
 import { Dropdown } from "../components/forms/Dropdown";
 import { SearchField } from "../components/forms/SearchField";
-import { useDecorationActive } from "../components/motion/useDecorationActive";
-import "./entities.css";
-import "./directory.css";
-
-/** The title's accent word in each interface language. */
-const ACCENT = {
-  "en-US": "people",
-  "ru-RU": "людей",
-  "kk-KZ": "адамдарды",
-} as const;
 
 export function People() {
-  const { t, locale } = useI18n();
-  const decoration = useDecorationActive<HTMLDivElement>();
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const search = (params.get("search") || "").slice(0, 100);
   const [draft, setDraft] = useState(search);
@@ -76,7 +66,6 @@ export function People() {
   const { data, loading, error, reload } = useApi<Paginated<Person>>(path);
   const held = useHeldData(data, path);
   const [view, setView] = useViewMode("people");
-  const preview = usePreview<number>(path);
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     value ? next.set(key, value) : next.delete(key);
@@ -84,6 +73,10 @@ export function People() {
     setParams(next);
   }
   const results = held.data?.results ?? [];
+  const panel = useRecordPanel(
+    results.map((person) => person.id),
+    path,
+  );
   // Unverified identities always carry their caution; the verified badge is
   // drawn only when the shown rows mix both states.
   const mixedIdentity =
@@ -98,8 +91,6 @@ export function People() {
   const showPlace = results.some(
     (person) => personRegion(person) || personGroups(person) > 0,
   );
-  const columns =
-    2 + Number(showPlace) + Number(showCount) + Number(showIdentity);
   const firstLoad = loading && !held.data;
   const identityBadge = (person: Person) =>
     !verified(person) ? (
@@ -113,28 +104,10 @@ export function People() {
         </span>
       )
     );
-  const actions = (person: Person) => (
-    <span className="dir-row-actions">
-      <ExpandToggle
-        open={preview.isOpen(person.id)}
-        controls={`person-preview-${person.id}`}
-        label={t("Preview {name}", { name: titleCase(person.full_name) })}
-        onToggle={() => preview.toggle(person.id)}
-      />
-      <OpenButton
-        to={`/people/${person.id}`}
-        label={t("Open {name}", { name: titleCase(person.full_name) })}
-      />
-    </span>
-  );
   return (
     <DirectoryPage
-      rootRef={decoration.ref}
-      decorative={decoration.active}
-      className="entity-page directory-page people-directory-page"
-      kicker={t("People and roles")}
-      title={t("Follow the people behind the companies.")}
-      accent={ACCENT[locale]}
+      className="is-people"
+      title={t("People")}
       lede={t(
         "Inspect people named in company records and the evidence behind their roles.",
       )}
@@ -155,7 +128,7 @@ export function People() {
             placeholder={t("Search a saved name")}
             buttonLabel={t("Search")}
           />
-          <div className="dir-filters">
+          <div className="ls-filters">
             <Dropdown
               label={t("Role records")}
               value={roleScope}
@@ -222,9 +195,7 @@ export function People() {
         actions={<ViewToggle value={view} onChange={setView} />}
       />
       <section
-        className={
-          view === "list" ? "panel entity-directory" : "dir-cards-panel"
-        }
+        className={view === "list" ? "ls-card" : undefined}
         aria-label={t("People")}
       >
         {firstLoad && <DirectorySkeleton view={view} />}
@@ -245,12 +216,12 @@ export function People() {
             >
               {view === "list" ? (
                 <div
-                  className="table-scroll directory-results"
+                  className="ls-scroll"
                   tabIndex={0}
                   role="region"
                   aria-label={t("People results")}
                 >
-                  <table className="data-table entity-table" role="table">
+                  <table className="ls-table" role="table">
                     <thead role="rowgroup">
                       <tr role="row">
                         <SortHeader
@@ -281,70 +252,55 @@ export function People() {
                     </thead>
                     <tbody role="rowgroup">
                       {results.map((person, index) => (
-                        <Fragment key={person.id}>
-                          <tr
-                            role="row"
-                            className="dir-row"
-                            data-open={preview.isOpen(person.id) || undefined}
-                            style={rowStyle(index)}
-                          >
-                            <td role="cell" data-label={t("Person")}>
-                              <PersonIdentity
-                                person={person}
-                                roleScope={roleScope}
-                              />
+                        <tr
+                          role="row"
+                          key={person.id}
+                          className="dir-row"
+                          data-open={panel.id === person.id || undefined}
+                          style={rowStyle(index)}
+                        >
+                          <td role="cell" data-label={t("Person")}>
+                            <PersonIdentity
+                              person={person}
+                              roleScope={roleScope}
+                              onOpen={panel.toggle}
+                            />
+                          </td>
+                          {showPlace && (
+                            <td
+                              role="cell"
+                              data-label={t("Region and groups")}
+                              data-empty={
+                                (!personRegion(person) &&
+                                  !personGroups(person)) ||
+                                undefined
+                              }
+                            >
+                              <PersonPlace person={person} />
                             </td>
-                            {showPlace && (
-                              <td
-                                role="cell"
-                                data-label={t("Region and groups")}
-                                data-empty={
-                                  (!personRegion(person) &&
-                                    !personGroups(person)) ||
-                                  undefined
-                                }
-                              >
-                                <PersonPlace person={person} />
-                              </td>
-                            )}
-                            {showCount && (
-                              <td
-                                role="cell"
-                                data-label={t("Companies")}
-                                data-empty={
-                                  (person.role_context?.company_count ?? 0) <=
-                                    1 || undefined
-                                }
-                              >
-                                <RoleMetric person={person} />
-                              </td>
-                            )}
-                            {showIdentity && (
-                              <td
-                                role="cell"
-                                data-label={t("Identity evidence")}
-                              >
-                                {identityBadge(person)}
-                              </td>
-                            )}
-                            <td role="cell" className="directory-action-cell">
-                              {actions(person)}
-                            </td>
-                          </tr>
-                          {preview.isMounted(person.id) && (
-                            <tr className="dir-preview-row">
-                              <td colSpan={columns}>
-                                <Reveal
-                                  open={preview.isOpen(person.id)}
-                                  id={`person-preview-${person.id}`}
-                                  onClosed={() => preview.closed(person.id)}
-                                >
-                                  <PersonPreview person={person} />
-                                </Reveal>
-                              </td>
-                            </tr>
                           )}
-                        </Fragment>
+                          {showCount && (
+                            <td
+                              role="cell"
+                              data-label={t("Companies")}
+                              className="dir-col-count"
+                              data-empty={
+                                (person.role_context?.company_count ?? 0) <=
+                                  1 || undefined
+                              }
+                            >
+                              <RoleMetric person={person} />
+                            </td>
+                          )}
+                          {showIdentity && (
+                            <td role="cell" data-label={t("Identity evidence")}>
+                              {identityBadge(person)}
+                            </td>
+                          )}
+                          <td role="cell" className="ls-actions">
+                            <PanelMark />
+                          </td>
+                        </tr>
                       ))}
                     </tbody>
                   </table>
@@ -352,8 +308,7 @@ export function People() {
               ) : (
                 <ul className="dir-cards" aria-label={t("People results")}>
                   {results.map((person, index) => (
-                    <BorderGlow
-                      as="li"
+                    <li
                       className="dir-card"
                       key={person.id}
                       style={rowStyle(index)}
@@ -361,6 +316,7 @@ export function People() {
                       <PersonIdentity
                         person={person}
                         roleScope={roleScope}
+                        onOpen={panel.toggle}
                         card
                       />
                       <PersonCardBody
@@ -369,16 +325,9 @@ export function People() {
                       />
                       <div className="dir-card__foot">
                         <PersonRegion person={person} />
-                        {actions(person)}
+                        <PanelMark />
                       </div>
-                      <Reveal
-                        open={preview.isOpen(person.id)}
-                        id={`person-preview-${person.id}`}
-                        onClosed={() => preview.closed(person.id)}
-                      >
-                        <PersonPreview person={person} />
-                      </Reveal>
-                    </BorderGlow>
+                    </li>
                   ))}
                 </ul>
               )}
@@ -396,6 +345,18 @@ export function People() {
           </>
         )}
       </section>
+      <RecordPanel
+        state={panel}
+        label={t("Person record")}
+        href={`/people/${panel.id}`}
+      >
+        {panel.id !== null && (
+          <PersonPanel
+            id={panel.id}
+            row={results.find((person) => person.id === panel.id)}
+          />
+        )}
+      </RecordPanel>
     </DirectoryPage>
   );
 }
@@ -418,9 +379,12 @@ function PersonIdentity({
   person,
   roleScope,
   card = false,
+  onOpen,
 }: {
   person: Person;
   roleScope: string;
+  /** Opens the record beside the list instead of its page. */
+  onOpen: (id: number) => void;
   /** Cards show the company in full below, so the line keeps only the role. */
   card?: boolean;
 }) {
@@ -439,7 +403,16 @@ function PersonIdentity({
         .join(" · ")
     : "";
   return (
-    <Link className="dir-identity" to={`/people/${person.id}`}>
+    <Link
+      className="dir-identity"
+      to={`/people/${person.id}`}
+      data-record={person.id}
+      onClick={(event) => {
+        if (!opensPanel(event)) return;
+        event.preventDefault();
+        onOpen(person.id);
+      }}
+    >
       <Monogram name={name} round />
       <span>
         <strong className={card ? "dir-clamp" : "dir-ellipsis"} title={saved}>
@@ -562,84 +535,5 @@ function RoleMetric({ person }: { person: Person }) {
     <span className="dir-chip" title={names}>
       {t("{count} companies", { count: formatCount(count) })}
     </span>
-  );
-}
-
-/** Opened preview: saved roles and groups for this identity. GET only. */
-function PersonPreview({ person }: { person: Person }) {
-  const { t } = useI18n();
-  const roles = useApi<Paginated<Directorship>>(
-    `directorships/?person_id=${person.id}&page_size=4`,
-  );
-  const groups = useApi<Paginated<Cluster>>(
-    `clusters/?person_id=${person.id}&page_size=3`,
-  );
-  const pending = <span className="dir-missing">{t("Loading…")}</span>;
-  return (
-    <div className="dir-preview">
-      <section>
-        <h3>{t("Directorship records")}</h3>
-        {roles.loading ? (
-          pending
-        ) : roles.data?.results.length ? (
-          <ul>
-            {roles.data.results.map((role) => (
-              <li key={role.id}>
-                <Link
-                  className="dir-ellipsis"
-                  title={role.company.name}
-                  to={`/companies/${role.company.id}`}
-                >
-                  {cleanName(role.company.name)}
-                </Link>
-                <small>
-                  {role.is_current
-                    ? t("Observed as current")
-                    : t("Observed as inactive")}
-                </small>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <span className="dir-missing">
-            {t("No directorship records saved")}
-          </span>
-        )}
-      </section>
-      <section>
-        <h3>{t("Relationship groups")}</h3>
-        {groups.loading ? (
-          pending
-        ) : groups.data?.results.length ? (
-          <ul>
-            {groups.data.results.map((group) => (
-              <li key={group.uuid}>
-                <Link
-                  className="dir-ellipsis"
-                  to={`/clusters/${group.uuid}`}
-                  title={clusterCompanyTitle(group)}
-                >
-                  {clusterCompanyTitle(group)}
-                </Link>
-                <small>
-                  {t(
-                    group.company_count === 1
-                      ? "{count} company"
-                      : "{count} companies",
-                    { count: group.company_count },
-                  )}
-                </small>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <span className="dir-missing">
-            {verified(person)
-              ? t("Not in a saved group")
-              : t("Unverified names do not connect companies")}
-          </span>
-        )}
-      </section>
-    </div>
   );
 }

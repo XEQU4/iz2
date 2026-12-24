@@ -1,23 +1,7 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MotionPreferences } from "../MotionPreferences";
 import { EvidenceMeter } from "./EvidenceMeter";
-import { SpotlightSurface, useSpotlight } from "./SpotlightSurface";
 import { setLanguage } from "../../i18n";
-
-class TestPointerEvent extends MouseEvent {
-  pointerType: string;
-  constructor(type: string, init: PointerEventInit = {}) {
-    super(type, init);
-    this.pointerType = init.pointerType ?? "mouse";
-  }
-}
 
 afterEach(() => {
   cleanup();
@@ -26,63 +10,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
   delete document.documentElement.dataset.motion;
-});
-
-function SpotlightLink() {
-  const { active, surfaceProps } = useSpotlight<HTMLAnchorElement>();
-  return (
-    <a {...surfaceProps} href="/companies" data-active={active}>
-      Open companies
-    </a>
-  );
-}
-
-describe("decorative spotlight", () => {
-  it("preserves the native link and keyboard focus without adding a tab stop", () => {
-    render(
-      <SpotlightSurface data-testid="surface">
-        <SpotlightLink />
-      </SpotlightSurface>,
-    );
-    const link = screen.getByRole("link", { name: "Open companies" });
-    fireEvent.focus(link);
-    expect(link).toHaveAttribute("data-active", "true");
-    expect(link).toHaveAttribute("href", "/companies");
-    expect(screen.getByTestId("surface")).not.toHaveAttribute("tabindex");
-    fireEvent.blur(link, { relatedTarget: document.body });
-    expect(link).toHaveAttribute("data-active", "false");
-  });
-
-  it("batches pointer updates and cancels its pending frame on unmount", () => {
-    vi.stubGlobal("PointerEvent", TestPointerEvent);
-    const request = vi.fn(() => 71);
-    const cancel = vi.fn();
-    vi.stubGlobal("requestAnimationFrame", request);
-    vi.stubGlobal("cancelAnimationFrame", cancel);
-    const { unmount } = render(<SpotlightLink />);
-    const link = screen.getByRole("link");
-    fireEvent.pointerMove(link, { clientX: 20, clientY: 10 });
-    fireEvent.pointerMove(link, { clientX: 30, clientY: 20 });
-    expect(request).toHaveBeenCalledTimes(1);
-    unmount();
-    expect(cancel).toHaveBeenCalledWith(71);
-  });
-
-  it("does not schedule motion when the user has disabled animations", () => {
-    vi.stubGlobal("PointerEvent", TestPointerEvent);
-    const request = vi.fn(() => 72);
-    vi.stubGlobal("requestAnimationFrame", request);
-    localStorage.setItem("iz2.motion-enabled.v1", "false");
-    render(
-      <MotionPreferences>
-        <SpotlightLink />
-      </MotionPreferences>,
-    );
-    const link = screen.getByRole("link");
-    fireEvent.pointerMove(link, { clientX: 20, clientY: 10 });
-    expect(request).not.toHaveBeenCalled();
-    expect(link).toHaveAttribute("data-spotlight-motion", "off");
-  });
 });
 
 describe("saved evidence coverage", () => {

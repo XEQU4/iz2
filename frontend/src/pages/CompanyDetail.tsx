@@ -30,7 +30,6 @@ import {
   EntityState,
   validPage,
 } from "./Companies";
-import "./entities.css";
 import { Dropdown } from "../components/forms/Dropdown";
 import {
   InfoTip,
@@ -46,7 +45,7 @@ import {
   KeyFigure,
   ProfileNote,
   ProfileSection,
-  SectionNav,
+  PageParts,
 } from "./ProfileKit";
 
 const missing = "Not recorded";
@@ -445,6 +444,28 @@ function kgdChip(
   };
 }
 
+/** The saved checks as name, state and tone; the side panel lists them. */
+export function companyCheckStates(
+  company: CompanyRecord,
+  t: (message: string, values?: Record<string, string>) => string,
+): { name: string; state: string; tone: Tone }[] {
+  const kgd = company.kgd_checks ?? [];
+  const taxpayer = kgd.find((check) => !isArrears(check));
+  const arrears = kgd.find(isArrears);
+  return [
+    company.register_check && {
+      name: t("RNU register"),
+      ...listChip(company.register_check, t),
+    },
+    taxpayer && { name: t("KGD registration"), ...kgdChip(taxpayer, t) },
+    company.status_list_check && {
+      name: t("KGD lists"),
+      ...listChip(company.status_list_check, t),
+    },
+    arrears && { name: t("Tax arrears"), ...kgdChip(arrears, t) },
+  ].filter((check) => !!check);
+}
+
 /** All saved checks as one row of status chips; each opens its details. */
 function CompanyChecks({ company }: { company: CompanyRecord }) {
   const { t } = useI18n();
@@ -749,6 +770,7 @@ export function RoleSection({
   return (
     <ProfileSection
       id={kind}
+      part="directorships"
       label={owner ? t("Ownership records") : t("Directorship records")}
       title={title}
       count={formatCount(data?.count)}
@@ -795,8 +817,8 @@ export function RoleSection({
       )}
       {!loading && !error && !!data?.results.length && (
         <>
-          <div className="table-scroll profile-table">
-            <table className="data-table entity-table entity-role-table">
+          <div className="detail-table">
+            <table>
               <thead>
                 <tr>
                   <th scope="col">{personId ? t("Company") : t("Person")}</th>
@@ -1025,8 +1047,8 @@ export function ContractPreview({
         </EmptyLine>
       )}
       {!loading && !error && !!data?.results.length && (
-        <div className="table-scroll profile-table entity-contract-preview">
-          <table className="data-table entity-table entity-contract-table">
+        <div className="detail-table">
+          <table>
             <thead>
               <tr>
                 <th scope="col">{t("Contract")}</th>
@@ -1180,11 +1202,11 @@ export function CompanyDetail() {
   } = useApi<CompanyRecord>(validId ? `companies/${id}/` : null);
   if (!validId || loading || error || !company)
     return (
-      <div className="entity-page dir-page dir-detail profile-page">
-        <Link className="breadcrumb" to="/companies">
+      <div className="ui ls dt">
+        <Link className="detail-back" to="/companies">
           <ArrowLeftIcon /> {t("Companies")}
         </Link>
-        <section className="panel">
+        <section>
           <EntityState
             loading={loading}
             error={
@@ -1204,13 +1226,13 @@ export function CompanyDetail() {
     company.is_customer || (company.summary?.customer_count ?? 1) > 0;
   const sections = [
     { id: "contracts", title: t("Contracts") },
-    { id: "directorships", title: t("People") },
+    { id: "directorships", title: t("People"), holds: ["ownerships"] },
     { id: "related-groups", title: t("Groups") },
     { id: "company-facts", title: t("Facts") },
   ];
   return (
-    <div className="entity-page dir-page dir-detail profile-page">
-      <Link className="breadcrumb" to="/companies">
+    <div className="ui ls dt">
+      <Link className="detail-back" to="/companies">
         <ArrowLeftIcon /> {t("Companies")}
       </Link>
       <header className="profile-head">
@@ -1243,20 +1265,21 @@ export function CompanyDetail() {
       </header>
       <CompanyFigures company={company} />
       <CompanyChecks company={company} />
-      <SectionNav label={t("Company sections")} sections={sections} />
-      <ContractPreview key={id} companyId={id} roles={buyer} />
-      <RoleSection kind="directorships" companyId={id} />
-      <RoleSection kind="ownerships" companyId={id} />
-      <RelatedGroups key={`company-${id}`} companyId={id} />
-      <ProfileSection
-        id="company-facts"
-        title={t("Company facts")}
-        tip={t(
-          "Saved values grouped by source and retrieval date. Fields without a saved value are omitted; missing information has not been verified.",
-        )}
-      >
-        <CompanyFacts company={company} />
-      </ProfileSection>
+      <PageParts label={t("Company sections")} parts={sections}>
+        <ContractPreview key={id} companyId={id} roles={buyer} />
+        <RoleSection kind="directorships" companyId={id} />
+        <RoleSection kind="ownerships" companyId={id} />
+        <RelatedGroups key={`company-${id}`} companyId={id} />
+        <ProfileSection
+          id="company-facts"
+          title={t("Company facts")}
+          tip={t(
+            "Saved values grouped by source and retrieval date. Fields without a saved value are omitted; missing information has not been verified.",
+          )}
+        >
+          <CompanyFacts company={company} />
+        </ProfileSection>
+      </PageParts>
       <ProfileNote
         moreLabel={t("What the current sources cover")}
         more={

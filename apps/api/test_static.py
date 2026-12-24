@@ -96,10 +96,9 @@ class SwaggerManifestTests(TestCase):
             "drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js",
             "drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-standalone-preset.js",
             "css/api-docs.css",
-            "css/cosmic-background.css",
-            "css/surface-spotlight.css",
+            "css/palettes.css",
             "js/api-docs.js",
-            "js/api-atmosphere.js",
+            "js/appearance.js",
             "images/iz2-favicon.svg",
             "images/favicon-32.png",
             "images/favicon.ico",
@@ -108,11 +107,8 @@ class SwaggerManifestTests(TestCase):
         expected_urls = {"/static/" + manifest["paths"][path] for path in expected_paths}
         self.assertEqual(set(assets.urls), expected_urls)
         self.assertEqual(len(assets.urls), len(expected_urls))
-        cosmic_url = "/static/" + manifest["paths"]["js/cosmic-scene.js"]
-        self.assertContains(response, f'data-cosmic-module="{cosmic_url}"')
-        assets.urls.append(cosmic_url)
         self.assertTemplateUsed(response, "api/docs.html")
-        self.assertContains(response, "/static/" + manifest["paths"]["images/iz2-wordmark-dark.svg"])
+        self.assertContains(response, "api-docs-brand-mark")
         self.assertNotContains(response, "iz2-logo.png")
         self.assertNotContains(response, "images/iz2.svg")
         self.assertTemplateUsed(response, "drf_spectacular/swagger_ui.js")
@@ -167,6 +163,7 @@ class BrandingAssetTests(SimpleTestCase):
             "iz2-mark-dark.svg": ("static/images", "docs/assets"),
             "iz2-mark-light.svg": ("docs/assets",),
             "iz2-favicon.svg": ("static/images",),
+            "iz2-avatar.svg": ("docs/assets",),
         }
         for name, folders in copies.items():
             content = (branding / name).read_bytes()
@@ -182,6 +179,11 @@ class BrandingAssetTests(SimpleTestCase):
         self.assertEqual(
             (branding / "iz2-favicon.svg").read_bytes(),
             (root / "frontend/public/favicon.svg").read_bytes(),
+        )
+        # The picture of a shared link is the Russian cover from the docs.
+        self.assertEqual(
+            (root / "docs/assets/iz2-cover-ru.png").read_bytes(),
+            (root / "static/images/iz2-cover.png").read_bytes(),
         )
         for name in ("favicon.ico", "favicon-32.png", "apple-touch-icon-180.png"):
             with self.subTest(asset=name):

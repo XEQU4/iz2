@@ -149,26 +149,17 @@ describe("relationship group directory", () => {
     ).toBeNull();
     // Active groups carry no state badge; only archived ones do.
     expect(within(results).queryByText("Active group")).toBeNull();
-    expect(
-      within(results).getByText("Synthetic <North> Services"),
-    ).toBeInTheDocument();
     expect(results.querySelector("north")).toBeNull();
-    expect(within(results).getByText("+ 2 more companies")).toBeInTheDocument();
     expect(
       results.querySelector(".group-card-priority")?.textContent,
     ).toContain("5/100");
     expect(
       results.querySelector(".group-card-priority")?.textContent,
     ).not.toContain("99");
-    expect(
-      within(results).getByText("No usable checks at this date"),
-    ).toBeInTheDocument();
-    expect(
-      within(results).getByText("At analysis date · 08 Oct 2026"),
-    ).toBeInTheDocument();
-    expect(
-      within(results).getByText("Evidence · 07 Oct 2026"),
-    ).toBeInTheDocument();
+    expect(within(results).getByText("KGD checked: 0 of 5")).toHaveAttribute(
+      "title",
+      "At analysis date · 08 Oct 2026",
+    );
     expect(within(results).getByRole("link")).toHaveAttribute(
       "href",
       "/clusters/synthetic-group",
@@ -197,8 +188,7 @@ describe("relationship group directory", () => {
     show();
     const results = await cards();
     expect(within(results).getByText("Not calculated")).toBeInTheDocument();
-    expect(within(results).getByText("Not assessed")).toBeInTheDocument();
-    expect(results.querySelector(".group-card-priority-track")).toBeNull();
+    expect(within(results).getByText("KGD not checked")).toBeInTheDocument();
     expect(results.textContent).not.toContain("0/100");
     response = () =>
       json([
@@ -236,9 +226,7 @@ describe("relationship group directory", () => {
     expect(within(results).getByText("Earlier analysis")).toBeInTheDocument();
     expect(within(results).getByText("Not calculated")).toBeInTheDocument();
     expect(results.textContent).not.toContain("99/100");
-    expect(
-      within(results).getByText("No saved coverage available"),
-    ).toBeInTheDocument();
+    expect(within(results).getByText("KGD not checked")).toBeInTheDocument();
   });
   it("describes dated usable KGD checks without claiming complete current data or no debt", async () => {
     response = () =>
@@ -258,12 +246,10 @@ describe("relationship group directory", () => {
       ]);
     show();
     const results = await cards();
-    expect(
-      within(results).getByText("Usable checks at this date"),
-    ).toBeInTheDocument();
-    expect(
-      within(results).getByText("At analysis date · 01 Oct 2026"),
-    ).toBeInTheDocument();
+    expect(within(results).getByText("KGD checked: 5 of 5")).toHaveAttribute(
+      "title",
+      "At analysis date · 01 Oct 2026",
+    );
     expect(results.textContent).not.toMatch(
       /complete data|debt.free|no debt|100%/i,
     );
@@ -467,7 +453,6 @@ it("localizes derived group titles and filters without changing source labels, U
   expect(screen.getByRole("combobox", { name: "Связь" })).toHaveTextContent(
     "Общий телефон",
   );
-  expect(screen.getByText("Synthetic <North> Services")).toBeInTheDocument();
   expect(screen.getByTestId("location").textContent).toBe(url);
   expect(container.querySelector(".group-card-reasons")).toHaveTextContent(
     "Общий телефон",

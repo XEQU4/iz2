@@ -1,0 +1,1131 @@
+/*
+ * Lists: companies, people, contracts, relationship groups and candidates.
+ * One heading, one line of filters, then calm rows without inner boxes.
+ */
+.ui.ls {
+  display: grid;
+  gap: 24px;
+  background: none;
+  font-size: 15px;
+}
+.ls > *,
+.ls-results > * {
+  min-width: 0;
+}
+.ls :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.ls a {
+  color: inherit;
+}
+.ls-head h1 {
+  font-size: clamp(34px, 3.4vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+}
+.ls-head p {
+  max-width: 660px;
+  margin-top: 8px;
+  color: var(--c-muted);
+  font-size: 16px;
+}
+.ls-head a {
+  color: var(--c-link);
+  font-weight: 500;
+}
+.ls-head a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Search and filters. */
+.ls-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ls-tools > form[role="search"] {
+  flex: 1 1 100%;
+}
+.ls-filters,
+.ls-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+/* The name of a filter sits inside its pill; the whole pill opens it. */
+.ls-filters .iz2-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 44px;
+  padding-left: 16px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  transition: background 0.18s;
+}
+.ls-filters .iz2-dropdown .iz2-dropdown__label {
+  flex: none;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.ls-filters .iz2-dropdown[data-open] .iz2-dropdown__button {
+  width: auto;
+  height: 100%;
+  padding: 0 14px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 500;
+}
+.ls-filters .iz2-dropdown__button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+.ls-filters .iz2-dropdown .iz2-dropdown__button:focus-visible {
+  outline: 0;
+}
+.ls-filters .iz2-dropdown:has(:focus-visible) {
+  outline: 3px solid var(--c-accent);
+  outline-offset: 2px;
+}
+.ls-filters .iz2-dropdown[data-open="true"] {
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1.5px var(--c-primary);
+}
+.ls-dates {
+  flex-wrap: nowrap;
+  gap: 0;
+  height: 44px;
+  padding: 0 8px 0 0;
+  border-radius: 999px;
+  background: var(--c-soft);
+}
+.ls-dates label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 6px 0 16px;
+  border-radius: 999px;
+  color: var(--c-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ls-dates label + label {
+  padding-left: 8px;
+}
+.ls-dates:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--c-primary);
+}
+.ls-dates input,
+.ls-dates input:focus {
+  width: 128px;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-ink);
+  font: 500 14px / 1 var(--font-body);
+}
+.dir-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ls :is(.dir-chip, .dir-reset, .dir-apply) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--c-ink);
+  font: 500 14px / 1.2 var(--font-body);
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.ls .dir-chip {
+  background: color-mix(in srgb, var(--c-primary) 18%, transparent);
+}
+.ls td .dir-chip {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  cursor: inherit;
+}
+.dir-chip svg {
+  width: 14px;
+  height: 14px;
+}
+.ls :is(.dir-reset, .dir-apply) {
+  color: var(--c-link);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .ls-filters .iz2-dropdown:hover,
+  .ls :is(.dir-reset, .dir-apply):hover {
+    background: color-mix(in srgb, var(--c-ink) 14%, var(--c-bg));
+  }
+}
+
+/* What was found. */
+.ls-results {
+  display: grid;
+  gap: 14px;
+}
+.ls-results-head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  min-height: 44px;
+}
+.ls-results-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ls-results-head h2 {
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.ls-results-head p {
+  max-width: 760px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.ls-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.ls-note svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.ls .ls-footnote {
+  max-width: 900px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.ls .dir-tip {
+  position: relative;
+  display: inline-flex;
+}
+.ls .dir-tip button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-muted);
+}
+.ls .dir-tip svg {
+  width: 17px;
+  height: 17px;
+}
+.ls .dir-tip__bubble {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: -8px;
+  width: min(330px, 70vw);
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--c-ink);
+  color: var(--c-bg);
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.18s,
+    transform 0.25s,
+    visibility 0.18s;
+}
+.ls .dir-tip:is(:hover, :focus-within) .dir-tip__bubble {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+/* The rows. */
+.ls-card {
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--c-surface);
+  box-shadow: var(--c-shadow);
+}
+.ls-scroll {
+  padding: 8px 10px 0;
+  overflow-x: auto;
+}
+.dir-results[data-stale] {
+  opacity: 0.55;
+}
+html[data-motion="on"] .dir-results {
+  transition: opacity 0.2s;
+}
+.ls-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ls-table :is(th, td) {
+  padding: 13px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  vertical-align: middle;
+}
+.ls-table th {
+  padding-block: 12px;
+  color: var(--c-muted);
+  font: 500 14px / 1.3 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.ls-table :is(.dir-col-amount, .entity-money) {
+  padding-right: 24px;
+  letter-spacing: 0;
+  text-align: right;
+}
+.dir-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dir-sort svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s;
+}
+.dir-sort svg[data-direction="down"] {
+  transform: rotate(180deg);
+}
+.dir-sort[data-active] {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.dir-sort:is([data-active], :hover, :focus-visible) svg {
+  opacity: 1;
+}
+.ls-table .dir-row {
+  position: relative;
+}
+.ls-table .dir-row td {
+  background: linear-gradient(var(--c-line), var(--c-line)) 0 0 / 100% 1px
+    no-repeat;
+  transition: background-color 0.18s;
+}
+.ls-table .dir-row td:first-child {
+  border-radius: 16px 0 0 16px;
+}
+.ls-table .dir-row td:last-child {
+  border-radius: 0 16px 16px 0;
+}
+/* A click anywhere in the row opens the record; other links stay above. */
+.ls :is(.dir-row, .dir-card) .dir-identity::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: 16px;
+}
+.ls .dir-identity:focus-visible {
+  outline: 0;
+}
+.ls .dir-identity:focus-visible::after {
+  outline: 3px solid var(--c-accent);
+  outline-offset: -3px;
+}
+.ls :is(.dir-link-count, .dir-card__company) {
+  position: relative;
+  z-index: 2;
+}
+@media (hover: hover) {
+  .ls-table .dir-row:hover td {
+    background-color: var(--c-soft);
+  }
+  .ls :is(.dir-row, .dir-card):hover .dir-avatar {
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+  }
+  html[data-motion="on"] .ls :is(.dir-row, .dir-card):hover .dir-avatar > svg {
+    transform: rotate(-6deg) scale(1.12);
+  }
+}
+.ls-table .dir-row[data-open] td {
+  background-color: var(--c-soft);
+}
+
+/* What a record is called. */
+.ls .dir-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.ls .dir-identity > span:last-child {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  color: var(--c-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ls .dir-identity strong {
+  color: var(--c-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ls .dir-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--c-soft);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.ls :is(.dir-row, .dir-card)[data-open] .dir-avatar {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+.ls button.dir-identity {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ls .dir-avatar--round {
+  border-radius: 50%;
+}
+.ls .dir-avatar svg {
+  width: 20px;
+  height: 20px;
+}
+html[data-motion="on"] .ls .dir-avatar svg {
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.ls .dir-ellipsis {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls .dir-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ls-table .dir-identity .dir-ellipsis {
+  max-width: 420px;
+}
+.dir-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.dir-tags > :not(:last-child, details, :has(+ details[open]))::after {
+  content: "·";
+  margin-left: 8px;
+}
+.ls .dir-missing {
+  color: var(--c-muted);
+}
+.ls :is(.dir-flag, .dir-badge--caution) {
+  color: var(--c-danger);
+  font-weight: 600;
+}
+.ls :is(.dir-badge, .dir-method, .dir-chip-quiet) {
+  font-size: 14px;
+}
+.ls .entity-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.ls .dir-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ls .dir-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--c-primary);
+}
+.ls .dir-badge--customer::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--c-line-strong);
+}
+.ls .dir-badge--neutral::before {
+  background: var(--c-warning);
+}
+.ls .dir-badge--success::before {
+  background: var(--c-success);
+}
+.ls .dir-metric {
+  display: grid;
+  gap: 5px;
+  min-width: 130px;
+}
+.ls .dir-metric strong {
+  font-weight: 600;
+}
+.ls .dir-metric small {
+  color: var(--c-muted);
+  font-size: 13px;
+}
+.ls td .dir-amount {
+  justify-items: end;
+  font-weight: 600;
+}
+.ls .dir-bar {
+  width: 100%;
+  max-width: 130px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--c-soft);
+}
+.ls .dir-row:is(:hover, [data-open]) .dir-bar {
+  background: color-mix(in srgb, var(--c-ink) 12%, transparent);
+}
+.ls .dir-bar span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-primary);
+  transform: translateX(calc((var(--share) - 1) * 100%));
+}
+html[data-motion="on"] .ls .dir-bar span {
+  animation: ls-bar 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(min(var(--row, 0), 14) * 25ms);
+}
+@keyframes ls-bar {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.ls .dir-link-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-primary) 18%, transparent);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ls .dir-link-count svg {
+  width: 15px;
+  height: 15px;
+}
+.ls .dir-link-count:hover {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+.ls .dir-place {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ls-table .ls-actions {
+  width: 1%;
+}
+/* Contracts: one line for the subject, then who, when and how much. */
+.ls-table.is-contracts {
+  table-layout: fixed;
+}
+.is-contracts .dir-col-subject {
+  width: 38%;
+}
+.is-contracts .dir-col-date {
+  width: 122px;
+}
+.is-contracts .dir-col-amount {
+  width: 168px;
+}
+.ls-table.is-contracts td {
+  white-space: nowrap;
+}
+.ls-table.is-contracts td.entity-money {
+  font-weight: 600;
+}
+.ls .dir-party {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.is-contracts .dir-tags {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.is-contracts .dir-number {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ls .dir-route--stack {
+  display: grid;
+  gap: 2px;
+  color: var(--c-muted);
+}
+
+/* Parts of a record page that open. */
+.ls details {
+  min-width: 0;
+}
+.ls details[open] {
+  flex-basis: 100%;
+  padding-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.ls summary {
+  width: fit-content;
+  color: var(--c-link);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+.ls summary::-webkit-details-marker {
+  display: none;
+}
+.ls summary::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 8px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+.ls details[open] > summary::after {
+  margin-bottom: 0;
+  transform: rotate(225deg);
+}
+.ls details > :not(summary) {
+  margin-top: 10px;
+}
+
+/* Cards instead of rows. */
+.ls .dir-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ls .dir-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--c-surface);
+  box-shadow: var(--c-shadow);
+}
+.ls .dir-card__body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 12px;
+}
+.ls .dir-card__body strong {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.ls .dir-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.ls .dir-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.ls .dir-card__foot--wrap {
+  flex-wrap: wrap;
+}
+.ls .dir-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  min-width: 0;
+}
+.ls .dir-card__company {
+  font-weight: 500;
+}
+.ls .dir-card__company:hover {
+  color: var(--c-link);
+}
+html[data-motion="on"] .ls .dir-card {
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s;
+}
+@media (hover: hover) {
+  .ls .dir-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 0 1.5px var(--c-line-strong),
+      0 24px 44px -26px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Candidates: one shared contact and the companies around it. */
+.ls .candidate-weak {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.ls .candidate-weak::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--c-line-strong);
+}
+.ls .candidate-card .dir-method:not(.candidate-weak) {
+  color: var(--c-muted);
+}
+.ls .candidate-value {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.ls .candidate-companies {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  color: var(--c-muted);
+  font-size: 14px;
+  list-style: none;
+}
+.ls .candidate-companies a {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.ls .candidate-companies a:hover {
+  color: var(--c-link);
+}
+
+/* Pages. */
+.ls :is(.entity-pagination, .pagination) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 24px 18px;
+  border: 0;
+  background: none;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.ls :is(.dir-cards, .group-grid) ~ :is(.entity-pagination, .pagination),
+.ls .dir-results:has(.dir-cards) + .entity-pagination {
+  padding-inline: 0;
+}
+.ls :is(.entity-pagination > div, .pagination-controls) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ls :is(.entity-pagination, .pagination, .entity-state, .page-state) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-soft);
+  box-shadow: none;
+  color: var(--c-ink);
+  font: 600 14px / 1.2 var(--font-body);
+  cursor: pointer;
+}
+.ls .pagination button {
+  padding: 0;
+}
+.ls :is(.entity-pagination, .pagination) button svg {
+  width: 17px;
+  height: 17px;
+}
+html[data-motion="on"] .ls :is(.entity-pagination, .pagination) button svg {
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ls :is(.entity-pagination, .pagination) button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: hover) {
+  .ls :is(.entity-pagination, .pagination) button:hover:not(:disabled) {
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+  }
+  .ls button:last-child:hover:not(:disabled) > svg:last-child:first-child,
+  .ls .entity-pagination button:last-child:hover:not(:disabled) svg {
+    transform: translateX(3px);
+  }
+  .ls .entity-pagination button:first-child:hover:not(:disabled) svg {
+    transform: translateX(-3px);
+  }
+}
+.directory-page-indicator strong {
+  color: var(--c-ink);
+}
+
+/* Nothing found, errors and the first load. */
+.ls :is(.entity-state, .page-state) {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 56px 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--c-surface);
+  text-align: center;
+}
+.ls :is(.entity-state, .page-state) h3 {
+  font-size: 19px;
+}
+.ls :is(.entity-state, .page-state) p {
+  max-width: 460px;
+  color: var(--c-muted);
+}
+.entity-state-deepo {
+  width: 150px;
+}
+.ls .dir-skeleton {
+  display: grid;
+  padding: 16px 24px;
+}
+.ls .dir-skeleton--cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  padding: 0;
+}
+.ls .dir-skeleton__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+}
+.ls .dir-skeleton--cards .dir-skeleton__row {
+  min-height: 150px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--c-surface);
+}
+.ls .dir-skeleton__lines {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+}
+.ls
+  :is(.dir-skeleton__avatar, .dir-skeleton__lines span, .dir-skeleton__metric) {
+  border-radius: 8px;
+  background: var(--c-soft);
+}
+.ls .dir-skeleton__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+.ls .dir-skeleton__lines span {
+  width: min(280px, 70%);
+  height: 13px;
+}
+.ls .dir-skeleton__lines span:last-child {
+  width: min(180px, 45%);
+}
+.ls .dir-skeleton__metric {
+  width: 90px;
+  height: 13px;
+}
+html[data-motion="on"] .ls .dir-skeleton__row > span {
+  animation: ls-wait 1.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--row) * 90ms);
+}
+@keyframes ls-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Beside an open record the list keeps what helps to find a row; the rest is
+   in the record. */
+.ls-card {
+  container-type: inline-size;
+}
+@media (min-width: 1101px) {
+  @container (max-width: 860px) {
+    .ls-table
+      :is(.dir-col-location, .dir-location, .dir-col-role, .dir-col-customer) {
+      display: none;
+    }
+    .is-contracts .dir-col-subject {
+      width: 36%;
+    }
+  }
+}
+
+/* Narrow screens: a row becomes a small block. */
+@media (max-width: 1100px) {
+  .ls-table:not(.is-contracts) thead,
+  .ls-table.is-contracts thead {
+    display: none;
+  }
+  .ls-table,
+  .ls-table tbody {
+    display: block;
+  }
+  .ls-scroll {
+    padding-top: 0;
+  }
+  .ls-table .dir-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 14px 10px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--c-line);
+  }
+  .ls-table .dir-row:last-child {
+    border-bottom: 0;
+  }
+  .ls-table .dir-row td {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 0 0 0 58px;
+    background: none !important;
+  }
+  .ls-table .dir-row td:first-child {
+    padding: 0;
+  }
+  .ls-table .dir-row td[data-empty],
+  .ls-table .dir-row .ls-actions {
+    display: none;
+  }
+  /* A company: its name, then the contracts; the number of contracts already
+     says "supplier" or "customer". */
+  .ls-table .dir-row:has(.dir-col-metric) .dir-col-role,
+  .ls-table .dir-col-metric .dir-bar {
+    display: none;
+  }
+  .ls-table .dir-row .dir-col-metric {
+    grid-area: 2 / 1;
+  }
+  .ls-table .dir-col-metric .dir-metric {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 9px;
+  }
+  .ls-table .dir-row .dir-col-groups {
+    grid-area: 2 / 2;
+    padding: 0;
+  }
+  .ls-table .dir-row .dir-location {
+    color: var(--c-muted);
+    font-size: 14px;
+  }
+  /* A person: the number of companies beside the group and region. */
+  .ls-table .dir-row .dir-col-count {
+    grid-area: 2 / 2;
+    padding: 0;
+  }
+  .ls-table .dir-row:has(.dir-col-count:not([data-empty])) td:nth-child(2) {
+    grid-column: 1;
+  }
+  /* What was bought, then who and how much, then for whom and when. */
+  .ls-table.is-contracts .dir-row {
+    gap: 5px 16px;
+    align-items: baseline;
+  }
+  .ls-table.is-contracts .dir-row td {
+    grid-column: 1;
+    padding: 0;
+  }
+  .ls-table.is-contracts .dir-row td:first-child {
+    grid-column: 1 / -1;
+    margin-bottom: 3px;
+  }
+  .ls-table.is-contracts .dir-row td.entity-money {
+    grid-area: 2 / 2;
+    text-align: right;
+  }
+  .ls-table.is-contracts .dir-row td.dir-date-cell {
+    grid-area: 3 / 2;
+    justify-self: end;
+    color: var(--c-muted);
+  }
+  .ls-table.is-contracts .dir-col-customer {
+    color: var(--c-muted);
+  }
+  .ls-table.is-contracts .dir-row td.entity-money::after {
+    content: " ₸";
+  }
+  .ls-table .dir-identity .dir-ellipsis {
+    display: -webkit-box;
+    max-width: none;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 640px) {
+  /* One line that slides sideways instead of a wall of filters. */
+  .ls-filters {
+    flex-wrap: nowrap;
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    padding: 4px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ls-filters > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  /* Two fields side by side; a date with its button needs the whole field. */
+  .ls-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    padding: 0;
+    background: none;
+  }
+  .ls-dates:focus-within {
+    box-shadow: none;
+  }
+  .ls-dates label,
+  .ls-dates label + label {
+    display: grid;
+    gap: 2px;
+    height: auto;
+    min-width: 0;
+    padding: 8px 12px 9px 16px;
+    border-radius: 18px;
+    background: var(--c-soft);
+    font-size: 12.5px;
+  }
+  .ls-dates label::first-letter {
+    text-transform: uppercase;
+  }
+  .ls-dates label:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--c-primary);
+  }
+  .ls-dates input,
+  .ls-dates input:focus {
+    width: 100%;
+    min-width: 0;
+    height: 24px;
+  }
+  .is-contracts .dir-tags .dir-number,
+  .ls-table .dir-row .dir-location {
+    display: none;
+  }
+  .ls .is-contracts .dir-tags > :has(+ .dir-number)::after {
+    content: none;
+  }
+  .ls .dir-tags > :has(+ details)::after {
+    content: none;
+  }
+  .ls .dir-tip {
+    position: static;
+  }
+  .ls .dir-tip__bubble {
+    top: 100%;
+    left: 0;
+    width: min(330px, 100%);
+  }
+  .ls td .dir-amount {
+    justify-items: start;
+  }
+  .ls .entity-pagination {
+    padding: 14px 16px 18px;
+  }
+}

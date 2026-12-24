@@ -1,22 +1,22 @@
 import {
   ArrowRightIcon,
-  AtSignIcon,
-  BookmarkIcon,
-  CalendarIcon,
   CircleCheckIcon,
   LockIcon,
   LogOutIcon,
-  MailIcon,
   MonitorIcon,
-  MonitorSmartphoneIcon,
   NetworkIcon,
-  PencilIcon,
   RefreshCwIcon,
   SmartphoneIcon,
   XIcon,
 } from "lucide-react";
 import { translate as t, useI18n } from "../i18n";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link } from "react-router-dom";
 import { AccountForm, useSession } from "../components/Session";
 import { Monogram } from "../components/design/DirectoryKit";
@@ -25,7 +25,6 @@ import {
   PasswordMatch,
   PasswordStrength,
 } from "../components/forms/PasswordField";
-import { BorderGlow } from "../components/design/BorderGlow";
 import { PageState, Pagination } from "../components/ui";
 import {
   accountErrors,
@@ -46,6 +45,9 @@ import type {
   AccountSession,
   Paginated,
 } from "../lib/types";
+import { AppearanceSettings } from "../components/AppearanceSettings";
+import { PagePart, PageParts } from "./ProfileKit";
+import { Deepo } from "../components/deepo/Deepo";
 import "./Profile.css";
 
 function SavedGraphViews() {
@@ -110,7 +112,7 @@ function SavedGraphViews() {
           </p>
         </div>
         <button
-          className="button button-secondary"
+          className="gp-button is-main"
           type="button"
           onClick={views.reload}
           disabled={views.loading}
@@ -133,8 +135,8 @@ function SavedGraphViews() {
         !views.error &&
         (views.data.count === 0 ? (
           <div className="profile-views-empty">
-            <span className="profile-panel-icon">
-              <BookmarkIcon aria-hidden="true" />
+            <span className="profile-views-deepo">
+              <Deepo act="left" />
             </span>
             <div>
               <h3>{t("No graph views saved yet.")}</h3>
@@ -147,7 +149,7 @@ function SavedGraphViews() {
                   ". Return here to reopen it on any browser or device where you sign in.",
                 )}
               </p>
-              <Link className="button button-primary" to="/clusters">
+              <Link className="ui-button" to="/clusters">
                 {t("Explore relationship groups")}{" "}
                 <ArrowRightIcon aria-hidden="true" />
               </Link>
@@ -157,13 +159,7 @@ function SavedGraphViews() {
           <>
             <div className="profile-view-list">
               {views.data.results.map((view) => (
-                <BorderGlow
-                  as="article"
-                  key={view.cluster_uuid}
-                  className="profile-view-card"
-                  borderRadius={17}
-                  fillOpacity={0.08}
-                >
+                <article key={view.cluster_uuid} className="profile-view-card">
                   <div className="profile-view-label">
                     <span>
                       <NetworkIcon aria-hidden="true" /> {t("Graph v")}
@@ -188,7 +184,7 @@ function SavedGraphViews() {
                   <div className="profile-view-actions">
                     <button
                       type="button"
-                      className="button button-quiet"
+                      className="gp-button"
                       disabled={removing !== null || views.loading}
                       aria-label={t("Remove saved view for {name}", {
                         name: view.cluster_name,
@@ -201,7 +197,7 @@ function SavedGraphViews() {
                         : t("Remove")}
                     </button>
                     <Link
-                      className="button button-secondary"
+                      className="gp-button is-main"
                       to={
                         "/clusters/" +
                         view.cluster_uuid +
@@ -224,7 +220,7 @@ function SavedGraphViews() {
                         </Link>
                       )}
                   </div>
-                </BorderGlow>
+                </article>
               ))}
             </div>
             <div className="profile-view-pagination">
@@ -308,14 +304,8 @@ function ActiveSessions() {
   }
 
   return (
-    <section
-      className="profile-panel profile-sessions"
-      aria-labelledby="profile-sessions-title"
-    >
+    <section className="account-card" aria-labelledby="profile-sessions-title">
       <div className="profile-panel-heading">
-        <span className="profile-panel-icon">
-          <MonitorSmartphoneIcon aria-hidden="true" />
-        </span>
         <div>
           <h2 id="profile-sessions-title">{t("Active sessions")}</h2>
           <p>
@@ -381,7 +371,7 @@ function ActiveSessions() {
       {list && !sessions.error && (
         <div className="profile-form-actions">
           <button
-            className="button button-secondary"
+            className="gp-button is-main"
             type="button"
             disabled={pending || others === 0}
             aria-describedby="profile-sessions-note"
@@ -425,7 +415,8 @@ export function Profile() {
   const version = useRef(0);
   const busy = loading || pending !== null;
 
-  useEffect(() => {
+  // Before the paint: afterwards it could overwrite what is already typed.
+  useLayoutEffect(() => {
     if (profile.data) setUsername(profile.data.username);
   }, [profile.data?.username]);
   useEffect(
@@ -530,43 +521,22 @@ export function Profile() {
     return <PageState loading />;
   if (user.role === "anonymous")
     return (
-      <div className="profile-page profile-signed-out">
-        <div className="profile-signed-out-intro">
-          <h1 className="page-title">{t("Your account starts here.")}</h1>
+      <div className="ui ls dt account-page">
+        <div className="auth">
+          <span className="auth-deepo">
+            <Deepo />
+          </span>
+          <h1>{t("Your account starts here.")}</h1>
           <p>
             {t(
               "Sign in or create an account to keep graph positions, selected nodes and relationship filters across browsers and devices. Guest views stay only in this browser.",
             )}
           </p>
-          <ul className="profile-signed-out-points">
-            <li>
-              <BookmarkIcon aria-hidden="true" />
-              {t("Saved graph views on every device where you sign in")}
-            </li>
-            <li>
-              <MonitorSmartphoneIcon aria-hidden="true" />
-              {t("A list of your signed-in devices, with one-click sign-out")}
-            </li>
-            <li>
-              <AtSignIcon aria-hidden="true" />
-              {t("Sign in with your username or your email")}
-            </li>
-          </ul>
+          <section className="auth-card">
+            <AccountForm idPrefix="profile-access" />
+          </section>
         </div>
-        <section className="profile-panel profile-access">
-          <AccountForm
-            idPrefix="profile-access"
-            heading={(mode) => (
-              <div className="profile-access-heading">
-                <h2>
-                  {mode === "register"
-                    ? t("Create your IZ2 account")
-                    : t("Sign in to your workspace")}
-                </h2>
-              </div>
-            )}
-          />
-        </section>
+        <AppearanceSettings />
       </div>
     );
   if (!profile.data)
@@ -587,30 +557,29 @@ export function Profile() {
     ) : null;
 
   return (
-    <div className="profile-page">
-      <header className="profile-header">
+    <div className="ui ls dt account-page">
+      <header className="profile-head">
         <Monogram name={account.username} round />
-        <div className="profile-header-text">
+        <div className="profile-head-text">
           <h1>
             {user.username ?? account.username}
             {account.role === "staff" && (
-              <span className="profile-role">{t("Staff")}</span>
+              <span className="account-role">{t("Staff")}</span>
             )}
           </h1>
-          <p>
+          <p className="profile-tags">
             <span>
-              <MailIcon aria-hidden="true" />{" "}
               {account.email || t("No email recorded for this account")}
             </span>
             <span>
-              <CalendarIcon aria-hidden="true" /> {t("Joined")}{" "}
-              {formatDate(account.date_joined)}
+              {" "}
+              {t("Joined")} {formatDate(account.date_joined)}
             </span>
           </p>
         </div>
-        <div className="profile-header-actions">
+        <div className="account-sign-out">
           <button
-            className="button button-secondary"
+            className="gp-button is-main"
             type="button"
             disabled={busy}
             onClick={() => void signOut()}
@@ -625,225 +594,240 @@ export function Profile() {
           )}
         </div>
       </header>
-      <SavedGraphViews />
-      <div className="profile-grid">
-        <section
-          className="profile-panel"
-          aria-labelledby="profile-details-title"
-        >
-          <div className="profile-panel-heading">
-            <span className="profile-panel-icon">
-              <PencilIcon aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="profile-details-title">{t("Account details")}</h2>
-              <p>
-                {t(
-                  "Your username names your workspace. Sign in with it or with your email.",
+      <PageParts
+        label={t("Account sections")}
+        parts={[
+          { id: "views", title: t("Graph views") },
+          { id: "account", title: t("Account") },
+          { id: "sessions", title: t("Devices") },
+          { id: "appearance", title: t("Appearance") },
+        ]}
+      >
+        <PagePart name="views">
+          <SavedGraphViews />
+        </PagePart>
+        <PagePart name="account">
+          <div className="account-grid">
+            <section
+              className="account-card"
+              aria-labelledby="profile-details-title"
+            >
+              <div className="profile-panel-heading">
+                <div>
+                  <h2 id="profile-details-title">{t("Account details")}</h2>
+                  <p>
+                    {t(
+                      "Your username names your workspace. Sign in with it or with your email.",
+                    )}
+                  </p>
+                </div>
+              </div>
+              <form
+                className="account-form"
+                onSubmit={saveUsername}
+                aria-busy={pending === "username"}
+              >
+                <div className="account-field">
+                  <label htmlFor="profile-username">{t("Username")}</label>
+                  <input
+                    id="profile-username"
+                    name="username"
+                    value={username}
+                    onChange={(event) => {
+                      setUsername(event.target.value);
+                      setNameSaved(false);
+                    }}
+                    maxLength={150}
+                    autoComplete="username"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    required
+                    disabled={busy}
+                    aria-invalid={Boolean(nameFields.username)}
+                    aria-describedby={
+                      nameFields.username ? "profile-username-error" : undefined
+                    }
+                  />
+                  {fieldError(nameFields, "username")}
+                </div>
+                <div className="account-field">
+                  <label htmlFor="profile-email">
+                    {t("Email")} <LockIcon aria-hidden="true" />
+                  </label>
+                  <input
+                    id="profile-email"
+                    value={account.email}
+                    type={account.email ? "email" : "text"}
+                    placeholder={t("No email recorded for this account")}
+                    readOnly
+                    aria-describedby="profile-email-note"
+                  />
+                  <span id="profile-email-note" className="account-field-hint">
+                    {t("Your email cannot be changed here.")}
+                  </span>
+                  <EmailStatus
+                    confirmed={user.email_confirmed ?? account.email_confirmed}
+                  />
+                </div>
+                {nameError && (
+                  <p className="form-error" role="alert">
+                    {translateAccountMessage(nameError)}
+                  </p>
                 )}
-              </p>
-            </div>
+                {nameSaved && (
+                  <p className="profile-success" role="status">
+                    <CircleCheckIcon aria-hidden="true" />{" "}
+                    {t("Your username has been saved.")}
+                  </p>
+                )}
+                <div className="profile-form-actions">
+                  <button
+                    className="ui-button"
+                    type="submit"
+                    disabled={busy || nameUnchanged || !username.trim()}
+                    aria-describedby="profile-username-save-note"
+                  >
+                    {pending === "username" ? t("Saving…") : t("Save username")}
+                    <ArrowRightIcon aria-hidden="true" />
+                  </button>
+                  <span
+                    id="profile-username-save-note"
+                    className="account-field-hint"
+                  >
+                    {nameUnchanged
+                      ? t("Edit the username to save a new one.")
+                      : !username.trim()
+                        ? t("Enter a username.")
+                        : t("Unsaved change.")}
+                  </span>
+                </div>
+              </form>
+            </section>
+            <section
+              className="account-card"
+              aria-labelledby="profile-password-title"
+            >
+              <div className="profile-panel-heading">
+                <div>
+                  <h2 id="profile-password-title">{t("Password")}</h2>
+                  <p>{t("Choose a strong password that you use only here.")}</p>
+                </div>
+              </div>
+              <form
+                className="account-form"
+                onSubmit={savePassword}
+                aria-busy={pending === "password"}
+              >
+                <PasswordField
+                  id="profile-current-password"
+                  label={t("Current password")}
+                  name="current_password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(value) => {
+                    setCurrentPassword(value);
+                    setPasswordSaved(false);
+                  }}
+                  disabled={busy}
+                  invalid={Boolean(passwordFields.current_password)}
+                  describedBy={
+                    passwordFields.current_password
+                      ? "profile-current_password-error"
+                      : undefined
+                  }
+                >
+                  {fieldError(passwordFields, "current_password")}
+                </PasswordField>
+                <PasswordField
+                  id="profile-new-password"
+                  label={t("New password")}
+                  name="new_password"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(value) => {
+                    setNewPassword(value);
+                    setPasswordSaved(false);
+                  }}
+                  minLength={8}
+                  disabled={busy}
+                  invalid={Boolean(passwordFields.new_password)}
+                  describedBy={
+                    passwordFields.new_password
+                      ? "profile-new_password-error"
+                      : "profile-password-strength"
+                  }
+                >
+                  {!passwordFields.new_password && (
+                    <PasswordStrength
+                      id="profile-password-strength"
+                      password={newPassword}
+                      context={[account.username, account.email]}
+                    />
+                  )}
+                  {fieldError(passwordFields, "new_password")}
+                </PasswordField>
+                <PasswordField
+                  id="profile-confirm-password"
+                  label={t("Confirm new password")}
+                  name="new_password_confirm"
+                  autoComplete="new-password"
+                  value={confirmation}
+                  onChange={(value) => {
+                    setConfirmation(value);
+                    setPasswordSaved(false);
+                  }}
+                  minLength={8}
+                  disabled={busy}
+                  invalid={Boolean(passwordFields.new_password_confirm)}
+                  describedBy={
+                    passwordFields.new_password_confirm
+                      ? "profile-new_password_confirm-error"
+                      : "profile-password-match"
+                  }
+                >
+                  {!passwordFields.new_password_confirm && (
+                    <PasswordMatch
+                      id="profile-password-match"
+                      password={newPassword}
+                      confirmation={confirmation}
+                    />
+                  )}
+                  {fieldError(passwordFields, "new_password_confirm")}
+                </PasswordField>
+                {passwordError && (
+                  <p className="form-error" role="alert">
+                    {translateAccountMessage(passwordError)}
+                  </p>
+                )}
+                {passwordSaved && (
+                  <p className="profile-success" role="status">
+                    <CircleCheckIcon aria-hidden="true" />{" "}
+                    {t("Password changed. You are still signed in here.")}
+                  </p>
+                )}
+                <div className="profile-form-actions">
+                  <button
+                    className="gp-button is-main"
+                    type="submit"
+                    disabled={busy}
+                  >
+                    {pending === "password"
+                      ? t("Updating…")
+                      : t("Change password")}
+                    <ArrowRightIcon aria-hidden="true" />
+                  </button>
+                </div>
+              </form>
+            </section>
           </div>
-          <form
-            className="profile-form"
-            onSubmit={saveUsername}
-            aria-busy={pending === "username"}
-          >
-            <div className="account-field">
-              <label htmlFor="profile-username">{t("Username")}</label>
-              <input
-                id="profile-username"
-                name="username"
-                value={username}
-                onChange={(event) => {
-                  setUsername(event.target.value);
-                  setNameSaved(false);
-                }}
-                maxLength={150}
-                autoComplete="username"
-                autoCapitalize="off"
-                spellCheck={false}
-                required
-                disabled={busy}
-                aria-invalid={Boolean(nameFields.username)}
-                aria-describedby={
-                  nameFields.username ? "profile-username-error" : undefined
-                }
-              />
-              {fieldError(nameFields, "username")}
-            </div>
-            <div className="account-field">
-              <label htmlFor="profile-email">
-                {t("Email")} <LockIcon aria-hidden="true" />
-              </label>
-              <input
-                id="profile-email"
-                value={account.email}
-                type={account.email ? "email" : "text"}
-                placeholder={t("No email recorded for this account")}
-                readOnly
-                aria-describedby="profile-email-note"
-              />
-              <span id="profile-email-note" className="account-field-hint">
-                {t("Your email cannot be changed here.")}
-              </span>
-              <EmailStatus
-                confirmed={user.email_confirmed ?? account.email_confirmed}
-              />
-            </div>
-            {nameError && (
-              <p className="form-error" role="alert">
-                {translateAccountMessage(nameError)}
-              </p>
-            )}
-            {nameSaved && (
-              <p className="profile-success" role="status">
-                <CircleCheckIcon aria-hidden="true" />{" "}
-                {t("Your username has been saved.")}
-              </p>
-            )}
-            <div className="profile-form-actions">
-              <button
-                className="button button-primary"
-                type="submit"
-                disabled={busy || nameUnchanged || !username.trim()}
-                aria-describedby="profile-username-save-note"
-              >
-                {pending === "username" ? t("Saving…") : t("Save username")}
-                <ArrowRightIcon aria-hidden="true" />
-              </button>
-              <span
-                id="profile-username-save-note"
-                className="account-field-hint"
-              >
-                {nameUnchanged
-                  ? t("Edit the username to save a new one.")
-                  : !username.trim()
-                    ? t("Enter a username.")
-                    : t("Unsaved change.")}
-              </span>
-            </div>
-          </form>
-        </section>
-        <section
-          className="profile-panel"
-          aria-labelledby="profile-password-title"
-        >
-          <div className="profile-panel-heading">
-            <span className="profile-panel-icon">
-              <LockIcon aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="profile-password-title">{t("Password")}</h2>
-              <p>{t("Choose a strong password that you use only here.")}</p>
-            </div>
-          </div>
-          <form
-            className="profile-form"
-            onSubmit={savePassword}
-            aria-busy={pending === "password"}
-          >
-            <PasswordField
-              id="profile-current-password"
-              label={t("Current password")}
-              name="current_password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(value) => {
-                setCurrentPassword(value);
-                setPasswordSaved(false);
-              }}
-              disabled={busy}
-              invalid={Boolean(passwordFields.current_password)}
-              describedBy={
-                passwordFields.current_password
-                  ? "profile-current_password-error"
-                  : undefined
-              }
-            >
-              {fieldError(passwordFields, "current_password")}
-            </PasswordField>
-            <PasswordField
-              id="profile-new-password"
-              label={t("New password")}
-              name="new_password"
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(value) => {
-                setNewPassword(value);
-                setPasswordSaved(false);
-              }}
-              minLength={8}
-              disabled={busy}
-              invalid={Boolean(passwordFields.new_password)}
-              describedBy={
-                passwordFields.new_password
-                  ? "profile-new_password-error"
-                  : "profile-password-strength"
-              }
-            >
-              {!passwordFields.new_password && (
-                <PasswordStrength
-                  id="profile-password-strength"
-                  password={newPassword}
-                  context={[account.username, account.email]}
-                />
-              )}
-              {fieldError(passwordFields, "new_password")}
-            </PasswordField>
-            <PasswordField
-              id="profile-confirm-password"
-              label={t("Confirm new password")}
-              name="new_password_confirm"
-              autoComplete="new-password"
-              value={confirmation}
-              onChange={(value) => {
-                setConfirmation(value);
-                setPasswordSaved(false);
-              }}
-              minLength={8}
-              disabled={busy}
-              invalid={Boolean(passwordFields.new_password_confirm)}
-              describedBy={
-                passwordFields.new_password_confirm
-                  ? "profile-new_password_confirm-error"
-                  : "profile-password-match"
-              }
-            >
-              {!passwordFields.new_password_confirm && (
-                <PasswordMatch
-                  id="profile-password-match"
-                  password={newPassword}
-                  confirmation={confirmation}
-                />
-              )}
-              {fieldError(passwordFields, "new_password_confirm")}
-            </PasswordField>
-            {passwordError && (
-              <p className="form-error" role="alert">
-                {translateAccountMessage(passwordError)}
-              </p>
-            )}
-            {passwordSaved && (
-              <p className="profile-success" role="status">
-                <CircleCheckIcon aria-hidden="true" />{" "}
-                {t("Password changed. You are still signed in here.")}
-              </p>
-            )}
-            <div className="profile-form-actions">
-              <button
-                className="button button-secondary"
-                type="submit"
-                disabled={busy}
-              >
-                {pending === "password" ? t("Updating…") : t("Change password")}
-                <ArrowRightIcon aria-hidden="true" />
-              </button>
-            </div>
-          </form>
-        </section>
-      </div>
-      <ActiveSessions />
+        </PagePart>
+        <PagePart name="sessions">
+          <ActiveSessions />
+        </PagePart>
+        <PagePart name="appearance">
+          <AppearanceSettings />
+        </PagePart>
+      </PageParts>
     </div>
   );
 }

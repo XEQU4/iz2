@@ -7,10 +7,12 @@ import {
 import { commonMessages } from "./common";
 import { entityMessages } from "./entities";
 import { graphMessages } from "./graph";
+import { landingMessages } from "./landing";
 import { shellMessages } from "./shell";
 import { commonMessagesKk } from "./kk/common";
 import { entityMessagesKk } from "./kk/entities";
 import { graphMessagesKk } from "./kk/graph";
+import { landingMessagesKk } from "./kk/landing";
 import { shellMessagesKk } from "./kk/shell";
 
 export type Language = "en" | "ru" | "kk";
@@ -28,12 +30,14 @@ export const catalogues: Record<
     ...entityMessages,
     ...graphMessages,
     ...shellMessages,
+    ...landingMessages,
   },
   kk: {
     ...commonMessagesKk,
     ...entityMessagesKk,
     ...graphMessagesKk,
     ...shellMessagesKk,
+    ...landingMessagesKk,
   },
 };
 const LOCALES = { en: "en-US", ru: "ru-RU", kk: "kk-KZ" } as const;
@@ -150,12 +154,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   return children;
 }
 
-const LANGUAGE_NAMES: Record<Language, string> = {
+export const LANGUAGE_NAMES: Record<Language, string> = {
   en: "English",
   ru: "Русский",
   kk: "Қазақша",
 };
-const FLAGS: Record<Language, ReactNode> = {
+export const FLAGS: Record<Language, ReactNode> = {
   en: (
     <svg viewBox="0 0 60 40" focusable="false">
       <path fill="#334261" d="M0 0h60v40H0z" />
@@ -198,31 +202,3 @@ const FLAGS: Record<Language, ReactNode> = {
     </svg>
   ),
 };
-
-/** EN / RU / KZ: one button per language, the current one pressed. */
-export function LanguageSwitch() {
-  const { language: selected } = useI18n();
-  return (
-    <div
-      className="language-switch"
-      role="group"
-      aria-label="Language · Язык · Тіл"
-      data-language={selected}
-    >
-      {LANGUAGES.map((code) => (
-        <button
-          key={code}
-          type="button"
-          className={`language-flag${selected === code ? " active" : ""}`}
-          aria-pressed={selected === code}
-          aria-label={LANGUAGE_NAMES[code]}
-          title={`${LANGUAGE_NAMES[code]} (${code === "kk" ? "KZ" : code.toUpperCase()})`}
-          lang={code}
-          onClick={() => setLanguage(code)}
-        >
-          {FLAGS[code]}
-        </button>
-      ))}
-    </div>
-  );
-}

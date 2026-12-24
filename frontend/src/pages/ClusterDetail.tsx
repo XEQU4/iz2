@@ -4,13 +4,13 @@ import {
   ArrowUpRightIcon,
   ChevronDownIcon,
   CircleCheckIcon,
-  ClockIcon,
   RefreshCwIcon,
   XIcon,
 } from "lucide-react";
+import { Segmented } from "../components/controls/Segmented";
 import { Dropdown } from "../components/forms/Dropdown";
 import { useI18n, translate, type MessageValues } from "../i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Link,
   useLocation,
@@ -44,7 +44,7 @@ import {
   sourceLabel,
   strengthLabel,
 } from "../lib/evidenceLabels";
-import "./ClusterDetailHeader.css";
+import "./group.css";
 import { useSession } from "../components/Session";
 import { GraphExplorer, safeGraphLink } from "../components/GraphExplorer";
 import { EvidenceStrengthPanel } from "../components/EvidenceStrength";
@@ -154,7 +154,7 @@ function StaffActions({
   };
   if (!capabilities.can_start_jobs) return null;
   return (
-    <details className="panel cluster-operations">
+    <details className="gp-card cluster-operations">
       <summary>
         <RefreshCwIcon /> {translate("Staff actions")} <ChevronDownIcon />
       </summary>
@@ -166,7 +166,7 @@ function StaffActions({
       </p>
       <div className="toolbar">
         <button
-          className="button button-quiet"
+          className="gp-button"
           disabled={pending || historical}
           onClick={() => setAction("graph")}
         >
@@ -174,7 +174,7 @@ function StaffActions({
           {translate("Recalculate saved relationships")}{" "}
         </button>
         <button
-          className="button button-quiet"
+          className="gp-button"
           disabled={pending || historical}
           onClick={() => setAction("analysis")}
         >
@@ -193,14 +193,14 @@ function StaffActions({
                   "Prepare the saved template explanation for the current graph? Existing published text remains in its history.",
                 )}
           </p>
-          <button className="button" onClick={() => void start(action)}>
+          <button
+            className="gp-button is-main"
+            onClick={() => void start(action)}
+          >
             {" "}
             {translate("Start background task")}{" "}
           </button>
-          <button
-            className="button button-quiet"
-            onClick={() => setAction(null)}
-          >
+          <button className="gp-button" onClick={() => setAction(null)}>
             {" "}
             {translate("Cancel")}{" "}
           </button>
@@ -223,7 +223,7 @@ function StaffActions({
         </p>
       )}
       {job?.status === "succeeded" && (
-        <button className="button" onClick={onRefresh}>
+        <button className="gp-button is-main" onClick={onRefresh}>
           <CircleCheckIcon /> {translate("Open updated saved results")}{" "}
         </button>
       )}
@@ -332,6 +332,19 @@ export function groupEvidence(records: SnapshotEvidence[]): EvidenceRow[] {
 
 const EVIDENCE_PAGE_SIZE = 100;
 
+/** What links the companies comes first; long lists of records are folded. */
+const evidenceGroup = (record: SnapshotEvidence) =>
+  record.graph_edge
+    ? "link"
+    : record.kind === "contract_record"
+      ? "contract"
+      : "source";
+const EVIDENCE_GROUPS = [
+  { holds: "link", title: "Links", folded: false },
+  { holds: "contract", title: "Contracts", folded: true },
+  { holds: "source", title: "Source records", folded: true },
+] as const;
+
 function EvidenceRecords({
   snapshot,
   companyNames,
@@ -354,8 +367,64 @@ function EvidenceRecords({
       ? `snapshots/${snapshot}/evidence/${encodeURIComponent(selected)}/`
       : null,
   );
+  const renderRow = ({
+    key,
+    records: [record, ...more],
+    companies,
+  }: EvidenceRow) => (
+    <div className="cluster-evidence-row" key={key}>
+      <span className="cluster-evidence-icon" data-kind={record.kind}>
+        <EvidenceIcon record={record} />
+      </span>
+      <div>
+        <strong>
+          <EvidenceTitle record={record} />
+        </strong>
+        <small>
+          <EvidenceDetail record={record} />
+        </small>
+        {companies.length > 0 && (more.length > 0 || companies.length > 1) && (
+          <small className="cluster-evidence-companies">
+            {translate("Companies")}:{" "}
+            {companies
+              .map(
+                (id) =>
+                  companyNameParts(
+                    companyNames.get(id) || translate("Company #{id}", { id }),
+                  ).display,
+              )
+              .join(" · ")}
+          </small>
+        )}
+      </div>
+      <span className="cluster-evidence-actions">
+        {record.url && safeGraphLink(record.url) && (
+          <a
+            className="cluster-evidence-action"
+            href={record.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {translate("Source")}
+            <ArrowUpRightIcon aria-hidden="true" />
+          </a>
+        )}
+        <button
+          type="button"
+          className="cluster-evidence-action"
+          onClick={() => setSelected(record.id)}
+          aria-label={translate("Inspect saved evidence {id}", {
+            id: record.id,
+          })}
+        >
+          {translate("Inspect")}
+          <ArrowRightIcon aria-hidden="true" />
+        </button>
+      </span>
+    </div>
+  );
   return (
-    <section className="panel cluster-evidence">
+    <section className="gp-card cluster-evidence">
       <div className="cluster-section-heading">
         <div>
           <h2>{translate("Saved evidence")}</h2>
@@ -378,65 +447,26 @@ function EvidenceRecords({
       {records.data && !records.error && (
         <>
           <div className="cluster-evidence-list">
-            {groupEvidence(records.data.results).map(
-              ({ key, records: [record, ...more], companies }) => (
-                <div className="cluster-evidence-row" key={key}>
-                  <span
-                    className="cluster-evidence-icon"
-                    data-kind={record.kind}
-                  >
-                    <EvidenceIcon record={record} />
-                  </span>
-                  <div>
-                    <strong>
-                      <EvidenceTitle record={record} />
-                    </strong>
-                    <small>
-                      <EvidenceDetail record={record} />
-                    </small>
-                    {companies.length > 0 &&
-                      (more.length > 0 || companies.length > 1) && (
-                        <small className="cluster-evidence-companies">
-                          {translate("Companies")}:{" "}
-                          {companies
-                            .map(
-                              (id) =>
-                                companyNameParts(
-                                  companyNames.get(id) ||
-                                    translate("Company #{id}", { id }),
-                                ).display,
-                            )
-                            .join(" · ")}
-                        </small>
-                      )}
-                  </div>
-                  <span className="cluster-evidence-actions">
-                    {record.url && safeGraphLink(record.url) && (
-                      <a
-                        className="cluster-evidence-action"
-                        href={record.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {translate("Source")}
-                        <ArrowUpRightIcon aria-hidden="true" />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      className="cluster-evidence-action"
-                      onClick={() => setSelected(record.id)}
-                      aria-label={translate("Inspect saved evidence {id}", {
-                        id: record.id,
-                      })}
-                    >
-                      {translate("Inspect")}
-                      <ArrowRightIcon aria-hidden="true" />
-                    </button>
-                  </span>
-                </div>
-              ),
-            )}
+            {EVIDENCE_GROUPS.map(({ title, holds, folded }) => {
+              const rows = groupEvidence(
+                records.data!.results.filter(
+                  (record) => evidenceGroup(record) === holds,
+                ),
+              );
+              if (!rows.length) return null;
+              const list = rows.map(renderRow);
+              return folded && rows.length > 3 ? (
+                <details key={holds}>
+                  <summary>
+                    <span>{translate(title)}</span>
+                    <small>{formatCount(rows.length)}</small>
+                  </summary>
+                  {list}
+                </details>
+              ) : (
+                <div key={holds}>{list}</div>
+              );
+            })}
           </div>
           <Pagination
             page={page}
@@ -468,7 +498,7 @@ function EvidenceRecords({
             }}
           >
             <Dialog.Close
-              className="icon-button dialog-close"
+              className="ui-icon-button dialog-close"
               aria-label={translate("Close saved evidence")}
             >
               <XIcon />
@@ -521,7 +551,9 @@ function EvidenceRecords({
                 </dl>
                 {evidence.data.graph_edge && (
                   <>
-                    <h3>{evidence.data.graph_edge.type}</h3>
+                    <h3 className="evidence-dialog-type">
+                      {translate(evidence.data.graph_edge.type)}
+                    </h3>
                     <p>{evidence.data.graph_edge.value}</p>
                     <dl>
                       <div>
@@ -531,14 +563,17 @@ function EvidenceRecords({
                       <div>
                         <dt>{translate("Legal interval")}</dt>
                         <dd>
-                          {translate("{from} to {until} (exclusive end)", {
-                            from: formatDate(
-                              evidence.data.graph_edge.valid_from,
-                            ),
-                            until: formatDate(
-                              evidence.data.graph_edge.valid_until,
-                            ),
-                          })}
+                          {evidence.data.graph_edge.valid_from ||
+                          evidence.data.graph_edge.valid_until
+                            ? translate("{from} to {until} (exclusive end)", {
+                                from: formatDate(
+                                  evidence.data.graph_edge.valid_from,
+                                ),
+                                until: formatDate(
+                                  evidence.data.graph_edge.valid_until,
+                                ),
+                              })
+                            : translate("Dates not recorded")}
                         </dd>
                       </div>
                       <div>
@@ -554,7 +589,7 @@ function EvidenceRecords({
                       </div>
                     </dl>
                     {evidence.data.graph_edge.limitations.map((text, index) => (
-                      <p key={index}>{text}</p>
+                      <p key={index}>{translate(text)}</p>
                     ))}
                     {evidence.data.graph_edge.evidence.map((ref, index) => (
                       <div className="evidence-dialog-source" key={index}>
@@ -584,7 +619,7 @@ function EvidenceRecords({
                 )}
                 {evidence.data.url && safeGraphLink(evidence.data.url) && (
                   <a
-                    className="button button-quiet"
+                    className="gp-button"
                     href={evidence.data.url}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -621,8 +656,28 @@ function EvidenceRecords({
   );
 }
 
+type PartName = "explanation" | "priority" | "pairs" | "evidence";
+
+/** One part of the page at a time; styles hide the others. */
+function Part({
+  name,
+  open,
+  children,
+}: {
+  name: PartName;
+  open: PartName;
+  children: ReactNode;
+}) {
+  return (
+    <div className="group-part" data-open={name === open}>
+      {children}
+    </div>
+  );
+}
+
 export function ClusterDetail() {
   useI18n();
+  const [part, setPart] = useState<PartName>("explanation");
   const location = useLocation();
   const route = useParams<{ uuid?: string; id?: string }>(),
     uuid = route.uuid ?? route.id ?? "";
@@ -738,9 +793,9 @@ export function ClusterDetail() {
       ? new URLSearchParams(location.state.directorySearch).toString()
       : "";
   return (
-    <div className="cluster-detail-page">
+    <div className="ui gp">
       <Link
-        className="back-link"
+        className="gp-back"
         to={originSearch ? `/clusters?${originSearch}` : "/clusters"}
       >
         <ArrowLeftIcon />
@@ -748,9 +803,9 @@ export function ClusterDetail() {
           ? translate("Back to results")
           : translate("All relationship groups")}
       </Link>
-      <header className="page-head">
+      <header className="gp-head">
         <div>
-          <h1 className="page-title">{displayTitle}</h1>
+          <h1>{displayTitle}</h1>
           {headingCompanies.length > 0 && (
             <div
               className="cluster-heading-companies"
@@ -772,12 +827,6 @@ export function ClusterDetail() {
               )}
             </div>
           )}
-          <p>
-            {" "}
-            {translate(
-              "Inspect saved relationships and their evidence. Group membership does not establish a violation.",
-            )}{" "}
-          </p>
         </div>
         <div className="cluster-version-select">
           <Dropdown
@@ -807,7 +856,7 @@ export function ClusterDetail() {
             <small role="alert">
               {" "}
               {translate("Version history unavailable.")}{" "}
-              <button className="button button-quiet" onClick={history.reload}>
+              <button className="gp-button" onClick={history.reload}>
                 {" "}
                 {translate("Retry")}{" "}
               </button>
@@ -825,27 +874,19 @@ export function ClusterDetail() {
       />
       {graph.data && !graph.error && (
         <>
-          <div className="cluster-version-strip">
-            <Badge tone={graph.data.historical ? "amber" : "cyan"}>
-              {graph.data.historical
-                ? translate("Historical saved version")
-                : translate("Current saved version")}
-            </Badge>
-            <span>
-              <ClockIcon />
-              {translate("Graph v{version}", {
-                version: graph.data.version ?? "—",
-              })}
-              {detail.data
-                ? translate(" · evidence {date}", {
-                    date: formatDate(detail.data.as_of),
-                  })
-                : ""}
-            </span>
-            {!cluster.data?.is_active && cluster.data && (
-              <Badge>{translate("Archived group")}</Badge>
-            )}
-          </div>
+          {(graph.data.historical ||
+            (cluster.data && !cluster.data.is_active)) && (
+            <div className="cluster-version-strip">
+              {graph.data.historical && (
+                <Badge tone="amber">
+                  {translate("Historical saved version")}
+                </Badge>
+              )}
+              {cluster.data && !cluster.data.is_active && (
+                <Badge>{translate("Archived group")}</Badge>
+              )}
+            </div>
+          )}
           <GraphExplorer
             key={`${uuid}:${graph.data.snapshot_id}`}
             graph={graph.data}
@@ -864,6 +905,7 @@ export function ClusterDetail() {
                   }
                 : null
             }
+            onReadExplanation={() => setPart("explanation")}
             overview={
               // The same rule: the summary describes this graph snapshot only.
               currentAnalysis &&
@@ -872,41 +914,81 @@ export function ClusterDetail() {
                 : null
             }
           />
-          <div className="cluster-analysis-layout cluster-review-layout">
+          <div className="group-parts">
+            <Segmented
+              label={translate("About this group")}
+              value={part}
+              onChange={setPart}
+              options={[
+                { value: "explanation", label: translate("Conclusion") },
+                { value: "priority", label: translate("Priority") },
+                ...(graph.data.evidence_strength?.total_pairs
+                  ? [
+                      {
+                        value: "pairs" as const,
+                        label: translate("Links by strength"),
+                      },
+                    ]
+                  : []),
+                { value: "evidence", label: translate("Evidence") },
+              ]}
+            />
             <div className="cluster-analysis-status" role="status">
-              <Badge
-                tone={
-                  analysis.error || selectedExplanation.error
-                    ? "amber"
-                    : analysis.data?.status === "stale"
+              {(analysis.data?.status !== "ready" ||
+                analysis.loading ||
+                analysis.error ||
+                selectedExplanation.loading ||
+                selectedExplanation.error) && (
+                <Badge
+                  tone={
+                    analysis.error ||
+                    selectedExplanation.error ||
+                    analysis.data?.status === "stale"
                       ? "amber"
                       : "blue"
-                }
-              >
-                {analysis.loading || selectedExplanation.loading
-                  ? translate("Loading saved analysis")
-                  : analysis.error || selectedExplanation.error
-                    ? translate("Saved analysis unavailable")
-                    : analysis.data?.status === "stale"
-                      ? translate("Saved analysis needs refresh")
-                      : analysis.data?.status === "ready"
-                        ? translate("Analysis v{version}", {
-                            version: currentAnalysis?.version ?? "—",
-                          })
+                  }
+                >
+                  {analysis.loading || selectedExplanation.loading
+                    ? translate("Loading saved analysis")
+                    : analysis.error || selectedExplanation.error
+                      ? translate("Saved analysis unavailable")
+                      : analysis.data?.status === "stale"
+                        ? translate("Saved analysis needs refresh")
                         : translate("No saved analysis")}
-              </Badge>
+                </Badge>
+              )}
               {analysis.data?.historical && (
                 <Badge>{translate("Historical analysis")}</Badge>
               )}
               {currentAnalysis && (
                 <span className="cluster-review-status-note">
-                  {translate("Graph v{version} · evidence {date}", {
-                    version: currentAnalysis.graph_version,
+                  {translate("Evidence · {date}", {
                     date: formatDate(currentAnalysis.as_of),
                   })}
                 </span>
               )}
             </div>
+          </div>
+          <Part name="explanation" open={part}>
+            <PageState
+              loading={analysis.loading || selectedExplanation.loading}
+              error={analysis.error || selectedExplanation.error}
+              onRetry={() => {
+                analysis.reload();
+                selectedExplanation.reload();
+              }}
+            />
+            {!analysis.loading &&
+              !analysis.error &&
+              !selectedExplanation.loading &&
+              !selectedExplanation.error && (
+                <SavedExplanation
+                  explanation={explanation}
+                  analysis={currentAnalysis}
+                />
+              )}
+          </Part>
+          <Part name="priority" open={part}>
             <ReviewPriority
               analysis={currentAnalysis}
               explanation={explanation}
@@ -1070,45 +1152,38 @@ export function ClusterDetail() {
                   ))}
               </details>
             </ReviewPriority>
-            <div className="cluster-review-main">
-              <PageState
-                loading={analysis.loading || selectedExplanation.loading}
-                error={analysis.error || selectedExplanation.error}
-                onRetry={() => {
-                  analysis.reload();
-                  selectedExplanation.reload();
-                }}
-              />
-              {!analysis.loading &&
-                !analysis.error &&
-                !selectedExplanation.loading &&
-                !selectedExplanation.error && (
-                  <SavedExplanation explanation={explanation} />
-                )}
-            </div>
-          </div>
-          {graph.data.evidence_strength &&
-            graph.data.evidence_strength.total_pairs > 0 && (
-              <EvidenceStrengthPanel
-                strength={graph.data.evidence_strength}
-                nodes={graph.data.graph.nodes}
+          </Part>
+          <Part name="pairs" open={part}>
+            {graph.data.evidence_strength &&
+              graph.data.evidence_strength.total_pairs > 0 && (
+                <EvidenceStrengthPanel
+                  strength={graph.data.evidence_strength}
+                  nodes={graph.data.graph.nodes}
+                />
+              )}
+          </Part>
+          <Part name="evidence" open={part}>
+            {graph.data.snapshot_id && (
+              <EvidenceRecords
+                key={graph.data.snapshot_id}
+                snapshot={graph.data.snapshot_id}
+                companyNames={
+                  new Map(
+                    graph.data.graph.nodes
+                      .filter(
+                        (node) => node.kind === "company" && node.company_id,
+                      )
+                      .map((node) => [node.company_id as number, node.name]),
+                  )
+                }
               />
             )}
-          {graph.data.snapshot_id && (
-            <EvidenceRecords
-              key={graph.data.snapshot_id}
-              snapshot={graph.data.snapshot_id}
-              companyNames={
-                new Map(
-                  graph.data.graph.nodes
-                    .filter(
-                      (node) => node.kind === "company" && node.company_id,
-                    )
-                    .map((node) => [node.company_id as number, node.name]),
-                )
-              }
-            />
-          )}
+          </Part>
+          <p className="group-caution">
+            {translate(
+              "A link is a reason to review, not evidence of affiliation or a violation.",
+            )}
+          </p>
           <StaffActions
             key={uuid}
             uuid={uuid}

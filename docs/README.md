@@ -1,6 +1,6 @@
 # Documentation
 
-Index of all IZ2 documents, as of 9 December 2026 (version 1.0.0). Each page
+Index of all IZ2 documents, as of 24 December 2026 (version 2.0.0). Each page
 states when it was last checked. A dated result is evidence from that day, not
 a fresh release check.
 
@@ -9,7 +9,7 @@ a fresh release check.
 | Read | Purpose |
 | --- | --- |
 | [Project README](../README.md) · [Русский](../README.ru.md) | What IZ2 is, screenshots, demo, quick start and structure |
-| [Changelog](../CHANGELOG.md) | What changed in 1.0.0 since `v0.1.0` |
+| [Changelog](../CHANGELOG.md) | What changed in each release |
 | [Limitations](LIMITATIONS.md) | Missing founders and appointment dates, contract period, sample size, source terms, unchecked is not clean, deferred security items |
 
 ## Running and operating
@@ -36,8 +36,8 @@ a fresh release check.
 
 | Read | Purpose |
 | --- | --- |
-| [Screenshots and demo](screenshots/README.md) | Current README images and video, captured from the fictional lab |
-| [Logo and earlier screenshots](assets/README.md) | IZ² logo files and the 7 December 2026 captures kept for the archive |
+| [Screenshots and demo](screenshots/README.md) | Current README images and video, on fictional data |
+| [Logo](assets/README.md) | Deepo, the covers and the earlier IZ² logo |
 
 Original code and documentation use [MIT](../LICENSE); bundled materials retain
 [their own terms](../THIRD_PARTY_NOTICES.md).

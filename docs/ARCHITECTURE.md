@@ -302,34 +302,22 @@ interaction, saved layouts, evidence/history panels and controllable motion.
 The group graph stays on D3/SVG (a canvas engine was evaluated and not adopted).
 Its decoration (particles on relationships, hover neighbourhood, a one-time
 intro) stops with reduced motion or paused motion; graphs above 200 nodes drop
-halos, glow filters and the label force. While nothing is selected, the
+the intro and the label force. Companies are squares, a verified person is a filled
+circle and shared contacts are rings with the icon of their type. While nothing is selected, the
 evidence panel shows the saved summary and explanation of the same graph
 snapshot.
-The persistent workspace background retains its WebGL star field and shares
-`static/js/cosmic-scene.js` and `static/css/cosmic-background.css` with the
-standalone API reference. The shared layer owns the moon, constellations and
-sparse events; API stars use a lightweight DOM field. Both entry points gate
-motion by user preference, reduced motion and document visibility. In the
-workspace the sky is a lazy chunk mounted once the page is idle; data saving or
-a device with less than 4 GB of memory or 4 cores gets the same scene held
-still. Phones and weak devices draw the same star field on one 2D canvas
-(StarCanvas) instead of WebGL: still stars once, the twinkling third redrawn in
-their own boxes at most 20 times a second with the former CSS keyframes and
-timing, and nothing while the tab is hidden or motion is off. framer-motion stays out of the entry bundle: the pages that animate load
-it with their own chunks, and the sidebar's animated highlight loads after
-idle while the sidebar is on screen (until then, and wherever the sidebar is
-hidden, the same surfaces are drawn without motion). On phones (767px and
-narrower) the hero animations of Overview and About (heading letters, sphere,
-count) start after the first paint, one after another 450 ms apart and each at
-an idle moment; a weak device keeps the sphere still until the browser is idle.
-Before its turn each shows its at-rest frame. The steps progress line is
-measured only once its section nears the viewport, and a fresh load opens at the
-top without a scroll call (manual scroll restoration). On phones
-(600px and narrower) the header holds the menu, the logo, a search icon and the
-account; the search field opens across the row from its icon, and the language
-and animation controls sit in the menu. The graph legend folds behind a
-"Legend" button there. API modules
-receive Django manifest URLs; the API shell does not mount the React workspace.
+The look is described in [DESIGN_BRIEF.md](DESIGN_BRIEF.md). Colours are the `--c-*`
+tokens of `frontend/src/styles/tokens.css`: seven palettes, each light and dark, set by
+`data-palette` and `data-theme` on `<html>` and saved in the browser
+(`lib/appearance.ts`, key `iz2.appearance.v1`). The API reference is a Django page
+around the bundled Swagger UI; it does not mount React. It reads the same saved choice
+through `static/js/appearance.js` and the same colours from `static/css/palettes.css`,
+a copy that `styles/palettes.test.ts` keeps equal. There is no decorative background.
+Guests see the landing page or a sign-in page without the workspace menu; `/welcome`
+shows the landing page to a signed-in user. Record pages, the group page and the
+account page show one part at a time behind tabs; hidden parts stay in the document.
+Motion (`motion/react`) loads with the pages that use it. Phones keep the menu, search,
+theme and language in the header.
 Original identifiers, source labels and saved explanation language do not change.
 Django and Celery use Asia/Qyzylorda; timestamps remain UTC-aware and business
 dates follow that local calendar. Native and Linux boundary tests cover this.

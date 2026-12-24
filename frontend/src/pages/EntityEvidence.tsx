@@ -10,8 +10,8 @@ import { Clamp } from "../components/design/DirectoryPage";
 import type { Cluster, FieldEvidence, Paginated } from "../lib/types";
 import { EntityPagination, EntityState } from "./Companies";
 import { ExternalSource } from "./CompanyDetail";
+import { Link } from "react-router-dom";
 import { EmptyLine, ProfileSection } from "./ProfileKit";
-import { BorderGlowLink } from "../components/design/BorderGlowLink";
 
 export function sourceName(source: string | null) {
   return (
@@ -120,7 +120,7 @@ export function RelatedGroups({
         <>
           <div className="entity-group-grid">
             {data.results.map((group) => (
-              <BorderGlowLink
+              <Link
                 className="entity-group-card"
                 key={group.uuid}
                 to={`/clusters/${group.uuid}`}
@@ -141,7 +141,7 @@ export function RelatedGroups({
                   {group.directory?.review_priority != null ? "/100" : ""}
                   <ArrowRightIcon aria-hidden="true" />
                 </span>
-              </BorderGlowLink>
+              </Link>
             ))}
           </div>
           {data.count > 4 && (

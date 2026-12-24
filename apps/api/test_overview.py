@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from django.test import TestCase
 from django.utils import timezone
@@ -122,3 +123,25 @@ class SavedOverviewTests(TestCase):
         compare(2)
         Directorship.objects.filter(person_identity=historical).update(is_current=True)
         compare(3)
+
+    def test_contract_months_end_with_the_latest_contract_and_keep_empty_months(self):
+        path = '/api/v1/overview/contract-months/'
+        self.assertEqual(self.client.get(path).json(), {'results': []})
+        supplier = Supplier.objects.create(bin='000000000131', name='Synthetic monthly supplier')
+
+        def contract(number, day, amount, **fields):
+            Contract.objects.create(supplier=supplier, contract_number=number, title='Synthetic record',
+                                    amount=Decimal(amount), contract_date=day, **fields)
+
+        contract('m1', date(2026, 2, 3), '10.50')
+        contract('m2', date(2026, 2, 28), '5.25')
+        contract('m2-old', date(2026, 2, 28), '99.00', is_current_version=False)
+        contract('m3', date(2025, 3, 1), '7.00')
+        contract('m4', date(2025, 2, 28), '1.00')  # Thirteen months back: outside.
+        months = self.client.get(path).json()['results']
+        self.assertEqual([row['month'] for row in months][::11], ['2025-03-01', '2026-02-01'])
+        self.assertEqual(len(months), 12)
+        self.assertEqual(months[-1], {'month': '2026-02-01', 'count': 2, 'amount': '15.75'})
+        self.assertEqual(months[0]['amount'], '7.00')
+        self.assertEqual([row['count'] for row in months[1:-1]], [0] * 10)
+        self.assertEqual(self.client.get(path + '?months=3').status_code, 400)

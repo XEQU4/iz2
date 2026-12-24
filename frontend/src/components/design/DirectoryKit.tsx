@@ -1,13 +1,9 @@
 import {
-  ArrowRightIcon,
   Building2Icon,
-  ChevronDownIcon,
   ChevronUpIcon,
   HospitalIcon,
   InfoIcon,
   LandmarkIcon,
-  LayoutGridIcon,
-  ListIcon,
   SchoolIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -19,7 +15,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n";
 import {
   monogram,
@@ -27,6 +22,7 @@ import {
   type OrganisationKind,
 } from "../../lib/names";
 import { cx } from "../../lib/utils";
+import { Segmented } from "../controls/Segmented";
 
 const KIND_ICONS: Record<OrganisationKind, LucideIcon> = {
   business: Building2Icon,
@@ -149,7 +145,7 @@ export function useViewMode(key: string) {
   return [view, choose] as const;
 }
 
-/** Segmented list / cards switch with a sliding marker. */
+/** The list / cards switch. */
 export function ViewToggle({
   value,
   onChange,
@@ -158,28 +154,16 @@ export function ViewToggle({
   onChange: (view: DirectoryView) => void;
 }) {
   const { t } = useI18n();
-  const options: [DirectoryView, string, ReactNode][] = [
-    ["list", t("List"), <ListIcon key="list" aria-hidden="true" />],
-    ["cards", t("Cards"), <LayoutGridIcon key="cards" aria-hidden="true" />],
-  ];
   return (
-    <div className="dir-view" role="group" aria-label={t("Layout")}>
-      {options.map(([key, label, icon]) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={value === key}
-          aria-label={label}
-          onClick={() => onChange(key)}
-        >
-          {value === key && (
-            <span className="dir-view__marker" aria-hidden="true" />
-          )}
-          {icon}
-          <span>{label}</span>
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label={t("Layout")}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: "list", label: t("List") },
+        { value: "cards", label: t("Cards") },
+      ]}
+    />
   );
 }
 
@@ -195,45 +179,6 @@ export function InfoTip({ text, label }: { text: ReactNode; label: string }) {
         {text}
       </span>
     </span>
-  );
-}
-
-/** Open the record: the same square button as the preview toggle. */
-export function OpenButton({ to, label }: { to: string; label: string }) {
-  return (
-    <Link className="dir-action" to={to} aria-label={label} title={label}>
-      <ArrowRightIcon aria-hidden="true" />
-    </Link>
-  );
-}
-
-/** The chevron that opens a row preview. */
-export function ExpandToggle({
-  open,
-  controls,
-  label,
-  onToggle,
-}: {
-  open: boolean;
-  controls: string;
-  label: string;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="dir-action dir-expand"
-      title={label}
-      aria-expanded={open}
-      aria-controls={controls}
-      aria-label={label}
-      onClick={(event) => {
-        event.stopPropagation();
-        onToggle();
-      }}
-    >
-      <ChevronDownIcon aria-hidden="true" />
-    </button>
   );
 }
 
@@ -290,7 +235,11 @@ export function DirectorySkeleton({
 export function usePreview<K extends string | number>(reset: unknown) {
   const [open, setOpen] = useState<K | null>(null);
   const [mounted, setMounted] = useState<K[]>([]);
+  // Not on the first run: it comes after the paint and would undo a quick press.
+  const known = useRef(reset);
   useEffect(() => {
+    if (known.current === reset) return;
+    known.current = reset;
     setOpen(null);
     setMounted([]);
   }, [reset]);

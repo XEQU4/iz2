@@ -89,16 +89,26 @@ phone link as well, but only when the default gateway's address and MAC match
 `artifacts/local/home-network.json` (written by `-TrustHomeNetwork` on the home
 network); on any other network `-Lan` is refused and the server stays on
 127.0.0.1. The admin answers only `ADMIN_ALLOWED_CIDRS` (loopback by default),
-whatever the bind address. It never migrates or changes saved data.
+whatever the bind address. It never migrates or changes saved data. When a file
+the frontend build reads has changed since the last build, it builds the frontend
+first, so the phone never gets an old interface; `-NoBuild` skips this.
 
 ```powershell
 .\scripts\iz2.ps1                 # site only
 .\scripts\iz2.ps1 -Collect        # site and opt-in background collection
-.\scripts\iz2.ps1 -Build          # npm ci, build and collectstatic first
+.\scripts\iz2.ps1 -Build          # rebuild the frontend even if nothing changed
 .\scripts\iz2.ps1 -Action Status
 .\scripts\iz2.ps1 -Action Stop    # site and background collection
 .\scripts\iz2.ps1 -Lan           # listen on the Wi-Fi network too
 ```
+
+To watch a branch while it is being changed, double-click `scripts/preview.cmd`
+and leave its window open. It starts the site as above plus Vite, opens
+`http://127.0.0.1:5173/`, and takes new commits every 20 seconds (fast-forward
+only, so local changes are never overwritten). Django restarts when Python code,
+templates or files in `static/` changed. When a lock file changed, start it again: it
+installs exactly the locked packages first. Migrations are reported, not applied.
+`scripts\preview.cmd -Stop` stops Vite, the site and background collection.
 
 Locally, account emails (confirmation and password-reset links) are written as
 files to `artifacts/local/mail/` until `EMAIL_HOST`, `EMAIL_HOST_USER` and
@@ -116,7 +126,7 @@ generated settings are in the ignored `artifacts/local/lab.env`. Actions:
 
 Open http://127.0.0.1:8000/app/. For frontend hot reload, keep Django on port 8000
 and run npm run dev in frontend/; open http://127.0.0.1:5173/. The Vite proxy
-forwards /api to Django. Rebuild, collect static and restart Django when checking
+forwards /api, /static and /legacy to Django and turns /app/ addresses into its own. Rebuild, collect static and restart Django when checking
 the production asset path; strict manifest storage stays enabled.
 
 Redis is required for queued workers and shared account quotas. Native local

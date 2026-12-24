@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.0.0 — 24 December 2026
+
+The interface is new. Data, rules, scores, the database schema and existing API
+addresses are the same; there are no migrations.
+
+### Interface
+
+- A new design: graphite with green by default, seven palettes, light and dark
+  themes, larger type and fewer words on each screen. The space background is gone.
+- Deepo, a robot detective, is the mascot, the logo and the tab icon.
+- A public home page with a working example on invented data.
+- Companies, people and contracts open in a panel beside their list. The address
+  keeps the open record, and the full page is one press away.
+- Living graphs: a map of groups on the Overview, previews on the group cards and
+  curved links. Reduced motion is respected everywhere.
+- The conclusion of a group lists its reasons, each with its strength, companies
+  and what to check.
+- The API reference, account pages, profile and About follow the same design.
+- Phones: names stand under the nodes of a graph, lists have short rows, and
+  filters fit the screen.
+
+### API and operations
+
+- `GET /api/v1/overview/contract-months/`: saved contracts by month.
+- `scripts/preview.cmd` shows a branch and follows its new commits.
+- `scripts/iz2.cmd` builds the frontend by itself when its files changed.
+- A shared link shows a title and a cover picture.
+
+### Security
+
+- Django 6.0.11, sqlparse 0.6.1 and Vite 8.4.6.
+- Protections checked again after the redesign; a sign-in link that broke the
+  page is fixed.
+
 ## 1.1.1 — 11 December 2026
 
 - The sidebar shows the release version from `frontend/package.json`;

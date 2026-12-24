@@ -1,15 +1,17 @@
 import {
   ArrowUpRightIcon,
-  BookOpenTextIcon,
   Building2Icon,
-  ChevronDownIcon,
-  CircleCheckIcon,
   InfoIcon,
-  TargetIcon,
+  LinkIcon,
+  MailIcon,
+  MapPinIcon,
+  PhoneIcon,
+  UserRoundIcon,
+  type LucideIcon,
   ZapIcon,
 } from "lucide-react";
 import { useI18n, translate } from "../i18n";
-import { useRef, type ReactNode, type RefObject } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type {
   AnalysisSnapshot,
@@ -25,124 +27,182 @@ import {
   explanationLanguageNote,
   SAVED_EXPLANATION_ID,
 } from "../lib/explanations";
-import { Badge } from "./ui";
+import { companyNameParts } from "../lib/names";
 import {
   FINDING_LABELS as findingLabels,
   LEVEL_LABELS,
   findingLabel,
 } from "../lib/evidenceLabels";
-import "./ClusterAnalysis.css";
 
-const findingTarget = (id: string) => "explanation-finding-" + id;
+type Finding = ExplanationDocument["findings"][number];
+type Claim = { text: string; finding_ids: string[] };
 
-function SavedFacts({
-  document,
-  factsRef,
-}: {
-  document: ExplanationDocument;
-  factsRef: RefObject<HTMLDetailsElement | null>;
-}) {
-  useI18n();
+const REASON_ICONS: Record<string, LucideIcon> = {
+  shared_director: UserRoundIcon,
+  shared_owner: UserRoundIcon,
+  mixed_person_roles: UserRoundIcon,
+  shared_address: MapPinIcon,
+  shared_phone: PhoneIcon,
+  shared_email: MailIcon,
+};
+/** One such reason alone: a verified person is strong, a contact is weak. */
+const REASON_LEVEL: Record<string, StrengthLevel> = {
+  shared_director: "strong",
+  shared_owner: "strong",
+  mixed_person_roles: "strong",
+  shared_address: "weak",
+  shared_phone: "weak",
+  shared_email: "weak",
+};
+
+/**
+ * The first sentence and the rest of a saved text; nothing is reworded. A full
+ * stop after an initial, an abbreviation or inside quotes does not end it.
+ */
+export function splitLead(text: string): [lead: string, rest: string] {
+  const ends = /(?:\p{L}{3,}|["»)\d])[.!?](?=\s+["«]?\p{Lu})/gu;
+  for (const match of text.matchAll(ends)) {
+    const end = match.index + match[0].length;
+    const lead = text.slice(0, end);
+    const open = (lead.match(/"/g) ?? []).length % 2;
+    if (!open && lead.split("«").length === lead.split("»").length)
+      return [lead, text.slice(end).trim()];
+  }
+  return [text, ""];
+}
+
+function Companies({ finding }: { finding: Finding }) {
+  if (!finding.companies.length) return null;
   return (
-    <details ref={factsRef} className="explanation-saved-facts">
-      <summary>
-        <BookOpenTextIcon aria-hidden="true" />
-        <span>{translate("Saved evidence and facts")}</span>
-        <small>
-          {translate(
-            document.findings.length === 1
-              ? "{count} finding"
-              : "{count} findings",
-            { count: document.findings.length },
-          )}
-        </small>
-        <ChevronDownIcon
-          className="explanation-disclosure-arrow"
-          aria-hidden="true"
-        />
-      </summary>
-      <div className="explanation-facts-body">
-        {document.findings.map((finding) => (
-          <section
-            className="explanation-finding"
-            id={findingTarget(finding.finding_id)}
-            key={finding.finding_id}
-            tabIndex={-1}
-          >
-            <h3>{finding.title}</h3>
-            <p>{formatTextAmounts(finding.fact)}</p>
-            {finding.details?.length ? (
-              <ul className="explanation-fact-details">
-                {finding.details.map((detail, index) => (
-                  <li key={index}>{detail}</li>
-                ))}
-              </ul>
-            ) : null}
-            {finding.meaning && (
-              <p className="explanation-fact-context">{finding.meaning}</p>
-            )}
-            {finding.companies.length > 0 && (
-              <div className="explanation-companies">
-                {finding.companies.map((company) => (
-                  <Link key={company.id} to={"/companies/" + company.id}>
-                    {company.name}
-                    <ArrowUpRightIcon aria-hidden="true" />
-                  </Link>
-                ))}
-                {finding.additional_companies > 0 && (
-                  <span>
-                    {translate("and {count} more", {
-                      count: finding.additional_companies,
-                    })}
-                  </span>
-                )}
-              </div>
-            )}
-            {finding.notes.length > 0 && (
-              <details className="explanation-finding-limits">
-                <summary>{translate("Evidence limits")}</summary>
-                {finding.notes.map((note, index) => (
-                  <p key={index}>{note}</p>
-                ))}
-              </details>
-            )}
-          </section>
-        ))}
-        {document.additional_findings > 0 && (
-          <p>
-            {translate(
-              "{count} additional findings are included in the saved evidence.",
-              { count: document.additional_findings },
-            )}
+    <p className="reason-companies">
+      {finding.companies.map((company) => (
+        <Link
+          key={company.id}
+          to={"/companies/" + company.id}
+          title={company.name}
+        >
+          {companyNameParts(company.name).display}
+        </Link>
+      ))}
+      {finding.additional_companies > 0 && (
+        <span>
+          {translate("and {count} more", {
+            count: finding.additional_companies,
+          })}
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** The saved fact behind a reason, with its details and limits. */
+function Fact({
+  finding,
+  told = false,
+}: {
+  finding: Finding;
+  /** A prepared statement above already says the fact itself. */
+  told?: boolean;
+}) {
+  return (
+    <>
+      {!told && <p>{formatTextAmounts(finding.fact)}</p>}
+      {!!finding.details?.length && (
+        <ul>
+          {finding.details.map((detail, index) => (
+            <li key={index}>{detail}</li>
+          ))}
+        </ul>
+      )}
+      {[finding.meaning, ...finding.notes]
+        .filter(Boolean)
+        .map((note, index) => (
+          <p className="reason-note" key={index}>
+            {note}
           </p>
+        ))}
+    </>
+  );
+}
+
+/** One reason: what is shared and by whom, and what to check about it. */
+function Reason({
+  findings,
+  text,
+  checks,
+  code,
+  everyone,
+  prepared,
+}: {
+  findings: Finding[];
+  everyone: (id: string) => boolean;
+  prepared: boolean;
+  /** The saved explanation of this reason. */
+  text?: string;
+  checks: string[];
+  code: (id: string) => string | undefined;
+}) {
+  const known = code(findings[0].finding_id) ?? "";
+  const Icon = REASON_ICONS[known] ?? LinkIcon;
+  const level = REASON_LEVEL[known];
+  const leads = checks.map((check) => splitLead(formatTextAmounts(check)));
+  return (
+    <li className="reason">
+      <span className="reason-icon">
+        <Icon aria-hidden="true" />
+      </span>
+      <div className="reason-what">
+        <h3>{findings.map((finding) => finding.title).join(" · ")}</h3>
+        {level && (
+          <span className="cluster-strength-level" data-strength={level}>
+            {translate(LEVEL_LABELS[level])}
+          </span>
+        )}
+        {everyone(findings[0].finding_id) ? (
+          <p className="reason-companies">
+            {translate("All companies of the group")}
+          </p>
+        ) : (
+          <Companies finding={findings[0]} />
         )}
       </div>
-    </details>
+      {leads.length > 0 && (
+        <div className="reason-check">
+          <h4>{translate("What to check")}</h4>
+          {leads.map(([lead], index) => (
+            <p key={index}>{lead}</p>
+          ))}
+        </div>
+      )}
+      <details className="reason-more">
+        <summary>{translate("In detail")}</summary>
+        {text && <p className="reason-text">{formatTextAmounts(text)}</p>}
+        {leads.map(([, rest], index) => rest && <p key={index}>{rest}</p>)}
+        {findings.map((finding) => (
+          <Fact key={finding.finding_id} finding={finding} told={prepared} />
+        ))}
+      </details>
+    </li>
   );
 }
 
 export function SavedExplanation({
   explanation,
+  analysis,
 }: {
   explanation: Explanation | null;
+  /** Names the kind of each finding; without it they carry no icon or strength. */
+  analysis?: AnalysisSnapshot | null;
 }) {
   const { language } = useI18n();
-  const factsRef = useRef<HTMLDetailsElement>(null);
   if (!explanation)
     return (
       <article
         id={SAVED_EXPLANATION_ID}
         tabIndex={-1}
-        className="panel cluster-explanation cluster-explanation-empty"
+        className="gp-card cluster-explanation cluster-explanation-empty"
       >
-        <div className="cluster-review-card-heading">
-          <span className="cluster-review-card-icon">
-            <BookOpenTextIcon aria-hidden="true" />
-          </span>
-          <div>
-            <h2>{translate("No saved explanation")}</h2>
-          </div>
-        </div>
+        <h2>{translate("No saved explanation")}</h2>
         <p>
           {translate("No explanation is published for this analysis version.")}
         </p>
@@ -155,209 +215,204 @@ export function SavedExplanation({
     ? document.narrative
     : null;
   const preparedClaims = document?.grounding_policy === "prepared-claims-1";
-  const modelComposed = composedByModel(explanation);
-  function evidenceLinks(ids: string[]) {
-    if (!document) return null;
-    const findings = Array.from(new Set(ids))
-      .map((id) =>
-        document.findings.find((finding) => finding.finding_id === id),
-      )
-      .filter((finding) => finding !== undefined);
-    if (!findings.length) return null;
-    return (
-      <div
-        className="explanation-references"
-        aria-label={translate("Supporting saved evidence")}
-      >
-        {findings.map((finding) => (
-          <a
-            key={finding.finding_id}
-            href={"#" + encodeURIComponent(findingTarget(finding.finding_id))}
-            aria-label={translate("Read evidence for {title}", {
-              title: finding.title,
-            })}
-            onClick={() => {
-              if (factsRef.current) factsRef.current.open = true;
-            }}
-          >
-            <BookOpenTextIcon aria-hidden="true" />
-            {finding.title}
-          </a>
-        ))}
-      </div>
+  const model = explanation.model || explanation.provider;
+  const code = (id: string) =>
+    analysis?.findings.find((finding) => finding.id === id)?.code;
+
+  const everyone = (id: string) => {
+    const members = analysis?.findings.find((finding) => finding.id === id)
+      ?.company_ids.length;
+    return !!members && members === analysis?.metrics.company_count;
+  };
+
+  // Each paragraph of the saved text explains one reason; the saved checks that
+  // cite the same facts stand beside it.
+  const all = document?.findings ?? [];
+  const cited = (claim: Claim) =>
+    all.filter((finding) => claim.finding_ids.includes(finding.finding_id));
+  const used = new Set<string>();
+  const waiting = new Set(narrative?.checks ?? []);
+  const loose: string[] = [];
+  const reasons: { findings: Finding[]; text?: string; checks: string[] }[] =
+    [];
+  for (const paragraph of narrative?.paragraphs ?? []) {
+    const findings = cited(paragraph).filter(
+      (finding) => !used.has(finding.finding_id),
     );
+    if (!findings.length) {
+      loose.push(paragraph.text);
+      continue;
+    }
+    const ids = findings.map((finding) => finding.finding_id);
+    ids.forEach((id) => used.add(id));
+    const checks = [...waiting].filter((check) =>
+      check.finding_ids.some((id) => ids.includes(id)),
+    );
+    checks.forEach((check) => waiting.delete(check));
+    reasons.push({
+      findings,
+      text: paragraph.text,
+      checks: checks.map((check) => check.text),
+    });
   }
+  if (!narrative)
+    for (const finding of all) {
+      const kind = code(finding.finding_id);
+      if (kind && !REASON_LEVEL[kind]) continue;
+      used.add(finding.finding_id);
+      reasons.push({ findings: [finding], checks: [] });
+    }
+  const rest = all.filter((finding) => !used.has(finding.finding_id));
+  const checks = narrative
+    ? [...waiting].map((check) => check.text)
+    : (document?.checks ?? []);
+
   return (
     <article
       id={SAVED_EXPLANATION_ID}
       tabIndex={-1}
-      className="panel cluster-explanation"
+      className="gp-card cluster-explanation"
     >
-      <header className="cluster-review-card-heading">
-        <span className="cluster-review-card-icon">
-          <BookOpenTextIcon aria-hidden="true" />
-        </span>
-        <div>
-          <h2>
-            {narrative
-              ? preparedClaims
-                ? translate("AI-assisted explanation")
-                : translate("Saved AI explanation")
-              : translate("Saved summary")}
-          </h2>
-          {/* Who wrote this saved text: a model, or the template when no model result was accepted. */}
-          {modelComposed ? (
-            <Badge tone="success" className="explanation-provider-label">
-              <ZapIcon aria-hidden="true" />
-              {translate("Composed by model {model}", {
-                model: explanation.model || explanation.provider,
-              })}
-            </Badge>
-          ) : (
-            <Badge tone="amber" className="explanation-provider-label">
-              <InfoIcon aria-hidden="true" />
-              {translate("Template (model unavailable)")}
-            </Badge>
-          )}
-        </div>
-        <Badge tone="blue">{shown.language.toUpperCase()}</Badge>
-      </header>
-      {narrative && (
-        <p className="explanation-language-note">
-          {translate(
-            preparedClaims
-              ? "AI selected and ordered prepared statements. Their wording comes from saved facts and fixed rules."
-              : "This saved AI text uses an earlier generation method. It has not been rechecked under the current prepared-statement policy.",
-          )}
+      <header className="reason-head">
+        <h2>{translate("Why these companies are linked")}</h2>
+        {/* Who chose this saved text: a model, or the template without one. */}
+        <p>
+          {composedByModel(explanation)
+            ? translate("Composed by model {model}", { model })
+            : translate("Template (model unavailable)")}
+          {" · "}
+          {formatDate(explanation.created_at)}
         </p>
-      )}
+      </header>
       {languageNote && (
         <p className="explanation-language-note">
           <InfoIcon aria-hidden="true" /> {translate(languageNote)}
         </p>
       )}
-      {document ? (
-        <>
-          {narrative ? (
-            <div className="explanation-narrative">
-              {narrative.paragraphs.map((paragraph, index) => (
-                <section key={index}>
-                  <p>{formatTextAmounts(paragraph.text)}</p>
-                  {evidenceLinks(paragraph.finding_ids)}
-                </section>
-              ))}
-            </div>
-          ) : (
-            <p className="explanation-summary">{document.summary}</p>
-          )}
-          <section
-            className="explanation-next-checks"
-            aria-labelledby="explanation-next-title"
-          >
-            <h3 id="explanation-next-title">
-              <TargetIcon aria-hidden="true" />{" "}
-              {translate("What to check next")}{" "}
-            </h3>
-            <ol>
-              {narrative
-                ? narrative.checks.map((check, index) => (
-                    <li key={index}>
-                      <p>{formatTextAmounts(check.text)}</p>
-                      {evidenceLinks(check.finding_ids)}
-                    </li>
-                  ))
-                : document.checks.map((text, index) => (
-                    <li key={index}>{text}</li>
-                  ))}
-            </ol>
-          </section>
-          <SavedFacts document={document} factsRef={factsRef} />
-          <details className="explanation-coverage">
-            <summary>
-              <InfoIcon aria-hidden="true" />
-              <span>{translate("Data coverage and missing checks")}</span>
-              <ChevronDownIcon
-                className="explanation-disclosure-arrow"
-                aria-hidden="true"
-              />
-            </summary>
-            <ul>
-              {document.coverage.map((text, index) => (
-                <li key={index}>{text}</li>
-              ))}
-            </ul>
-          </details>
-          {!narrative && (
-            <p className="explanation-conclusion">{document.conclusion}</p>
-          )}
-        </>
-      ) : (
+      {!document && (
         <div className="legacy-explanation">
           {explanation.text.split(/\n{2,}/).map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
         </div>
       )}
-      <footer className="explanation-source">
-        <span>
-          <CircleCheckIcon aria-hidden="true" /> {translate("Saved")}{" "}
-          {formatDate(explanation.created_at)}
-        </span>
-        <span>
-          {explanation.status === "fallback"
-            ? translate("Saved template fallback")
-            : narrative
-              ? preparedClaims
-                ? translate("AI-selected prepared statements")
-                : translate("Saved AI text · earlier method")
-              : explanation.provider === "template"
-                ? translate("Prepared from saved facts")
-                : translate("Saved model-assisted summary")}
-        </span>
-        {narrative && (
-          <span className="explanation-model-name">
-            {explanation.provider}
-            {explanation.model ? " · " + explanation.model : ""}
-          </span>
+      {document && !narrative && (
+        <p className="explanation-summary">{document.summary}</p>
+      )}
+      {loose.map((text, index) => (
+        <p className="explanation-summary" key={index}>
+          {formatTextAmounts(text)}
+        </p>
+      ))}
+      {reasons.length > 0 && (
+        <ul className="reasons">
+          {reasons.map((reason) => (
+            <Reason
+              key={reason.findings[0].finding_id}
+              {...reason}
+              code={code}
+              everyone={everyone}
+              prepared={preparedClaims && !!reason.text}
+            />
+          ))}
+        </ul>
+      )}
+      {checks.length > 0 && (
+        <section className="reason-checks">
+          <h3>
+            {translate(narrative ? "Also worth checking" : "What to check")}
+          </h3>
+          <ul>
+            {checks.map((text, index) => (
+              <li key={index}>{formatTextAmounts(text)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <details className="cluster-technical explanation-about">
+        <summary>
+          {translate("Data gaps and where the text comes from")}
+        </summary>
+        {document && (
+          <section>
+            <h3>{translate("Data coverage and missing checks")}</h3>
+            <ul>
+              {document.coverage.map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+            </ul>
+            {!narrative && <p>{document.conclusion}</p>}
+          </section>
         )}
-        {explanation.status === "fallback" && (
-          <p className="explanation-fallback-note">
-            {" "}
-            {translate(
-              "No AI result was accepted. This explanation uses the saved factual summary. Remaining gaps are listed under Data coverage and missing checks.",
-            )}{" "}
+        {(rest.length > 0 || !!document?.additional_findings) && (
+          <section>
+            <h3>{translate("Other saved facts")}</h3>
+            {rest.map((finding) => (
+              <div className="explanation-finding" key={finding.finding_id}>
+                <h4>{finding.title}</h4>
+                <Companies finding={finding} />
+                <Fact finding={finding} />
+              </div>
+            ))}
+            {!!document?.additional_findings && (
+              <p>
+                {translate(
+                  "{count} additional findings are included in the saved evidence.",
+                  { count: document.additional_findings },
+                )}
+              </p>
+            )}
+          </section>
+        )}
+        <section>
+          <h3>{translate("Where this text comes from")}</h3>
+          <p>
+            {explanation.status === "fallback"
+              ? translate(
+                  "No AI result was accepted. This explanation uses the saved factual summary. Remaining gaps are listed under Data coverage and missing checks.",
+                )
+              : narrative
+                ? translate(
+                    preparedClaims
+                      ? "AI selected and ordered prepared statements. Their wording comes from saved facts and fixed rules."
+                      : "This saved AI text uses an earlier generation method. It has not been rechecked under the current prepared-statement policy.",
+                  )
+                : explanation.provider === "template"
+                  ? translate("Prepared from saved facts")
+                  : translate("Saved model-assisted summary")}
           </p>
-        )}
-      </footer>
-      <details className="cluster-technical">
-        <summary>{translate("Explanation metadata")}</summary>
-        <dl>
-          <div>
-            <dt>{translate("Provider")}</dt>
-            <dd>
-              {explanation.provider}
-              {explanation.model ? " · " + explanation.model : ""}
-            </dd>
-          </div>
-          <div>
-            <dt>{translate("Status")}</dt>
-            <dd>{translate(explanation.status)}</dd>
-          </div>
-          <div>
-            <dt>{translate("Prompt version")}</dt>
-            <dd>{explanation.prompt_version}</dd>
-          </div>
-          {document?.grounding_policy && (
+          <dl>
             <div>
-              <dt>{translate("Wording policy")}</dt>
-              <dd>{document.grounding_policy}</dd>
+              <dt>{translate("Language")}</dt>
+              <dd>{shown.language.toUpperCase()}</dd>
             </div>
-          )}
-          <div>
-            <dt>{translate("Saved")}</dt>
-            <dd>{formatDateTime(explanation.created_at)}</dd>
-          </div>
-        </dl>
+            <div>
+              <dt>{translate("Provider")}</dt>
+              <dd>
+                {explanation.provider}
+                {explanation.model ? " · " + explanation.model : ""}
+              </dd>
+            </div>
+            <div>
+              <dt>{translate("Status")}</dt>
+              <dd>{translate(explanation.status)}</dd>
+            </div>
+            <div>
+              <dt>{translate("Prompt version")}</dt>
+              <dd>{explanation.prompt_version}</dd>
+            </div>
+            {document?.grounding_policy && (
+              <div>
+                <dt>{translate("Wording policy")}</dt>
+                <dd>{document.grounding_policy}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{translate("Saved")}</dt>
+              <dd>{formatDateTime(explanation.created_at)}</dd>
+            </div>
+          </dl>
+        </section>
       </details>
     </article>
   );
@@ -394,19 +449,12 @@ export function ReviewPriority({
   );
   const score = analysis?.metrics.review_priority;
   return (
-    <aside className="panel cluster-analysis-summary">
+    <aside className="gp-card cluster-analysis-summary">
       <header className="cluster-review-card-heading">
-        <span className="cluster-review-card-icon">
-          <TargetIcon aria-hidden="true" />
-        </span>
         <div>
           <h2>{translate("Review priority")}</h2>
         </div>
       </header>
-      <p className="priority-purpose">
-        {" "}
-        {translate("A guide to which connections deserve a closer look.")}{" "}
-      </p>
       {analysis ? (
         <>
           <div className="priority-score">
@@ -429,11 +477,6 @@ export function ReviewPriority({
                 "Points come from saved facts and fixed rules. They are not a percentage chance of wrongdoing.",
               )}{" "}
             </span>
-          </p>
-          <p className="priority-difference">
-            {translate(
-              "Review priority orders groups for manual review; evidence strength says how directly saved facts link the companies. They are different measures.",
-            )}
           </p>
           <section className="priority-contributions">
             <h3>{translate("What adds points")}</h3>
@@ -541,11 +584,6 @@ export function ReviewPriority({
               </dd>
             </div>
           </dl>
-          <p className="priority-evidence-date">
-            {" "}
-            {translate("Evidence date")}{" "}
-            <strong>{formatDate(analysis.as_of)}</strong>
-          </p>
         </>
       ) : (
         <div className="priority-unavailable">
@@ -588,6 +626,20 @@ export function ReviewPriority({
             </li>
           ))}
         </ul>
+      </details>
+      <details className="cluster-technical">
+        <summary>{translate("How to read the priority")}</summary>
+        <p className="priority-purpose">
+          {" "}
+          {translate(
+            "A guide to which connections deserve a closer look.",
+          )}{" "}
+        </p>
+        <p className="priority-difference">
+          {translate(
+            "Review priority orders groups for manual review; evidence strength says how directly saved facts link the companies. They are different measures.",
+          )}
+        </p>
       </details>
       {children}
     </aside>

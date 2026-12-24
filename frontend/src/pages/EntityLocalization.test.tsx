@@ -1,3 +1,5 @@
+import { LanguageMenu } from "../components/controls/LanguageMenu";
+import { pickLanguage } from "../test/pickLanguage";
 import {
   act,
   fireEvent,
@@ -7,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { LanguageSwitch, setLanguage } from "../i18n";
+import { setLanguage } from "../i18n";
 import { Companies, EntityPagination } from "./Companies";
 import { People } from "./People";
 import { CompanyDetail } from "./CompanyDetail";
@@ -99,25 +101,26 @@ afterEach(() => {
 it("switches a directory in place without translating source names or changing its query", async () => {
   render(
     <MemoryRouter initialEntries={["/companies?search=Source&role=supplier"]}>
-      <LanguageSwitch />
+      <LanguageMenu />
       <Companies />
     </MemoryRouter>,
   );
-  await screen.findByRole("link", { name: "Open Not recorded" });
+  await screen.findByRole("link", { name: /^Not recorded/ });
   fireEvent.change(
     screen.getByRole("searchbox", { name: "Search companies by name or BIN" }),
     { target: { value: "Несохранённый запрос" } },
   );
   const countBeforeSwitch = requests.length;
-  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  pickLanguage("Русский");
   expect(
     screen.getByRole("searchbox", {
       name: "Поиск компаний по названию или БИН",
     }),
   ).toHaveValue("Несохранённый запрос");
-  expect(
-    screen.getByRole("link", { name: "Открыть: Not recorded" }),
-  ).toHaveAttribute("href", "/companies/17");
+  expect(screen.getByRole("link", { name: /^Not recorded/ })).toHaveAttribute(
+    "href",
+    "/companies/17",
+  );
   expect(screen.getByText("Not recorded")).toBeInTheDocument();
   expect(
     screen.getByRole("combobox", { name: "Роль компании" }),
@@ -130,7 +133,7 @@ it("switches a directory in place without translating source names or changing i
     ),
   );
   expect(requests.at(-1)?.searchParams.get("is_supplier")).toBe("true");
-  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  pickLanguage("English");
   expect(
     screen.getByRole("searchbox", { name: "Search companies by name or BIN" }),
   ).toHaveValue("Несохранённый запрос");
@@ -199,7 +202,7 @@ it("localizes people filters while preserving identifiers, names and canonical q
     </MemoryRouter>,
   );
   // Capitals read in title case; the saved spelling stays in the tooltip.
-  await screen.findByRole("link", { name: "Открыть: Абдир Кайсар" });
+  await screen.findByRole("link", { name: /Абдир Кайсар/ });
   expect(screen.getAllByTitle("АБДИР КАЙСАР")[0]).toHaveTextContent(
     "Абдир Кайсар",
   );
@@ -225,13 +228,12 @@ it("submits Russian contract date controls using unchanged ISO query values", as
     </MemoryRouter>,
   );
   await screen.findByText("По этим фильтрам договоров нет");
-  fireEvent.change(screen.getByLabelText("Дата договора с"), {
+  fireEvent.change(screen.getByLabelText("Дата с"), {
     target: { value: "2026-10-01" },
   });
-  fireEvent.change(screen.getByLabelText("Дата договора по"), {
+  fireEvent.change(screen.getByLabelText("по"), {
     target: { value: "2026-10-10" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Применить даты" }));
   await waitFor(() =>
     expect(requests.at(-1)?.searchParams.get("date_to")).toBe("2026-10-10"),
   );
@@ -242,12 +244,12 @@ it("updates localized pagination without losing page actions", () => {
   const onPage = vi.fn();
   render(
     <>
-      <LanguageSwitch />
+      <LanguageMenu />
       <EntityPagination page={2} pageSize={25} count={1200} onPage={onPage} />
     </>,
   );
   expect(screen.getByText("26–50 of 1,200 records")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  pickLanguage("Русский");
   expect(screen.getByText(/26–50 из 1\s200 записей/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Далее" }));
   expect(onPage).toHaveBeenCalledWith(3);

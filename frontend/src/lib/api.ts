@@ -228,6 +228,13 @@ async function requestOnce<T>(
     !contentType.includes("application/json") &&
     !contentType.includes("+json")
   ) {
+    // A proxy answers for a server that is down, and never with JSON.
+    if (response.status >= 500)
+      throw new ApiError(
+        "The server is not responding. Try again later.",
+        response.status,
+        "server_unavailable",
+      );
     throw new ApiError(
       "The server returned an unexpected response. Try again.",
       response.status,

@@ -277,7 +277,6 @@ export const commonMessagesKk: Record<string, string> = {
   "Public procurement registry": "Мемлекеттік сатып алу тізілімі",
   "Adata company information": "Adata компаниялар туралы мәліметтері",
   "State Revenue Committee": "Мемлекеттік кірістер комитеті",
-  "YOUR IZ2 WORKSPACE": "СІЗДІҢ IZ2 ЖҰМЫС КЕҢІСТІГІҢІЗ",
   "Your view, saved.": "Графыңыз сақталды.",
   "Keep your graph layout in your account and reopen it on another browser or device.":
     "Граф орналасуын аккаунтта сақтап, оны басқа браузерде немесе басқа құрылғыда ашыңыз.",

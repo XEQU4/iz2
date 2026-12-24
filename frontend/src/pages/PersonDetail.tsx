@@ -20,14 +20,12 @@ import { EntityState } from "./Companies";
 import { RoleSection } from "./CompanyDetail";
 import { RelatedGroups } from "./EntityEvidence";
 import { ObservedWindow } from "../components/ObservedWindow";
-import "./entities.css";
 import { InfoTip, Monogram } from "../components/design/DirectoryKit";
-import { BorderGlowLink } from "../components/design/BorderGlowLink";
 import {
   EmptyLine,
   ProfileNote,
   ProfileSection,
-  SectionNav,
+  PageParts,
 } from "./ProfileKit";
 
 function roleName(
@@ -44,10 +42,7 @@ function CompanyCard({ company }: { company: PersonCompanyCard }) {
   const { t } = useI18n();
   const { form, display } = companyNameParts(company.name);
   return (
-    <BorderGlowLink
-      className="profile-company-card"
-      to={`/companies/${company.id}`}
-    >
+    <Link className="profile-company-card" to={`/companies/${company.id}`}>
       <span className="profile-company-top">
         <Monogram name={display} organisation={company.name} />
         <span className="profile-company-name">
@@ -100,7 +95,7 @@ function CompanyCard({ company }: { company: PersonCompanyCard }) {
         </span>
       </span>
       <ArrowRightIcon className="profile-company-arrow" aria-hidden="true" />
-    </BorderGlowLink>
+    </Link>
   );
 }
 
@@ -120,10 +115,7 @@ function RelatedSupplierCard({
     ? companies.get(supplier.via_company_id)
     : undefined;
   return (
-    <BorderGlowLink
-      className="profile-company-card"
-      to={`/companies/${supplier.id}`}
-    >
+    <Link className="profile-company-card" to={`/companies/${supplier.id}`}>
       <span className="profile-company-top">
         <Monogram name={display} organisation={supplier.name} />
         <span className="profile-company-name">
@@ -168,7 +160,7 @@ function RelatedSupplierCard({
         </span>
       )}
       <ArrowRightIcon className="profile-company-arrow" aria-hidden="true" />
-    </BorderGlowLink>
+    </Link>
   );
 }
 
@@ -191,8 +183,8 @@ function SharedCustomers({
       )}
     >
       {customers.length ? (
-        <div className="table-scroll profile-table">
-          <table className="data-table entity-table profile-customer-table">
+        <div className="detail-table">
+          <table>
             <thead>
               <tr>
                 <th scope="col">{t("Customer")}</th>
@@ -261,11 +253,11 @@ export function PersonDetail() {
   } = useApi<Person>(validId ? `people/${id}/` : null);
   if (!validId || loading || error || !person)
     return (
-      <div className="entity-page dir-page dir-detail profile-page">
-        <Link className="breadcrumb" to="/people">
+      <div className="ui ls dt">
+        <Link className="detail-back" to="/people">
           <ArrowLeftIcon /> {t("People")}
         </Link>
-        <section className="panel">
+        <section>
           <EntityState
             loading={loading}
             error={
@@ -306,18 +298,19 @@ export function PersonDetail() {
     (person.related_group_count ?? -1) === 0;
   const sections = [
     ...(companies ? [{ id: "companies", title: t("Companies") }] : []),
-    ...(related
-      ? [{ id: "related-suppliers", title: t("Related suppliers") }]
-      : []),
-    ...(customers
+    {
+      id: "related-groups",
+      title: t("Links"),
+      holds: ["related-suppliers"],
+    },
+    ...(customers && !nothingRelated
       ? [{ id: "shared-customers", title: t("Shared customers") }]
       : []),
-    { id: "related-groups", title: t("Groups") },
     { id: "directorships", title: t("Role records") },
   ];
   return (
-    <div className="entity-page dir-page dir-detail profile-page">
-      <Link className="breadcrumb" to="/people">
+    <div className="ui ls dt">
+      <Link className="detail-back" to="/people">
         <ArrowLeftIcon /> {t("People")}
       </Link>
       <header className="profile-head">
@@ -394,95 +387,98 @@ export function PersonDetail() {
           />
         </p>
       )}
-      <SectionNav label={t("Person sections")} sections={sections} />
-      {companies && (
-        <ProfileSection
-          id="companies"
-          title={t("Companies")}
-          count={formatCount(person.company_count ?? companies.length)}
-          tip={t(
-            "Companies behind the saved roles, current roles first. A role record describes a company connection; it does not establish wrongdoing.",
-          )}
-        >
-          {companies.length ? (
-            <div className="profile-company-grid">
-              {companies.map((company) => (
-                <CompanyCard key={company.id} company={company} />
-              ))}
-            </div>
-          ) : (
-            <EmptyLine>{t("No company roles saved")}</EmptyLine>
-          )}
-          {(person.company_count ?? 0) > companies.length && (
-            <EmptyLine>
-              {t("Showing {shown} of {count}; see role records below.", {
-                shown: companies.length,
-                count: person.company_count ?? 0,
-              })}
-            </EmptyLine>
-          )}
-        </ProfileSection>
-      )}
-      {nothingRelated && (
-        <p className="profile-empty-related" id="related-suppliers">
-          {/* Anchors keep the section tabs working. */}
-          <span id="shared-customers" />
-          <span id="related-groups" />
-          {t("No related suppliers, shared customers or groups.")}
-          <InfoTip
-            label={t("About this section")}
-            text={t(
+      <PageParts label={t("Person sections")} parts={sections}>
+        {companies && (
+          <ProfileSection
+            id="companies"
+            title={t("Companies")}
+            count={formatCount(person.company_count ?? companies.length)}
+            tip={t(
+              "Companies behind the saved roles, current roles first. A role record describes a company connection; it does not establish wrongdoing.",
+            )}
+          >
+            {companies.length ? (
+              <div className="profile-company-grid">
+                {companies.map((company) => (
+                  <CompanyCard key={company.id} company={company} />
+                ))}
+              </div>
+            ) : (
+              <EmptyLine>{t("No company roles saved")}</EmptyLine>
+            )}
+            {(person.company_count ?? 0) > companies.length && (
+              <EmptyLine>
+                {t("Showing {shown} of {count}; see role records below.", {
+                  shown: companies.length,
+                  count: person.company_count ?? 0,
+                })}
+              </EmptyLine>
+            )}
+          </ProfileSection>
+        )}
+        {nothingRelated && (
+          <ProfileSection
+            id="related-groups"
+            title={t("Links")}
+            tip={t(
               "No saved group links these companies to other suppliers, and no customer bought from two or more of them. A name alone does not connect companies.",
             )}
+          >
+            <EmptyLine>
+              {t("No related suppliers, shared customers or groups.")}
+            </EmptyLine>
+          </ProfileSection>
+        )}
+        {related && !nothingRelated && (
+          <ProfileSection
+            id="related-suppliers"
+            part="related-groups"
+            title={t("Related suppliers")}
+            label={t("Related suppliers")}
+            count={formatCount(person.related_supplier_count ?? related.length)}
+            tip={t(
+              "Other companies in active saved groups with this person’s companies, strongest evidence first. The level comes from saved evidence between the pair; it is not a score or a finding.",
+            )}
+          >
+            {related.length ? (
+              <div className="profile-company-grid">
+                {related.map((supplier) => (
+                  <RelatedSupplierCard
+                    key={supplier.id}
+                    supplier={supplier}
+                    companies={companyNames}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyLine>
+                {t(
+                  "No saved group links these companies to other suppliers. A name alone does not connect companies.",
+                )}
+              </EmptyLine>
+            )}
+            {(person.related_supplier_count ?? 0) > related.length && (
+              <EmptyLine>
+                {t("Showing {shown} of {count}; see the groups below.", {
+                  shown: related.length,
+                  count: person.related_supplier_count ?? 0,
+                })}
+              </EmptyLine>
+            )}
+          </ProfileSection>
+        )}
+        {customers && !nothingRelated && (
+          <SharedCustomers
+            customers={customers}
+            count={person.shared_customer_count ?? customers.length}
           />
-        </p>
-      )}
-      {related && !nothingRelated && (
-        <ProfileSection
-          id="related-suppliers"
-          title={t("Related suppliers")}
-          label={t("Related suppliers")}
-          count={formatCount(person.related_supplier_count ?? related.length)}
-          tip={t(
-            "Other companies in active saved groups with this person’s companies, strongest evidence first. The level comes from saved evidence between the pair; it is not a score or a finding.",
-          )}
-        >
-          {related.length ? (
-            <div className="profile-company-grid">
-              {related.map((supplier) => (
-                <RelatedSupplierCard
-                  key={supplier.id}
-                  supplier={supplier}
-                  companies={companyNames}
-                />
-              ))}
-            </div>
-          ) : (
-            <EmptyLine>
-              {t(
-                "No saved group links these companies to other suppliers. A name alone does not connect companies.",
-              )}
-            </EmptyLine>
-          )}
-          {(person.related_supplier_count ?? 0) > related.length && (
-            <EmptyLine>
-              {t("Showing {shown} of {count}; see the groups below.", {
-                shown: related.length,
-                count: person.related_supplier_count ?? 0,
-              })}
-            </EmptyLine>
-          )}
-        </ProfileSection>
-      )}
-      {customers && !nothingRelated && (
-        <SharedCustomers
-          customers={customers}
-          count={person.shared_customer_count ?? customers.length}
-        />
-      )}
-      {!nothingRelated && <RelatedGroups key={`person-${id}`} personId={id} />}
-      <RoleSection kind="directorships" personId={id} />
-      <RoleSection kind="ownerships" personId={id} />
+        )}
+        {!nothingRelated && (
+          <RelatedGroups key={`person-${id}`} personId={id} />
+        )}
+        <RoleSection kind="directorships" personId={id} />
+        <RoleSection kind="ownerships" personId={id} />
+      </PageParts>
       <details className="profile-meta">
         <summary>{t("Record metadata")}</summary>
         <p>

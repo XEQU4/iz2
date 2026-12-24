@@ -2,7 +2,6 @@ import { useI18n } from "../i18n";
 import { formatDate } from "../lib/utils";
 import type { ObservedWindowFields } from "../lib/types";
 import { InfoTip } from "./design/DirectoryKit";
-import "./ObservedWindow.css";
 
 const WINDOW_NOTE =
   "Collection dates, not an appointment date. “Since” is the first collection that showed the role, or an earlier update date of a registry card that already showed it. “To” is the latest collection that still showed it, or the first that no longer did.";

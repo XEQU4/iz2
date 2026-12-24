@@ -1,0 +1,377 @@
+/* A record beside its list (RecordPanel.tsx). */
+:root {
+  --rp-width: 470px;
+}
+.ui.rp {
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--rp-width), 100vw);
+  background: var(--c-surface);
+  box-shadow: -1px 0 0 var(--c-line);
+  font-size: 15px;
+  outline: 0;
+}
+.rp-veil {
+  position: fixed;
+  z-index: 39;
+  inset: 0;
+  background: rgb(0 0 0 / 0.42);
+}
+.rp-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 64px;
+  padding: 0 16px 0 14px;
+  border-bottom: 1px solid var(--c-line);
+}
+.rp-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rp-close {
+  margin-left: auto;
+}
+.rp a.rp-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-left: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.rp-page svg {
+  width: 16px;
+  height: 16px;
+}
+.rp-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 28px;
+  padding: 24px 24px 40px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.rp-body > * {
+  min-width: 0;
+}
+.rp :is(h2, h3, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+.rp :is(ul, ol) {
+  list-style: none;
+}
+
+/* Who or what it is. */
+.rp-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.rp-head > div {
+  min-width: 0;
+}
+.rp-head .dir-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-weight: 600;
+}
+.rp-head .dir-avatar--round {
+  border-radius: 50%;
+}
+.rp-head .dir-avatar svg {
+  width: 25px;
+  height: 25px;
+}
+.rp-head h2 {
+  font-size: 23px;
+  line-height: 1.22;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.rp-head p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 6px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.rp-sum {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.rp-sum small {
+  display: block;
+  margin-top: 6px;
+  color: var(--c-muted);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Two or three numbers in a row. */
+.rp-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 16px;
+}
+.rp-figures div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.rp-figures dt {
+  color: var(--c-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.rp-figures dd {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.rp-section h3 {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--c-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.rp-quiet {
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.rp-list li + li,
+.rp-facts div + div {
+  border-top: 1px solid var(--c-line);
+}
+.rp-list :is(li > a, li > div) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 9px 12px;
+  margin: 0 -12px;
+  border-radius: 14px;
+  color: var(--c-ink);
+}
+.rp-list span {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.rp-list strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.rp-list small {
+  color: var(--c-muted);
+  font-size: 13px;
+}
+.rp-list b {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rp-list svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--c-muted);
+}
+.rp-facts div {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 16px;
+  padding: 11px 0;
+}
+.rp-facts dt {
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.rp-facts dd {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.rp-facts a:not(:hover) {
+  color: var(--c-link);
+}
+.rp-tone {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.rp-tone::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--c-line-strong);
+}
+.rp-tone[data-tone="success"]::before {
+  background: var(--c-success);
+  box-shadow: none;
+}
+.rp-tone[data-tone="caution"]::before {
+  background: var(--c-warning);
+  box-shadow: none;
+}
+.rp-tone[data-tone="danger"] {
+  color: var(--c-danger);
+}
+.rp-tone[data-tone="danger"]::before {
+  background: var(--c-danger);
+  box-shadow: none;
+}
+.rp a.rp-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.rp-source svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  .rp-list a:hover {
+    background: var(--c-soft);
+  }
+  .rp :is(a.rp-page, a.rp-source):hover {
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+  }
+}
+
+/* The mark at the end of a row. */
+.dir-peek {
+  display: grid;
+  justify-self: end;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--c-muted);
+}
+.dir-peek svg {
+  width: 18px;
+  height: 18px;
+}
+.dir-row[data-open] .dir-peek {
+  color: var(--c-link);
+}
+@media (hover: hover) {
+  :is(.dir-row, .dir-card):hover .dir-peek {
+    color: var(--c-ink);
+  }
+}
+
+/* A wide screen has room for both: the list moves over. */
+@media (min-width: 1400px) {
+  html[data-panel="open"] .shell-main {
+    margin-right: var(--rp-width);
+  }
+  .rp-veil {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .rp-body {
+    padding: 20px 18px 40px;
+  }
+  .rp-bar :is(button, a) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .rp-facts div {
+    grid-template-columns: 116px minmax(0, 1fr);
+  }
+}
+
+html[data-motion="on"] .rp {
+  animation: rp-in 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-motion="on"] .rp[data-leaving] {
+  animation: rp-out 0.27s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+}
+html[data-motion="on"] .rp-veil {
+  animation: rp-veil 0.25s;
+}
+html[data-motion="on"] .rp-veil[data-leaving] {
+  animation: rp-veil 0.27s reverse forwards;
+}
+html[data-motion="on"] .rp:not([data-leaving]) .rp-body > * {
+  animation: rp-item 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+html[data-motion="on"] .rp-body > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+html[data-motion="on"] .rp-body > :nth-child(3) {
+  animation-delay: 0.08s;
+}
+html[data-motion="on"] .rp-body > :nth-child(n + 4) {
+  animation-delay: 0.12s;
+}
+html[data-motion="on"] .rp :is(.rp-page, .rp-list a) svg {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-motion="on"] .rp :is(.rp-page, .rp-list a):hover svg {
+  transform: translateX(4px);
+}
+@keyframes rp-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes rp-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes rp-veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rp-item {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

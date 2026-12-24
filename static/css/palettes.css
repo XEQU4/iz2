@@ -1,0 +1,276 @@
+/*
+ * The workspace colours for pages that Django serves. Copied from
+ * frontend/src/styles/tokens.css; styles/palettes.test.ts keeps them equal.
+ */
+:root,
+[data-palette="lime"][data-theme="light"] {
+  --c-bg: #f4f5f5;
+  --c-surface: #ffffff;
+  --c-ink: #222629;
+  --c-muted: #5c6165;
+  --c-line: #dfe2e3;
+  --c-line-strong: #a3a7aa;
+  --c-primary: #86c232;
+  --c-on-primary: #1b1e20;
+  --c-soft: #e9ecea;
+  --c-accent: #61892f;
+  --c-link: #4a6b22;
+  --c-side: #eceeee;
+  --c-mascot: #86c232;
+  --c-mascot-ring: #86c232;
+  --c-band: #222629;
+}
+[data-palette="lime"][data-theme="dark"] {
+  --c-bg: #1e2225;
+  --c-surface: #25292d;
+  --c-ink: #f3f4f4;
+  --c-muted: #a9aeb2;
+  --c-line: #363b3f;
+  --c-line-strong: #6b6e70;
+  --c-primary: #86c232;
+  --c-on-primary: #1b1e20;
+  --c-soft: #2e3337;
+  --c-accent: #86c232;
+  --c-link: #9bd44e;
+  --c-side: #191c1f;
+  --c-mascot: #86c232;
+  --c-mascot-ring: #86c232;
+  --c-band: #14171a;
+}
+[data-palette="burgundy"][data-theme="light"] {
+  --c-bg: #efeadd;
+  --c-surface: #faf7ef;
+  --c-ink: #17110f;
+  --c-muted: #5f564d;
+  --c-line: #ddd5c5;
+  --c-line-strong: #a79c8c;
+  --c-primary: #6a1526;
+  --c-on-primary: #f6f0e2;
+  --c-soft: #e4dccb;
+  --c-accent: #7c1c30;
+  --c-link: #6a1526;
+  --c-side: #e6dfcf;
+  --c-mascot: #7c1c30;
+  --c-mascot-ring: #c2495e;
+  --c-band: #1a1110;
+}
+[data-palette="burgundy"][data-theme="dark"] {
+  --c-bg: #120e0d;
+  --c-surface: #1c1716;
+  --c-ink: #efeadd;
+  --c-muted: #ada294;
+  --c-line: #352c2a;
+  --c-line-strong: #6f625c;
+  --c-primary: #a12b43;
+  --c-on-primary: #f6f0e2;
+  --c-soft: #2a2220;
+  --c-accent: #c9566b;
+  --c-link: #dd8493;
+  --c-side: #0d0a09;
+  --c-mascot: #b0344d;
+  --c-mascot-ring: #d4657a;
+  --c-band: #0a0706;
+}
+[data-palette="racing"][data-theme="light"] {
+  --c-bg: #edefe8;
+  --c-surface: #fbfcf8;
+  --c-ink: #0c1a14;
+  --c-muted: #4f5d55;
+  --c-line: #d6dbd1;
+  --c-line-strong: #97a39a;
+  --c-primary: #004225;
+  --c-on-primary: #f2f0e3;
+  --c-soft: #dfe4da;
+  --c-accent: #1f6b48;
+  --c-link: #004225;
+  --c-side: #e3e7dd;
+  --c-mascot: #0b5a37;
+  --c-mascot-ring: #d8b45c;
+  --c-band: #00301b;
+}
+[data-palette="racing"][data-theme="dark"] {
+  --c-bg: #06170f;
+  --c-surface: #0d2218;
+  --c-ink: #eef0e6;
+  --c-muted: #9db0a4;
+  --c-line: #1e3a2b;
+  --c-line-strong: #527062;
+  --c-primary: #d8b45c;
+  --c-on-primary: #14210f;
+  --c-soft: #163024;
+  --c-accent: #d8b45c;
+  --c-link: #e3c67c;
+  --c-side: #041109;
+  --c-mascot: #d8b45c;
+  --c-mascot-ring: #d8b45c;
+  --c-band: #03100a;
+}
+[data-palette="oxford"][data-theme="light"] {
+  --c-bg: #edf0f4;
+  --c-surface: #ffffff;
+  --c-ink: #0b1526;
+  --c-muted: #505b6c;
+  --c-line: #d6dce5;
+  --c-line-strong: #95a1b2;
+  --c-primary: #12305e;
+  --c-on-primary: #ffffff;
+  --c-soft: #dfe5ed;
+  --c-accent: #2b5ca8;
+  --c-link: #12305e;
+  --c-side: #e3e8ef;
+  --c-mascot: #1d4483;
+  --c-mascot-ring: #8fb4ec;
+  --c-band: #0b1b36;
+}
+[data-palette="oxford"][data-theme="dark"] {
+  --c-bg: #0a111e;
+  --c-surface: #121b2b;
+  --c-ink: #eef2f8;
+  --c-muted: #a0acbe;
+  --c-line: #25324a;
+  --c-line-strong: #5c6b84;
+  --c-primary: #8fb4ec;
+  --c-on-primary: #0a1526;
+  --c-soft: #1b273b;
+  --c-accent: #8fb4ec;
+  --c-link: #a9c6f2;
+  --c-side: #070c16;
+  --c-mascot: #6c9be0;
+  --c-mascot-ring: #8fb4ec;
+  --c-band: #050a12;
+}
+[data-palette="gulf"][data-theme="light"] {
+  --c-bg: #e9f1f5;
+  --c-surface: #ffffff;
+  --c-ink: #0e2230;
+  --c-muted: #4b616f;
+  --c-line: #d0dee6;
+  --c-line-strong: #8fa8b6;
+  --c-primary: #f0642a;
+  --c-on-primary: #1c0d05;
+  --c-soft: #dae7ee;
+  --c-accent: #2f7ea6;
+  --c-link: #a83c0c;
+  --c-side: #dde9f0;
+  --c-mascot: #f0642a;
+  --c-mascot-ring: #8cc6e2;
+  --c-band: #0e2230;
+}
+[data-palette="gulf"][data-theme="dark"] {
+  --c-bg: #0b1c28;
+  --c-surface: #122836;
+  --c-ink: #eaf3f8;
+  --c-muted: #9db4c1;
+  --c-line: #213d4e;
+  --c-line-strong: #587688;
+  --c-primary: #f47a3e;
+  --c-on-primary: #1c0d05;
+  --c-soft: #1a3444;
+  --c-accent: #8cc6e2;
+  --c-link: #8cc6e2;
+  --c-side: #081620;
+  --c-mascot: #f47a3e;
+  --c-mascot-ring: #8cc6e2;
+  --c-band: #06121a;
+}
+[data-palette="silver"][data-theme="light"] {
+  --c-bg: #ecedef;
+  --c-surface: #ffffff;
+  --c-ink: #141518;
+  --c-muted: #595c63;
+  --c-line: #d9dbdf;
+  --c-line-strong: #9a9da5;
+  --c-primary: #c8102e;
+  --c-on-primary: #ffffff;
+  --c-soft: #e1e3e6;
+  --c-accent: #c8102e;
+  --c-link: #b00e28;
+  --c-side: #e3e4e7;
+  --c-mascot: #c8102e;
+  --c-mascot-ring: #f0475e;
+  --c-band: #17181b;
+}
+[data-palette="silver"][data-theme="dark"] {
+  --c-bg: #101113;
+  --c-surface: #191b1e;
+  --c-ink: #f1f2f4;
+  --c-muted: #a4a7ae;
+  --c-line: #2c2f34;
+  --c-line-strong: #666a72;
+  --c-primary: #d41c3a;
+  --c-on-primary: #ffffff;
+  --c-soft: #24272b;
+  --c-accent: #f2586d;
+  --c-link: #ff8292;
+  --c-side: #0b0c0d;
+  --c-mascot: #d9233f;
+  --c-mascot-ring: #f2586d;
+  --c-band: #070809;
+}
+[data-palette="mono"][data-theme="light"] {
+  --c-bg: #f5f5f7;
+  --c-surface: #ffffff;
+  --c-ink: #111113;
+  --c-muted: #5b5b60;
+  --c-line: #dedee2;
+  --c-line-strong: #9c9ca3;
+  --c-primary: #111113;
+  --c-on-primary: #ffffff;
+  --c-soft: #e8e8eb;
+  --c-accent: #4a4a50;
+  --c-link: #111113;
+  --c-side: #ececef;
+  --c-mascot: #3a3a40;
+  --c-mascot-ring: #f5f5f7;
+  --c-band: #111113;
+}
+[data-palette="mono"][data-theme="dark"] {
+  --c-bg: #000000;
+  --c-surface: #131315;
+  --c-ink: #f5f5f7;
+  --c-muted: #a5a5ac;
+  --c-line: #2c2c30;
+  --c-line-strong: #6a6a71;
+  --c-primary: #f5f5f7;
+  --c-on-primary: #111113;
+  --c-soft: #222225;
+  --c-accent: #c9c9cf;
+  --c-link: #f5f5f7;
+  --c-side: #0a0a0b;
+  --c-mascot: #8e8e96;
+  --c-mascot-ring: #f5f5f7;
+  --c-band: #0e0e10;
+}
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  /* Meaning, the same in every palette: check results and kinds of links. */
+  --c-danger: #b3213d;
+  --c-warning: #8a5a00;
+  --c-success: #1f7a4d;
+  --c-violet: #6a48b5;
+  --c-kind-company: var(--c-ink);
+  --c-kind-director: #2f6fd0;
+  --c-kind-owner: #7a4fc9;
+  --c-kind-address: #a86400;
+  --c-kind-phone: #0f7d72;
+  --c-kind-email: #b93277;
+  --c-shadow:
+    0 0 0 1px rgb(20 30 35 / 0.07), 0 1px 2px rgb(20 30 35 / 0.05),
+    0 10px 28px -16px rgb(20 30 35 / 0.22);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --c-danger: #f28597;
+  --c-warning: #eab66d;
+  --c-success: #8fd0b0;
+  --c-violet: #b79cf5;
+  --c-kind-company: var(--c-ink);
+  --c-kind-director: #7fb0f5;
+  --c-kind-owner: #b79cf5;
+  --c-kind-address: #f0bb62;
+  --c-kind-phone: #5fd0c2;
+  --c-kind-email: #f08cbf;
+  --c-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.075), inset 0 1px 0 rgb(255 255 255 / 0.045);
+}

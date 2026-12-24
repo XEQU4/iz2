@@ -1,3 +1,5 @@
+import { LanguageMenu } from "../components/controls/LanguageMenu";
+import { pickLanguage } from "../test/pickLanguage";
 import {
   act,
   cleanup,
@@ -10,7 +12,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
   LanguageProvider,
-  LanguageSwitch,
   LANGUAGE_STORAGE_KEY,
   getLanguage,
   setLanguage,
@@ -42,26 +43,26 @@ describe("Language preference", () => {
     const user = userEvent.setup();
     render(
       <LanguageProvider>
-        <LanguageSwitch />
+        <LanguageMenu />
       </LanguageProvider>,
     );
+    const trigger = screen.getByRole("button", {
+      name: "Language · Язык · Тіл: English",
+    });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await user.tab();
+    await user.keyboard("{ArrowDown}");
+    // The menu opens on the current language and arrows move through it.
     expect(
-      screen.getByRole("group", { name: "Language · Язык · Тіл" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    const switcher = screen.getByRole("button", { name: "Русский" });
-    expect(switcher).toHaveAttribute("title", "Русский (RU)");
-    expect(screen.getByRole("button", { name: "Қазақша" })).toHaveAttribute(
-      "title",
-      "Қазақша (KZ)",
-    );
-    await user.tab();
-    await user.tab();
-    expect(switcher).toHaveFocus();
+      screen.getByRole("menuitemradio", { name: "English" }),
+    ).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Русский" }),
+    ).toHaveFocus();
     await user.keyboard("{Enter}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(trigger).toHaveFocus();
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("ru");
     expect(document.documentElement.lang).toBe("ru");
     for (const unknown of ["constructor", "toString", "__proto__"])
@@ -78,17 +79,20 @@ describe("Language preference", () => {
       );
     });
     expect(document.documentElement.lang).toBe("en");
-    expect(screen.getByRole("button", { name: "Русский" })).toBeVisible();
-    await user.keyboard(" ");
-    expect(getLanguage()).toBe("ru");
-    await user.tab();
-    await user.keyboard("{Enter}");
+    await user.keyboard("{Enter}{End}");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Қазақша" }),
+    ).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(getLanguage()).toBe("en");
+    await user.keyboard("{Enter}{ArrowUp}{Enter}");
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("kk");
     expect(document.documentElement.lang).toBe("kk");
-    expect(screen.getByRole("button", { name: "Қазақша" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await user.keyboard("{Enter}");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Қазақша" }),
+    ).toHaveAttribute("aria-checked", "true");
     expect(translate("Sign in")).toBe("Кіру");
   });
   it("ignores an unknown stored language", () => {
@@ -106,13 +110,13 @@ describe("Language preference", () => {
     });
     render(
       <LanguageProvider>
-        <LanguageSwitch />
+        <LanguageMenu />
       </LanguageProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+    pickLanguage("Русский");
     expect(getLanguage()).toBe("ru");
     expect(document.documentElement.lang).toBe("ru");
-    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    pickLanguage("English");
     expect(getLanguage()).toBe("en");
   });
 });
