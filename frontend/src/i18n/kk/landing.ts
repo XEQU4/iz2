@@ -148,13 +148,15 @@ export const landingMessagesKk: Record<string, string> = {
   "The priority sets the order": "Басымдық ретін белгілейді",
   "It suggests where to start. It is not a probability of a violation.":
     "Ол неден бастау керегін көрсетеді. Бұл бұзушылық ықтималдығы емес.",
-  Author: "Автор",
+  Authors: "Авторлар",
   "What is ready": "Не дайын",
   Code: "Код",
   "IZ2 is a thesis project about links between suppliers in Kazakhstan public procurement. It collects open records and keeps the source next to every fact.":
     "IZ2 — Қазақстанның мемлекеттік сатып алуындағы өнім берушілердің байланыстары туралы дипломдық жоба. Ол ашық жазбаларды жинап, әр фактінің жанында дереккөзін сақтайды.",
   "Data collection, the database, the graph of links, explanations and the website.":
     "Деректер жинау, дерекқор, байланыстар графы, түсіндірмелер және сайттың өзі.",
+  "The research article related to the project: literature and text.":
+    "Жобаға байланысты ғылыми мақала: әдебиет және мәтін.",
   "The project works as a prototype and keeps growing":
     "Жоба прототип ретінде жұмыс істейді және дамып келеді",
   "Already works": "Қазір жұмыс істейді",

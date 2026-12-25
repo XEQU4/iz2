@@ -148,13 +148,15 @@ export const landingMessages: Record<string, string> = {
   "The priority sets the order": "Приоритет задаёт порядок",
   "It suggests where to start. It is not a probability of a violation.":
     "Он подсказывает, с чего начать. Это не вероятность нарушения.",
-  Author: "Автор",
+  Authors: "Авторы",
   "What is ready": "Что готово",
   Code: "Код",
   "IZ2 is a thesis project about links between suppliers in Kazakhstan public procurement. It collects open records and keeps the source next to every fact.":
     "IZ2 это дипломный проект о связях поставщиков в госзакупках Казахстана. Он собирает открытые записи и держит источник рядом с каждым фактом.",
   "Data collection, the database, the graph of links, explanations and the website.":
     "Сбор данных, база, граф связей, объяснения и сам сайт.",
+  "The research article related to the project: literature and text.":
+    "Научная статья, связанная с проектом: литература и текст.",
   "The project works as a prototype and keeps growing":
     "Проект работает как прототип и продолжает развиваться",
   "Already works": "Уже работает",

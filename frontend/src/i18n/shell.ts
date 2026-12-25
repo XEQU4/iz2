@@ -77,6 +77,7 @@ export const shellMessages: Record<string, string> = {
     "Код и описание ограничений открыты на GitHub.",
   "Project links": "Ссылки проекта",
   Repository: "Репозиторий",
+  "Article author": "Автор статьи",
   "Relationship review for Kazakhstan public procurement.":
     "Проверка связей в государственных закупках Казахстана.",
   Contact: "Контакты",

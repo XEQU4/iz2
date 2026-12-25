@@ -78,6 +78,7 @@ export const shellMessagesKk: Record<string, string> = {
     "Код пен шектеулер сипаттамасы GitHub-та ашық.",
   "Project links": "Жоба сілтемелері",
   Repository: "Репозиторий",
+  "Article author": "Мақала авторы",
   "Relationship review for Kazakhstan public procurement.":
     "Қазақстанның мемлекеттік сатып алуындағы байланыстарды тексеру.",
   Contact: "Байланыс",

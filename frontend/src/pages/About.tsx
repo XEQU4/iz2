@@ -276,7 +276,7 @@ function Author({
   name: string;
   role: string;
   text: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <article className="about-card about-in" style={order(place)}>
@@ -288,7 +288,7 @@ function Author({
         </div>
       </header>
       <p>{text}</p>
-      <div className="about-links">{children}</div>
+      {children && <div className="about-links">{children}</div>}
     </article>
   );
 }
@@ -296,7 +296,7 @@ function Author({
 function Content() {
   const { language } = useI18n();
   const contents: [string, string, LucideIcon][] = [
-    ["authors", t("Author"), UsersIcon],
+    ["authors", t("Authors"), UsersIcon],
     ["use", t("How to use IZ2"), SearchIcon],
     ["ready", t("What is ready"), ListChecksIcon],
     ["audience", t("Who it is for"), GraduationCapIcon],
@@ -340,7 +340,7 @@ function Content() {
         <div className="about-sections">
           <Section
             id="authors"
-            title={t("Author")}
+            title={t("Authors")}
             note={projectInfo.university + ", 2026"}
           >
             <div className="about-two">
@@ -366,6 +366,15 @@ function Content() {
                   GitHub
                 </Outside>
               </Author>
+              <Author
+                place={1}
+                initials="YA"
+                name={projectInfo.articleAuthor}
+                role={t("Article author")}
+                text={t(
+                  "The research article related to the project: literature and text.",
+                )}
+              />
             </div>
           </Section>
           <Section

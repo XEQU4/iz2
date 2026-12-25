@@ -141,6 +141,8 @@ it("translates About arrays and footer navigation while preserving authors and c
   expect(
     screen.getByRole("heading", { name: "Barakhat Mukhtar Batyruly" }),
   ).toBeInTheDocument();
+  // The article author is on About.
+  expect(screen.getByText(/Yestay Arnuruly/)).toBeInTheDocument();
   const footer = screen.getByRole("contentinfo");
   expect(
     within(footer).getByRole("link", { name: "Документация API" }),

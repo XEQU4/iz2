@@ -2,6 +2,7 @@
 export const projectInfo = {
   name: "IZ2",
   developer: "Barakhat Mukhtar Batyruly",
+  articleAuthor: "Yestay Arnuruly",
   university: "Astana IT University",
   universityUrl: "https://astanait.edu.kz/en",
   email: "b.m.04.11reg@gmail.com",
