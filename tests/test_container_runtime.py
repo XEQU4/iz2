@@ -67,3 +67,19 @@ class ContainerHTTPConfigurationTests(SimpleTestCase):
         for setting in ("WEB_CONCURRENCY", "GUNICORN_TIMEOUT", "GUNICORN_GRACEFUL_TIMEOUT"):
             with self.subTest(setting=setting), self.assertRaises(ValueError):
                 self.load_configuration({setting: "0"})
+
+
+class DockerfileTests(SimpleTestCase):
+    def test_every_copied_project_file_exists(self):
+        root = Path(__file__).resolve().parents[1]
+        lines = (root / "Dockerfile").read_text(encoding="utf-8").splitlines()
+        copied = [
+            source
+            for line in lines
+            if line.startswith("COPY ") and "--from=" not in line
+            for source in line.split()[1:-1]
+        ]
+        self.assertTrue(copied)
+        for source in copied:
+            with self.subTest(source=source):
+                self.assertTrue((root / source).exists())
