@@ -77,6 +77,8 @@ if ($nativeExit -ne 0) {
 if (-not (Test-Path $envFile)) {
     if ($Action -ne 'Start') { Write-Output 'The lab has never been started.'; return }
     Write-Step 'Private lab environment'
+    # A clean clone has no artifacts folder yet.
+    New-Item -ItemType Directory -Path (Split-Path -Parent $envFile) -Force | Out-Null
     & python scripts/prepare_deploy.py --project $project --ai template --output $envFile
     if ($LASTEXITCODE -ne 0) { throw 'prepare_deploy.py failed.' }
 }
